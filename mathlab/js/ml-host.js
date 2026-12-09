@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml3';
-import { createReview } from './ml-review.js?v=ml3';
+import { connect, isPermissionError } from './ml-net.js?v=ml5';
+import { createReview } from './ml-review.js?v=ml5';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -49,6 +49,8 @@ async function boot() {
     try { $('autoInc').checked = localStorage.getItem('cgcMathLab.autoInclude') !== '0'; } catch { $('autoInc').checked = true; }
 
     review = createReview({ getCfg: () => ({ time: draft.time, penalty: draft.penalty, base: draft.base, difficulty: draft.difficulty }), onClose: () => {} });
+    LG.game.zones = [review.zone, review.zone, review.zone];
+    fxInit();
     bindUI();
     renderForm();
     net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
@@ -76,6 +78,7 @@ function startEngine() {
     const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
     last = t;
     if (review && review.isOpen) { try { review.zone.update(dt); } catch (e) { console.error(e); } }
+    else { try { fxStep(dt); } catch (e) { console.error(e); } }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -184,7 +187,7 @@ function renderForm() {
     <div class="mh-f"><label>冊數</label><select data-k="book">${LG.bank.books().map(b => opt(b.id, b.label, d.book)).join('')}</select></div>
     <div class="mh-f mh-col"><label>出題單元 <span class="mh-mini"><button type="button" class="mh-chipbtn" data-all="1">全選</button>${groups}</span></label><div class="mh-units">${units}</div></div>
     <div class="mh-grid2">
-      <div class="mh-f"><label>每局題數</label><select data-k="count">${[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => opt(n, n + ' 關', d.count)).join('')}</select></div>
+      <div class="mh-f"><label>每局題數</label><select data-k="count">${Array.from({ length: 18 }, (_, i) => i + 3).map(n => opt(n, n + " 關", d.count)).join('')}</select></div>
       <div class="mh-f"><label>每關秒數</label><select data-k="time">${[30, 35, 40, 45, 50, 55, 60].map(n => opt(n, n + ' 秒', d.time)).join('')}</select></div>
       <div class="mh-f"><label>難度</label><select data-k="difficulty">${['easy', 'normal', 'hard'].map(k => opt(k, M.DIFF_LABEL[k], d.difficulty)).join('')}</select></div>
       <div class="mh-f"><label>全場時間</label><select data-k="sessionMin">${M.SESSION_OPTIONS.map(n => opt(n, n ? n + ' 分鐘' : '不限時', d.sessionMin)).join('')}</select></div>
@@ -378,6 +381,7 @@ function renderBoard() {
   const keep = new Set(shown.map(e => e.key));
   for (const [k, n] of nodes) if (!keep.has(k)) { n.remove(); nodes.delete(k); }
   const newRank = new Map();
+  const ups = [], fins = [];   // 這次更新要放特效的列：加分、剛完成一局
   shown.forEach((e, i) => {
     let n = nodes.get(e.key);
     if (!n) { n = document.createElement('div'); n.className = 'mh-row enter'; nodes.set(e.key, n); setTimeout(() => n.classList.remove('enter'), 700); }
@@ -392,18 +396,34 @@ function renderBoard() {
     if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
     newRank.set(e.key, e.rank);
     if (e.score !== oldScore) countUp(n.querySelector('.sc'), oldScore, e.score);
+    if (e.score > oldScore) ups.push({ e, n, d: e.score - oldScore });
+    if (n.dataset.status === 'playing' && e.status === 'done') fins.push({ e, n });
     n.dataset.score = e.score;
+    n.dataset.status = e.status;
   });
-  // FLIP：從舊位置滑到新位置；名次上升的列發光並標示「↑」
+  // FLIP：從舊位置滑到新位置；名次上升的列放彗星、發光並標示「↑」
+  const fx = fxOn(), moved = new Set(), finalRect = new Map();
+  // 列的最終位置：用 offset 計算（不受進行中的滑動動畫影響）
+  const bx = box.getBoundingClientRect();
+  for (const e of shown) { const n = nodes.get(e.key); finalRect.set(n, { left: bx.left + n.offsetLeft, top: bx.top + n.offsetTop, width: n.offsetWidth, height: n.offsetHeight }); }
   for (const e of shown) {
     const n = nodes.get(e.key), a = before.get(e.key);
     if (!a) continue;
-    const b = n.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
-    if (dx || dy) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const b = finalRect.get(n), dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) { moved.add(n); n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
     const was = lastRank.get(e.key), now = newRank.get(e.key);
-    if (was && now < was) overtake(n, was - now);
+    if (was && now < was) overtake(n, was - now, fx ? a : null, b);
   }
   for (const [k, r] of newRank) lastRank.set(k, r);
+  if (fx) {
+    // 列還在滑動時，等它到定位再放加分與完成特效
+    ups.forEach(({ n, d }) => setTimeout(() => scoreFx(n, d, finalRect.get(n)), moved.has(n) ? 650 : 0));
+    fins.forEach(({ n }) => setTimeout(() => finishFx(n, finalRect.get(n)), moved.has(n) ? 700 : 150));
+  }
+  // 第一名換人：全畫面慶祝（剛打開或切換檢視時不算）
+  const leader = shown[0];
+  if (FX.lastLeader !== undefined && leader.key !== FX.lastLeader && leader.score > 0 && fx) setTimeout(() => celebrateLeader(leader), 500);
+  FX.lastLeader = leader.key;
 }
 
 function countUp(el, from, to) {
@@ -417,14 +437,116 @@ function countUp(el, from, to) {
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
 
-function overtake(n, by) {
+function overtake(n, by, from, to) {
   n.classList.remove('up'); void n.offsetWidth; n.classList.add('up');
-  n.querySelector('.up-tag')?.remove();
-  const tag = document.createElement('span');
-  tag.className = 'up-tag';
-  tag.textContent = `↑${by}`;
-  n.appendChild(tag);
-  setTimeout(() => { tag.remove(); n.classList.remove('up'); }, 2600);
+  setTimeout(() => n.classList.remove('up'), 2600);
+  if (!from) return;
+  const a = rel(from), b = rel(to);
+  comet({ x: a.x + a.w * 0.12, y: a.y + a.h / 2 }, { x: b.x + b.w * 0.12, y: b.y + b.h / 2 }, by >= 3 ? '#ff7ab6' : '#8cf06a');
+  setTimeout(() => floater("mh-uptag", `↑${by}`, b.x + Math.min(b.w * 0.3, b.h * 4.2), b.y + 2, 2400), 650);
+}
+
+/* ---------- 排行榜特效：粒子、彗星、浮動文字、冠軍橫幅 ----------
+   畫在排行榜上方的一層（.mh-fx），不會被列的重新繪製清掉；QR Code 或錯題排行顯示時不放特效。 */
+const FX = { parts: [], comets: [], layer: null, cv: null, g: null, w: 0, h: 0, dirty: false, lastLeader: undefined };
+const FX_COLORS = ['#ffd34d', '#8cf06a', '#4fe0b0', '#5ab8ff', '#ff7ab6', '#ffffff'];
+function fxInit() {
+  const layer = document.createElement('div');
+  layer.className = 'mh-fx';
+  const cv = document.createElement('canvas');
+  layer.appendChild(cv);
+  document.querySelector('.mh-view').appendChild(layer);
+  Object.assign(FX, { layer, cv, g: cv.getContext('2d') });
+  const fit = () => {
+    const r = layer.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
+    FX.w = r.width; FX.h = r.height;
+    cv.width = Math.round(r.width * pr); cv.height = Math.round(r.height * pr);
+    FX.g.setTransform(pr, 0, 0, pr, 0, 0);
+  };
+  new ResizeObserver(fit).observe(layer);
+  fit();
+}
+const fxOn = () => !!FX.layer && view === 'board' && !showQR && !document.hidden;
+const rel = r => { const v = FX.layer.getBoundingClientRect(); return { x: r.left - v.left, y: r.top - v.top, w: r.width, h: r.height }; };
+function burst(x, y, n, o = {}) {
+  n = Math.min(n, 1200 - FX.parts.length);
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = (o.speed || 260) * (0.35 + Math.random() * 0.65);
+    FX.parts.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (o.lift || 60), life: 0, max: (o.life || 0.9) * (0.6 + Math.random() * 0.6),
+      size: (o.size || 3) * (0.6 + Math.random() * 0.8), c: (o.colors || FX_COLORS)[i % (o.colors || FX_COLORS).length], g: o.gravity ?? 380 });
+  }
+}
+function confetti(n) {
+  for (let i = 0; i < n; i++) FX.parts.push({ conf: true, x: Math.random() * FX.w, y: -20 - Math.random() * FX.h * 0.5, vx: (Math.random() - 0.5) * 80, vy: 110 + Math.random() * 170,
+    life: 0, max: 3.2 + Math.random() * 1.5, size: 7 + Math.random() * 7, c: FX_COLORS[i % FX_COLORS.length], g: 40, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, sway: Math.random() * 6 });
+}
+function comet(a, b, c) { FX.comets.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, t: 0, dur: 0.75, c }); }
+function floater(cls, html, x, y, ms) {
+  if (!FX.layer) return null;
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  FX.layer.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+  return el;
+}
+function scoreFx(n, d, rect) {
+  if (!n.isConnected || !fxOn()) return;
+  const r = rel(rect), x = r.x + r.w - r.h * 0.9, y = r.y + r.h / 2;
+  floater('mh-plus' + (d >= 40 ? ' big' : ''), `+${d}`, x, y - r.h * 0.2, 1600);
+  burst(x, y, 10 + Math.min(d, 60) / 2, { colors: ['#ffd34d', '#fff3b0', '#ffffff'], speed: 220, size: 2.6, life: 0.8 });
+}
+function finishFx(n, rect) {
+  if (!n.isConnected || !fxOn()) return;
+  const r = rel(rect);
+  burst(r.x + r.w / 2, r.y + r.h / 2, 60, { colors: ['#ffd34d', '#8cf06a', '#ffffff'], speed: 380, size: 3.4, life: 1.1 });
+  floater('mh-stamp', '完成！', r.x + r.w * 0.55, r.y + r.h / 2, 1900);
+}
+function celebrateLeader(e) {
+  if (!fxOn()) return;
+  FX.layer.querySelector('.mh-champ')?.remove();
+  floater('mh-champ', `<div class="rays"></div><div class="crown">👑</div><div class="t1">新的第一名！</div><div class="t2"><b>${e.seat}</b> 號　<em>${e.score}</em> 分</div>`, FX.w / 2, FX.h * 0.46, 3300);
+  confetti(170);
+  burst(FX.w / 2, FX.h * 0.4, 90, { speed: 520, size: 3.6, life: 1.3, gravity: 260 });
+  FX.layer.classList.remove('flash'); void FX.layer.offsetWidth; FX.layer.classList.add('flash');
+}
+function fxStep(dt) {
+  const g = FX.g;
+  if (!g) return;
+  if (!FX.parts.length && !FX.comets.length) { if (FX.dirty) { g.clearRect(0, 0, FX.w, FX.h); FX.dirty = false; } return; }
+  FX.dirty = true;
+  g.clearRect(0, 0, FX.w, FX.h);
+  g.globalCompositeOperation = 'lighter';
+  for (const c of FX.comets) {
+    c.t += dt;
+    const k = Math.min(1, c.t / c.dur), e = 1 - Math.pow(1 - k, 3);
+    const x = c.ax + (c.bx - c.ax) * e + Math.sin(k * Math.PI) * 46, y = c.ay + (c.by - c.ay) * e;
+    for (let i = 0; i < 4; i++) FX.parts.push({ x, y, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.5) * 70, life: 0, max: 0.55, size: 4.5 * (1 - k * 0.4), c: c.c, g: 0 });
+    const rg = g.createRadialGradient(x, y, 0, x, y, 22);
+    rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.3, c.c); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill();
+    if (k >= 1) { c.done = true; burst(c.bx, c.by, 40, { colors: [c.c, '#ffffff', '#ffd34d'], speed: 340 }); }
+  }
+  FX.comets = FX.comets.filter(c => !c.done);
+  for (const p of FX.parts) {
+    p.life += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985;
+    const a = Math.max(0, 1 - p.life / p.max);
+    if (!a) continue;
+    if (p.conf) {
+      p.rot += p.vr * dt;
+      g.globalCompositeOperation = 'source-over';
+      g.save(); g.translate(p.x + Math.sin(p.life * 3 + p.sway) * 14, p.y); g.rotate(p.rot);
+      g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.c;
+      g.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2 * Math.abs(Math.cos(p.rot * 1.7)) + 1);
+      g.restore();
+      g.globalCompositeOperation = 'lighter';
+    } else {
+      g.globalAlpha = a; g.fillStyle = p.c;
+      g.beginPath(); g.arc(p.x, p.y, p.size * (0.5 + a * 0.5), 0, 7); g.fill();
+    }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  FX.parts = FX.parts.filter(p => p.life < p.max && p.y < FX.h + 40);
 }
 
 /* ---------- 中：錯題排行 ---------- */
@@ -511,7 +633,7 @@ function setView(v) {
   $('board').classList.toggle('hidden', v !== 'board');
   $('wrong').classList.toggle('hidden', v !== 'wrong');
   $('boardModes').classList.toggle('hidden', v !== 'board');
-  if (v === 'board') { nodes.clear(); $('board').innerHTML = ''; }
+  if (v === 'board') { nodes.clear(); $('board').innerHTML = ''; FX.lastLeader = undefined; }
   renderCenter();
 }
 
@@ -543,10 +665,10 @@ function bindUI() {
   $('clearBtn').addEventListener('click', async () => {
     if (!confirm('確定清除這個房間的全部成績與錯題紀錄？此動作無法復原。')) return;
     await net.remove(`mlRuns/${room}`);
-    nodes.clear(); lastRank.clear(); previewCache.clear(); $('board').innerHTML = '';
+    nodes.clear(); lastRank.clear(); previewCache.clear(); $('board').innerHTML = ''; FX.lastLeader = undefined;
   });
   let rt = null;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { makeQR(); nodes.clear(); $('board').innerHTML = ''; renderCenter(); }, 250); });
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { makeQR(); nodes.clear(); $('board').innerHTML = ''; FX.lastLeader = undefined; renderCenter(); }, 250); });
   // 重新整理教師頁時依目前狀態決定畫面：準備中顯示 QR Code、已鎖定顯示錯題排行
   setQR(status() === 'setup');
   if (status() === 'locked') setView('wrong');

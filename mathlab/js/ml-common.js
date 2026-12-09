@@ -13,7 +13,7 @@
   const ok = {
     book: v => typeof v === 'string' && !!LG.BOOKS[v],
     units: v => Array.isArray(v) && v.every(Number.isInteger),
-    count: v => Number.isInteger(v) && v >= 3 && v <= 12,
+    count: v => Number.isInteger(v) && v >= 3 && v <= 20,
     time: v => [30, 35, 40, 45, 50, 55, 60].includes(v),
     difficulty: v => ['easy', 'normal', 'hard'].includes(v),
     penalty: v => [5, 10, 15].includes(v),

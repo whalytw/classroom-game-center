@@ -32,7 +32,7 @@
     base: v => [10, 15, 20].includes(v),
     book: v => typeof v === "string" && /^[0-9A-Za-z]{1,8}$/.test(v),
     units: v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).every(k => Array.isArray(v[k]) && v[k].every(u => Number.isInteger(u) && u >= 1 && u <= 30) && new Set(v[k]).size === v[k].length),
-    count: v => Number.isInteger(v) && v >= 3 && v <= 12,
+    count: v => Number.isInteger(v) && v >= 3 && v <= 20,
     mechOff: v => Array.isArray(v) && v.every(m => typeof m === 'string' && /^[a-z]{1,12}$/.test(m)) && new Set(v).size === v.length,
     dragDist: v => ['small', 'mid', 'large'].includes(v),
     tapTol: v => ['small', 'mid', 'large'].includes(v),
