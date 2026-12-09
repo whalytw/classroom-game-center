@@ -2,7 +2,7 @@
    流程：掃 QR Code → 選座號 → 等老師開始 → 自己一局一局玩（可重玩，每局成績都上排行榜）
    老師改設定：下一局生效；老師「全員重新開始」：目前這局結束（分數保留），用新設定重開；
    時間到或老師結束：鎖定畫面，請學生看大螢幕檢討。 */
-import { connect, isPermissionError } from './ml-net.js';
+import { connect, isPermissionError } from './ml-net.js?v=ml3';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);

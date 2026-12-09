@@ -9,6 +9,19 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || 
 let tree = load();
 
 const parts = p => String(p).split('/').filter(Boolean);
+/* 比照正式 Firebase 檢查路徑：鍵名不可含 . # $ [ ]；寫入的物件鍵名也一樣。
+   空路徑只在 update 的「根節點多路徑寫入」允許（正式版由 ml-net.js 改用 ref(db)）。 */
+const BAD = /[.#$[]]/;
+function checkPath(p, allowRoot) {
+  if (typeof p !== 'string') throw new Error('mock: path 必須是字串');
+  if (!p && !allowRoot) throw new Error('mock: 不可對空路徑讀寫（正式 Firebase 會拒絕）');
+  for (const k of parts(p)) if (BAD.test(k)) throw new Error(`mock: 路徑含不合法字元：${p}`);
+}
+function checkKeys(v, where) {
+  if (v === undefined) throw new Error(`mock: 寫入的值是 undefined：${where}（正式 Firebase 會拒絕）`);
+  if (!v || typeof v !== 'object') return;
+  for (const [k, x] of Object.entries(v)) { if (k !== '.sv' && BAD.test(k)) throw new Error(`mock: 鍵名含不合法字元：${where}/${k}`); checkKeys(x, where + '/' + k); }
+}
 function getAt(t, p) { let n = t; for (const k of parts(p)) { if (n == null || typeof n !== 'object') return null; n = n[k]; } return n === undefined ? null : n; }
 function clean(v) {
   if (v == null) return null;
@@ -57,11 +70,12 @@ export function mockNet() {
   return {
     mock: true,
     async signIn() { await delay(); return uid; },
-    async get(p) { await delay(); const v = getAt(tree, p); return v == null ? null : JSON.parse(JSON.stringify(v)); },
-    async set(p, v) { await delay(); setAt(p, v); commit(); },
-    async update(p, obj) { await delay(); for (const [k, v] of Object.entries(obj)) setAt(parts(p).concat(parts(k)).join('/'), v); commit(); },
-    async remove(p) { await delay(); setAt(p, null); commit(); },
+    async get(p) { checkPath(p); await delay(); const v = getAt(tree, p); return v == null ? null : JSON.parse(JSON.stringify(v)); },
+    async set(p, v) { checkPath(p); checkKeys(v, p); await delay(); setAt(p, v); commit(); },
+    async update(p, obj) { checkPath(p, true); for (const [k, v] of Object.entries(obj)) { checkPath(k); checkKeys(v, k); } await delay(); for (const [k, v] of Object.entries(obj)) setAt(parts(p).concat(parts(k)).join('/'), v); commit(); },
+    async remove(p) { checkPath(p); await delay(); setAt(p, null); commit(); },
     on(p, cb) {
+      checkPath(p);
       const l = { path: p, cb, last: undefined };
       listeners.add(l);
       setTimeout(() => { const v = getAt(tree, p); l.last = JSON.stringify(v); cb(v == null ? null : JSON.parse(l.last)); }, 10);

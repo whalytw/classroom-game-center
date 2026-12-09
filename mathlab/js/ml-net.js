@@ -16,7 +16,8 @@ async function realNet(appName) {
   const app = initializeApp(firebaseConfig, appName);
   const auth = A.getAuth(app);
   const db = D.getDatabase(app);
-  const r = p => D.ref(db, p);
+  // 空路徑代表資料庫根節點（一次寫入多個路徑時使用）；ref(db, '') 在正式 Firebase 會報錯，必須用 ref(db)
+  const r = p => (p ? D.ref(db, p) : D.ref(db));
   let offset = 0;
   D.onValue(r('.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; });
   return {
