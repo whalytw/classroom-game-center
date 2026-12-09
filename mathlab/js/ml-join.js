@@ -57,7 +57,7 @@ async function boot() {
     unsubs.push(net.on(`mlLobby/${token}`, v => { lobby = v; renderSeats(); }, () => renderSeats()));
     renderSeats();
   } catch (e) {
-    setStatus('error', M.esc(e?.message || '無法加入房間。'));
+    setStatus('error', isPermissionError(e) ? '這個加入連結無效、已關閉或已到期。請重新掃描大螢幕上的 QR Code。' : M.esc(e?.message || '無法加入房間。'));
   }
 }
 
