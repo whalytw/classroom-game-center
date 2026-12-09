@@ -459,6 +459,8 @@ async function archiveAndCleanupRoom(room, reason = 'closed', options = {}) {
     updates[`trigCandidates/${room.roomCode}`] = null;
     updates[`trigAnswers/${room.roomCode}`] = null;
     updates[`trigResults/${room.roomCode}`] = null;
+    updates[`mlRuns/${room.roomCode}`] = null;
+    if (room.joinToken) updates[`mlLobby/${room.joinToken}`] = null;
     await update(ref(db), updates);
   } catch (err) {
     if (!options.silent) alert(`清理房間失敗：${err?.message || err}`);

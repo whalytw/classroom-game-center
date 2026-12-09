@@ -1,0 +1,155 @@
+/* 數學實驗室 — 極光雪原風格（暗色、低亮度）
+   只在 <body class="theme-aurora"> 時生效。由深海風格的樣式換色而來（css/theme-ocean.css 是範本），
+   底色是深藍色的極地夜空，文字用淡藍灰（不用純白）；大按鈕是深色底＋彩色邊框，沒有大面積亮色。
+   背景只有淡淡的極光帶、覆雪的丘陵與零星的雪花（CSS 漸層與 SVG，不用外部圖片）。 */
+
+.theme-aurora #app {
+  --ink: #071830;            /* 底色 */
+  --ink-deep: #041020;
+  --ink-card: #0c2240;
+  --paper: #cfe3dc;          /* 文字（不用純白） */
+  --paper-dim: #86b0a1;
+  --line: rgba(110, 200, 167, 0.24);
+  --grid-a: rgba(110, 200, 167, 0.07);
+  --grid-b: transparent;
+  --ok: #62cf98;
+  --bad: #ec7f6f;
+  --warn: #dfc06c;
+  --aqua: #55c39b;
+  --aqua-deep: #1f406e;
+  --sand: #dfc06c;
+  /* 背景圖案（不用重複的小點）：上方幾條飄動的極光彩帶、幾片六角雪花、下方覆雪的山峰與雪松 */
+  --deco-band: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'><path d='M0 100 L0 70 L40 40 L70 62 L118 22 L160 58 L196 44 L240 70 L290 30 L332 60 L362 46 L400 66 L400 100 Z' fill='rgba(30,46,74,0.85)'/><path d='M118 22 L104 34 L114 32 L122 38 L132 32 Z M290 30 L276 42 L288 40 L296 46 L306 38 Z M40 40 L30 48 L40 47 L48 50 Z' fill='rgba(220,235,250,0.32)'/><path d='M0 100 L0 86 C70 80 140 88 210 84 C280 80 340 88 400 84 L400 100 Z' fill='rgba(200,220,240,0.18)'/><g fill='rgba(14,26,46,0.9)'><path d='M60 88 L66 70 L72 88Z M76 90 L80 78 L84 90Z M330 88 L337 68 L344 88Z M348 90 L352 78 L356 90Z'/></g></svg>");
+  --moon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160' preserveAspectRatio='none'><defs><filter id='b' x='-10%' y='-50%' width='120%' height='200%'><feGaussianBlur stdDeviation='5'/></filter></defs><g fill='none' stroke-linecap='round' filter='url(%23b)'><path d='M-10 70 C60 20 120 110 200 50 S330 20 410 64' stroke='rgba(90,225,170,0.34)' stroke-width='22'/><path d='M-10 104 C70 70 150 130 230 88 S350 70 410 100' stroke='rgba(150,110,230,0.26)' stroke-width='16'/><path d='M20 44 C90 10 170 70 250 30 S360 14 400 34' stroke='rgba(90,210,220,0.22)' stroke-width='10'/></g></svg>");
+  --deco: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMid slice'><g stroke='rgba(230,240,255,0.32)' stroke-width='1.8' stroke-linecap='round' fill='none'><path d='M60 150 l0 -14 M60 150 l12 -7 M60 150 l12 7 M60 150 l0 14 M60 150 l-12 7 M60 150 l-12 -7'/><path d='M330 190 l0 -10 M330 190 l9 -5 M330 190 l9 5 M330 190 l0 10 M330 190 l-9 5 M330 190 l-9 -5'/><path d='M200 230 l0 -8 M200 230 l7 -4 M200 230 l7 4 M200 230 l0 8 M200 230 l-7 4 M200 230 l-7 -4'/><path d='M370 120 l0 -7 M370 120 l6 -3.5 M370 120 l6 3.5 M370 120 l0 7 M370 120 l-6 3.5 M370 120 l-6 -3.5'/><path d='M120 220 l0 -6 M120 220 l5 -3 M120 220 l5 3 M120 220 l0 6 M120 220 l-5 3 M120 220 l-5 -3'/></g></svg>");
+  background: var(--ink);
+  color: var(--paper);
+}
+.theme-aurora { background: #030c18; }
+
+/* ---------- 教師列：深色、細的彩色底線 ---------- */
+.theme-aurora #teacher-bar { background: #040e1c; border-bottom: 1px solid rgba(85, 195, 155, 0.28); }
+.theme-aurora .tb-btn { background: rgba(85, 195, 155, 0.07); border-color: rgba(110, 200, 167, 0.28); }
+.theme-aurora .tb-btn.pressed, .theme-aurora .tb-btn.holding { background: rgba(85, 195, 155, 0.2); }
+.theme-aurora .tb-logo .l1 { stroke: rgba(207, 227, 220, 0.4); }
+
+/* ---------- 遊戲區：主題背景圖案（見檔案開頭的 --deco-band、--moon、--deco） ---------- */
+.theme-aurora #zones { background: #030c18; }
+.theme-aurora .zone-inner {
+  border: 1px solid rgba(120, 190, 200, 0.22);
+  background-color: var(--ink);
+  background-image:
+    var(--deco-band),
+    var(--deco),
+    var(--moon),
+    linear-gradient(180deg, #0c1b35 0%, #081429 55%, #050d1c 100%);
+  background-size: 100% 24cqh, 100% 80%, 100% 42cqh, 100% 100%;
+  background-position: bottom left, 0 12cqh, 0 12cqh, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* HUD */
+.theme-aurora .hud { background: rgba(3, 13, 26, 0.7); border-bottom-color: rgba(110, 200, 167, 0.18); }
+.theme-aurora .hud-dots i { border-color: rgba(134, 176, 161, 0.55); }
+.theme-aurora .hud-dots i.cur { border-color: var(--aqua); box-shadow: 0 0 0 0.45cqw rgba(85, 195, 155, 0.16); }
+.theme-aurora .hud-bar { background: rgba(110, 200, 167, 0.08); }
+.theme-aurora .hud-score { color: var(--sand); }
+
+/* 題目框、提示 */
+.theme-aurora .lv-q { background: rgba(3, 13, 26, 0.72); border-radius: 0.5em; }
+.theme-aurora .lv-hint { border-color: rgba(223, 192, 108, 0.3); }
+.theme-aurora .lv-hint .hi { background: rgba(223, 192, 108, 0.16); }
+.theme-aurora .lv-hint.on { background: rgba(223, 192, 108, 0.08); }
+.theme-aurora .lv-hint.on .hi { background: rgba(223, 192, 108, 0.85); color: #2a2000; }
+.theme-aurora .lv-hint.answer { background: rgba(98, 207, 152, 0.08); }
+.theme-aurora .lv-hint.answer .hi { background: rgba(98, 207, 152, 0.85); color: #06291a; }
+
+/* ---------- 按鈕：深色底＋彩色邊框與文字（不用大面積亮色） ---------- */
+.theme-aurora .btn-go {
+  background: color-mix(in srgb, var(--uc) 26%, #071830); color: color-mix(in srgb, var(--uc) 70%, #e8f3ef);
+  border: 0.12em solid color-mix(in srgb, var(--uc) 75%, transparent);
+  box-shadow: 0 0.26em 0 rgba(0, 0, 0, 0.45);
+}
+.theme-aurora .btn-go.as-label { background: transparent; color: var(--paper-dim); border: 2px dashed var(--line); box-shadow: none; }
+.theme-aurora .btn-help {
+  background: rgba(223, 192, 108, 0.1); color: var(--sand); border: 0.12em dashed rgba(223, 192, 108, 0.7); transform: none;
+  box-shadow: 0 0.22em 0 rgba(0, 0, 0, 0.4);
+}
+.theme-aurora .btn-help.pressed { transform: scale(0.95); }
+.theme-aurora .btn-help.used { background: transparent; color: var(--paper-dim); border-color: rgba(134, 176, 161, 0.4); }
+.theme-aurora .btn-start, .theme-aurora .btn-next, .theme-aurora .btn-again {
+  background: linear-gradient(#112f5a, #0b2344); color: #d8eee6; border: 0.12em solid rgba(85, 195, 155, 0.75);
+  box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45);
+}
+.theme-aurora .btn-start { animation: auroraBreathe 3s ease-in-out infinite; }
+@keyframes auroraBreathe { 0%, 100% { box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(85, 195, 155, 0.28); } 50% { box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45), 0 0 0 1.2cqw rgba(85, 195, 155, 0); } }
+.theme-aurora .btn-next .prog, .theme-aurora .btn-again .prog { background: rgba(98, 207, 152, 0.7); }
+
+/* ---------- 卡片類：深色底、圓角、發光收斂 ---------- */
+.theme-aurora .opt, .theme-aurora .sock, .theme-aurora .tf-row, .theme-aurora .w-tag, .theme-aurora .g-tag, .theme-aurora .rs-item {
+  border-radius: 0.6em;
+}
+.theme-aurora .opt.on { background: color-mix(in srgb, var(--uc) 20%, var(--ink-card)); }
+.theme-aurora .opt.ok { box-shadow: 0 0 0.7em rgba(98, 207, 152, 0.35); }
+.theme-aurora .opt.answer, .theme-aurora .w-tag.answer, .theme-aurora .tf-b.answer { animation-name: auroraGlow; }
+@keyframes auroraGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(98, 207, 152, 0.45); } 50% { box-shadow: 0 0 0.8em 0.12em rgba(98, 207, 152, 0.4); } }
+.theme-aurora .tf-b.on { background: color-mix(in srgb, var(--uc) 30%, var(--ink-card)); color: color-mix(in srgb, var(--uc) 70%, #e8f3ef); box-shadow: none; }
+.theme-aurora .tf-row.hinted .tf-b.on { background: rgba(223, 192, 108, 0.3); border-color: var(--warn); color: var(--sand); }
+
+/* 第 1 關 */
+.theme-aurora .sl-track { background: rgba(110, 200, 167, 0.16); }
+.theme-aurora .g-target::after { background: rgba(223, 192, 108, 0.85); }
+
+/* 第 2 關：炸彈改成深色箱子 */
+.theme-aurora .bomb .box { fill: #12294a; stroke: #2f765c; }
+.theme-aurora .bomb .sticks rect { fill: #a2524a; stroke: #6e2f2a; }
+.theme-aurora .bomb .strap { fill: #2f765c; }
+.theme-aurora .bomb .grill { fill: #0b1c34; }
+.theme-aurora .bomb .screen { fill: #030c18; }
+
+/* 第 3 關：接線板 */
+.theme-aurora .l3 .board { background-color: rgba(3, 13, 28, 0.72); background-image: linear-gradient(rgba(85, 195, 155, 0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(85, 195, 155, 0.10) 1px, transparent 1px); background-size: 4cqw 4cqw; }
+.theme-aurora .plug { background: var(--sand); border-color: #071830; box-shadow: 0 0 0 0.2cqw rgba(223, 192, 108, 0.35); }
+.theme-aurora .sock-r.lit .bulb { background: #e9d9a0; box-shadow: 0 0 0.6em 0.1em rgba(223, 192, 108, 0.6); }
+
+/* 第 4 關：望遠鏡改成深色圓窗 */
+.theme-aurora .lens {
+  background: radial-gradient(circle at 40% 35%, #0e2648 0%, #071830 60%, #041020 100%);
+  border-color: #2b4160; box-shadow: 0 0 0 0.5cqw #4d806d, 0 0 3cqw rgba(0, 0, 0, 0.6), inset 0 0 3cqw rgba(0, 0, 0, 0.7);
+}
+.theme-aurora .lens .stars { opacity: 0.35; }
+.theme-aurora .lens-num { text-shadow: 0 0 0.3em color-mix(in srgb, var(--uc) 60%, transparent); }
+.theme-aurora .dl-win { background: #030d1a; }
+
+/* 第 6 關、圖形卡 */
+.theme-aurora .v3d { background: #05142a; }
+
+/* ---------- 提示訊息 ---------- */
+.theme-aurora .toast { background: rgba(3, 13, 26, 0.95); border-width: 0.12em; }
+
+/* ---------- 轉場：深色幕，上下緣是一條淡淡的光帶 ---------- */
+.theme-aurora .tr-sheet {
+  background-color: #081429;
+  background-image: var(--moon), var(--deco), var(--deco-band), linear-gradient(180deg, #0c1b35, #050d1c);
+  background-size: 100% 50%, 100% 100%, 100% 30%, 100% 100%;
+  background-position: 0 6%, 0 0, bottom left, 0 0;
+  background-repeat: no-repeat;
+}
+.theme-aurora .tr-sheet::before, .theme-aurora .tr-sheet::after { height: 0.5cqh; box-shadow: 0 0 1.4cqh 0.2cqh var(--tc); opacity: 0.8; }
+.theme-aurora .tr-unit { background: rgba(3, 13, 26, 0.85); }
+
+/* ---------- 待機畫面 ---------- */
+.theme-aurora .idle-title { color: #bfe3d6; letter-spacing: 0.1em; }
+.theme-aurora .idle-rules b { color: var(--sand); }
+
+/* ---------- 總分 ---------- */
+.theme-aurora .rs-title { color: #bfe3d6; }
+.theme-aurora .rs-score .num { color: var(--sand); }
+.theme-aurora .rs-item { background: rgba(3, 13, 26, 0.66); }
+
+
+/* ---------- 新玩法（切切樂、排序輸送帶、座標尋寶、公式拼圖） ---------- */
+.theme-aurora .sl-pill { background: radial-gradient(ellipse at 30% 25%, rgba(200, 240, 225, 0.14), transparent 55%), color-mix(in srgb, var(--uc) 12%, #0c2240); box-shadow: 0 0.3em 0.8em rgba(0, 0, 0, 0.35); }
+.theme-aurora .tl-eq { background: rgba(3, 13, 26, 0.6); }
+.theme-aurora .pt-tag { background: rgba(3, 13, 26, 0.9); }
+.theme-aurora .or-card.ok, .theme-aurora .opt.ok { box-shadow: none; }

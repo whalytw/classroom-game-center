@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>數學實驗室｜教師大螢幕</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/style.css?v=ml1">
+<link rel="stylesheet" href="css/theme-ink.css?v=ml1">
+<link rel="stylesheet" href="css/theme-pastel.css?v=ml1">
+<link rel="stylesheet" href="css/theme-ocean.css?v=ml1">
+<link rel="stylesheet" href="css/theme-space.css?v=ml1">
+<link rel="stylesheet" href="css/theme-forest.css?v=ml1">
+<link rel="stylesheet" href="css/theme-aurora.css?v=ml1">
+<link rel="stylesheet" href="css/ml-tablet.css?v=ml1">
+<link rel="stylesheet" href="css/ml-host.css?v=ml1">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body class="ml-host">
+<div id="app" class="mh">
+  <header class="mh-bar">
+    <div class="mh-brand"><b>數學實驗室</b><span>房號 <b id="roomCode">----</b></span></div>
+    <div id="stateChip" class="mh-chip">連線中</div>
+    <div id="sessBox" class="mh-sess hidden"><small>全場剩餘</small><b id="sessTime">--:--</b></div>
+    <div class="mh-actions">
+      <button id="startBtn" class="mh-btn go" type="button">▶ 開始遊戲</button>
+      <button id="extendBtn" class="mh-btn" type="button">＋5 分鐘</button>
+      <button id="lockBtn" class="mh-btn stop" type="button">■ 結束並鎖定</button>
+      <button id="unlockBtn" class="mh-btn" type="button">↺ 解除鎖定</button>
+      <button id="panelsBtn" class="mh-btn ghost" type="button" title="收合左右欄，讓排行榜更大">⇔</button>
+      <button id="fsBtn" class="mh-btn ghost" type="button">⛶ 全螢幕</button>
+    </div>
+  </header>
+  <div id="fatal" class="mh-fatal hidden"></div>
+
+  <main class="mh-main">
+    <!-- 左：遊戲設定 -->
+    <aside id="setPanel" class="mh-panel mh-set">
+      <h2>遊戲設定</h2>
+      <div id="setForm" class="mh-form"></div>
+      <footer class="mh-setfoot">
+        <div id="draftNote" class="mh-note"></div>
+        <button id="applyBtn" class="mh-btn" type="button">套用（下一局生效）</button>
+        <button id="restartBtn" class="mh-btn warn" type="button">以新設定全員重新開始</button>
+      </footer>
+    </aside>
+
+    <!-- 中：QR Code／排行榜／錯題 -->
+    <section class="mh-center">
+      <div class="mh-tabs">
+        <label class="mh-qrtoggle"><input id="qrToggle" type="checkbox"> 顯示 QR Code</label>
+        <div class="mh-seg" role="tablist">
+          <button id="tabBoard" class="on" type="button">排行榜</button>
+          <button id="tabWrong" type="button">錯題排行</button>
+        </div>
+        <div id="boardModes" class="mh-seg small">
+          <button id="modeAll" class="on" type="button">全部紀錄</button>
+          <button id="modeBest" type="button">每人最佳</button>
+        </div>
+      </div>
+      <div id="boardStats" class="mh-stats"></div>
+      <div class="mh-view">
+        <div id="board" class="mh-board"></div>
+        <div id="wrong" class="mh-wrong hidden"></div>
+        <div id="qrCover" class="mh-qr hidden">
+          <div class="mh-qrbox"><div id="qrcode"></div></div>
+          <div class="mh-qrtext">
+            <div class="t1">用平板掃描加入</div>
+            <div class="t2">選擇自己的<b>座號</b></div>
+            <div class="t3">房號 <b id="qrRoom">----</b></div>
+            <div id="joinUrl" class="t4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：已加入的學生 -->
+    <aside id="rosterPanel" class="mh-panel mh-roster">
+      <h2>已加入 <b id="joinedN">0</b> 人<small>參加 <b id="activeN">0</b></small></h2>
+      <div class="mh-rtools">
+        <button id="allOnBtn" class="mh-btn small" type="button">全部參加</button>
+        <button id="allOffBtn" class="mh-btn small ghost" type="button">全部取消</button>
+        <label class="mh-check"><input id="autoInc" type="checkbox"> 新加入自動參加</label>
+      </div>
+      <div id="roster" class="mh-rlist"></div>
+      <footer class="mh-rfoot"><button id="clearBtn" class="mh-btn small ghost danger" type="button">清除全部成績</button></footer>
+    </aside>
+  </main>
+</div>
+
+<!-- 錯題檢討：題目＋空白板書區＋畫筆 -->
+<section id="review" class="rv hidden">
+  <header class="rv-top">
+    <div id="rvTitle" class="rv-title"></div>
+    <div class="rv-nav">
+      <span id="rvVer" class="rv-ver"></span>
+      <button id="rvPrev" class="mh-btn" type="button">◀ 上一題</button>
+      <button id="rvNext" class="mh-btn" type="button">下一題 ▶</button>
+      <button id="rvClose" class="mh-btn ghost" type="button">✕ 回到列表</button>
+    </div>
+  </header>
+  <div class="rv-body">
+    <div class="rv-q"><div id="rvZones"></div></div>
+    <div class="rv-blank"><span>空白板書區</span></div>
+    <canvas id="rvInk" class="rv-ink"></canvas>
+  </div>
+  <footer class="rv-tools">
+    <div id="rvColors" class="rv-colors"></div>
+    <label class="rv-size"><span id="rvDot" class="rv-dot"></span><input id="rvWidth" type="range" min="2" max="36" value="6"></label>
+    <button id="rvEraser" class="mh-btn" type="button">橡皮擦</button>
+    <button id="rvUndo" class="mh-btn" type="button">↶ 復原</button>
+    <button id="rvRedo" class="mh-btn" type="button">↷ 重作</button>
+    <button id="rvClear" class="mh-btn ghost" type="button">全部清除</button>
+    <span class="rv-gap"></span>
+    <button id="rvHint" class="mh-btn" type="button">顯示提示</button>
+    <button id="rvAns" class="mh-btn go" type="button">顯示正解</button>
+  </footer>
+</section>
+<div id="overlays"></div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/three/three.iife.min.js"></script>
+<script src="js/util.js?v=ml1"></script>
+<script src="js/theme.js?v=ml1"></script>
+<script src="js/settings.js?v=ml1"></script>
+<script src="js/audio.js?v=ml1"></script>
+<script src="js/input.js?v=ml1"></script>
+<script src="js/graph2d.js?v=ml1"></script>
+<script src="js/fx.js?v=ml1"></script>
+<script src="js/transition.js?v=ml1"></script>
+<script src="js/fx3d.js?v=ml1"></script>
+<script src="js/mascot.js?v=ml1"></script>
+<script src="js/zone.js?v=ml1"></script>
+<script src="js/bank.js?v=ml1"></script>
+<script src="js/gen-kit.js?v=ml1"></script>
+<script src="js/easy-kit.js?v=ml1"></script>
+<script src="js/levels/l0-gate.js?v=ml1"></script>
+<script src="js/levels/l1-bacteria.js?v=ml1"></script>
+<script src="js/levels/l2-bomb.js?v=ml1"></script>
+<script src="js/levels/l3-circuit.js?v=ml1"></script>
+<script src="js/levels/l4-telescope.js?v=ml1"></script>
+<script src="js/levels/l5-mirror.js?v=ml1"></script>
+<script src="js/levels/l7-tune.js?v=ml1"></script>
+<script src="js/levels/l8-graph.js?v=ml1"></script>
+<script src="js/levels/l9-slice.js?v=ml1"></script>
+<script src="js/levels/l10-order.js?v=ml1"></script>
+<script src="js/levels/l11-point.js?v=ml1"></script>
+<script src="js/levels/l12-tiles.js?v=ml1"></script>
+<script src="js/levels/l14-mole.js?v=ml1"></script>
+<script src="js/levels/l15-swipe.js?v=ml1"></script>
+<script src="js/levels/l16-bingo.js?v=ml1"></script>
+<script src="js/levels/l17-maze.js?v=ml1"></script>
+<script src="js/levels/l18-estimate.js?v=ml1"></script>
+<script src="js/levels/l19-shade.js?v=ml1"></script>
+<script src="js/levels/l20-bins.js?v=ml1"></script>
+<script src="js/levels/l21-spot.js?v=ml1"></script>
+<script src="js/levels/l22-chain.js?v=ml1"></script>
+<script src="js/levels/l23-shoot.js?v=ml1"></script>
+<script src="js/levels/l24-gmatch.js?v=ml1"></script>
+<script src="js/levels/l25-build.js?v=ml1"></script>
+<script src="js/levels/l26-balance.js?v=ml1"></script>
+<script src="js/banks/1A.js?v=ml1"></script>
+<script src="js/banks/gen-1A.js?v=ml1"></script>
+<script src="js/banks/play-1A.js?v=ml1"></script>
+<script src="js/banks/play2-1A.js?v=ml1"></script>
+<script src="js/banks/easy-1A.js?v=ml1"></script>
+<script src="js/banks/3A.js?v=ml1"></script>
+<script src="js/banks/3A-u05-07.js?v=ml1"></script>
+<script src="js/banks/gen-3A.js?v=ml1"></script>
+<script src="js/banks/play-3A.js?v=ml1"></script>
+<script src="js/banks/play2-3A.js?v=ml1"></script>
+<script src="js/banks/easy-3A.js?v=ml1"></script>
+<script src="js/banks/3B.js?v=ml1"></script>
+<script src="js/banks/4A.js?v=ml1"></script>
+<script src="js/banks/gen-4A.js?v=ml1"></script>
+<script src="js/banks/play-4A.js?v=ml1"></script>
+<script src="js/banks/play2-4A.js?v=ml1"></script>
+<script src="js/banks/easy-4A.js?v=ml1"></script>
+<script src="js/banks/4B.js?v=ml1"></script>
+<script src="js/ml-common.js?v=ml1"></script>
+<script type="module" src="js/ml-host.js?v=ml1"></script>
+</body>
+</html>

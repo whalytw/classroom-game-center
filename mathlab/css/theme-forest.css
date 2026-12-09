@@ -1,0 +1,156 @@
+/* 數學實驗室 — 夜晚森林風格（暗色、低亮度）
+   只在 <body class="theme-forest"> 時生效。由深海風格的樣式換色而來（css/theme-ocean.css 是範本），
+   底色是夜晚的墨綠色，文字用淡綠灰（不用純白）；大按鈕是深色底＋彩色邊框，沒有大面積亮色。
+   背景只有一排松樹剪影、零星的螢火蟲光點與淡淡的月光（CSS 漸層與 SVG，不用外部圖片）。 */
+
+.theme-forest #app {
+  --ink: #07301c;            /* 底色 */
+  --ink-deep: #042012;
+  --ink-card: #0c4026;
+  --paper: #d8e1d1;          /* 文字（不用純白） */
+  --paper-dim: #9aac8a;
+  --line: rgba(153, 191, 119, 0.24);
+  --grid-a: rgba(153, 191, 119, 0.07);
+  --grid-b: transparent;
+  --ok: #62cf98;
+  --bad: #ec7f6f;
+  --warn: #dfc06c;
+  --aqua: #89b860;
+  --aqua-deep: #1f6e47;
+  --sand: #dfc06c;
+  /* 背景圖案（不用重複的小點）：右上一輪滿月、上方垂下的藤蔓與葉子、下方兩層山丘與松樹剪影 */
+  --deco-band: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'><path d='M0 100 L0 52 C60 34 120 46 180 40 C250 32 320 48 400 38 L400 100 Z' fill='rgba(44,96,62,0.42)'/><g fill='rgba(5,20,12,0.92)'><path d='M0 100 L0 70 L14 40 L28 70 L22 70 L38 30 L54 70 L48 70 L62 46 L76 74 L92 34 L108 74 L120 56 L134 80 L150 44 L166 80 L182 52 L196 78 L214 36 L232 78 L246 58 L262 82 L278 42 L294 82 L310 54 L326 80 L344 32 L362 80 L376 60 L400 84 L400 100 Z'/></g><path d='M0 100 L0 92 C80 86 160 94 240 90 C300 87 350 92 400 90 L400 100 Z' fill='rgba(8,26,15,0.85)'/></svg>");
+  --moon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='rgba(232,230,196,0.05)'/><circle cx='50' cy='50' r='38' fill='rgba(232,230,196,0.07)'/><circle cx='50' cy='50' r='27' fill='rgba(232,228,190,0.45)'/><path d='M38 40 C42 36 48 38 46 44 C44 48 38 46 38 40Z M56 58 C62 56 64 62 60 64 C56 66 52 60 56 58Z' fill='rgba(190,186,150,0.35)'/></svg>");
+  --deco: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><g fill='none' stroke='rgba(46,92,56,0.6)' stroke-width='2.4' stroke-linecap='round'><path d='M18 0 C22 30 10 50 18 84'/><path d='M44 0 C40 22 50 40 44 58'/><path d='M372 0 C368 26 380 48 372 74'/><path d='M392 0 C396 18 388 30 392 44'/></g><g fill='rgba(70,130,80,0.5)'><ellipse cx='12' cy='30' rx='7' ry='3.5' transform='rotate(-30 12 30)'/><ellipse cx='24' cy='52' rx='7' ry='3.5' transform='rotate(30 24 52)'/><ellipse cx='14' cy='74' rx='6' ry='3' transform='rotate(-25 14 74)'/><ellipse cx='50' cy='26' rx='6' ry='3' transform='rotate(25 50 26)'/><ellipse cx='38' cy='46' rx='6' ry='3' transform='rotate(-30 38 46)'/><ellipse cx='378' cy='22' rx='7' ry='3.5' transform='rotate(30 378 22)'/><ellipse cx='366' cy='46' rx='7' ry='3.5' transform='rotate(-30 366 46)'/><ellipse cx='378' cy='66' rx='6' ry='3' transform='rotate(25 378 66)'/><ellipse cx='396' cy='34' rx='5' ry='2.6' transform='rotate(-25 396 34)'/></g></svg>");
+  background: var(--ink);
+  color: var(--paper);
+}
+.theme-forest { background: #03180e; }
+
+/* ---------- 教師列：深色、細的彩色底線 ---------- */
+.theme-forest #teacher-bar { background: #041c10; border-bottom: 1px solid rgba(137, 184, 96, 0.28); }
+.theme-forest .tb-btn { background: rgba(137, 184, 96, 0.07); border-color: rgba(153, 191, 119, 0.28); }
+.theme-forest .tb-btn.pressed, .theme-forest .tb-btn.holding { background: rgba(137, 184, 96, 0.2); }
+.theme-forest .tb-logo .l1 { stroke: rgba(216, 225, 209, 0.4); }
+
+/* ---------- 遊戲區：主題背景圖案（見檔案開頭的 --deco-band、--moon、--deco） ---------- */
+.theme-forest #zones { background: #03180e; }
+.theme-forest .zone-inner {
+  border: 1px solid rgba(120, 170, 110, 0.22);
+  background-color: var(--ink);
+  background-image:
+    var(--deco-band),
+    var(--deco),
+    var(--moon),
+    radial-gradient(ellipse at 92% 18%, rgba(230, 230, 190, 0.08), transparent 40%),
+    linear-gradient(180deg, #10291d 0%, #0b1f16 55%, #07150e 100%);
+  background-size: 100% 30cqh, 100% 30cqh, 15cqw 15cqw, 100% 100%, 100% 100%;
+  background-position: bottom left, 0 11cqh, 93% 12.5cqh, 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* HUD */
+.theme-forest .hud { background: rgba(3, 26, 15, 0.7); border-bottom-color: rgba(153, 191, 119, 0.18); }
+.theme-forest .hud-dots i { border-color: rgba(154, 172, 138, 0.55); }
+.theme-forest .hud-dots i.cur { border-color: var(--aqua); box-shadow: 0 0 0 0.45cqw rgba(137, 184, 96, 0.16); }
+.theme-forest .hud-bar { background: rgba(153, 191, 119, 0.08); }
+.theme-forest .hud-score { color: var(--sand); }
+
+/* 題目框、提示 */
+.theme-forest .lv-q { background: rgba(3, 26, 15, 0.72); border-radius: 0.5em; }
+.theme-forest .lv-hint { border-color: rgba(223, 192, 108, 0.3); }
+.theme-forest .lv-hint .hi { background: rgba(223, 192, 108, 0.16); }
+.theme-forest .lv-hint.on { background: rgba(223, 192, 108, 0.08); }
+.theme-forest .lv-hint.on .hi { background: rgba(223, 192, 108, 0.85); color: #2a2000; }
+.theme-forest .lv-hint.answer { background: rgba(98, 207, 152, 0.08); }
+.theme-forest .lv-hint.answer .hi { background: rgba(98, 207, 152, 0.85); color: #06291a; }
+
+/* ---------- 按鈕：深色底＋彩色邊框與文字（不用大面積亮色） ---------- */
+.theme-forest .btn-go {
+  background: color-mix(in srgb, var(--uc) 26%, #07301c); color: color-mix(in srgb, var(--uc) 70%, #edf2e9);
+  border: 0.12em solid color-mix(in srgb, var(--uc) 75%, transparent);
+  box-shadow: 0 0.26em 0 rgba(0, 0, 0, 0.45);
+}
+.theme-forest .btn-go.as-label { background: transparent; color: var(--paper-dim); border: 2px dashed var(--line); box-shadow: none; }
+.theme-forest .btn-help {
+  background: rgba(223, 192, 108, 0.1); color: var(--sand); border: 0.12em dashed rgba(223, 192, 108, 0.7); transform: none;
+  box-shadow: 0 0.22em 0 rgba(0, 0, 0, 0.4);
+}
+.theme-forest .btn-help.pressed { transform: scale(0.95); }
+.theme-forest .btn-help.used { background: transparent; color: var(--paper-dim); border-color: rgba(154, 172, 138, 0.4); }
+.theme-forest .btn-start, .theme-forest .btn-next, .theme-forest .btn-again {
+  background: linear-gradient(#115a36, #0b4428); color: #e2ecda; border: 0.12em solid rgba(137, 184, 96, 0.75);
+  box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45);
+}
+.theme-forest .btn-start { animation: forestBreathe 3s ease-in-out infinite; }
+@keyframes forestBreathe { 0%, 100% { box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(137, 184, 96, 0.28); } 50% { box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.45), 0 0 0 1.2cqw rgba(137, 184, 96, 0); } }
+.theme-forest .btn-next .prog, .theme-forest .btn-again .prog { background: rgba(98, 207, 152, 0.7); }
+
+/* ---------- 卡片類：深色底、圓角、發光收斂 ---------- */
+.theme-forest .opt, .theme-forest .sock, .theme-forest .tf-row, .theme-forest .w-tag, .theme-forest .g-tag, .theme-forest .rs-item {
+  border-radius: 0.6em;
+}
+.theme-forest .opt.on { background: color-mix(in srgb, var(--uc) 20%, var(--ink-card)); }
+.theme-forest .opt.ok { box-shadow: 0 0 0.7em rgba(98, 207, 152, 0.35); }
+.theme-forest .opt.answer, .theme-forest .w-tag.answer, .theme-forest .tf-b.answer { animation-name: forestGlow; }
+@keyframes forestGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(98, 207, 152, 0.45); } 50% { box-shadow: 0 0 0.8em 0.12em rgba(98, 207, 152, 0.4); } }
+.theme-forest .tf-b.on { background: color-mix(in srgb, var(--uc) 30%, var(--ink-card)); color: color-mix(in srgb, var(--uc) 70%, #edf2e9); box-shadow: none; }
+.theme-forest .tf-row.hinted .tf-b.on { background: rgba(223, 192, 108, 0.3); border-color: var(--warn); color: var(--sand); }
+
+/* 第 1 關 */
+.theme-forest .sl-track { background: rgba(153, 191, 119, 0.16); }
+.theme-forest .g-target::after { background: rgba(223, 192, 108, 0.85); }
+
+/* 第 2 關：炸彈改成深色箱子 */
+.theme-forest .bomb .box { fill: #124a2e; stroke: #516f36; }
+.theme-forest .bomb .sticks rect { fill: #a2524a; stroke: #6e2f2a; }
+.theme-forest .bomb .strap { fill: #516f36; }
+.theme-forest .bomb .grill { fill: #0b3420; }
+.theme-forest .bomb .screen { fill: #03180e; }
+
+/* 第 3 關：接線板 */
+.theme-forest .l3 .board { background-color: rgba(3, 28, 16, 0.72); background-image: linear-gradient(rgba(137, 184, 96, 0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(137, 184, 96, 0.10) 1px, transparent 1px); background-size: 4cqw 4cqw; }
+.theme-forest .plug { background: var(--sand); border-color: #07301c; box-shadow: 0 0 0 0.2cqw rgba(223, 192, 108, 0.35); }
+.theme-forest .sock-r.lit .bulb { background: #e9d9a0; box-shadow: 0 0 0.6em 0.1em rgba(223, 192, 108, 0.6); }
+
+/* 第 4 關：望遠鏡改成深色圓窗 */
+.theme-forest .lens {
+  background: radial-gradient(circle at 40% 35%, #0e482b 0%, #07301c 60%, #042012 100%);
+  border-color: #2b6046; box-shadow: 0 0 0 0.5cqw #657b52, 0 0 3cqw rgba(0, 0, 0, 0.6), inset 0 0 3cqw rgba(0, 0, 0, 0.7);
+}
+.theme-forest .lens .stars { opacity: 0.35; }
+.theme-forest .lens-num { text-shadow: 0 0 0.3em color-mix(in srgb, var(--uc) 60%, transparent); }
+.theme-forest .dl-win { background: #031a0f; }
+
+/* 第 6 關、圖形卡 */
+.theme-forest .v3d { background: #052a18; }
+
+/* ---------- 提示訊息 ---------- */
+.theme-forest .toast { background: rgba(3, 26, 15, 0.95); border-width: 0.12em; }
+
+/* ---------- 轉場：深色幕，上下緣是一條淡淡的光帶 ---------- */
+.theme-forest .tr-sheet {
+  background-color: #0a2016;
+  background-image: var(--moon), var(--deco), var(--deco-band), linear-gradient(180deg, #10291d, #06120c);
+  background-size: 24cqw 24cqw, 100% 32%, 100% 32%, 100% 100%;
+  background-position: 80% 10%, 0 0, bottom left, 0 0;
+  background-repeat: no-repeat;
+}
+.theme-forest .tr-sheet::before, .theme-forest .tr-sheet::after { height: 0.5cqh; box-shadow: 0 0 1.4cqh 0.2cqh var(--tc); opacity: 0.8; }
+.theme-forest .tr-unit { background: rgba(3, 26, 15, 0.85); }
+
+/* ---------- 待機畫面 ---------- */
+.theme-forest .idle-title { color: #d0dfc3; letter-spacing: 0.1em; }
+.theme-forest .idle-rules b { color: var(--sand); }
+
+/* ---------- 總分 ---------- */
+.theme-forest .rs-title { color: #d0dfc3; }
+.theme-forest .rs-score .num { color: var(--sand); }
+.theme-forest .rs-item { background: rgba(3, 26, 15, 0.66); }
+
+
+/* ---------- 新玩法（切切樂、排序輸送帶、座標尋寶、公式拼圖） ---------- */
+.theme-forest .sl-pill { background: radial-gradient(ellipse at 30% 25%, rgba(219, 236, 204, 0.14), transparent 55%), color-mix(in srgb, var(--uc) 12%, #0c4026); box-shadow: 0 0.3em 0.8em rgba(0, 0, 0, 0.35); }
+.theme-forest .tl-eq { background: rgba(3, 26, 15, 0.6); }
+.theme-forest .pt-tag { background: rgba(3, 26, 15, 0.9); }
+.theme-forest .or-card.ok, .theme-forest .opt.ok { box-shadow: none; }

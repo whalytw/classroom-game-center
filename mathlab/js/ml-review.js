@@ -1,0 +1,221 @@
+/* 數學實驗室（Classroom Game Center 版）— 錯題檢討：在大螢幕重現題目，教師用畫筆講解
+   題目由學生平板記錄的「題目代號＋亂數種子」重建（LG.bank.rebuild），和學生當時看到的一樣。 */
+const LG = window.LG, U = LG.util, M = LG.ml;
+const $ = id => document.getElementById(id);
+
+/* ---------- 只顯示題目的遊戲區（不能作答、不計時） ---------- */
+class ReviewZone extends LG.Zone {
+  constructor(host) {
+    super(0, host);
+    this.root.classList.add('ml-land', 'ml-review');
+  }
+  showIdle() { this.clearScreen(); }
+  show(R, cfg) {
+    this.tasks = [];
+    this.trans.stop();
+    this.fx.clear();
+    this.toastEl.className = 'toast';
+    this.stage.querySelectorAll('.m-pop, .intro').forEach(e => e.remove());
+    this.cfg = Object.assign({}, cfg, { levels: [R] });
+    this.results = [];
+    this.li = 0;
+    this.combo = 0;
+    this.mountLevel(R);
+    // 讓關卡把題目畫完整（有些玩法在 start 才出現內容），再改成檢討狀態：點擊不會作答、時間不會走
+    this.state = 'playing';
+    try { this.level && this.level.start(); } catch (e) { console.error(e); }
+    this.state = 'review';
+    this.revealed = false;
+    if (this.scr) this.scr.actions.classList.add('rv-hide');
+  }
+  hint() { if (this.level) this.showHint(); }
+  answerOn() {
+    if (!this.level || this.revealed) return;
+    this.revealed = true;
+    this.state = 'resolving';
+    try { this.level.reveal('wrong'); } catch (e) { console.error(e); }
+    this.showAnswer();
+    this.state = 'review';
+  }
+}
+
+/* ---------- 畫筆 ---------- */
+class Ink {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.g = canvas.getContext('2d');
+    this.color = '#ff4d5e';
+    this.width = 6;
+    this.mode = 'pen';
+    this.page = { strokes: [], redo: [] };
+    this.live = new Map();
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    canvas.addEventListener('pointerdown', e => this.down(e));
+    canvas.addEventListener('pointermove', e => this.move(e));
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => canvas.addEventListener(t, e => this.up(e)));
+  }
+  resize() {
+    const r = this.cv.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = r.width; this.h = r.height;
+    this.cv.width = Math.round(r.width * pr); this.cv.height = Math.round(r.height * pr);
+    this.g.setTransform(pr, 0, 0, pr, 0, 0);
+    this.redraw();
+  }
+  setPage(page) { this.page = page; this.live.clear(); this.redraw(); }
+  pt(e) { const r = this.cv.getBoundingClientRect(); return [(e.clientX - r.left) / this.w, (e.clientY - r.top) / this.h]; }
+  // 線寬以 1920 寬的畫面為準，換螢幕大小時比例不變
+  px(w) { return w * this.w / 1920 * 1.6; }
+  down(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { this.cv.setPointerCapture(e.pointerId); } catch { /* 略過 */ }
+    const s = { mode: this.mode, color: this.color, w: this.mode === 'eraser' ? this.width * 4 : this.width, pts: [this.pt(e)] };
+    this.live.set(e.pointerId, s);
+    this.drawStroke(s, true);
+    e.preventDefault();
+  }
+  move(e) {
+    const s = this.live.get(e.pointerId);
+    if (!s) return;
+    let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (!evs.length) evs = [e];
+    for (const ev of evs) s.pts.push(this.pt(ev));
+    this.redraw();
+  }
+  up(e) {
+    const s = this.live.get(e.pointerId);
+    if (!s) return;
+    this.live.delete(e.pointerId);
+    this.page.strokes.push(s);
+    this.page.redo = [];
+    this.redraw();
+    this.onChange && this.onChange();
+  }
+  undo() { const s = this.page.strokes.pop(); if (s) { this.page.redo.push(s); this.redraw(); this.onChange && this.onChange(); } }
+  redo() { const s = this.page.redo.pop(); if (s) { this.page.strokes.push(s); this.redraw(); this.onChange && this.onChange(); } }
+  clear() {
+    if (!this.visible().length) return;
+    this.page.strokes.push({ mode: 'clear' });
+    this.page.redo = [];
+    this.redraw();
+    this.onChange && this.onChange();
+  }
+  visible() {
+    const st = this.page.strokes;
+    let i = st.length - 1;
+    while (i >= 0 && st[i].mode !== 'clear') i--;
+    return st.slice(i + 1);
+  }
+  redraw() {
+    const g = this.g;
+    g.clearRect(0, 0, this.w, this.h);
+    for (const s of this.visible()) this.drawStroke(s);
+    for (const s of this.live.values()) this.drawStroke(s);
+  }
+  drawStroke(s) {
+    const g = this.g, p = s.pts;
+    if (!p || !p.length) return;
+    g.save();
+    g.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';
+    g.strokeStyle = g.fillStyle = s.color;
+    g.lineWidth = this.px(s.w);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const X = q => q[0] * this.w, Y = q => q[1] * this.h;
+    if (p.length === 1) {
+      g.beginPath(); g.arc(X(p[0]), Y(p[0]), g.lineWidth / 2, 0, Math.PI * 2); g.fill();
+    } else {
+      g.beginPath();
+      g.moveTo(X(p[0]), Y(p[0]));
+      for (let i = 1; i < p.length - 1; i++) {
+        const mx = (X(p[i]) + X(p[i + 1])) / 2, my = (Y(p[i]) + Y(p[i + 1])) / 2;
+        g.quadraticCurveTo(X(p[i]), Y(p[i]), mx, my);
+      }
+      g.lineTo(X(p[p.length - 1]), Y(p[p.length - 1]));
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+/* ---------- 檢討畫面 ---------- */
+export function createReview({ getCfg, onClose }) {
+  const el = $('review');
+  const zone = new ReviewZone($('rvZones'));
+  const ink = new Ink($('rvInk'));
+  const pages = new Map();          // 每一題（含版本）各自保留板書
+  let list = [], idx = 0, ver = 0;
+
+  const light = () => ['ink', 'pastel'].includes(LG.settings.data.theme);
+  const colors = () => [light() ? ['#1d2733', '黑'] : ['#ffffff', '白'], ['#ff4d5e', '紅'], ['#ffc233', '黃'], ['#3ddc84', '綠'], ['#3fa9ff', '藍']];
+  function renderColors() {
+    const box = $('rvColors');
+    box.innerHTML = '';
+    colors().forEach(([c, name], i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'rv-color'; b.style.setProperty('--c', c); b.title = name; b.textContent = name;
+      b.addEventListener('click', () => { ink.color = c; ink.mode = 'pen'; syncTools(); });
+      box.appendChild(b);
+      if (i === 1 && !box.dataset.init) { ink.color = c; box.dataset.init = '1'; }
+    });
+    syncTools();
+  }
+  function syncTools() {
+    $('rvColors').querySelectorAll('.rv-color').forEach(b => b.classList.toggle('on', ink.mode === 'pen' && b.style.getPropertyValue('--c') === ink.color));
+    $('rvEraser').classList.toggle('on', ink.mode === 'eraser');
+    const d = $('rvDot'), w = Math.max(4, ink.width * 1.3);
+    d.style.width = d.style.height = w + 'px';
+    d.style.background = ink.mode === 'eraser' ? 'transparent' : ink.color;
+    d.style.borderColor = ink.mode === 'eraser' ? '#fff' : ink.color;
+    $('rvUndo').disabled = !ink.page.strokes.length;
+    $('rvRedo').disabled = !ink.page.redo.length;
+    $('rvClear').disabled = !ink.visible().length;
+  }
+  ink.onChange = syncTools;
+  $('rvWidth').addEventListener('input', e => { ink.width = Number(e.target.value); syncTools(); });
+  $('rvEraser').addEventListener('click', () => { ink.mode = ink.mode === 'eraser' ? 'pen' : 'eraser'; syncTools(); });
+  $('rvUndo').addEventListener('click', () => ink.undo());
+  $('rvRedo').addEventListener('click', () => ink.redo());
+  $('rvClear').addEventListener('click', () => ink.clear());
+  $('rvHint').addEventListener('click', () => zone.hint());
+  $('rvAns').addEventListener('click', () => { zone.answerOn(); $('rvAns').disabled = true; });
+  $('rvPrev').addEventListener('click', () => go(idx - 1, 0));
+  $('rvNext').addEventListener('click', () => go(idx + 1, 0));
+  $('rvClose').addEventListener('click', close);
+  $('rvVer').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) go(idx, ver + Number(b.dataset.d));
+  });
+
+  function go(i, v) {
+    if (!list.length) return;
+    idx = (i + list.length) % list.length;
+    const E = list[idx];
+    ver = (v + E.inst.length) % E.inst.length;
+    const R = LG.bank.rebuild(E.inst[ver]);
+    const rate = E.seen ? Math.round(E.wrong / E.seen * 100) : 0;
+    $('rvTitle').innerHTML = `<span class="rv-rank">${idx + 1}</span><span class="rv-unit">${M.esc(E.unitLabel)}</span><span>${M.esc(E.mechLabel)}</span>` +
+      `<span class="rv-cnt">答錯 <b>${E.wrong}</b> 次${E.help ? `・求救後答對 ${E.help} 次` : ''}・出現 ${E.seen} 次（${rate}%）</span>`;
+    $('rvVer').innerHTML = E.inst.length > 1
+      ? `<button type="button" data-d="-1">◀</button>不同版本 ${ver + 1}／${E.inst.length}<button type="button" data-d="1">▶</button>` : '';
+    $('rvPrev').disabled = $('rvNext').disabled = list.length < 2;
+    $('rvAns').disabled = false;
+    if (R) zone.show(R, getCfg());
+    else { zone.clearScreen(); zone.screen = U.el('div', 'rv-missing', '這一題無法重建（題庫版本可能已更新）'); zone.screenHost.appendChild(zone.screen); }
+    const key = E.key + '#' + ver;
+    if (!pages.has(key)) pages.set(key, { strokes: [], redo: [] });
+    ink.setPage(pages.get(key));
+    syncTools();
+  }
+
+  function open(entries, i) {
+    list = entries;
+    el.classList.remove('hidden');
+    renderColors();
+    requestAnimationFrame(() => { ink.resize(); go(i, 0); });
+  }
+  function close() {
+    el.classList.add('hidden');
+    zone.clearScreen();
+    onClose && onClose();
+  }
+  return { open, close, zone, get isOpen() { return !el.classList.contains('hidden'); } };
+}

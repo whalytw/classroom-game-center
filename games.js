@@ -14,5 +14,13 @@ export const games = [
     enabled: true,
     hostPage: "./trig-host.html",
     joinPage: "./trig-join.html"
+  },
+  {
+    id: "math-lab",
+    name: "數學實驗室",
+    description: "高中數學複習闖關（25 種玩法）：學生用平板各自闖關、可重玩，大螢幕即時排行榜，結束後檢討全班錯題。",
+    enabled: true,
+    hostPage: "./mathlab/host.html",
+    joinPage: "./mathlab/join.html"
   }
 ];
