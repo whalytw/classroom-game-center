@@ -130,3 +130,17 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
   .rj-panel { min-height: 0; }
   .rj-answers { flex: 0 0 auto; grid-auto-rows: clamp(70px, 11vh, 130px); }
 }
+
+/* 自己的動物（點了可以換） */
+.rj-mebtn { display: contents; }
+.rj-mebtn img, .rj-mebtn .who { cursor: pointer; }
+.rj-me .who em { font-style: normal; font-size: .75rem; color: #9fd3ff; border: 1px solid #3b6292; border-radius: 99px; padding: 0 8px; margin-top: 3px; align-self: center; }
+.rj-pickview { position: fixed; inset: 0; z-index: 70; background: rgba(5, 11, 22, .86); display: grid; place-items: center; padding: 16px; }
+.rj-pickview .box { width: min(980px, 96vw); max-height: 92vh; display: flex; flex-direction: column; background: #12233b; border: 2px solid #2b4a72; border-radius: 20px; padding: 14px 16px; }
+.rj-pickview header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rj-pickview h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+.rj-pickgrid { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.rj-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; border: 3px solid transparent; background: #1d3657; color: #eaf3ff; font: inherit; font-weight: 800; cursor: pointer; }
+.rj-pick img { width: 76px; height: 76px; object-fit: contain; }
+.rj-pick.on { border-color: #ffd34d; background: #2b4a72; }
+.rj-me .who { display: flex; flex-direction: column; align-items: center; }

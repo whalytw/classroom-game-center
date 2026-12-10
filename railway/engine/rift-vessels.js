@@ -68,7 +68,7 @@ export class RiftVessels {
     scene.add(this.group);
     const loader = new GLTFLoader();
     this.ready = Promise.all(ASSETS.map(name =>
-      loader.loadAsync(new URL('../assets/models/' + name + '.glb', import.meta.url).href)
+      loader.loadAsync(new URL('assets/models/' + name + '.glb', globalThis.RR_ASSET_BASE || new URL('../', import.meta.url)).href)   // 課堂版：從 math-railway-race 網站讀
         .then(({scene: model}) => {
           if (!this.active) { release(model); return; }
           this.sources.set(name, sourceModel(model));

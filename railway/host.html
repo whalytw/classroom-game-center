@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr1">
+<link rel="stylesheet" href="css/rr-host.css?v=rr2">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr1"></script>
+<script type="module" src="js/rr-host.js?v=rr2"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -46,10 +46,11 @@
       <div class="rh-view">
         <div id="live" class="rh-live">
           <div class="rh-3d"><canvas id="scene"></canvas><div id="viewTags" class="rh-viewtags"></div>
+            <div id="liveHint" class="rh-livehint hidden"></div>
             <div id="countdown" class="rh-count hidden"><small>準備出發</small><b>5</b></div>
             <div id="loading" class="rh-loading hidden"><div><p>正在鋪設賽道…</p><div class="bar"><i id="loadBar"></i></div><small id="loadText"></small></div></div>
           </div>
-          <div id="strip" class="rh-strip"><div class="track"><i class="start"></i><i class="goal"></i></div></div>
+          <div id="strip" class="rh-strip empty"><div class="track"><i class="start"></i><i class="goal"></i></div></div>
         </div>
         <div id="result" class="rh-result hidden"></div>
         <div id="wrong" class="rh-wrong hidden"></div>

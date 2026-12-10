@@ -1,9 +1,9 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr1';
-import { RaceScene, driverForSeat, mapKey } from './rr-scene.js?v=rr1';
-import { SECONDS, LENGTHS, ELEVATIONS, QUALITY_LABEL, VOLUMES, VOL_LABEL, sanitize, loadBooks, mapOf, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr1';
+import { connect, isPermissionError } from './rr-net.js?v=rr2';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr2';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr2';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -52,8 +52,9 @@ async function boot() {
     net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
     net.on(`playerAccess/${room}`, v => { players = v || {}; autoInclude(); syncLobby(); renderRoster(); });
     net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
-    net.on(`rrPos/${room}`, v => { pos = v || {}; renderRoster(); checkAllFinished(); if (view === 'result') renderResult(); });
-    net.on(`rrLog/${room}`, v => { logs = v || {}; if (view === 'wrong') renderWrong(); });
+    net.on(`rrPos/${room}`, v => { pos = v || {}; renderRoster(); checkAllFinished(); if (view === 'result') renderResult(); },
+      e => fatal(isPermissionError(e) ? '讀不到學生的比賽位置：請到 Firebase 發布 firebase-rules-v11.json（新增 rrPos、rrLog），否則轉播與名單不會動。' : '讀取比賽位置失敗：' + (e?.message || e)));
+    net.on(`rrLog/${room}`, v => { logs = v || {}; if (view === 'wrong') renderWrong(); }, e => console.warn('讀取作答紀錄失敗', e));
     net.on(`hostPasses/${token}`, v => {
       hostOk = !!v && v.status === 'active' && Date.now() < v.expiresAt;
       if (!hostOk) fatal('教師控制連結已關閉或到期。');
@@ -140,50 +141,96 @@ function checkAllFinished() {
 
 /* ---------- 左：設定 ---------- */
 function opt(v, label, cur) { return `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${label}</option>`; }
+const openSecs = new Set(['track']);
+let mixRows = null;   // 自訂地形：四列 { biome, percent }（原始輸入，送出前才換算成合計 100）
+function onOff(k, label, cur) { return `<div class="rh-f"><label>${label}</label><select data-k="${k}">${opt('on', '開啟', cur ? 'on' : 'off')}${opt('off', '關閉', cur ? 'on' : 'off')}</select></div>`; }
+function sec(id, title, body) { return `<details class="rh-sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary>${title}</summary><div class="rh-secbody">${body}</div></details>`; }
 function renderForm() {
   const d = draft, bk = books.find(b => b.id === d.book) || books[0];
   const units = bk.units.map(u => `<label class="rh-unit"><input type="checkbox" data-unit="${u.topic}"${d.units.includes(u.topic) ? ' checked' : ''}>${esc(u.label)}</label>`).join('');
+  const custom = d.mix.length > 0;
+  if (custom && !mixRows) mixRows = d.mix.map(r => ({ ...r }));
+  const rows = (mixRows || []).concat(Array.from({ length: 4 }, () => ({ biome: '', percent: 0 }))).slice(0, 4);
+  const shown = custom ? d.mix : mixForSeed(d.seed);
+  const mixText = shown.map(r => `${BIOMES[r.biome]} ${Math.round(r.percent)}%`).join('・');
   $('setForm').innerHTML = `
     <div class="rh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, `${b.name}（${b.source}）`, d.book)).join('')}</select></div>
     <div class="rh-f rh-col"><label>出題單元 <button type="button" class="rh-chipbtn" data-all="1">全選</button></label><div class="rh-units">${units}</div></div>
     <div class="rh-grid2">
       <div class="rh-f"><label>每題秒數</label><select data-k="seconds">${SECONDS.map(n => opt(n, n + ' 秒', d.seconds)).join('')}</select></div>
-      <div class="rh-f"><label>賽道長度</label><select data-k="length">${LENGTHS.map(n => opt(n, n + ' 公里', d.length)).join('')}</select></div>
-      <div class="rh-f"><label>軌道起伏</label><select data-k="elevation">${ELEVATIONS.map(n => opt(n, n ? n + ' 公尺' : '平坦', d.elevation)).join('')}</select></div>
-      <div class="rh-f"><label>平板畫質</label><select data-k="quality">${Object.keys(QUALITY_LABEL).map(k => opt(k, QUALITY_LABEL[k], d.quality)).join('')}</select></div>
       <div class="rh-f"><label>班級人數</label><select data-k="classSize">${Array.from({ length: 56 }, (_, i) => i + 5).map(n => opt(n, n + ' 人', d.classSize)).join('')}</select></div>
       <div class="rh-f"><label>平板音效</label><select data-k="volume">${VOLUMES.map(n => opt(n, VOL_LABEL[n], d.volume)).join('')}</select></div>
     </div>
-    <div class="rh-f rh-map"><label>地圖</label><span>代號 <b>${esc(d.seed)}</b></span><button type="button" class="rh-btn small" data-newmap="1">🎲 換一張地圖</button></div>
-    <details class="rh-f rh-col"><summary>噴射加速速度（km/h）</summary>
+    ${sec('track', '賽道', `
+      <div class="rh-f"><label>軌道模式</label><select data-k="route">${Object.entries(ROUTES).map(([k, v]) => opt(k, v, d.route)).join('')}</select></div>
+      <div class="rh-grid2">
+        <div class="rh-f"><label>競賽長度</label><select data-k="length">${LENGTHS.map(n => opt(n, n + ' 公里', d.length)).join('')}</select></div>
+        <div class="rh-f"><label>沿線車站</label><select data-k="stations">${STATIONS.map(n => opt(n, n + ' 座', d.stations)).join('')}</select></div>
+        <div class="rh-f"><label>軌道起伏上限</label><select data-k="elevation">${ELEVATIONS.map(n => opt(n, n ? n + ' 公尺' : (d.route === 'loop' ? '僅跨線坡' : '平坦'), d.elevation)).join('')}</select></div>
+        <div class="rh-f"><label>異次元機率</label><select data-k="rift">${RIFTS.map(n => opt(n, n ? n + '%' : '關閉', d.rift)).join('')}</select></div>
+      </div>
+      <div class="rh-f rh-map"><label>地圖</label><span>代號 <b>${esc(d.seed)}</b></span><button type="button" class="rh-btn small" data-newmap="1">🎲 換一張地圖</button></div>`)}
+    ${sec('mix', '地形環境', `
+      <div class="rh-seg small rh-mixmode"><button type="button" data-mixmode="random" class="${custom ? '' : 'on'}">隨地圖代號</button><button type="button" data-mixmode="custom" class="${custom ? 'on' : ''}">自訂比例</button></div>
+      ${custom ? `<div class="rh-mixrows">${rows.map((r, i) => `<div class="rh-mixrow"><i style="background:${BIOME_DOT[r.biome] || '#26405f'}"></i><select data-mixb="${i}">${opt('', '—', r.biome)}${Object.entries(BIOMES).map(([k, v]) => opt(k, v, r.biome)).join('')}</select><input type="number" min="0" max="100" data-mixp="${i}" value="${r.biome ? r.percent : ''}" placeholder="%"><span>%</span></div>`).join('')}</div>
+        <button type="button" class="rh-chipbtn" data-mixrand="1">↻ 隨機環境</button>` : ''}
+      <small class="rh-hint">${custom ? '最多 4 種地形，比例會自動換算成合計 100%。' : '換地圖時隨機 2～4 種地形。'}<br>目前：${mixText}</small>`)}
+    ${sec('view', '平板畫面', `
+      <div class="rh-grid2">
+        <div class="rh-f"><label>場景物件數</label><select data-k="density">${DENSITIES.map(n => opt(n, n.toLocaleString(), d.density)).join('')}</select></div>
+        <div class="rh-f"><label>可視距離</label><select data-k="view">${VIEWS.map(n => opt(n, n + ' 公尺', d.view)).join('')}</select></div>
+        <div class="rh-f"><label>渲染解析度</label><select data-k="res">${RESOLUTIONS.map(n => opt(n, n + '×', d.res)).join('')}</select></div>
+        ${onOff('features', '橋隧與河谷', d.features)}
+        ${onOff('skyline', '遠山與動態雲', d.skyline)}
+        ${onOff('airshow', '雙翼飛機表演', d.airshow)}
+      </div>
+      <small class="rh-hint">平板跑不順就把物件數、可視距離、解析度調低。大螢幕至少用 2,000 物件、550 公尺。</small>`)}
+    ${sec('jet', '噴射加速速度（km/h）', `
       <div class="rh-caps">${[0, 1, 2].map(i => `<label>JET ${i + 1}<input type="number" min="61" max="120" data-cap="${i}" value="${d.caps[i]}"></label>`).join('')}</div>
-      <small class="rh-hint">平常 60 km/h。答對時剩餘秒數接成加速時間，累積一、二、三段分別是 JET 1、2、3。</small>
-    </details>`;
+      <small class="rh-hint">平常 60 km/h。答對時剩餘秒數接成加速時間，累積一、二、三段分別是 JET 1、2、3。</small>`)}`;
   updateDraftNote();
 }
+const BIOME_DOT = { Forest: '#58816a', Hills: '#9eac71', Pastoral: '#d0b662', Desert: '#d4a879', Rural: '#a68162', Lakeside: '#6da7b4', Snow: '#c6dcdf', Volcano: '#897389' };
 function onFormChange(e) {
   const t = e.target, k = t.dataset.k;
   if (k) {
-    const num = ['seconds', 'length', 'elevation', 'classSize', 'volume'];
-    draft[k] = num.includes(k) ? Number(t.value) : t.value;
+    const num = ['seconds', 'length', 'elevation', 'classSize', 'volume', 'stations', 'rift', 'density', 'view', 'res'];
+    draft[k] = num.includes(k) ? Number(t.value) : ['features', 'skyline', 'airshow'].includes(k) ? t.value === 'on' : t.value;
     if (k === 'book') draft.units = [];
   } else if (t.dataset.unit) {
     const u = t.dataset.unit;
     draft.units = t.checked ? [...new Set(draft.units.concat(u))] : draft.units.filter(x => x !== u);
     if (!draft.units.length) { draft.units = [u]; t.checked = true; }
+  } else if (t.dataset.mixb != null || t.dataset.mixp != null) {
+    const rows = [0, 1, 2, 3].map(i => ({ biome: document.querySelector(`[data-mixb="${i}"]`).value, percent: Number(document.querySelector(`[data-mixp="${i}"]`).value) || 0 }));
+    const i = Number(t.dataset.mixb ?? -1);
+    if (i >= 0 && rows[i].biome && !rows[i].percent) rows[i].percent = 25;
+    if (i >= 0 && rows.some((r, j) => j !== i && r.biome && r.biome === rows[i].biome)) { alert('每一列請選不同的地形。'); renderForm(); return; }
+    mixRows = rows.filter(r => r.biome);
+    const mix = cleanMix(mixRows);
+    if (!mix.length) { alert('至少要有一種地形，比例大於 0。'); renderForm(); return; }
+    draft.mix = mix;
+    changed(true);
+    return;
   } else if (t.dataset.cap != null) {
     const caps = [0, 1, 2].map(i => Number(document.querySelector(`[data-cap="${i}"]`).value));
     if (caps.every((x, i) => Number.isInteger(x) && x > (i ? caps[i - 1] : 60) && x <= 120)) draft.caps = caps;
     else { alert('三級速度要一級比一級快，介於 61 到 120 km/h。'); renderForm(); return; }
   }
-  changed(k === 'book');
+  changed(k === 'book' || k === 'route');
 }
 function onFormClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.all) draft.units = (books.find(x => x.id === draft.book) || books[0]).units.map(u => u.topic);
   else if (b.dataset.newmap) draft.seed = newSeed();
-  else return;
+  else if (b.dataset.mixmode) {
+    if (b.dataset.mixmode === 'custom') { if (!draft.mix.length) { draft.mix = mixForSeed(draft.seed).map(r => ({ biome: r.biome, percent: Math.round(r.percent) })); draft.mix = cleanMix(draft.mix); } mixRows = draft.mix.map(r => ({ ...r })); }
+    else { draft.mix = []; mixRows = null; }
+  } else if (b.dataset.mixrand) {
+    draft.mix = cleanMix(mixForSeed(newSeed()).map(r => ({ biome: r.biome, percent: Math.round(r.percent) })));
+    mixRows = draft.mix.map(r => ({ ...r }));
+  } else return;
   changed(true);
 }
 async function changed(rerender) {
@@ -202,7 +249,7 @@ function updateDraftNote() {
 async function setupScene() {
   scene = new RaceScene($('scene'), { views: [0, 1, 2], camera: 'chase', tagScale: 0.8 });
   scene.onError = e => fatal(e.message);
-  try { await scene.init('host'); } catch (e) { fatal('無法顯示 3D 畫面：' + (e?.message || e)); return; }
+  try { await scene.init(); scene.setResolution(1); } catch (e) { fatal('無法顯示 3D 畫面：' + (e?.message || e)); return; }
   ensureWorld();
   let last = performance.now();
   const frame = t => {
@@ -210,10 +257,17 @@ async function setupScene() {
     const realDt = Math.min(3, Math.max(0, (t - last) / 1000)), dt = Math.min(0.25, realDt); last = t;
     if (!scene.world || document.hidden) return;
     try { updateBroadcast(realDt); } catch (e) { console.error(e); }
-    if (view === 'live' && !(showQR && qrSize === 'huge')) scene.frame(dt);
+    const since = status() !== 'setup' && gs?.startAt ? (net.now() - Number(gs.startAt)) / 1000 : 0;
+    if (status() === 'racing' && scene.roundId !== curRid() && !roundPending) {
+      roundPending = true;
+      scene.startRound(curRid()).catch(e => console.warn('異次元預備失敗', e)).finally(() => { roundPending = false; });
+    }
+    if (status() === 'setup' && scene.roundId) scene.endRound();
+    if (view === 'live' && !(showQR && qrSize === 'huge')) scene.frame(dt, since);
   };
   requestAnimationFrame(frame);
 }
+let roundPending = false;
 async function ensureWorld() {
   if (!scene?.renderer || !gs) return;
   const s = sanitize(gs.settings, books), key = mapKey(mapOf(s));
@@ -222,7 +276,8 @@ async function ensureWorld() {
   $('loading').classList.remove('hidden');
   const m = scene.manifest;
   try {
-    const ok = await scene.build(mapOf(s), [driverForSeat(m, 1), driverForSeat(m, 2), driverForSeat(m, 3)], (p, text) => { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; });
+    const ok = await scene.build(mapOf(s), [driverForSeat(m, 1), driverForSeat(m, 2), driverForSeat(m, 3)], (p, text) => { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; },
+      { density: Math.max(s.density, 2000), view: Math.max(s.view, 550) });
     if (!ok || building !== key) return;
     builtKey = key; building = null; slots = [null, null, null];
     $('loading').classList.add('hidden');
@@ -239,7 +294,7 @@ function raceEntries() {
     const age = Math.min(3, Math.max(0, (now - (Number(p.t) || now)) / 1000));
     const v = Number(p.v) || 0, d = Number(p.d) || 0;
     const fin = p.fin != null ? Number(p.fin) : null;
-    out.push({ uid: u, seat: Number(p.seat), d: d + (status() === 'racing' ? v / 3.6 * age : 0), v, tier: Number(p.tier) || 0, ok: Number(p.ok) || 0, n: Number(p.n) || 0, fin, raw: d });
+    out.push({ uid: u, drv: driverOf(scene.manifest, p), seat: Number(p.seat), d: d + (status() === 'racing' ? v / 3.6 * age : 0), v, tier: Number(p.tier) || 0, ok: Number(p.ok) || 0, n: Number(p.n) || 0, fin, raw: d });
   }
   return standings(out);
 }
@@ -259,12 +314,12 @@ function updateBroadcast(dt) {
     const i = slots.indexOf(null);
     if (i < 0) break;
     slots[i] = u; disp.delete(u);
-    scene.setLaneDriver(i, driverForSeat(scene.manifest, list.find(e => e.uid === u).seat));
   }
+  slots.forEach((u, i) => { const e = u && list.find(x => x.uid === u); if (e) scene.setLaneDriver(i, e.drv); });
   const tags = [];
   for (let i = 0; i < 3; i++) {
     const e = slots[i] && list.find(x => x.uid === slots[i]);
-    if (!e) { scene.setLane(i, { present: st === 'setup' || !racing ? i === 1 : false, distance: 0, speed: 0, tier: 0, finished: false, tag: null }); tags.push(null); continue; }
+    if (!e) { scene.setLane(i, { present: !racing, distance: 0, speed: 0, tier: 0, finished: false, tag: null }); tags.push(null); continue; }
     let d = disp.get(e.uid);
     d = d == null ? e.d : d + e.v / 3.6 * dt;
     d += (e.d - d) * Math.min(1, dt * 1.5);
@@ -281,7 +336,18 @@ function updateBroadcast(dt) {
     if (t < 0 && t > -7) { cd.classList.remove('hidden'); cd.querySelector('b').textContent = Math.ceil(-t); } else cd.classList.add('hidden');
   } else cd.classList.add('hidden');
   stripT += dt;
-  if (stripT > 0.25) { stripT = 0; drawStrip(list); }
+  if (stripT > 0.25) { stripT = 0; drawStrip(list); drawLiveHint(list); }
+}
+/* 比賽開始了卻收不到平板位置：提醒老師檢查規則或平板 */
+function drawLiveHint(list) {
+  const el = $('liveHint'), st = status();
+  const since = gs?.startAt ? (net.now() - Number(gs.startAt)) / 1000 : 0;
+  let text = '';
+  if (st === 'racing' && since > 10 && !list.some(e => e.d > 1)) {
+    text = activeCount() ? '已出發 10 秒，還沒收到任何平板的位置。<br>請確認 Firebase 規則已更新到 v11，或看看平板有沒有出現錯誤訊息。' : '沒有學生參加這場比賽：請在右邊名單勾選「參加」。';
+  }
+  el.innerHTML = text;
+  el.classList.toggle('hidden', !text);
 }
 let lastTags = '';
 function drawViewTags(tags) {
@@ -319,7 +385,7 @@ const joinedCount = () => playerList().length;
 const activeCount = () => playerList().filter(p => active[p.uid] === true).length;
 const isAway = u => players[u]?.away === true;
 const awayFor = u => mmss(Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now())));
-const wantKey = () => gs ? mapKey(mapOf(sanitize(gs.settings, books))) + '|' + sanitize(gs.settings, books).quality : '';
+const wantKey = () => gs ? mapKey(mapOf(sanitize(gs.settings, books))) : '';
 function readyStats() {
   const want = wantKey();
   const list = playerList().filter(p => active[p.uid] === true);
@@ -497,6 +563,7 @@ function bindUI() {
   $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); setTimeout(() => { scene?.resize(); makeQR(); }, 350); });
   $('setForm').addEventListener('change', onFormChange);
   $('setForm').addEventListener('click', onFormClick);
+  $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);
   $('qrToggle').addEventListener('change', e => setQR(e.target.checked));
   $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });

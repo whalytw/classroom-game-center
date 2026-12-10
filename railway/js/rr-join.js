@@ -2,10 +2,10 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr1';
-import { RaceScene, driverForSeat, driverName, mapKey } from './rr-scene.js?v=rr1';
-import { sanitize, loadBooks, unitsFor, mapOf, esc, seatColour, standings } from './rr-common.js?v=rr1';
-import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr1';
+import { connect, isPermissionError } from './rr-net.js?v=rr2';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr2';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES } from './rr-common.js?v=rr2';
+import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr2';
 import { QuizLane } from '../engine/quiz-race.js?v=23';
 
 const $ = id => document.getElementById(id);
@@ -16,7 +16,7 @@ const LEVELS = ['基礎', '進階', '挑戰'];
 
 let net, uid, pass, room, seat = null, books = null;
 let gs = null, S = null, active = false, lobby = null;
-let scene = null, building = null, builtKey = null, quality = null, myDriver = null;
+let scene = null, building = null, builtKey = null, myDriver = null;
 let pos = {};                      // rrPos/{room}：全班位置
 let race = null;                   // { rid, goAt, joined, spectator, lane, done, logN, lastSend }
 let unitsKey = '', units = null;
@@ -118,11 +118,14 @@ async function enterGame() {
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
   updateCamBtn();
   try {
-    await scene.init('std');
+    await scene.init();
   } catch (e) { showCover('⚠', '無法顯示 3D 畫面', '這台平板的瀏覽器不支援 WebGL，或模型無法下載。' + (e?.message ? `（${e.message}）` : '')); return; }
-  myDriver = driverForSeat(scene.manifest, seat);
-  $('meImg').src = scene.manifest.models[myDriver]?.preview || '';
-  $('meName').textContent = driverName(scene.manifest, myDriver) + '駕駛';
+  let saved = null;
+  try { saved = localStorage.getItem('cgcRailway.driver'); } catch { /* 略過 */ }
+  myDriver = scene.manifest.drivers.includes(saved) ? saved : driverForSeat(scene.manifest, seat);
+  showDriver();
+  buildPicker();
+  if (!saved) openPicker();
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
@@ -166,19 +169,20 @@ async function onGameState(v) {
   loadUnits();
   if (gs.status === 'racing' && gs.rid && race?.rid !== gs.rid) startRace();
   if (gs.status !== 'racing' && race && !race.ended) endRace();
+  if (gs.status === 'setup' && scene?.roundId) scene.endRound();
   render();
 }
 
 /* 地圖或畫質改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖） */
 async function ensureWorld() {
   if (!scene?.renderer || !S) return;
-  const key = mapKey(mapOf(S)) + '|' + S.quality;
+  if (scene.resolution !== S.res) scene.setResolution(S.res);
+  const key = mapKey(mapOf(S));
   if (key === builtKey || building === key) return;
   building = key;
-  scene.setQuality(S.quality);
   $('loading').classList.remove('hidden');
   $('loadTitle').textContent = '正在鋪設今天的賽道…';
-  const drivers = [driverForSeat(scene.manifest, seat + 1), myDriver, driverForSeat(scene.manifest, seat + 2)];
+  const drivers = [scene.lanes[0]?.driverId || driverForSeat(scene.manifest, seat + 1), myDriver, scene.lanes[2]?.driverId || driverForSeat(scene.manifest, seat + 2)];
   try {
     const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
     if (!ok || building !== key) return;
@@ -193,7 +197,7 @@ async function ensureWorld() {
     $('loadText').textContent = (e?.message || '') + '　請重新整理頁面再試一次。';
   }
 }
-const worldReady = () => !!builtKey && builtKey === mapKey(mapOf(S)) + '|' + S.quality;
+const worldReady = () => !!builtKey && builtKey === mapKey(mapOf(S));
 
 async function loadUnits() {
   const k = S.book + '|' + S.units.join(',');
@@ -248,6 +252,12 @@ function frame(t) {
   const racing = gs?.status === 'racing' && race && !race.ended && worldReady();
   let since = racing ? (now - race.goAt) / 1000 : 0;
   scene.mode = racing || (race && race.ended && race.joined) ? 'race' : 'preview';
+  // 這場有沒有異次元：依比賽代號抽（全班一樣），出發倒數時先預備好傳送門
+  if (racing && scene.roundId !== race.rid && !race.roundPending) {
+    race.roundPending = true;
+    const r = race;
+    scene.startRound(r.rid).catch(e => console.warn('異次元預備失敗', e)).finally(() => { r.roundPending = false; });
+  }
   if (racing && race.joined) {
     makeLane();
     const lane = race.lane;
@@ -272,7 +282,7 @@ function frame(t) {
   updateLanes(realDt, now);
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; drawHud(now); drawQuiz(); }
-  scene.frame(dt);
+  scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
 }
 
 /* 自己的車（中間車道）＋左右兩位同學 */
@@ -289,7 +299,7 @@ function racers(now) {
   for (const [u, p] of Object.entries(pos)) {
     if (!p || p.rid !== race.rid || u === uid) continue;
     const est = estimate(p, now);
-    out.push({ uid: u, seat: Number(p.seat), est, v: Number(p.v) || 0, fin: p.fin != null ? Number(p.fin) : null, tier: Number(p.tier) || 0, d: est });
+    out.push({ uid: u, seat: Number(p.seat), est, v: Number(p.v) || 0, fin: p.fin != null ? Number(p.fin) : null, tier: Number(p.tier) || 0, d: est, drv: driverOf(scene.manifest, p) });
   }
   return out;
 }
@@ -332,8 +342,9 @@ function pickRivals(list, myD) {
       if (slot === undefined) continue;
     }
     rivals[slot] = u; disp.delete(u);
-    scene.setLaneDriver(slot, driverForSeat(scene.manifest, r.seat));
   }
+  // 同學中途換了動物也跟著換
+  for (const slot of [0, 2]) { const r = rivals[slot] && list.find(x => x.uid === rivals[slot]); if (r) scene.setLaneDriver(slot, r.drv); }
 }
 function rankMap(list, me) {
   const entries = list.map(r => ({ uid: r.uid, seat: r.seat, d: r.est, fin: r.fin }));
@@ -345,11 +356,15 @@ function rankMap(list, me) {
 }
 
 /* ---------- 位置回報 ---------- */
-let sendQ = Promise.resolve();
+let sendQ = Promise.resolve(), sendFailed = false;
 function enqueueSend(data) {
   const path = `rrPos/${room}/${uid}`;
-  const body = Object.assign({ seat, ready: builtKey || '', t: net.TS }, data);
-  sendQ = sendQ.then(() => net.update(path, body)).catch(e => console.warn('位置回報失敗', e));
+  const body = Object.assign({ seat, ready: builtKey || '', drv: scene?.manifest ? Math.max(0, scene.manifest.drivers.indexOf(myDriver)) : 0, t: net.TS }, data);
+  sendQ = sendQ.then(() => net.update(path, body)).then(() => { sendFailed = false; }).catch(e => {
+    console.warn('位置回報失敗', e);
+    if (!sendFailed) toast(isPermissionError(e) ? '無法把位置傳到大螢幕：請老師確認 Firebase 規則已更新到 v11' : '網路不穩，位置暫時傳不到大螢幕', 'bad');
+    sendFailed = true;
+  });
 }
 function sendPos(force) {
   if (!room || !seat) return;
@@ -504,7 +519,7 @@ function render() {
   else if (gs.status === 'racing') { w.textContent = '準備出發！'; t.textContent = ''; }
   else if (gs.status === 'finished' || (race && race.ended)) { w.textContent = '比賽結束'; t.textContent = '請看大螢幕的頒獎台'; showResult = !!race?.joined; }
   else if (!active) { w.textContent = '等老師勾選你參加'; t.textContent = '準備好了，請看大螢幕'; }
-  else { w.textContent = '等老師開始比賽'; t.textContent = `賽道 ${S.length} 公里・每題 ${S.seconds} 秒`; }
+  else { w.textContent = '等老師開始比賽'; t.textContent = `${ROUTES[S.route].split('・')[0]} ${S.length} 公里・每題 ${S.seconds} 秒`; }
   box.classList.toggle('hidden', !showResult);
   if (showResult) {
     const lane = race.lane, mine = pos[uid] || {};
@@ -531,6 +546,32 @@ $('camBtn').addEventListener('click', () => {
   try { localStorage.setItem('cgcRailway.cam', scene.cameraMode); } catch { /* 略過 */ }
   scene.snapCameras(); updateCamBtn();
 });
+/* ---------- 選動物駕駛 ---------- */
+function showDriver() {
+  $('meImg').src = scene.manifest.models[myDriver]?.preview || '';
+  $('meName').textContent = driverName(scene.manifest, myDriver) + '駕駛';
+}
+function buildPicker() {
+  const grid = $('pickGrid');
+  grid.innerHTML = scene.manifest.drivers.map(id => `<button type="button" class="rj-pick" data-drv="${id}"><img src="${scene.manifest.models[id].preview}" alt="" loading="lazy"><span>${esc(driverName(scene.manifest, id))}</span></button>`).join('');
+  grid.addEventListener('click', e => { const b = e.target.closest('[data-drv]'); if (b) pickDriver(b.dataset.drv); });
+}
+function openPicker() {
+  if (race?.joined && !race.ended && gs?.status === 'racing') { toast('比賽中不能換動物，下一場再換！'); return; }
+  document.querySelectorAll('.rj-pick').forEach(b => b.classList.toggle('on', b.dataset.drv === myDriver));
+  $('pickView').classList.remove('hidden');
+}
+function pickDriver(id) {
+  myDriver = id;
+  try { localStorage.setItem('cgcRailway.driver', id); } catch { /* 略過 */ }
+  showDriver();
+  $('pickView').classList.add('hidden');
+  if (scene.world) scene.setLaneDriver(1, id);
+  sendPos(true);
+}
+$('meBtn').addEventListener('click', openPicker);
+$('pickClose').addEventListener('click', () => $('pickView').classList.add('hidden'));
+
 function showCover(icon, title, text) { $('coverIcon').textContent = icon; $('coverTitle').textContent = title; $('coverText').textContent = text; $('coverView').classList.remove('hidden'); }
 
 boot();

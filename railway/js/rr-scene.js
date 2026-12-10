@@ -1,5 +1,7 @@
 /* 礦車競速（Classroom Game Center 版）— 3D 場景
-   把 math-railway-race 的引擎（engine/ 資料夾，原封不動複製）包成一個元件：
+   把 math-railway-race 的引擎（engine/ 資料夾，原封不動複製）包成一個元件，畫法照原版 app.js：
+   - 環形競速：三圈螺旋軌道，三台車在相鄰的三圈上並排（有彎道、跨線高架橋）；也可選直線競速
+   - 異次元（傳送門、太空軌道）、雙翼飛機表演、橋隧、遠山雲層、地形比例、場景物件數都照原版設定
    - 平板：一個鏡頭跟著中間車道（自己的車），左右車道是最接近自己的兩位同學
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
@@ -8,6 +10,8 @@ import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=30
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
+import { RaceRift } from '../engine/rift-world.js?v=30';
+import { Airshow } from '../engine/airshow.js?v=30';
 
 /* ---------- 模型來源 ---------- */
 const ASSET_BASE = (() => {
@@ -17,10 +21,11 @@ const ASSET_BASE = (() => {
   return 'https://whalytw.github.io/math-railway-race/';
 })();
 export const assetUrl = p => new URL(p, new URL(ASSET_BASE, location.href)).href;
+globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船模型也從這裡讀
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr1', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr2', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -35,10 +40,15 @@ export function loadManifest() {
 }
 
 export const VEHICLES = ['Vehicle_Minecart_GoldenOak_001', 'Vehicle_Minecart_AzureLake_001', 'Vehicle_Minecart_RedCopper_001'];
-/* 座號 → 動物駕駛（24 種輪流，同一座號每次都是同一隻） */
+/* 沒選動物的同學：依座號固定一隻（24 種輪流） */
 export function driverForSeat(manifest, seat) {
   const list = manifest.drivers;
   return list[((Number(seat) || 1) * 7 + 3) % list.length];
+}
+/* rrPos 裡的 drv（動物編號）→ 模型代號；沒有就依座號 */
+export function driverOf(manifest, p) {
+  const i = Number(p?.drv);
+  return Number.isInteger(i) && i >= 0 && i < manifest.drivers.length ? manifest.drivers[i] : driverForSeat(manifest, p?.seat);
 }
 export function driverName(manifest, id) { return manifest.models[id]?.name?.replace(/^方塊/, '') || ''; }
 
@@ -47,14 +57,6 @@ export function mixForSeed(seed) {
   const random = randomGenerator(String(seed) + ':classroom-mix');
   return randomMix(random, 2 + Math.floor(random() * 3));
 }
-
-/* 畫質 */
-export const QUALITY = {
-  lite: { density: 1000, viewDistance: 300, resolution: 0.6 },
-  std: { density: 1000, viewDistance: 300, resolution: 0.8 },
-  high: { density: 2000, viewDistance: 550, resolution: 1 },
-  host: { density: 2000, viewDistance: 550, resolution: 1 }
-};
 
 /* ---------- 車頂名牌 ---------- */
 function makeTag() {
@@ -85,6 +87,8 @@ function drawTag(tag, title, sub, colour) {
   tag.texture.needsUpdate = true;
 }
 
+const UP = new THREE.Vector3(0, 1, 0);
+
 /* ---------- 場景 ---------- */
 export class RaceScene {
   /* canvas：畫布；opts.views：要畫的車道（平板 [1]，大螢幕 [0,1,2]）；opts.camera：'aerial' | 'chase' */
@@ -93,15 +97,17 @@ export class RaceScene {
     this.viewLanes = opts.views || [1];
     this.cameraMode = opts.camera || 'aerial';
     this.tagScale = opts.tagScale || 1;
-    this.world = null; this.views = []; this.lanes = []; this.mapKey = null;
-    this.mode = 'preview'; this.clock = 0; this.previewTime = 0;
+    this.world = null; this.views = []; this.lanes = [];
+    this.mode = 'preview'; this.clock = 0; this.previewTime = 0; this.raceSeconds = 0;
     this.visibilityElapsed = 100; this.filteredFrame = 1 / 60;
-    this.buildEpoch = 0;
-    this._v = { desired: new THREE.Vector3(), look: new THREE.Vector3(), eye: new THREE.Vector3(), dir: new THREE.Vector3(), size: new THREE.Vector2() };
+    this.buildEpoch = 0; this.resolution = 0.75; this.roundId = null;
+    this.roundRandom = Math.random;
+    this.aerialSpan = 32;
+    this._v = { desired: new THREE.Vector3(), look: new THREE.Vector3(), eye: new THREE.Vector3(), dir: new THREE.Vector3(),
+      portal: new THREE.Vector3(), portalLook: new THREE.Vector3(), size: new THREE.Vector2() };
   }
 
-  async init(quality = 'std') {
-    this.quality = QUALITY[quality] || QUALITY.std;
+  async init() {
     this.manifest = await loadManifest();
     const renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -110,27 +116,29 @@ export class RaceScene {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.atmosphere = createAtmosphere(this.scene, renderer);
     this.store = new AssetStore(this.manifest);
-    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onError?.(new Error('3D 畫面中斷（記憶體不足）。請重新整理，或請老師把畫質調成「省電」。')); });
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onError?.(new Error('3D 畫面中斷（記憶體不足）。請重新整理，或請老師把「場景物件數」調低。')); });
     new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement || this.canvas);
     return this;
   }
 
-  setQuality(quality) { this.quality = QUALITY[quality] || this.quality; }
+  /* 渲染解析度（不用重鋪賽道） */
+  setResolution(r) { this.resolution = Number(r) || 0.75; this.resize(); }
 
-  /* map：{ seed, length(km), elevation(m) }；drivers：三條車道的動物 */
-  async build(map, drivers, onProgress = () => {}) {
+  /* map：rr-common 的 mapOf(設定)；drivers：三條車道的動物；perf：大螢幕可覆寫物件數與可視距離 */
+  async build(map, drivers, onProgress = () => {}, perf = {}) {
     const epoch = ++this.buildEpoch;
-    const q = this.quality;
-    const biomeMix = mixForSeed(map.seed);
+    const biomeMix = map.mix?.length ? map.mix : mixForSeed(map.seed);
+    const loop = map.route !== 'straight';
     const config = {
       biomeMix, biomeA: biomeMix[0].biome, biomeB: biomeMix[1]?.biome || biomeMix[0].biome,
-      routeMode: 'straight', turns: 1, length: map.length, stations: 3, elevationLimit: map.elevation,
+      routeMode: loop ? 'loop' : 'straight', turns: loop ? 3 : 1, length: map.length, stations: map.stations || 3, elevationLimit: map.elevation,
       fleet: VEHICLES.map((vehicle, i) => ({ vehicle, driver: drivers[i] || drivers[1] || this.manifest.drivers[i] })),
       vehicle: VEHICLES[1], driver: drivers[1],
-      playable: true, riftChance: 0, cameraDrone: false, droneShadow: false, airshowPlane: false, planeShadow: false, cloudRide: false, cloudShadow: false,
-      density: q.density, viewDistance: q.viewDistance, resolution: q.resolution,
-      shadows: false, sceneryShadows: false, shadowQuality: 'near', features: true, skyline: true, sleeperFilter: true, sleeperSpacing: 0.75,
-      seed: String(map.seed)
+      playable: true, riftChance: map.rift || 0,
+      cameraDrone: false, droneShadow: false, airshowPlane: !!map.airshow, planeShadow: false, cloudRide: false, cloudShadow: false,
+      density: perf.density ?? map.density, viewDistance: perf.view ?? map.view, resolution: this.resolution,
+      shadows: false, sceneryShadows: false, shadowQuality: 'near', features: map.features !== false, skyline: map.skyline !== false,
+      sleeperFilter: true, sleeperSpacing: 0.75, seed: String(map.seed)
     };
     const next = new RailWorld(this.scene, this.store, config);
     next.group.visible = false;
@@ -140,7 +148,9 @@ export class RaceScene {
     if (epoch !== this.buildEpoch) { next.dispose(); return false; }
     if (this.world) this.world.dispose();
     this.world = next;
-    this.mapKey = mapKey(map);
+    this.roundId = null;
+    // 每場比賽用同一個「場次亂數」：所有平板、大螢幕抽到的異次元、飛機表演都一樣
+    const random = () => this.roundRandom();
     this.lanes = next.carts.map((rig, i) => {
       const tag = makeTag();
       tag.sprite.position.set(0, 4.3, 0);
@@ -148,12 +158,22 @@ export class RaceScene {
       tag.sprite.visible = false;
       rig.root.add(tag.sprite);
       next.ownedTextures.push(tag.texture); next.ownedMaterials.push(tag.material);
-      return { rig, index: i, driverId: drivers[i], present: i === 1, distance: 0, speed: 0, tier: 0, finished: false, coast: 0, label: tag };
+      const camera = new THREE.PerspectiveCamera(57, 1, 0.12, 18000);
+      camera.layers.enable(i + 1);
+      return {
+        index: i, rig, camera, label: tag, driverId: drivers[i],
+        present: i === 1, distance: 0, speed: 0, tier: 0, finished: false, coast: 0,
+        // 原版引擎（異次元、飛機表演）讀的欄位
+        quiz: { distance: 0, finished: null, coastTime: 0, caps: [75, 90, 100] },
+        state: { distance: rig.departure, speed: 0, elapsed: 0 },
+        motion: { distance: rig.departure, odometer: 0, speed: 0 },
+        offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), smoothLook: new THREE.Vector3(),
+        snapped: false, viewport: { x: 0, y: 0, width: 1, height: 1 }, riftTrack: null
+      };
     });
-    this.views = this.viewLanes.map(lane => ({
-      lane, camera: new THREE.PerspectiveCamera(57, 1, 0.12, 18000),
-      offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), smoothLook: new THREE.Vector3(), snapped: false, viewport: null
-    }));
+    next.rift = config.riftChance > 0 ? new RaceRift(next, random) : null;
+    next.airshow = config.airshowPlane ? new Airshow(next, random) : null;
+    this.views = this.viewLanes.map(i => this.lanes[i]);
     next.group.visible = true;
     this.renderer.renderLists.dispose();
     this.atmosphere.setShadowProfile(next.shadowProfile);
@@ -165,7 +185,37 @@ export class RaceScene {
   }
 
   get raceLength() { return this.world ? this.world.config.length * 1000 : 0; }
+  get loop() { return this.world?.config.routeMode === 'loop'; }
   snapCameras() { for (const v of this.views) v.snapped = false; this.visibilityElapsed = 100; }
+
+  /* 一場比賽開始：抽這場有沒有異次元（依比賽代號，大家都一樣），需要時先預備傳送門 */
+  async startRound(rid) {
+    const world = this.world;
+    if (!world || this.roundId === rid) return;
+    this.roundId = rid;
+    this.roundRandom = randomGenerator(world.config.seed + ':round:' + rid);
+    world.airshow?.reset();
+    const rift = world.rift;
+    if (rift?.rollRound()) {
+      if (!rift.prepared) {
+        const width = Math.max(...this.views.map(v => v.viewport.width));
+        await rift.prepare(this.renderer, this.lanes, width, innerHeight, (lane, camera, gate) => {
+          this.applyEnvironment(lane, camera);
+          world.setVisibility(camera, world.config.viewDistance, false, gate);
+          this.scene.updateMatrixWorld();
+        });
+        if (world !== this.world || rift.disposed) return;
+      }
+      rift.configureRound();
+    }
+  }
+  /* 回到準備狀態：收起傳送門 */
+  endRound() {
+    const rift = this.world?.rift;
+    if (rift) { rift.exterior.visible = false; rift.portals?.reset(); }
+    this.roundId = null;
+  }
+  get riftThisRound() { return !!this.world?.rift?.draw.result; }
 
   async setLaneDriver(index, id) {
     const lane = this.lanes[index];
@@ -177,7 +227,7 @@ export class RaceScene {
     world.attachDriver(id, lane.rig);
   }
 
-  /* state：{ present, distance(m), speed(km/h), tier, finished, coast(s), tag:{title, sub, colour} } */
+  /* state：{ present, distance(m，比賽里程), speed(km/h), tier, finished, coast(s), tag:{title, sub, colour} } */
   setLane(index, state) {
     const lane = this.lanes[index];
     if (!lane) return;
@@ -191,8 +241,19 @@ export class RaceScene {
 
   placeLane(lane, elapsed) {
     const { rig } = lane, world = this.world;
-    const d = clamp(lane.distance, 0, rig.track.length - 2);
-    world.updateCart(d, d, lane.speed > 1 ? 0.4 : 0, 0, rig);
+    const d = Math.max(0, lane.distance || 0);
+    const racing = this.mode === 'race';
+    lane.quiz.distance = d;
+    lane.quiz.finished = lane.finished ? 1 : null;
+    lane.quiz.coastTime = lane.coast || 0;
+    lane.motion.odometer = d;
+    lane.motion.distance = lane.state.distance = rig.departure + d;
+    lane.motion.speed = lane.state.speed = (lane.speed || 0) / 3.6;
+    lane.state.elapsed = elapsed;
+    const rift = racing ? world.rift : null;
+    const track = rift ? rift.routeFor(lane) : rig.track;
+    world.rift?.placeCart(lane, track);
+    world.updateCart(lane.motion.distance, d, lane.speed > 1 ? 0.4 : 0, 0, rig, track);
     if (rig.turbo) {
       const tier = lane.present && !lane.finished ? lane.tier : 0;
       if (tier && tier !== lane._tier) rig.turbo.setTier(tier);
@@ -213,7 +274,7 @@ export class RaceScene {
   resize() {
     if (!this.renderer || !this.world) return;
     const el = this.canvas, w = Math.max(50, el.clientWidth), h = Math.max(50, el.clientHeight);
-    const pr = Math.min(window.devicePixelRatio || 1, this.quality.resolution * (window.devicePixelRatio > 1.5 ? 1.25 : 1));
+    const pr = Math.min(window.devicePixelRatio || 1, this.resolution);
     if (pr !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     this.renderer.getDrawingBufferSize(this._v.size);
@@ -222,94 +283,156 @@ export class RaceScene {
     this.visibilityElapsed = 100;
   }
 
-  /* 依畫面空間把分割畫面的位置（CSS 像素）回傳，讓頁面在上面疊名牌 */
+  /* 分割畫面的位置（CSS 像素），讓頁面在上面疊名牌 */
   viewRects() { return this.views.map(v => v.viewport); }
 
-  frame(dt) {
+  /* raceSeconds：出發後幾秒（異次元、飛機表演用） */
+  frame(dt, raceSeconds = 0) {
     if (!this.world) return;
     const realDt = dt;
     dt = Math.min(dt, 0.1);
     this.clock += dt;
+    this.raceSeconds = Math.max(0, raceSeconds);
     if (this.mode === 'preview') this.previewTime += dt;
     for (const lane of this.lanes) this.placeLane(lane, this.clock);
+    if (this.mode === 'race') {
+      this.world.rift?.updateRace(this.lanes);
+      this.world.airshow?.updateRace(this.lanes.filter(l => l.present), this.raceSeconds);
+    }
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
-    const mainSpeed = (this.lanes[this.views[0]?.lane]?.speed || 0) / 3.6;
+    const mainSpeed = (this.views[0]?.speed || 0) / 3.6;
     this.world.updateEnvironment(dt, this.mode === 'race' ? mainSpeed : 0, this.filteredFrame);
     this.visibilityElapsed += dt;
     this.render(dt);
   }
 
+  /* 空拍時左右車道離自己多遠（環形軌道各圈間距會變） */
+  neighbourSpan(view, p) {
+    const cart = view.rig.root.position;
+    let span = 0;
+    for (const other of this.lanes) {
+      if (other === view || !other.present || other.riftTrack) continue;
+      const o = other.rig.root.position;
+      if (Math.hypot(o.x - cart.x, o.z - cart.z) > 160) continue;
+      span = Math.max(span, Math.abs((o.x - cart.x) * p.nx + (o.z - cart.z) * p.nz));
+    }
+    return span || 30;
+  }
+
   updateCamera(view, dt) {
-    const { camera } = view, lane = this.lanes[view.lane], rig = lane.rig, world = this.world;
-    const V = this._v, cart = rig.root.position, p = rig.sample, d = clamp(lane.distance, 0, rig.track.length - 2);
-    let fov;
+    const { camera, rig } = view, world = this.world;
+    const V = this._v, cart = rig.root.position, p = rig.sample, along = view.motion.distance;
     const preview = this.mode === 'preview';
-    if (preview) {
+    let fov;
+    V.eye.set(cart.x + p.tx3 * 0.35 + p.upX * 1.6, cart.y + p.ty * 0.35 + p.upY * 1.6, cart.z + p.tz3 * 0.35 + p.upZ * 1.6);
+    if (view.riftTrack) {
+      // 異次元裡：照原版跟在車後上方
+      const behind = view.riftTrack.sample(along - 17), ahead = view.riftTrack.sample(along + 14);
+      V.desired.set(behind.x + 4.8 * p.upX, behind.y + 6.5 * p.upY, behind.z + 4.8 * p.upZ);
+      V.look.set(ahead.x, ahead.y, ahead.z).lerp(cart, .31);
+      V.look.x += p.upX * 1.65; V.look.y += p.upY * 1.65; V.look.z += p.upZ * 1.65;
+      if (!world.rift.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
+      fov = 64; camera.far = 12000;
+    } else if (preview) {
       // 等待時：慢慢繞著自己的車轉
       const angle = p.yaw + 0.6 + this.previewTime * 0.12, dist = 11;
       V.desired.set(cart.x - Math.sin(angle) * dist, cart.y + 3.6, cart.z - Math.cos(angle) * dist);
       V.look.set(cart.x, cart.y + 1.5, cart.z);
-      fov = 52;
+      fov = 52; camera.far = 18000;
     } else if (this.cameraMode === 'aerial') {
-      // 空拍：高一點、後退一點，左右兩條車道（各 24 公尺外）剛好進畫面；畫面越寬就拉得越近
+      // 空拍：高一點、後退一點，讓左右兩條車道進畫面；畫面越寬就拉得越近
+      this.aerialSpan = lerp(this.aerialSpan, clamp(this.neighbourSpan(view, p), 20, 70), 1 - Math.exp(-dt * 0.8));
       const aspect = Math.max(0.5, camera.aspect || 1.6), vfov = aspect < 1.3 ? 78 : 60;   // 直式畫面用廣角
       const halfTan = Math.tan(THREE.MathUtils.degToRad(vfov / 2)) * aspect;
-      const back = clamp(36 / halfTan / 1.18, 25, 56), up = back * 0.62;
+      const back = clamp((this.aerialSpan + 12) / halfTan / 1.18, 25, 70), up = back * 0.62;
       V.desired.set(cart.x - p.tx * back, cart.y + up, cart.z - p.tz * back);
-      const ahead = rig.track.sample(d + 12);
+      const ahead = rig.track.sample(along + 12);
       V.look.set(ahead.x, ahead.y - 1, ahead.z);
-      fov = vfov;
+      fov = vfov; camera.far = 18000;
     } else {
-      const arrival = lane.finished;
-      const turn = arrival ? THREE.MathUtils.smoothstep(lane.coast || 0, 0, 4) : 0;
+      // 近景：原版的追車鏡頭
+      const arrival = view.finished;
+      const turn = arrival ? THREE.MathUtils.smoothstep(view.coast || 0, 0, 4) : 0;
       const angle = p.yaw + Math.PI * turn, dist = lerp(18, 5.8, turn);
       V.desired.set(cart.x - Math.sin(angle) * dist, cart.y + lerp(3.6 + Math.sin(0.2) * dist * 0.8, 2.7, turn), cart.z - Math.cos(angle) * dist);
-      const ahead = rig.track.sample(d + 8);
+      const ahead = rig.track.sample(along + 8);
       V.look.set(ahead.x, ahead.y + 1.4, ahead.z);
-      V.eye.set(cart.x + p.upX * 1.6, cart.y + p.upY * 1.6, cart.z + p.upZ * 1.6);
       if (arrival) V.look.lerp(V.eye, turn);
-      const structure = world.structureAt(d, 17, rig);
+      fov = 57 + Math.min(6, Math.abs(view.motion.speed) * 0.13);
+      const structure = world.structureAt(along, 17, rig);
       if (structure && !arrival) {
-        const behind = rig.track.sample(d - 7.5), ahead2 = rig.track.sample(d + 5);
+        const behind = rig.track.sample(along - 7.5), ahead2 = rig.track.sample(along + 5);
         V.desired.set(behind.x, behind.y + 2.28, behind.z);
         V.look.set(ahead2.x, ahead2.y + 1.3, ahead2.z);
+        fov = 64;
       }
-      fov = 57 + Math.min(6, Math.abs(lane.speed / 3.6) * 0.13) + (structure && !arrival ? 7 : 0);
+      camera.far = 18000;
     }
-    const terrainY = world.heightAt(V.desired.x, V.desired.z);
-    V.desired.y = Math.max(V.desired.y, terrainY + 2);
+    if (!view.riftTrack) {
+      const terrainY = world.heightAt(V.desired.x, V.desired.z);
+      V.desired.y = Math.max(V.desired.y, terrainY + 2);
+    }
+    // 接近傳送門：照原版把鏡頭拉到車後，穿過門時畫面才接得上
+    const portalBlend = this.mode === 'race' ? (world.rift?.cameraBlend(view) ?? 0) : 0;
+    if (portalBlend > 0) {
+      const track = view.riftTrack ?? rig.track;
+      const behind = track.sample(along - 17), ahead = track.sample(along + 12);
+      V.portal.set(behind.x, behind.y + 5.8, behind.z);
+      V.portalLook.set(ahead.x, ahead.y + 1.7, ahead.z);
+      V.desired.lerp(V.portal, portalBlend);
+      V.look.lerp(V.portalLook, portalBlend);
+      camera.up.lerp(UP, portalBlend).normalize();
+      fov = lerp(fov, 62, portalBlend);
+    }
     const reset = !view.snapped, blend = reset ? 1 : 1 - Math.exp(-dt * 6);
-    anchorCamera(camera, cart, V.desired, V.look, view.offset, view.lookOffset, dt, reset, preview ? 3 : 6);
-    camera.fov = lerp(camera.fov, fov, blend); camera.far = 18000; camera.updateProjectionMatrix();
+    anchorCamera(camera, cart, V.desired, V.look, view.offset, view.lookOffset, dt, reset, preview ? 3 : view.riftTrack ? 10 : 6);
+    camera.fov = lerp(camera.fov, fov, blend); camera.updateProjectionMatrix();
     view.snapped = true;
   }
 
-  applyEnvironment(view) {
-    const lane = this.lanes[view.lane], rig = lane.rig, world = this.world, scene = this.scene;
-    const far = world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1);
+  farFor() { return this.world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1); }
+
+  applyEnvironment(view, camera = view.camera) {
+    const rig = view.rig, world = this.world, scene = this.scene;
+    const far = this.farFor();
     scene.fog.near = far * 0.36; scene.fog.far = far;
-    const inside = this.mode === 'race' && this.cameraMode !== 'aerial' ? world.tunnelFactor(lane.distance - 7.5, rig) : 0;
+    const inside = this.mode === 'race' && this.cameraMode !== 'aerial' ? world.tunnelFactor(view.motion.distance - 7.5, rig) : 0;
     scene.fog.near = lerp(scene.fog.near, 3, inside); scene.fog.far = lerp(scene.fog.far, 68, inside);
-    this.atmosphere.update(view.camera, rig.root.position, false, inside);
+    this.atmosphere.update(camera, rig.root.position, false, inside);
     this.atmosphere.sun.updateMatrixWorld();
     this.atmosphere.sky.updateMatrixWorld();
   }
 
   render(dt) {
     const r = this.renderer, world = this.world, split = this.views.length > 1;
+    const rift = this.mode === 'race' ? world.rift : null;
     const updateVis = split || this.visibilityElapsed > 0.18;
+    const seconds = this.raceSeconds;
+    if (this.views.some(v => !v.riftTrack)) world.airshow?.draw(seconds, r.domElement.height);
     for (const v of this.views) this.updateCamera(v, dt);
-    this.scene.updateMatrixWorld();
+    rift?.updateVisuals(this.lanes, seconds, r.getPixelRatio());
     r.setScissorTest(split);
-    for (const v of this.views) {
+    const portalWidth = Math.max(...this.views.map(v => v.viewport.width));
+    let matricesReady = false;
+    for (const [index, v] of this.views.entries()) {
+      const renderView = rift?.cameraFor(v) ?? { camera: v.camera, space: false };
+      const { camera, space } = renderView;
+      const configure = (cam, inSpace, gate = null) => {
+        if (inSpace) { rift.selectTracks(v); return; }
+        if (!matricesReady) { this.scene.updateMatrixWorld(); matricesReady = true; }
+        this.applyEnvironment(v, cam);
+        world.updateTrackFilter(this.mode === 'race' ? v.motion.speed : 0, this.filteredFrame);
+        if (split || updateVis || renderView.link) world.setVisibility(cam, this.farFor(), false, gate);
+      };
+      const portalUniforms = rift?.drawPortal(r, renderView, index, portalWidth, innerHeight, seconds, (cam, inSpace, gate) => configure(cam, inSpace, gate));
       const { x, y, width, height } = v.viewport;
       r.setViewport(x, y, width, height);
       if (split) r.setScissor(x, y, width, height);
-      this.applyEnvironment(v);
-      world.updateTrackFilter(this.mode === 'race' ? (this.lanes[v.lane].speed || 0) / 3.6 : 0, this.filteredFrame);
-      const far = world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1);
-      if (updateVis) world.setVisibility(v.camera, far, false);
-      r.render(this.scene, v.camera);
+      configure(camera, space);
+      try { r.render(space ? rift.scene : this.scene, camera); }
+      finally {
+        if (portalUniforms) { portalUniforms.previewReady.value = 0; portalUniforms.previewMap.value = null; }
+      }
     }
     if (split) r.setScissorTest(false);
     if (updateVis) this.visibilityElapsed = 0;
@@ -317,5 +440,3 @@ export class RaceScene {
 
   dispose() { this.world?.dispose(); this.world = null; }
 }
-
-export const mapKey = m => `${m.seed}|${m.length}|${m.elevation}`;
