@@ -84,6 +84,14 @@
 
     line() { this.q.line.forEach(k => this.cells[k].el.classList.add('bingo')); }
 
+    /* 錯題檢討用：切換顯示第 k 小題；已顯示正解時，標出這一小題的答案格 */
+    reviewSteps() { return 3; }
+    reviewGo(k, revealed) {
+      this.i = k;
+      this.showQ();
+      this.cells.forEach(c => c.el.classList.toggle('rv-cur', !!revealed && c.q === k));
+    }
+
     celebrate() {
       const p = this.zone.fx.rel(this.scr.main);
       this.zone.fx.confetti(p.x, p.y, { n: 40 });

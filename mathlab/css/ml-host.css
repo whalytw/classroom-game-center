@@ -388,3 +388,11 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 .rv-away { flex: 1 1 0; }
 .rv-away .list { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
 .rv-away .list b { font-family: var(--font-num); color: #ffd34d; font-size: 1.15em; }
+
+/* 錯題檢討：切換第幾小題 */
+.rv-step { padding: 0.15em 0.4em; border-radius: 0.5em; background: rgba(255, 211, 77, 0.14); border: 1px solid rgba(255, 211, 77, 0.55); color: var(--paper); font-size: 1em; }
+.rv-step:empty { display: none; }
+.rv-step b { font-family: var(--font-num); color: #ffd34d; font-size: 1.2em; }
+.rv-step button { font-size: 1.05em; padding: 0.2em 0.7em; }
+.zone.ml-review .bg-cell.rv-cur { outline: 0.35em solid #ffd34d; outline-offset: 0.12em; box-shadow: 0 0 1.4em rgba(255, 211, 77, 0.7); }
+.zone.ml-review .sw-card.rv-gone { visibility: hidden; }

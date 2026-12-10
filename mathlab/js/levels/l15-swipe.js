@@ -93,8 +93,18 @@
       this.zone.fx.confetti(p.x, p.y, { n: 34 });
     }
 
+    /* 錯題檢討用：一張一張翻看卡片（顯示正解後卡片全部攤開，就不用切換） */
+    reviewSteps() { return this.deck.classList.contains('spread') ? 0 : this.n; }
+    reviewGo(k) {
+      this.i = k;
+      this.cards.forEach((c, j) => c.el.classList.toggle('rv-gone', j < k));
+      const b = this.scr.q.querySelector('.l3-prog b');
+      if (b) b.textContent = k + 1;
+    }
+
     reveal() {
       // 把還沒判斷的卡片依序攤開顯示答案
+      this.cards.forEach(c => c.el.classList.remove('rv-gone'));
       this.deck.classList.add('spread');
       this.cards.forEach((c, k) => {
         c.el.classList.remove('out-o', 'out-x', 'dragging');

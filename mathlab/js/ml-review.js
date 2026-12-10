@@ -26,7 +26,16 @@ class ReviewZone extends LG.Zone {
     try { this.level && this.level.start(); } catch (e) { console.error(e); }
     this.state = 'review';
     this.revealed = false;
+    this.stepK = 0;
     if (this.scr) this.scr.actions.classList.add('rv-hide');
+  }
+  /* 有好幾個小題的玩法（數字賓果、計算接力、快問快答）可以切換第幾小題 */
+  steps() { return this.level && this.level.reviewSteps ? this.level.reviewSteps() : 0; }
+  stepTo(k) {
+    const n = this.steps();
+    if (n < 2) return;
+    this.stepK = (k + n) % n;
+    try { this.level.reviewGo(this.stepK, this.revealed); } catch (e) { console.error(e); }
   }
   hint() { if (this.level) this.showHint(); }
   answerOn() {
@@ -36,6 +45,7 @@ class ReviewZone extends LG.Zone {
     try { this.level.reveal('wrong'); } catch (e) { console.error(e); }
     this.showAnswer();
     this.state = 'review';
+    if (this.steps() > 1) this.stepTo(this.stepK);
   }
 }
 
@@ -193,7 +203,15 @@ export function createReview({ getCfg, onClose }) {
     ink.redraw();
   });
   $('rvHint').addEventListener('click', () => zone.hint());
-  $('rvAns').addEventListener('click', () => { zone.answerOn(); $('rvAns').disabled = true; });
+  $('rvAns').addEventListener('click', () => { zone.answerOn(); $('rvAns').disabled = true; renderStep(); });
+  function renderStep() {
+    const n = zone.steps();
+    $('rvStep').innerHTML = n > 1 ? `<button type="button" data-s="-1">◀</button>小題 <b>${zone.stepK + 1}</b>／${n}<button type="button" data-s="1">▶</button>` : '';
+  }
+  $('rvStep').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) { zone.stepTo(zone.stepK + Number(b.dataset.s)); renderStep(); }
+  });
   $('rvPrev').addEventListener('click', () => go(idx - 1, 0));
   $('rvNext').addEventListener('click', () => go(idx + 1, 0));
   $('rvClose').addEventListener('click', close);
@@ -209,7 +227,9 @@ export function createReview({ getCfg, onClose }) {
     ver = (v + E.inst.length) % E.inst.length;
     const R = LG.bank.rebuild(E.inst[ver]);
     const rate = E.seen ? Math.round(E.wrong / E.seen * 100) : 0;
-    $('rvTitle').innerHTML = `<span class="rv-rank">${idx + 1}</span><span class="rv-unit">${M.esc(E.unitLabel)}</span><span>${M.esc(E.mechLabel)}</span>` +
+    // 同一個題目可能在不同玩法出現（配對、賓果、天平共用題庫）：玩法名稱跟著目前這個版本
+    const mechLabel = (LG.MECH[E.inst[ver].m] && LG.MECH[E.inst[ver].m].label) || E.mechLabel;
+    $('rvTitle').innerHTML = `<span class="rv-rank">${idx + 1}</span><span class="rv-unit">${M.esc(E.unitLabel)}</span><span>${M.esc(mechLabel)}</span>` +
       `<span class="rv-cnt">答錯 <b>${E.wrong}</b> 次${E.help ? `・求救後答對 ${E.help} 次` : ''}・出現 ${E.seen} 次（${rate}%）</span>`;
     $('rvVer').innerHTML = E.inst.length > 1
       ? `<button type="button" data-d="-1">◀</button>不同版本 ${ver + 1}／${E.inst.length}<button type="button" data-d="1">▶</button>` : '';
@@ -221,6 +241,7 @@ export function createReview({ getCfg, onClose }) {
     if (!pages.has(key)) pages.set(key, { strokes: [], redo: [] });
     ink.setPage(pages.get(key));
     syncTools();
+    renderStep();
   }
 
   function open(entries, i) {

@@ -41,8 +41,9 @@ window.LG = window.LG || {};
   U.esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* KaTeX 排版（失敗時退回純文字）
-     向量依課本寫法用「半箭號」：題庫裡的 \vec{a}、\overrightarrow{AB} 一律排成 \overrightharpoon */
-  const TEX_MACROS = { '\\vec': '\\overrightharpoon{#1}', '\\overrightarrow': '\\overrightharpoon{#1}' };
+     向量依課本寫法用「半箭號」：題庫裡的 \vec{a}、\overrightarrow{AB} 一律排成 \overrightharpoon
+     平行依課本（龍騰）寫法用斜的「//」：題庫裡的 \parallel 一律排成兩條靠近的斜線 */
+  const TEX_MACROS = { '\\vec': '\\overrightharpoon{#1}', '\\overrightarrow': '\\overrightharpoon{#1}', '\\parallel': '\\mathrel{/\\mkern-6mu/}' };
   U.tex = (s, display) => {
     try {
       return window.katex.renderToString(s, { throwOnError: false, displayMode: !!display, strict: 'ignore', output: 'html', macros: Object.assign({}, TEX_MACROS) });

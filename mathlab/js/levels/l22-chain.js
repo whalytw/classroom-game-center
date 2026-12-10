@@ -54,6 +54,15 @@
       this.submit(false);
     }
 
+    /* 錯題檢討用：切換到第 k 道鎖（前面的鎖顯示為已開）；已顯示正解時標出正確選項 */
+    reviewSteps() { return 3; }
+    reviewGo(k, revealed) {
+      this.i = k;
+      this.locks.forEach((l, j) => { l.textContent = j < k ? '🔓' : '🔒'; l.classList.toggle('open', j < k); });
+      this.show();
+      if (revealed) this.reveal();
+    }
+
     celebrate() { const p = this.zone.fx.rel(this.scr.main); this.zone.fx.confetti(p.x, p.y, { n: 34 }); }
 
     reveal() { (this.opts || []).forEach(x => { if (x.ok) x.el.classList.add('answer'); }); }
