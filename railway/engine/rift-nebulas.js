@@ -3,9 +3,10 @@ import {RIFT_NEBULAS} from './rift-rules.js?v=28';
 
 const width = 1024;
 const height = 512;
-const sourceRoot = new URL('../assets/textures/', import.meta.url);
-const original = new URL('rift-nebula-v25.jpg', sourceRoot);
-const atlas = new URL('rift-nebulas-v26.png', sourceRoot);
+// 課堂版：材質從 math-railway-race 網站讀（rr-scene.js 設定 globalThis.RR_ASSET_BASE）
+const sourceRoot = () => new URL('assets/textures/', globalThis.RR_ASSET_BASE || new URL('../', import.meta.url));
+const original = { get href() { return new URL('rift-nebula-v25.jpg', sourceRoot()).href; } };
+const atlas = { get href() { return new URL('rift-nebulas-v26.png', sourceRoot()).href; } };
 const centres = [.256, .267, .293, .227, .244, .265, .261];
 
 function feather(context, w, h) {
