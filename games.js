@@ -22,5 +22,13 @@ export const games = [
     enabled: true,
     hostPage: "./mathlab/host.html",
     joinPage: "./mathlab/join.html"
+  },
+  {
+    id: "railway-race",
+    name: "礦車競速",
+    description: "全班同時出發的 3D 礦車心算競速：學生用平板各自作答、答對換噴射加速，左右車道看得到身邊的同學超車；大螢幕轉播前三名與全班賽況。",
+    enabled: true,
+    hostPage: "./railway/host.html",
+    joinPage: "./railway/join.html"
   }
 ];

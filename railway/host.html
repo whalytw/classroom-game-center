@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>礦車競速｜教師大螢幕</title>
+<link rel="stylesheet" href="css/rr-host.css?v=rr1">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="js/rr-host.js?v=rr1"></script>
+</head>
+<body class="rh">
+<div id="app" class="rh-app">
+  <header class="rh-bar">
+    <div class="rh-brand"><b>礦車競速</b><span>房號 <b id="roomCode">----</b></span></div>
+    <div id="stateChip" class="rh-chip">連線中</div>
+    <div id="readyBox" class="rh-ready"></div>
+    <div class="rh-actions">
+      <button id="startBtn" class="rh-btn go" type="button">▶ 開始比賽</button>
+      <button id="endBtn" class="rh-btn stop hidden" type="button">■ 結束比賽</button>
+      <button id="panelsBtn" class="rh-btn ghost" type="button" title="收合左右欄，讓轉播畫面更大">⇔</button>
+      <button id="fsBtn" class="rh-btn ghost" type="button">⛶ 全螢幕</button>
+    </div>
+  </header>
+  <div id="fatal" class="rh-fatal hidden"></div>
+
+  <main class="rh-main">
+    <!-- 左：設定 -->
+    <aside id="setPanel" class="rh-panel rh-set">
+      <h2>比賽設定</h2>
+      <div id="setForm" class="rh-form"></div>
+      <footer class="rh-setfoot"><div id="draftNote" class="rh-note"></div></footer>
+    </aside>
+
+    <!-- 中：QR Code／3D 轉播／成績／錯題 -->
+    <section class="rh-center">
+      <div class="rh-tabs">
+        <label class="rh-qrtoggle"><input id="qrToggle" type="checkbox"> 顯示 QR Code</label>
+        <div class="rh-seg">
+          <button id="tabLive" class="on" type="button">賽況轉播</button>
+          <button id="tabResult" type="button">比賽成績</button>
+          <button id="tabWrong" type="button">錯題檢討</button>
+        </div>
+        <div id="raceClock" class="rh-clock"></div>
+      </div>
+      <div class="rh-view">
+        <div id="live" class="rh-live">
+          <div class="rh-3d"><canvas id="scene"></canvas><div id="viewTags" class="rh-viewtags"></div>
+            <div id="countdown" class="rh-count hidden"><small>準備出發</small><b>5</b></div>
+            <div id="loading" class="rh-loading hidden"><div><p>正在鋪設賽道…</p><div class="bar"><i id="loadBar"></i></div><small id="loadText"></small></div></div>
+          </div>
+          <div id="strip" class="rh-strip"><div class="track"><i class="start"></i><i class="goal"></i></div></div>
+        </div>
+        <div id="result" class="rh-result hidden"></div>
+        <div id="wrong" class="rh-wrong hidden"></div>
+        <div id="qrCover" class="rh-qr hidden">
+          <div class="rh-qrsize" role="group" aria-label="QR Code 大小">
+            <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
+          </div>
+          <div class="rh-qrhead">用平板掃描加入｜房號 <b id="qrRoom2">----</b></div>
+          <div class="rh-qrbox"><div id="qrcode"></div></div>
+          <div class="rh-qrtext">
+            <div class="t1">用平板掃描加入</div>
+            <div class="t2">選擇自己的<b>座號</b></div>
+            <div class="t3">房號 <b id="qrRoom">----</b></div>
+            <div id="joinUrl" class="t4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：已加入的學生（比賽中依名次排列） -->
+    <aside id="rosterPanel" class="rh-panel rh-roster">
+      <h2>已加入 <b id="joinedN">0</b> 人<small>參加 <b id="activeN">0</b></small></h2>
+      <div class="rh-rtools">
+        <button id="allOnBtn" class="rh-btn small" type="button">全部參加</button>
+        <button id="allOffBtn" class="rh-btn small ghost" type="button">全部取消</button>
+        <label class="rh-check"><input id="autoInc" type="checkbox"> 新加入自動參加</label>
+      </div>
+      <div id="roster" class="rh-rlist"></div>
+      <footer class="rh-rfoot"><button id="clearBtn" class="rh-btn small ghost danger" type="button">清除全部紀錄</button></footer>
+    </aside>
+  </main>
+</div>
+
+<!-- 錯題放大 -->
+<section id="wq" class="rh-wq hidden">
+  <div class="box">
+    <div id="wqMeta" class="meta"></div>
+    <p id="wqPrompt" class="prompt"></p>
+    <div id="wqChoices" class="choices"></div>
+    <div class="row"><button id="wqShow" class="rh-btn go" type="button">顯示答案</button><button id="wqPrev" class="rh-btn" type="button">◀ 上一題</button><button id="wqNext" class="rh-btn" type="button">下一題 ▶</button><button id="wqClose" class="rh-btn ghost" type="button">✕ 關閉</button></div>
+  </div>
+</section>
+</body>
+</html>

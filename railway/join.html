@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1626">
+<title>礦車競速｜學生平板</title>
+<link rel="stylesheet" href="css/rr-join.css?v=rr1">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="js/rr-join.js?v=rr1"></script>
+</head>
+<body class="rj">
+
+<!-- 掃描 QR Code 後：選座號 -->
+<section id="joinView" class="rj-join">
+  <header class="rj-jhead">
+    <h1>礦車競速</h1>
+    <span id="roomInfo" class="rj-room"></span>
+    <button id="joinFsBtn" class="rj-btn ghost small" type="button">⛶ 全螢幕</button>
+  </header>
+  <div id="joinStatus" class="rj-status info">連線中…</div>
+  <div id="seatPanel" class="rj-seats hidden">
+    <h2>請選擇你的座號</h2>
+    <div id="seatGrid" class="rj-seatgrid"></div>
+  </div>
+  <div id="seatConfirm" class="rj-confirm hidden">
+    <div class="box">
+      <p>確定你是 <b id="confirmSeat"></b> 號？</p>
+      <div class="row"><button id="confirmNo" class="rj-btn ghost" type="button">不是</button><button id="confirmYes" class="rj-btn go" type="button">是，加入</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 遊戲畫面（平板橫放）：左 3D 賽道、右 題目 -->
+<section id="gameView" class="rj-game hidden">
+  <div class="rj-stage">
+    <canvas id="scene" aria-label="三條軌道的 3D 賽道"></canvas>
+    <div class="rj-hud">
+      <div id="rankChip" class="rj-rank hidden"><b id="rankNo">-</b><small id="rankOf">/ -</small><span>名</span></div>
+      <div id="gaps" class="rj-gaps"></div>
+    </div>
+    <div class="rj-speed">
+      <div id="jetBadge" class="rj-jet hidden">JET <b id="jetLv">1</b> · <span id="jetSec">0</span> 秒</div>
+      <div class="rj-kmh"><b id="speedNo">0</b><small>km/h</small></div>
+      <div class="rj-time"><small>用時</small><b id="raceTime">0.0</b></div>
+    </div>
+    <div id="strip" class="rj-strip hidden"><div class="track"><i class="goal"></i></div></div>
+    <button id="camBtn" class="rj-cam" type="button">🎥 空拍</button>
+    <div id="countdown" class="rj-count hidden"><small>準備出發</small><b>3</b></div>
+    <div id="loading" class="rj-loading hidden"><div><p id="loadTitle">正在鋪設軌道…</p><div class="bar"><i id="loadBar"></i></div><small id="loadText"></small></div></div>
+  </div>
+
+  <aside class="rj-panel">
+    <header class="rj-me">
+      <img id="meImg" alt="" width="54" height="54">
+      <div class="who"><b id="meSeat"></b><small id="meName"></small></div>
+      <button id="sideBtn" class="rj-tool" type="button" title="題目區換邊">⇄</button>
+      <button id="fsBtn" class="rj-tool" type="button" title="全螢幕">⛶</button>
+    </header>
+    <div id="quiz" class="rj-quiz">
+      <div class="rj-qinfo"><span id="qUnit"></span><b id="qClock"></b></div>
+      <p id="qPrompt" class="rj-prompt" aria-live="polite"></p>
+      <div id="qAnswers" class="rj-answers"></div>
+      <div class="rj-hintrow"><button id="hintBtn" class="rj-btn small ghost" type="button">提示 −10 秒</button><span id="qNote"></span></div>
+    </div>
+    <div id="waitBox" class="rj-wait">
+      <div class="rj-wait-icon">🚂</div>
+      <p id="waitTitle">等老師開始比賽</p>
+      <small id="waitText">請看大螢幕</small>
+      <div id="resultBox" class="rj-result hidden"></div>
+    </div>
+  </aside>
+</section>
+
+<!-- 蓋住整個畫面的訊息（座號被釋放、連線中斷） -->
+<section id="coverView" class="rj-cover hidden">
+  <div class="box"><div id="coverIcon" class="icon"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div>
+</section>
+<div id="toast" class="rj-toast"></div>
+</body>
+</html>

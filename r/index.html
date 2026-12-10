@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>礦車競速｜加入中…</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#061226;color:#cfe3ff;font:18px system-ui,sans-serif}</style>
+<script>
+/* 礦車競速的短網址（與數學實驗室的 /m/ 相同做法）：大螢幕 QR Code 用 /m/#<通行證>，網址越短、QR Code 的方格越大，教室後排也掃得到。
+   # 後面是 base64url 編碼的通行證（18 bytes → 24 字）；以 ~ 開頭表示原樣的通行證。這裡解回原本的十六進位通行證，再轉到學生加入頁。 */
+(function () {
+  var h = decodeURIComponent((location.hash || '').slice(1)), t = '';
+  if (h.charAt(0) === '~') t = h.slice(1);
+  else if (/^[A-Za-z0-9_-]+$/.test(h)) {
+    try {
+      var b = atob(h.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((h.length + 3) % 4));
+      for (var i = 0; i < b.length; i++) t += ('0' + b.charCodeAt(i).toString(16)).slice(-2);
+    } catch (e) { t = ''; }
+  }
+  location.replace('../railway/join.html' + (t ? '?t=' + encodeURIComponent(t) : ''));
+})();
+</script>
+</head>
+<body>正在進入礦車競速…</body>
+</html>

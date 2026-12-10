@@ -1,0 +1,536 @@
+/* 礦車競速（Classroom Game Center 版）— 學生平板端
+   流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
+   畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
+   位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
+import { connect, isPermissionError } from './rr-net.js?v=rr1';
+import { RaceScene, driverForSeat, driverName, mapKey } from './rr-scene.js?v=rr1';
+import { sanitize, loadBooks, unitsFor, mapOf, esc, seatColour, standings } from './rr-common.js?v=rr1';
+import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr1';
+import { QuizLane } from '../engine/quiz-race.js?v=23';
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const token = params.get('t');
+const STEP = 1 / 60;               // 題目與速度的模擬步長（秒）
+const LEVELS = ['基礎', '進階', '挑戰'];
+
+let net, uid, pass, room, seat = null, books = null;
+let gs = null, S = null, active = false, lobby = null;
+let scene = null, building = null, builtKey = null, quality = null, myDriver = null;
+let pos = {};                      // rrPos/{room}：全班位置
+let race = null;                   // { rid, goAt, joined, spectator, lane, done, logN, lastSend }
+let unitsKey = '', units = null;
+const unsubs = [];
+
+/* ---------- 小工具 ---------- */
+function setStatus(type, html) { const el = $('joinStatus'); el.className = 'rj-status ' + type; el.innerHTML = html; }
+let toastTimer = 0;
+function toast(text, type = '') { const el = $('toast'); el.textContent = text; el.className = 'rj-toast show ' + type; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'rj-toast'; }, 3000); }
+const seatKey = () => `cgcRailway.seat.${room}`;
+function goFullscreen() {
+  const d = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen?.(); p?.catch?.(() => {}); } catch { /* 不支援時略過 */ }
+}
+window.addEventListener('pointerup', () => { goFullscreen(); unlockAudio(); }, { capture: true });
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch { /* 略過 */ } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && seat) keepAwake(); });
+$('joinFsBtn').addEventListener('click', goFullscreen);
+$('fsBtn').addEventListener('click', goFullscreen);
+
+/* ---------- 啟動 ---------- */
+async function boot() {
+  try {
+    if (!token) throw new Error('網址中沒有房間通行證，請重新掃描教室的 QR Code。');
+    net = await connect('rr-student');
+    uid = await net.signIn();
+    pass = await net.get(`joinPasses/${token}`);
+    if (!pass) throw new Error('通行證不存在、已關閉或已到期。');
+    room = pass.roomCode;
+    $('roomInfo').textContent = `房間 ${room}`;
+    if (net.now() < pass.opensAt) { setStatus('info', `房間尚未開放，請於 ${new Date(pass.opensAt).toLocaleString('zh-TW', { hour12: false })} 後再加入。`); return; }
+    books = await loadBooks();
+    const mine = await net.get(`playerAccess/${room}/${uid}`).catch(() => null);
+    if (mine && mine.joinToken === token && Number.isInteger(mine.seat)) { seat = mine.seat; enterGame(); return; }
+    setStatus('ok', '通行證有效。');
+    $('seatPanel').classList.remove('hidden');
+    unsubs.push(net.on(`mlLobby/${token}`, v => { lobby = v; renderSeats(); }, () => renderSeats()));
+    renderSeats();
+  } catch (e) {
+    setStatus('error', isPermissionError(e) ? '這個加入連結無效、已關閉或已到期。請重新掃描大螢幕上的 QR Code。' : esc(e?.message || '無法加入房間。'));
+  }
+}
+
+/* ---------- 選座號 ---------- */
+function renderSeats() {
+  const n = Number(lobby?.classSize) || 40, taken = lobby?.taken || {};
+  let saved = null;
+  try { saved = Number(localStorage.getItem(seatKey())) || null; } catch { /* 略過 */ }
+  const g = $('seatGrid');
+  g.style.setProperty('--cols', n > 40 ? 10 : n > 30 ? 8 : n > 20 ? 7 : 6);
+  g.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = i; b.className = 'rj-seat';
+    if (taken[i] && i !== saved) { b.classList.add('taken'); b.disabled = true; }
+    if (i === saved) b.classList.add('mine');
+    b.addEventListener('click', () => askSeat(i));
+    g.appendChild(b);
+  }
+}
+function askSeat(n) {
+  goFullscreen();
+  $('confirmSeat').textContent = n;
+  $('seatConfirm').classList.remove('hidden');
+  $('confirmYes').onclick = () => joinSeat(n);
+  $('confirmNo').onclick = () => $('seatConfirm').classList.add('hidden');
+}
+async function joinSeat(n) {
+  goFullscreen(); unlockAudio();
+  $('confirmYes').disabled = true;
+  try {
+    const now = Date.now();
+    await net.update('', {
+      [`seatClaims/${room}/${n}`]: { uid, joinToken: token, joinedAt: now },
+      [`playerAccess/${room}/${uid}`]: { seat: n, joinToken: token, joinedAt: now }
+    });
+    seat = n;
+    try { localStorage.setItem(seatKey(), String(n)); } catch { /* 略過 */ }
+    $('seatConfirm').classList.add('hidden');
+    enterGame();
+  } catch (e) {
+    $('seatConfirm').classList.add('hidden');
+    setStatus('error', isPermissionError(e) ? `${n} 號已經有人使用。請確認座號；如果真的是你的座號，請老師在大螢幕「釋放」這個座號。` : esc(e?.message || '加入失敗。'));
+  } finally { $('confirmYes').disabled = false; }
+}
+
+/* ---------- 進入遊戲 ---------- */
+async function enterGame() {
+  unsubs.splice(0).forEach(f => { try { f(); } catch { /* 略過 */ } });
+  $('joinView').classList.add('hidden');
+  $('gameView').classList.remove('hidden');
+  document.body.classList.add('in-game');
+  keepAwake();
+  applySide(localStorage.getItem('cgcRailway.side') === 'swap');
+  $('meSeat').textContent = `${seat} 號`;
+  scene = new RaceScene($('scene'), { views: [1], camera: localStorage.getItem('cgcRailway.cam') === 'chase' ? 'chase' : 'aerial' });
+  scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
+  updateCamBtn();
+  try {
+    await scene.init('std');
+  } catch (e) { showCover('⚠', '無法顯示 3D 畫面', '這台平板的瀏覽器不支援 WebGL，或模型無法下載。' + (e?.message ? `（${e.message}）` : '')); return; }
+  myDriver = driverForSeat(scene.manifest, seat);
+  $('meImg').src = scene.manifest.models[myDriver]?.preview || '';
+  $('meName').textContent = driverName(scene.manifest, myDriver) + '駕駛';
+  let hadAccess = false;
+  unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
+  watchAway();
+  unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; render(); }, () => { active = false; render(); }));
+  unsubs.push(net.on(`rrPos/${room}`, v => { pos = v || {}; }, () => { pos = {}; }));
+  unsubs.push(net.on(`gameState/${room}`, onGameState, () => showCover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。')));
+  requestAnimationFrame(frame);
+  if (net.mock) window.__rr = { get race() { return race; }, get scene() { return scene; }, get pos() { return pos; } };   // 本機測試用
+}
+
+function released() {
+  try { localStorage.removeItem(seatKey()); } catch { /* 略過 */ }
+  showCover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`);
+  setTimeout(() => location.reload(), 2600);
+}
+
+/* 離開遊戲畫面（切到別的 App、關螢幕）回報，大螢幕名單會標 ⚡ */
+let awaySent = null, blurTimer = 0;
+function reportAway(away) {
+  if (!seat || !room || away === awaySent) return;
+  awaySent = away;
+  net.update(`playerAccess/${room}/${uid}`, away ? { away: true, awayAt: net.TS } : { away: null, awayAt: null }).catch(() => { awaySent = null; });
+}
+function watchAway() {
+  const hidden = () => document.visibilityState === 'hidden';
+  const back = () => { clearTimeout(blurTimer); if (!hidden()) reportAway(false); };
+  document.addEventListener('visibilitychange', () => { if (hidden()) { clearTimeout(blurTimer); reportAway(true); } else back(); });
+  window.addEventListener('pagehide', () => reportAway(true));
+  window.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(() => { if (!document.hasFocus()) reportAway(true); }, 1500); });
+  window.addEventListener('focus', back);
+  window.addEventListener('pointerdown', back, { capture: true });
+  reportAway(hidden());
+}
+
+/* ---------- 老師的遊戲狀態 ---------- */
+async function onGameState(v) {
+  gs = v || { status: 'setup' };
+  S = sanitize(gs.settings, books);
+  setVolume(S.volume);
+  ensureWorld();
+  loadUnits();
+  if (gs.status === 'racing' && gs.rid && race?.rid !== gs.rid) startRace();
+  if (gs.status !== 'racing' && race && !race.ended) endRace();
+  render();
+}
+
+/* 地圖或畫質改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖） */
+async function ensureWorld() {
+  if (!scene?.renderer || !S) return;
+  const key = mapKey(mapOf(S)) + '|' + S.quality;
+  if (key === builtKey || building === key) return;
+  building = key;
+  scene.setQuality(S.quality);
+  $('loading').classList.remove('hidden');
+  $('loadTitle').textContent = '正在鋪設今天的賽道…';
+  const drivers = [driverForSeat(scene.manifest, seat + 1), myDriver, driverForSeat(scene.manifest, seat + 2)];
+  try {
+    const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
+    if (!ok || building !== key) return;
+    builtKey = key; building = null;
+    rivals = { 0: null, 2: null };
+    $('loading').classList.add('hidden');
+    sendPos(true);
+    render();
+  } catch (e) {
+    building = null;
+    $('loadTitle').textContent = '賽道載入失敗';
+    $('loadText').textContent = (e?.message || '') + '　請重新整理頁面再試一次。';
+  }
+}
+const worldReady = () => !!builtKey && builtKey === mapKey(mapOf(S)) + '|' + S.quality;
+
+async function loadUnits() {
+  const k = S.book + '|' + S.units.join(',');
+  if (k === unitsKey) return;
+  unitsKey = k; units = null;
+  try { const u = await unitsFor(S); if (unitsKey === k) units = u; } catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ---------- 一場比賽 ---------- */
+function startRace() {
+  const mine = pos[uid];
+  const resume = mine && mine.rid === gs.rid;
+  const late = net.now() - Number(gs.startAt) > 60000;
+  race = { rid: gs.rid, goAt: Number(gs.startAt), joined: false, spectator: false, lane: null, ended: false, logN: 0, lastSend: 0, departed: false, finSent: false };
+  if (resume) race.resumeFrom = mine;
+  if (!resume && (!active || late)) { race.spectator = true; return; }
+  race.joined = true;
+  // 位置一開始就登記，大螢幕馬上看得到誰參賽
+  if (!resume) enqueueSend({ rid: race.rid, d: 0, v: 0, tier: 0, ok: 0, n: 0, fin: null });
+}
+
+/* 題庫備妥才建立 QuizLane（重新整理時從上次回報的位置接著跑） */
+function makeLane() {
+  if (!race?.joined || race.lane || !units?.length) return;
+  const lane = new QuizLane(units, S.seconds, S.caps, seat % 3, loadRecent());
+  const r = race.resumeFrom;
+  if (r) {
+    lane.distance = Math.min(Number(r.d) || 0, scene.raceLength - 1);
+    lane.correct = Number(r.ok) || 0; lane.number = Number(r.n) || 0;
+    const t = Math.max(0, (net.now() - race.goAt) / 1000);
+    lane.clock = t; lane.until = t + 3; lane.driveSpeed = lane.speed = 60;
+    race.logN = lane.number;
+    if (r.fin != null) { lane.finished = Number(r.fin); lane.phase = 'finished'; lane.coastTime = 10; lane.speed = 0; race.finSent = true; }
+  }
+  race.lane = lane; race.simTime = lane.clock;
+}
+
+function endRace() {
+  if (!race) return;
+  race.ended = true;
+  if (race.joined && race.lane) sendPos(true);
+}
+
+/* ---------- 每一幀 ---------- */
+let last = performance.now(), hudT = 0, rivalT = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const realDt = Math.min(3, Math.max(0, (t - last) / 1000)), dt = Math.min(0.25, realDt);   // 對手位置用真實經過時間，卡頓時才不會越落越後
+  last = t;
+  if (!scene?.world) return;
+  const now = net.now();
+  const racing = gs?.status === 'racing' && race && !race.ended && worldReady();
+  let since = racing ? (now - race.goAt) / 1000 : 0;
+  scene.mode = racing || (race && race.ended && race.joined) ? 'race' : 'preview';
+  if (racing && race.joined) {
+    makeLane();
+    const lane = race.lane;
+    if (lane && since > 0) {
+      // 追上真正的時間（切出去再回來時一次補完；沒作答的題目算逾時）
+      let budget = 3600;
+      while (race.simTime + STEP <= since && budget-- > 0) {
+        const before = lane.phase;
+        lane.tick(STEP, scene.raceLength);
+        race.simTime += STEP;
+        if (before !== 'finished' && lane.phase === 'finished') onFinish();
+        if (before === 'question' && lane.phase === 'feedback' && lane.result?.choice === null) logAnswer(lane);
+      }
+      if (!race.departed) { race.departed = true; play('depart'); }
+    }
+    if (now - race.lastSend > 1000) sendPos();
+  }
+  // 倒數
+  const cd = $('countdown');
+  if (racing && since < 0 && since > -6) { cd.classList.remove('hidden'); cd.querySelector('b').textContent = Math.ceil(-since); }
+  else cd.classList.add('hidden');
+  updateLanes(realDt, now);
+  hudT += dt;
+  if (hudT > 0.1) { hudT = 0; drawHud(now); drawQuiz(); }
+  scene.frame(dt);
+}
+
+/* 自己的車（中間車道）＋左右兩位同學 */
+let rivals = { 0: null, 2: null };
+const disp = new Map();   // uid → 平滑後的距離
+function estimate(p, now) {
+  const age = Math.min(3, Math.max(0, (now - (Number(p.t) || now)) / 1000));
+  const d = Number(p.d) || 0, v = Number(p.v) || 0;
+  return d + (p.fin != null && v < 1 ? 0 : v / 3.6 * age);
+}
+function racers(now) {
+  if (!race) return [];
+  const out = [];
+  for (const [u, p] of Object.entries(pos)) {
+    if (!p || p.rid !== race.rid || u === uid) continue;
+    const est = estimate(p, now);
+    out.push({ uid: u, seat: Number(p.seat), est, v: Number(p.v) || 0, fin: p.fin != null ? Number(p.fin) : null, tier: Number(p.tier) || 0, d: est });
+  }
+  return out;
+}
+function myState() {
+  const lane = race?.lane;
+  if (!lane) return { distance: 0, speed: 0, tier: 0, finished: false, coast: 0 };
+  return { distance: lane.distance + lane.coastDistance, speed: lane.speed, tier: lane.boostTier, finished: lane.finished !== null, coast: lane.coastTime };
+}
+function updateLanes(dt, now) {
+  const me = myState();
+  scene.setLane(1, { present: true, distance: me.distance, speed: me.speed, tier: me.tier, finished: me.finished, coast: me.coast, tag: null });
+  const list = racers(now);
+  rivalT += dt;
+  if (rivalT > 0.4) { rivalT = 0; pickRivals(list, me.distance); }
+  const ranks = rankMap(list, me);
+  for (const slot of [0, 2]) {
+    const u = rivals[slot], r = u && list.find(x => x.uid === u);
+    if (!r) { scene.setLane(slot, { present: false }); continue; }
+    // 平滑：先依速度往前推，再慢慢靠向估計值
+    let d = disp.get(u);
+    d = d == null ? r.est : d + r.v / 3.6 * dt;
+    d += (r.est - d) * Math.min(1, dt * 1.5);
+    if (Math.abs(r.est - d) > 80) d = r.est;
+    disp.set(u, d);
+    scene.setLane(slot, { present: true, distance: d, speed: r.v, tier: r.tier, finished: r.fin != null, coast: 2, tag: { title: `${r.seat}號`, sub: ranks.get(u) ? `第 ${ranks.get(u)} 名` : '', colour: seatColour(r.seat) } });
+  }
+}
+/* 左右車道各留一位：離自己最近的兩位同學；換人只在原本那位已經跑遠（畫面外）時才換 */
+function pickRivals(list, myD) {
+  const gap = r => Math.abs(r.est - myD);
+  const want = list.slice().sort((a, b) => gap(a) - gap(b)).slice(0, 2).map(r => r.uid);
+  for (const slot of [0, 2]) if (rivals[slot] && !list.some(r => r.uid === rivals[slot])) rivals[slot] = null;
+  for (const u of want) {
+    if (rivals[0] === u || rivals[2] === u) continue;
+    const r = list.find(x => x.uid === u);
+    let slot = [0, 2].find(s => !rivals[s]);
+    if (slot === undefined) {
+      // 原本那位已經離自己很遠（畫面外）才換，避免兩條車道一直換人
+      slot = [0, 2].find(s => !want.includes(rivals[s]) && gap(list.find(x => x.uid === rivals[s])) > 120);
+      if (slot === undefined) continue;
+    }
+    rivals[slot] = u; disp.delete(u);
+    scene.setLaneDriver(slot, driverForSeat(scene.manifest, r.seat));
+  }
+}
+function rankMap(list, me) {
+  const entries = list.map(r => ({ uid: r.uid, seat: r.seat, d: r.est, fin: r.fin }));
+  if (race?.joined) entries.push({ uid, seat, d: me.distance, fin: race.lane?.finished ?? null });
+  const m = new Map();
+  standings(entries).forEach(e => m.set(e.uid, e.rank));
+  m.total = entries.length;
+  return m;
+}
+
+/* ---------- 位置回報 ---------- */
+let sendQ = Promise.resolve();
+function enqueueSend(data) {
+  const path = `rrPos/${room}/${uid}`;
+  const body = Object.assign({ seat, ready: builtKey || '', t: net.TS }, data);
+  sendQ = sendQ.then(() => net.update(path, body)).catch(e => console.warn('位置回報失敗', e));
+}
+function sendPos(force) {
+  if (!room || !seat) return;
+  if (race) race.lastSend = net.now();
+  const lane = race?.joined ? race.lane : null;
+  if (!lane) { if (force || !race) enqueueSend({}); return; }
+  enqueueSend({
+    rid: race.rid, d: Math.round((lane.distance + lane.coastDistance) * 10) / 10, v: Math.round(lane.speed),
+    tier: lane.boostTier, ok: lane.correct, n: lane.number,
+    fin: lane.finished != null ? Math.round(lane.finished * 1000) / 1000 : null
+  });
+}
+function onFinish() {
+  play('finish');
+  sendPos(true);
+  toast(`抵達終點！用時 ${race.lane.finished.toFixed(2)} 秒`, 'ok');
+}
+/* 這台平板出過的題目：下一場先出還沒出過的（每個單元每個難度記最近 80 題） */
+const recentKey = () => `cgcRailway.recent.${room}.${seat}`;
+function loadRecent() { try { return JSON.parse(localStorage.getItem(recentKey()) || '{}') || {}; } catch { return {}; } }
+function rememberQuestion(topic, level, prompt) {
+  if (!topic || !prompt) return;
+  const all = loadRecent(), k = topic + '/' + level, list = (all[k] || []).filter(p => p !== prompt);
+  list.push(prompt);
+  all[k] = list.slice(-80);
+  try { localStorage.setItem(recentKey(), JSON.stringify(all)); } catch { /* 略過 */ }
+}
+
+function logAnswer(lane) {
+  const r = lane.result, q = lane.question;
+  if (!r || !q || !race) return;
+  const n = lane.number;
+  if (n <= race.logN) return;
+  race.logN = n;
+  rememberQuestion(lane.topic, q.level, q.prompt);
+  const rec = { s: seat, q: q.prompt, a: q.answer, c: r.choice, ok: !!r.ok, lv: lane.level, u: lane.unit || '', h: !!lane.hinted };
+  net.set(`rrLog/${room}/${uid}/${race.rid}/${n}`, rec).catch(e => console.warn('作答紀錄失敗', e));
+}
+
+/* ---------- 題目區 ---------- */
+let qRev = -1;
+const answerBtns = [];
+for (let i = 0; i < 6; i++) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'rj-ans'; b.dataset.i = i;
+  $('qAnswers').appendChild(b); answerBtns.push(b);
+}
+$('qAnswers').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.rj-ans');
+  if (!b || b.hidden) return;
+  e.preventDefault();
+  choose(Number(b.dataset.i));
+});
+$('hintBtn').addEventListener('click', () => { const lane = race?.lane; if (lane && lane.phase === 'question') { lane.hint(); if (lane.phase === 'feedback') logAnswer(lane); drawQuiz(true); } });
+function choose(i) {
+  const lane = race?.lane;
+  if (!lane || lane.phase !== 'question' || gs?.status !== 'racing') return;
+  const result = lane.settle(lane.options[i]);
+  if (!result) return;
+  play(result.ok ? 'correct' : 'wrong');
+  answerBtns[i].dataset.mark = result.ok ? 'correct' : 'wrong';
+  logAnswer(lane);
+  sendPos(true);
+  drawQuiz(true);
+}
+
+function drawQuiz(force) {
+  const lane = race?.joined && !race.ended ? race.lane : null;
+  const showQuiz = !!lane && gs?.status === 'racing';
+  $('quiz').classList.toggle('hidden', !showQuiz);
+  $('waitBox').classList.toggle('hidden', showQuiz);
+  if (!showQuiz) return;
+  const remaining = Math.max(0, lane.until - lane.clock);
+  $('qClock').textContent = lane.phase === 'question' ? Math.ceil(remaining) + ' 秒' : lane.phase === 'finished' ? '完賽' : '';
+  $('qClock').classList.toggle('low', lane.phase === 'question' && remaining <= 5);
+  if (!force && qRev === lane.revision) return;
+  qRev = lane.revision;
+  const asking = lane.phase === 'question', fb = lane.phase === 'feedback';
+  $('quiz').dataset.phase = lane.phase + (fb ? (lane.result?.ok ? ' ok' : ' miss') : '');
+  $('qUnit').textContent = lane.number ? `第 ${lane.number} 題 · ${LEVELS[lane.level - 1]} · ${lane.unit}` : '出發後第 8 秒出第一題';
+  $('hintBtn').classList.toggle('hidden', !asking);
+  $('hintBtn').disabled = lane.hinted;
+  if (asking) {
+    $('qPrompt').textContent = lane.question.prompt;
+    $('qNote').textContent = lane.hinted ? '提示：' + lane.question.hint : '';
+    answerBtns.forEach((b, j) => { b.hidden = j >= lane.options.length; b.textContent = b.hidden ? '' : lane.options[j]; delete b.dataset.mark; b.disabled = false; });
+    $('qAnswers').style.setProperty('--n', lane.options.length);
+  } else if (fb) {
+    $('qPrompt').textContent = lane.feedback;
+    $('qNote').textContent = lane.question.hint + '　下一題即將進站。';
+    answerBtns.forEach(b => { b.disabled = true; if (lane.result?.choice !== null && b.textContent == String(lane.result.choice)) b.dataset.mark = lane.result.ok ? 'correct' : 'wrong'; else if (b.textContent == String(lane.question.answer)) b.dataset.mark = 'answer'; });
+  } else if (lane.phase === 'finished') {
+    $('qPrompt').textContent = `抵達終點！用時 ${lane.finished.toFixed(2)} 秒`;
+    $('qNote').textContent = `本場答對 ${lane.correct} 題，看大螢幕等全班完賽`;
+    answerBtns.forEach(b => { b.hidden = true; });
+  } else {
+    $('qPrompt').textContent = '礦車出發中…準備作答！';
+    $('qNote').textContent = '答對越快，剩餘秒數變成噴射加速';
+    answerBtns.forEach(b => { b.hidden = true; });
+  }
+}
+
+/* ---------- 狀態列（名次、差距、速度） ---------- */
+function drawHud(now) {
+  const lane = race?.joined ? race.lane : null;
+  const list = racers(now);
+  const me = myState();
+  const showRace = !!race && gs?.status !== 'setup' && worldReady();
+  $('rankChip').classList.toggle('hidden', !showRace || !race.joined);
+  $('strip').classList.toggle('hidden', !showRace);
+  $('speedNo').textContent = Math.round(me.speed);
+  const tier = lane?.boostTier || 0;
+  $('jetBadge').classList.toggle('hidden', !tier);
+  if (tier) { $('jetLv').textContent = tier; $('jetSec').textContent = Math.ceil(Math.max(0, lane.ends.at(-1) - lane.clock)); $('jetBadge').dataset.tier = tier; }
+  $('raceTime').textContent = lane ? (lane.finished ?? lane.clock).toFixed(1) : '0.0';
+  if (!showRace) { $('gaps').innerHTML = ''; return; }
+  const entries = list.map(r => ({ uid: r.uid, seat: r.seat, d: r.est, fin: r.fin }));
+  if (race.joined) entries.push({ uid, seat, d: me.distance, fin: lane?.finished ?? null, me: true });
+  const ranked = standings(entries);
+  const mine = ranked.find(e => e.me);
+  if (mine) {
+    $('rankNo').textContent = mine.rank; $('rankOf').textContent = `/ ${ranked.length}`;
+    const ahead = ranked[mine.rank - 2], behind = ranked[mine.rank];
+    const g = (e, up) => e ? `<div class="${up ? 'up' : 'down'}"><i>${up ? '▲' : '▼'}</i><b style="color:${seatColour(e.seat)}">${e.seat}號</b> ${e.fin != null && up ? '已完賽' : Math.round(Math.abs(e.d - mine.d)) + ' m'}</div>` : '';
+    $('gaps').innerHTML = g(ahead, true) + g(behind, false);
+  } else $('gaps').innerHTML = '<div class="spec">觀賽中</div>';
+  drawStrip(ranked);
+}
+const stripDots = new Map();
+function drawStrip(ranked) {
+  const track = $('strip').querySelector('.track'), L = scene.raceLength || 1;
+  const keep = new Set();
+  for (const e of ranked) {
+    keep.add(e.uid);
+    let dot = stripDots.get(e.uid);
+    if (!dot) { dot = document.createElement('span'); track.appendChild(dot); stripDots.set(e.uid, dot); }
+    dot.className = 'dot' + (e.me ? ' me' : '') + (e.fin != null ? ' fin' : '');
+    dot.style.left = (Math.min(1, e.d / L) * 100).toFixed(2) + '%';
+    dot.style.background = e.me ? '' : seatColour(e.seat);
+    dot.textContent = e.me ? '我' : e.seat;
+  }
+  for (const [u, dot] of stripDots) if (!keep.has(u)) { dot.remove(); stripDots.delete(u); }
+}
+
+/* ---------- 等待／結果區 ---------- */
+function render() {
+  if (!S || !scene) return;
+  const w = $('waitTitle'), t = $('waitText'), box = $('resultBox');
+  let showResult = false;
+  if (!worldReady()) { w.textContent = '正在鋪設賽道…'; t.textContent = '第一次載入要比較久，請稍候'; }
+  else if (gs.status === 'racing' && race?.spectator) { w.textContent = '比賽進行中'; t.textContent = active ? '你比較晚加入，下一場再一起出發！' : '老師還沒有勾選你參加'; }
+  else if (gs.status === 'racing') { w.textContent = '準備出發！'; t.textContent = ''; }
+  else if (gs.status === 'finished' || (race && race.ended)) { w.textContent = '比賽結束'; t.textContent = '請看大螢幕的頒獎台'; showResult = !!race?.joined; }
+  else if (!active) { w.textContent = '等老師勾選你參加'; t.textContent = '準備好了，請看大螢幕'; }
+  else { w.textContent = '等老師開始比賽'; t.textContent = `賽道 ${S.length} 公里・每題 ${S.seconds} 秒`; }
+  box.classList.toggle('hidden', !showResult);
+  if (showResult) {
+    const lane = race.lane, mine = pos[uid] || {};
+    const list = standings(Object.entries(pos).filter(([, p]) => p && p.rid === race.rid).map(([u, p]) => ({ uid: u, seat: Number(p.seat), d: Number(p.d) || 0, fin: p.fin != null ? Number(p.fin) : null })));
+    const me = list.find(e => e.uid === uid);
+    box.innerHTML = `<div><small>名次</small><b>${me ? me.rank : '-'}</b><small>/ ${list.length}</small></div>
+      <div><small>用時</small><b>${lane?.finished != null ? lane.finished.toFixed(1) : '未完賽'}</b><small>${lane?.finished != null ? '秒' : ''}</small></div>
+      <div><small>答對</small><b>${lane ? lane.correct : Number(mine.ok) || 0}</b><small>題</small></div>`;
+  }
+}
+setInterval(() => {
+  render();
+  // 老師清除紀錄後，重新回報「賽道已就緒」
+  if (builtKey && seat && pos[uid]?.ready !== builtKey && !(race?.joined && !race.ended)) enqueueSend({});
+}, 1000);
+
+/* ---------- 畫面設定 ---------- */
+function applySide(swap) { document.body.classList.toggle('swap', swap); }
+$('sideBtn').addEventListener('click', () => { const s = !document.body.classList.contains('swap'); applySide(s); try { localStorage.setItem('cgcRailway.side', s ? 'swap' : ''); } catch { /* 略過 */ } scene?.resize(); });
+function updateCamBtn() { $('camBtn').textContent = scene?.cameraMode === 'chase' ? '🎥 近景' : '🎥 空拍'; }
+$('camBtn').addEventListener('click', () => {
+  if (!scene) return;
+  scene.cameraMode = scene.cameraMode === 'chase' ? 'aerial' : 'chase';
+  try { localStorage.setItem('cgcRailway.cam', scene.cameraMode); } catch { /* 略過 */ }
+  scene.snapCameras(); updateCamBtn();
+});
+function showCover(icon, title, text) { $('coverIcon').textContent = icon; $('coverTitle').textContent = title; $('coverText').textContent = text; $('coverView').classList.remove('hidden'); }
+
+boot();
