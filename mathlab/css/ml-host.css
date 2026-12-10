@@ -342,3 +342,27 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 .mh-row .prog { grid-column: 3 / 5; }
 .mh-row .sc { grid-row: 1; align-self: end; font-size: 1.6em; min-width: 0; }
 .mh-row.r1 .sc { font-size: 1.75em; }
+
+/* ---------- QR Code 大小切換：標準／大／全螢幕 ---------- */
+.mh-qrsize { position: absolute; top: 1.2vh; right: 1vw; z-index: 2; display: flex; gap: 0; border-radius: 0.6em; overflow: hidden; border: 1px solid var(--line); background: rgba(4, 13, 28, 0.85); }
+.mh-qrsize button { font: inherit; font-size: 0.95em; font-weight: 800; padding: 0.45em 1em; border: 0; background: transparent; color: var(--paper-dim); cursor: pointer; }
+.mh-qrsize button + button { border-left: 1px solid var(--line); }
+.mh-qrsize button.on { background: var(--warn); color: #1d1400; }
+.mh-qrsize .qhide { display: none; }
+.mh-qrhead { display: none; }
+
+/* 大：QR Code 填滿中間區域，說明縮成上方一行 */
+.mh-qr.size-big { flex-direction: column; justify-content: flex-start; gap: 1.2vh; padding-top: 1.4vh; }
+.mh-qr.size-big .mh-qrtext { display: none; }
+.mh-qr.size-big .mh-qrhead { display: block; font-size: 1.7em; font-weight: 900; }
+.mh-qr.size-big .mh-qrhead b, .mh-qr.size-huge .mh-qrhead b { font-family: var(--font-num); color: var(--warn); letter-spacing: 0.1em; font-size: 1.25em; }
+.mh-qr.size-big .mh-qrbox, .mh-qr.size-huge .mh-qrbox { padding: 1.2vh; border-radius: 0.6em; }
+.mh-qr.size-big .mh-qrsize { top: 0.8vh; }
+
+/* 全螢幕：蓋住整個大螢幕 */
+.mh-qr.size-huge { position: fixed; inset: 0; z-index: 90; gap: 3vw; background: #061226; font-size: clamp(14px, 1.05vw, 30px); }
+.mh-qr.size-huge .mh-qrsize .qhide { display: block; }
+.mh-qr.size-huge .mh-qrtext .t1 { font-size: 3.2em; }
+.mh-qr.size-huge .mh-qrtext .t2 { font-size: 2.2em; }
+.mh-qr.size-huge .mh-qrtext .t3 { font-size: 2em; }
+.mh-qr.size-huge .mh-qrtext .t4 { max-width: 30vw; }

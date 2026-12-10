@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml7';
-import { createReview } from './ml-review.js?v=ml7';
+import { connect, isPermissionError } from './ml-net.js?v=ml8';
+import { createReview } from './ml-review.js?v=ml8';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -31,7 +31,7 @@ async function boot() {
     joinToken = pass.joinToken;
     if (!joinToken) { try { joinToken = (await net.get(`rooms/${room}`))?.joinToken; } catch { /* 非管理員讀不到 */ } }
     await net.set(`roomHosts/${room}/${uid}`, { hostToken: token, joinedAt: Date.now() });
-    $('roomCode').textContent = $('qrRoom').textContent = room;
+    $('roomCode').textContent = $('qrRoom').textContent = $('qrRoom2').textContent = room;
     const u = new URL('join.html', location.href);
     u.search = `?t=${encodeURIComponent(joinToken || '')}` + (net.mock ? '&mock=1' : '');
     studentUrl = u.href;
@@ -650,13 +650,34 @@ function renderWrong() {
 }
 
 /* ---------- QR Code、檢視切換 ---------- */
+/* QR Code 大小：標準（旁邊有說明）／大（填滿中間區域）／全螢幕（蓋住整個大螢幕，教室後排也掃得到） */
+let qrSize = 'normal';
+try { qrSize = ['normal', 'big', 'huge'].includes(localStorage.getItem('cgcMathLab.qrSize')) ? localStorage.getItem('cgcMathLab.qrSize') : 'normal'; } catch { /* 略過 */ }
 function makeQR() {
   const el = $('qrcode');
   el.innerHTML = '';
-  const v = document.querySelector('.mh-view').getBoundingClientRect();
-  const size = Math.max(160, Math.round(Math.min(v.height * 0.86, v.width * 0.5)));
-  if (window.QRCode && studentUrl) new window.QRCode(el, { text: studentUrl, width: size, height: size, correctLevel: window.QRCode.CorrectLevel.M });
+  const cover = $('qrCover');
+  cover.classList.remove('size-normal', 'size-big', 'size-huge');
+  cover.classList.add('size-' + qrSize);
+  cover.querySelectorAll('[data-qs]').forEach(b => b.classList.toggle('on', b.dataset.qs === qrSize));
+  // 全螢幕時移到 body 底下，才能蓋住上方工具列與左右兩欄
+  const home = document.querySelector('.mh-view');
+  if (qrSize === 'huge' && cover.parentElement !== document.body) document.body.appendChild(cover);
+  if (qrSize !== 'huge' && cover.parentElement !== home) home.appendChild(cover);
+  const v = home.getBoundingClientRect();
+  const size = Math.max(160, Math.round(
+    qrSize === 'huge' ? Math.min(window.innerHeight * 0.9, window.innerWidth * 0.6)
+      : qrSize === 'big' ? Math.min(v.height - 110, v.width * 0.94)
+        : Math.min(v.height * 0.86, v.width * 0.5)));
+  // 放大時用較低的容錯等級：方格比較少、每格比較大，遠處較好掃
+  const level = qrSize === 'normal' ? 'M' : 'L';
+  if (window.QRCode && studentUrl) new window.QRCode(el, { text: studentUrl, width: size, height: size, correctLevel: window.QRCode.CorrectLevel[level] });
   else el.textContent = studentUrl || '';
+}
+function setQRSize(s) {
+  qrSize = s;
+  try { localStorage.setItem('cgcMathLab.qrSize', s); } catch { /* 略過 */ }
+  makeQR();
 }
 function setQR(on) { showQR = on; $('qrToggle').checked = on; $('qrCover').classList.toggle('hidden', !on); }
 function setView(v) {
@@ -685,6 +706,8 @@ function bindUI() {
   $('setForm').addEventListener('change', onFormChange);
   $('setForm').addEventListener('click', onFormClick);
   $('qrToggle').addEventListener('change', e => setQR(e.target.checked));
+  $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabBoard').addEventListener('click', () => setView('board'));
   $('tabWrong').addEventListener('click', () => setView('wrong'));
   $('modeAll').addEventListener('click', () => { boardMode = 'all'; $('modeAll').classList.add('on'); $('modeBest').classList.remove('on'); lastRank.clear(); setView('board'); });

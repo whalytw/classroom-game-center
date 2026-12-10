@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>數學實驗室｜教師大螢幕</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/style.css?v=ml7">
-<link rel="stylesheet" href="css/theme-ink.css?v=ml7">
-<link rel="stylesheet" href="css/theme-pastel.css?v=ml7">
-<link rel="stylesheet" href="css/theme-ocean.css?v=ml7">
-<link rel="stylesheet" href="css/theme-space.css?v=ml7">
-<link rel="stylesheet" href="css/theme-forest.css?v=ml7">
-<link rel="stylesheet" href="css/theme-aurora.css?v=ml7">
-<link rel="stylesheet" href="css/ml-tablet.css?v=ml7">
-<link rel="stylesheet" href="css/ml-host.css?v=ml7">
+<link rel="stylesheet" href="css/style.css?v=ml8">
+<link rel="stylesheet" href="css/theme-ink.css?v=ml8">
+<link rel="stylesheet" href="css/theme-pastel.css?v=ml8">
+<link rel="stylesheet" href="css/theme-ocean.css?v=ml8">
+<link rel="stylesheet" href="css/theme-space.css?v=ml8">
+<link rel="stylesheet" href="css/theme-forest.css?v=ml8">
+<link rel="stylesheet" href="css/theme-aurora.css?v=ml8">
+<link rel="stylesheet" href="css/ml-tablet.css?v=ml8">
+<link rel="stylesheet" href="css/ml-host.css?v=ml8">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="ml-host">
@@ -63,6 +63,10 @@
         <div id="board" class="mh-board"></div>
         <div id="wrong" class="mh-wrong hidden"></div>
         <div id="qrCover" class="mh-qr hidden">
+          <div class="mh-qrsize" role="group" aria-label="QR Code 大小">
+            <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
+          </div>
+          <div class="mh-qrhead">用平板掃描加入｜房號 <b id="qrRoom2">----</b></div>
           <div class="mh-qrbox"><div id="qrcode"></div></div>
           <div class="mh-qrtext">
             <div class="t1">用平板掃描加入</div>
@@ -121,67 +125,67 @@
 
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/three/three.iife.min.js"></script>
-<script src="js/util.js?v=ml7"></script>
-<script src="js/theme.js?v=ml7"></script>
-<script src="js/settings.js?v=ml7"></script>
-<script src="js/audio.js?v=ml7"></script>
-<script src="js/input.js?v=ml7"></script>
-<script src="js/graph2d.js?v=ml7"></script>
-<script src="js/fx.js?v=ml7"></script>
-<script src="js/transition.js?v=ml7"></script>
-<script src="js/fx3d.js?v=ml7"></script>
-<script src="js/mascot.js?v=ml7"></script>
-<script src="js/zone.js?v=ml7"></script>
-<script src="js/bank.js?v=ml7"></script>
-<script src="js/gen-kit.js?v=ml7"></script>
-<script src="js/easy-kit.js?v=ml7"></script>
-<script src="js/levels/l0-gate.js?v=ml7"></script>
-<script src="js/levels/l1-bacteria.js?v=ml7"></script>
-<script src="js/levels/l2-bomb.js?v=ml7"></script>
-<script src="js/levels/l3-circuit.js?v=ml7"></script>
-<script src="js/levels/l4-telescope.js?v=ml7"></script>
-<script src="js/levels/l5-mirror.js?v=ml7"></script>
-<script src="js/levels/l7-tune.js?v=ml7"></script>
-<script src="js/levels/l8-graph.js?v=ml7"></script>
-<script src="js/levels/l9-slice.js?v=ml7"></script>
-<script src="js/levels/l10-order.js?v=ml7"></script>
-<script src="js/levels/l11-point.js?v=ml7"></script>
-<script src="js/levels/l12-tiles.js?v=ml7"></script>
-<script src="js/levels/l14-mole.js?v=ml7"></script>
-<script src="js/levels/l15-swipe.js?v=ml7"></script>
-<script src="js/levels/l16-bingo.js?v=ml7"></script>
-<script src="js/levels/l17-maze.js?v=ml7"></script>
-<script src="js/levels/l18-estimate.js?v=ml7"></script>
-<script src="js/levels/l19-shade.js?v=ml7"></script>
-<script src="js/levels/l20-bins.js?v=ml7"></script>
-<script src="js/levels/l21-spot.js?v=ml7"></script>
-<script src="js/levels/l22-chain.js?v=ml7"></script>
-<script src="js/levels/l23-shoot.js?v=ml7"></script>
-<script src="js/levels/l24-gmatch.js?v=ml7"></script>
-<script src="js/levels/l25-build.js?v=ml7"></script>
-<script src="js/levels/l26-balance.js?v=ml7"></script>
-<script src="js/banks/1A.js?v=ml7"></script>
-<script src="js/banks/gen-1A.js?v=ml7"></script>
-<script src="js/banks/play-1A.js?v=ml7"></script>
-<script src="js/banks/play2-1A.js?v=ml7"></script>
-<script src="js/banks/easy-1A.js?v=ml7"></script>
-  <script src="js/banks/more-1A.js?v=ml7"></script>
-<script src="js/banks/3A.js?v=ml7"></script>
-<script src="js/banks/3A-u05-07.js?v=ml7"></script>
-<script src="js/banks/gen-3A.js?v=ml7"></script>
-<script src="js/banks/play-3A.js?v=ml7"></script>
-<script src="js/banks/play2-3A.js?v=ml7"></script>
-<script src="js/banks/easy-3A.js?v=ml7"></script>
-  <script src="js/banks/more-3A.js?v=ml7"></script>
-<script src="js/banks/3B.js?v=ml7"></script>
-<script src="js/banks/4A.js?v=ml7"></script>
-<script src="js/banks/gen-4A.js?v=ml7"></script>
-<script src="js/banks/play-4A.js?v=ml7"></script>
-<script src="js/banks/play2-4A.js?v=ml7"></script>
-<script src="js/banks/easy-4A.js?v=ml7"></script>
-  <script src="js/banks/more-4A.js?v=ml7"></script>
-<script src="js/banks/4B.js?v=ml7"></script>
-<script src="js/ml-common.js?v=ml7"></script>
-<script type="module" src="js/ml-host.js?v=ml7"></script>
+<script src="js/util.js?v=ml8"></script>
+<script src="js/theme.js?v=ml8"></script>
+<script src="js/settings.js?v=ml8"></script>
+<script src="js/audio.js?v=ml8"></script>
+<script src="js/input.js?v=ml8"></script>
+<script src="js/graph2d.js?v=ml8"></script>
+<script src="js/fx.js?v=ml8"></script>
+<script src="js/transition.js?v=ml8"></script>
+<script src="js/fx3d.js?v=ml8"></script>
+<script src="js/mascot.js?v=ml8"></script>
+<script src="js/zone.js?v=ml8"></script>
+<script src="js/bank.js?v=ml8"></script>
+<script src="js/gen-kit.js?v=ml8"></script>
+<script src="js/easy-kit.js?v=ml8"></script>
+<script src="js/levels/l0-gate.js?v=ml8"></script>
+<script src="js/levels/l1-bacteria.js?v=ml8"></script>
+<script src="js/levels/l2-bomb.js?v=ml8"></script>
+<script src="js/levels/l3-circuit.js?v=ml8"></script>
+<script src="js/levels/l4-telescope.js?v=ml8"></script>
+<script src="js/levels/l5-mirror.js?v=ml8"></script>
+<script src="js/levels/l7-tune.js?v=ml8"></script>
+<script src="js/levels/l8-graph.js?v=ml8"></script>
+<script src="js/levels/l9-slice.js?v=ml8"></script>
+<script src="js/levels/l10-order.js?v=ml8"></script>
+<script src="js/levels/l11-point.js?v=ml8"></script>
+<script src="js/levels/l12-tiles.js?v=ml8"></script>
+<script src="js/levels/l14-mole.js?v=ml8"></script>
+<script src="js/levels/l15-swipe.js?v=ml8"></script>
+<script src="js/levels/l16-bingo.js?v=ml8"></script>
+<script src="js/levels/l17-maze.js?v=ml8"></script>
+<script src="js/levels/l18-estimate.js?v=ml8"></script>
+<script src="js/levels/l19-shade.js?v=ml8"></script>
+<script src="js/levels/l20-bins.js?v=ml8"></script>
+<script src="js/levels/l21-spot.js?v=ml8"></script>
+<script src="js/levels/l22-chain.js?v=ml8"></script>
+<script src="js/levels/l23-shoot.js?v=ml8"></script>
+<script src="js/levels/l24-gmatch.js?v=ml8"></script>
+<script src="js/levels/l25-build.js?v=ml8"></script>
+<script src="js/levels/l26-balance.js?v=ml8"></script>
+<script src="js/banks/1A.js?v=ml8"></script>
+<script src="js/banks/gen-1A.js?v=ml8"></script>
+<script src="js/banks/play-1A.js?v=ml8"></script>
+<script src="js/banks/play2-1A.js?v=ml8"></script>
+<script src="js/banks/easy-1A.js?v=ml8"></script>
+  <script src="js/banks/more-1A.js?v=ml8"></script>
+<script src="js/banks/3A.js?v=ml8"></script>
+<script src="js/banks/3A-u05-07.js?v=ml8"></script>
+<script src="js/banks/gen-3A.js?v=ml8"></script>
+<script src="js/banks/play-3A.js?v=ml8"></script>
+<script src="js/banks/play2-3A.js?v=ml8"></script>
+<script src="js/banks/easy-3A.js?v=ml8"></script>
+  <script src="js/banks/more-3A.js?v=ml8"></script>
+<script src="js/banks/3B.js?v=ml8"></script>
+<script src="js/banks/4A.js?v=ml8"></script>
+<script src="js/banks/gen-4A.js?v=ml8"></script>
+<script src="js/banks/play-4A.js?v=ml8"></script>
+<script src="js/banks/play2-4A.js?v=ml8"></script>
+<script src="js/banks/easy-4A.js?v=ml8"></script>
+  <script src="js/banks/more-4A.js?v=ml8"></script>
+<script src="js/banks/4B.js?v=ml8"></script>
+<script src="js/ml-common.js?v=ml8"></script>
+<script type="module" src="js/ml-host.js?v=ml8"></script>
 </body>
 </html>
