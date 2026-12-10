@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml9';
-import { createReview } from './ml-review.js?v=ml9';
+import { connect, isPermissionError } from './ml-net.js?v=ml10';
+import { createReview } from './ml-review.js?v=ml10';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -287,7 +287,12 @@ function seatRuns(u) { return Object.values(runs[u] || {}); }
 
 let lastAwayN = 0;
 const isAway = u => players[u]?.away === true;
-const awayFor = u => M.mmss(Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now())));
+const awayFor = u => {
+  const ms = Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now()));
+  if (ms < 3600000) return M.mmss(ms);
+  const sec = Math.floor(ms / 1000);   // 超過一小時顯示「時:分:秒」
+  return `${Math.floor(sec / 3600)}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+};
 
 /* 錯題講解畫面下方的學生狀態：誰離開了遊戲畫面（切到別的 App） */
 let lastStrip = '';
@@ -298,7 +303,10 @@ function renderAwayStrip() {
   const away = list.filter(p => isAway(p.uid));
   const html = !list.length ? ''
     : !away.length ? `<span class="ok">✓ ${list.length} 人都在遊戲畫面</span>`
-    : `<i class="mh-bolt">⚡</i><span class="n">離開 ${away.length} 人</span>` + away.map(p => `<span class="p"><b>${p.seat}</b>號 <small>${awayFor(p.uid)}</small></span>`).join('');
+    : away.length <= 4
+      ? `<i class="mh-bolt">⚡</i><span class="n">離開 ${away.length} 人</span>` + away.map(p => `<span class="p"><b>${p.seat}</b>號 <small>${awayFor(p.uid)}</small></span>`).join('')
+      // 人多時只列座號，放不下的用「…」
+      : `<i class="mh-bolt">⚡</i><span class="n">離開 ${away.length} 人</span><span class="list"><b>${away.map(p => p.seat).join('、')}</b> 號</span>`;
   if (html === lastStrip) return;
   lastStrip = html;
   el.innerHTML = html;

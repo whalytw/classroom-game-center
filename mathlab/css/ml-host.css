@@ -379,3 +379,12 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 .mh-rst i { font-style: normal; white-space: nowrap; }
 .mh-rchk { gap: 0.25em; }
 .mh-rbest { min-width: 2em; }
+
+/* 講解畫面固定為螢幕寬度：下方狀態列再長也不會把手寫區擠出畫面 */
+.rv { grid-template-columns: minmax(0, 1fr); }
+.rv-top, .rv-body, .rv-tools { min-width: 0; }
+.rv-tools { overflow: hidden; }
+.rv-tools > :not(.rv-away) { flex: none; }
+.rv-away { flex: 1 1 0; }
+.rv-away .list { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.rv-away .list b { font-family: var(--font-num); color: #ffd34d; font-size: 1.15em; }
