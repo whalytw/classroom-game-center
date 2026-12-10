@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml8';
-import { createReview } from './ml-review.js?v=ml8';
+import { connect, isPermissionError } from './ml-net.js?v=ml9';
+import { createReview } from './ml-review.js?v=ml9';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -32,9 +32,7 @@ async function boot() {
     if (!joinToken) { try { joinToken = (await net.get(`rooms/${room}`))?.joinToken; } catch { /* 非管理員讀不到 */ } }
     await net.set(`roomHosts/${room}/${uid}`, { hostToken: token, joinedAt: Date.now() });
     $('roomCode').textContent = $('qrRoom').textContent = $('qrRoom2').textContent = room;
-    const u = new URL('join.html', location.href);
-    u.search = `?t=${encodeURIComponent(joinToken || '')}` + (net.mock ? '&mock=1' : '');
-    studentUrl = u.href;
+    studentUrl = shortJoinUrl(joinToken || '');
     $('joinUrl').textContent = studentUrl;
 
     gs = await net.get(`gameState/${room}`);
@@ -319,7 +317,11 @@ function renderRoster() {
     const cur = rs.find(r => r.status === 'playing');
     const bestS = rs.reduce((m, r) => Math.max(m, Number(r.score) || 0), 0);
     const away = isAway(p.uid);
-    const st = away ? `<span class="away" title="切到別的 App 或關掉螢幕">離開 <b class="mh-awayt" data-away="${p.uid}">${awayFor(p.uid)}</b></span>` : !on ? '<span class="off">未參加</span>' : cur ? `<span class="play">第 ${Math.min((cur.done || 0) + 1, cur.total)}／${cur.total} 關</span>` : rs.length ? `<span>已玩 ${rs.length} 局</span>` : '<span class="wait">待命</span>';
+    // 狀態分成不斷行的小段，欄位太窄時換成兩行，不會變成「離…」「已…」
+    const st = away ? `<span class="away" title="切到別的 App 或關掉螢幕"><i>離開</i> <b class="mh-awayt" data-away="${p.uid}">${awayFor(p.uid)}</b></span>`
+      : !on ? '<span class="off"><i>未參加</i></span>'
+      : cur ? `<span class="play"><i>第 ${Math.min((cur.done || 0) + 1, cur.total)}/${cur.total}</i> <i>關</i></span>`
+      : rs.length ? `<span><i>已玩</i> <i>${rs.length} 局</i></span>` : '<span class="wait"><i>待命</i></span>';
     return `<div class="mh-ritem${on ? ' on' : ''}${away ? ' away' : ''}" data-uid="${p.uid}">
       <label class="mh-rchk"><input type="checkbox" data-act="${p.uid}"${on ? ' checked' : ''}>${away ? '<i class="mh-bolt" title="離開遊戲畫面">⚡</i>' : ''}<b>${p.seat}</b><small>號</small></label>
       <div class="mh-rst">${st}</div>
@@ -650,6 +652,16 @@ function renderWrong() {
 }
 
 /* ---------- QR Code、檢視切換 ---------- */
+// 學生加入用的短網址（/m/#…）：十六進位通行證改成 base64url（36 字 → 24 字），QR Code 方格更少、每格更大
+function shortJoinUrl(tok) {
+  if (net.mock) { const u = new URL('join.html', location.href); u.search = `?t=${encodeURIComponent(tok)}&mock=1`; return u.href; }
+  let code = '~' + encodeURIComponent(tok);
+  if (/^([0-9a-f]{2})+$/.test(tok)) {
+    const bin = tok.match(/../g).map(x => String.fromCharCode(parseInt(x, 16))).join('');
+    code = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  return new URL('../m/', location.href).href + '#' + code;
+}
 /* QR Code 大小：標準（旁邊有說明）／大（填滿中間區域）／全螢幕（蓋住整個大螢幕，教室後排也掃得到） */
 let qrSize = 'normal';
 try { qrSize = ['normal', 'big', 'huge'].includes(localStorage.getItem('cgcMathLab.qrSize')) ? localStorage.getItem('cgcMathLab.qrSize') : 'normal'; } catch { /* 略過 */ }

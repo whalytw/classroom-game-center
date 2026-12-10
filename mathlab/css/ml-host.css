@@ -366,3 +366,16 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 .mh-qr.size-huge .mh-qrtext .t2 { font-size: 2.2em; }
 .mh-qr.size-huge .mh-qrtext .t3 { font-size: 2em; }
 .mh-qr.size-huge .mh-qrtext .t4 { max-width: 30vw; }
+
+/* ---------- 深色背景（例如森林、深海主題）時，排行榜每一列的邊緣更清楚 ---------- */
+.mh-row { border: 2px solid rgba(150, 205, 255, 0.55); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0.18em 0.55em rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.mh-row.r1 { border-color: rgba(255, 211, 77, 0.95); }
+.mh-row.r2 { border-color: rgba(225, 235, 248, 0.9); }
+.mh-row.r3 { border-color: rgba(240, 167, 116, 0.95); }
+
+/* ---------- 右側名單：狀態文字完整顯示（太窄時換行，不用「…」截斷） ---------- */
+.mh-ritem { grid-template-columns: 5em minmax(0, 1fr) auto 1.5em; gap: 0.35em; }
+.mh-rst { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
+.mh-rst i { font-style: normal; white-space: nowrap; }
+.mh-rchk { gap: 0.25em; }
+.mh-rbest { min-width: 2em; }
