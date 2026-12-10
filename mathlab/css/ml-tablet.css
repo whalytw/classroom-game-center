@@ -138,3 +138,35 @@ body.ml-student:not(.in-game) #zones { visibility: hidden; }
 .ml-toast.warn { background: var(--warn); }
 .ml-toast.bad { background: var(--bad); color: #fff; }
 .ml-toast.info { background: #9fd3ff; }
+
+/* ---------- 等待老師開始：待機動畫 ---------- */
+.idle-screen.ml-waiting { overflow: hidden; }
+.idle-screen.ml-waiting > :not(.ml-wait-fx) { position: relative; z-index: 1; }
+.ml-wait-fx { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ml-wait-fx span { position: absolute; left: var(--x); bottom: -2.5em; font-family: "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: var(--s);
+  color: var(--c); opacity: 0; text-shadow: 0 0 0.5em var(--c); animation: mlFloat var(--t) linear var(--d) infinite; will-change: transform, opacity; }
+@keyframes mlFloat {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.7); }
+  12% { opacity: 0.55; }
+  50% { transform: translate(var(--w), -55cqh) rotate(calc(var(--r) / 2)) scale(1); }
+  85% { opacity: 0.4; }
+  100% { opacity: 0; transform: translate(0, -112cqh) rotate(var(--r)) scale(0.85); }
+}
+.ml-wait-ring { position: absolute; left: 50%; top: 30%; width: 36cqh; height: 36cqh; margin: -18cqh 0 0 -18cqh; border-radius: 50%;
+  border: 0.35cqh solid rgba(90, 184, 255, 0.55); box-shadow: 0 0 2cqh rgba(90, 184, 255, 0.35), inset 0 0 2cqh rgba(90, 184, 255, 0.25);
+  animation: mlRing 3s ease-out infinite; }
+.ml-wait-ring.r2 { animation-delay: 1.5s; border-color: rgba(140, 240, 106, 0.5); box-shadow: 0 0 2cqh rgba(140, 240, 106, 0.3); }
+@keyframes mlRing { 0% { transform: scale(0.45); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+.ml-waiting .idle-mascot { animation: mBob 1.4s ease-in-out infinite, mlHop 2.8s ease-in-out infinite; }
+@keyframes mlHop { 0%, 60%, 100% { translate: 0 0; } 70% { translate: 0 -3cqh; } 80% { translate: 0 0; } 88% { translate: 0 -1.2cqh; } }
+.ml-waiting .idle-title { background: linear-gradient(90deg, #fff, #8fd4ff, #b8ff8a, #ffe27a, #fff); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: mlTitle 6s linear infinite; }
+@keyframes mlTitle { to { background-position: -300% 0; } }
+.ml-waiting .btn-start.disabled { animation: mlBreath 2.2s ease-in-out infinite; }
+@keyframes mlBreath { 50% { box-shadow: 0 0 2.4cqh rgba(90, 184, 255, 0.55); } }
+.ml-waiting .ml-idle-note { font-size: 1.05em; color: var(--paper); }
+.ml-dots i { display: inline-block; font-style: normal; animation: mlDot 1.2s ease-in-out infinite; }
+.ml-dots i:nth-child(2) { animation-delay: 0.15s; }
+.ml-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes mlDot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-0.35em); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ml-wait-fx { display: none; } .ml-waiting .idle-mascot, .ml-waiting .idle-title, .ml-dots i { animation: none; } }

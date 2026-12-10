@@ -280,3 +280,12 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 /* 名次上升與新進榜的動畫優先於第一名的呼吸光暈 */
 .mh-board .mh-row.up { animation: upGlow 2.4s ease-out; }
 .mh-board .mh-row.enter { animation: rowIn 0.7s cubic-bezier(.2,.9,.3,1.2); }
+
+/* 右側名單：離開遊戲畫面（切到別的 App）的座號置頂、標上閃電 */
+.mh-ritem { grid-template-columns: 5.8em minmax(0, 1fr) 2.6em 1.8em; }
+.mh-ritem.away { opacity: 1; background: rgba(255, 90, 90, 0.18); box-shadow: inset 0 0 0 2px rgba(255, 120, 90, 0.85); animation: mhAway 1.6s ease-in-out infinite; }
+@keyframes mhAway { 50% { background: rgba(255, 90, 90, 0.32); box-shadow: inset 0 0 0 2px #ffb03a, 0 0 0.8em rgba(255, 120, 90, 0.55); } }
+.mh-bolt { font-style: normal; font-size: 1.15em; line-height: 1; filter: drop-shadow(0 0 0.25em rgba(255, 211, 77, 0.95)); animation: mhBolt 1.6s ease-in-out infinite; }
+@keyframes mhBolt { 0%, 100% { transform: scale(1) rotate(0deg); } 10% { transform: scale(1.35) rotate(-12deg); } 20% { transform: scale(1) rotate(6deg); } }
+.mh-rst .away { color: #ffb4a0; font-weight: 700; }
+.mh-rst .away b { font-family: var(--font-num); color: #fff; }

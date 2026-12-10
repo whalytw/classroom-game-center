@@ -2,7 +2,7 @@
    流程：掃 QR Code → 選座號 → 等老師開始 → 自己一局一局玩（可重玩，每局成績都上排行榜）
    老師改設定：下一局生效；老師「全員重新開始」：目前這局結束（分數保留），用新設定重開；
    時間到或老師結束：鎖定畫面，請學生看大螢幕檢討。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml5';
+import { connect, isPermissionError } from './ml-net.js?v=ml6';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -25,7 +25,18 @@ function toast(text, type = '') {
 }
 const seatKey = () => `cgcMathLab.seat.${room}`;
 function enqueue(fn) { writeQ = writeQ.then(fn).catch(e => console.warn('寫入失敗', e)); return writeQ; }
-function goFullscreen() { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); }
+function goFullscreen() {
+  const d = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null;
+    if (p && p.catch) p.catch(() => {});
+  } catch { /* 不支援全螢幕（例如 iPhone）時略過 */ }
+}
+// 瀏覽器只允許「點一下」時進入全螢幕：掃碼後第一次點畫面（選座號）就進入；
+// 重新整理或不小心退出全螢幕後，再點任何地方也會自動回到全螢幕。
+window.addEventListener('pointerup', goFullscreen, { capture: true });
+window.addEventListener('touchend', goFullscreen, { capture: true, passive: true });
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch { /* 不支援時略過 */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && seat) keepAwake(); });
@@ -84,6 +95,7 @@ function renderSeats() {
 }
 
 function askSeat(n) {
+  goFullscreen();
   $('confirmSeat').textContent = n;
   $('seatConfirm').classList.remove('hidden');
   $('confirmYes').onclick = () => joinSeat(n);
@@ -91,6 +103,7 @@ function askSeat(n) {
 }
 
 async function joinSeat(n) {
+  goFullscreen();   // 要在按鈕事件當下（等待網路前）呼叫，瀏覽器才允許
   $('confirmYes').disabled = true;
   try {
     const now = Date.now();
@@ -134,9 +147,31 @@ async function enterGame() {
     if (!hadAccess) return;
     released();
   }));
+  watchAway();
   unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; syncState(); }, () => { active = false; syncState(); }));
   unsubs.push(net.on(`gameState/${room}`, onGameState, () => showCover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。')));
   setInterval(() => { syncState(); zone.refreshRail(); }, 500);
+}
+
+/* ---------- 離開遊戲畫面回報：切到別的 App、關掉螢幕、視窗失去焦點 ----------
+   寫在自己的 playerAccess 底下（away、awayAt），大螢幕右側名單會把這個座號置頂並標上 ⚡。 */
+let awaySent = null, blurTimer = 0;
+function reportAway(away) {
+  if (!seat || !room || away === awaySent) return;
+  awaySent = away;
+  net.update(`playerAccess/${room}/${uid}`, away ? { away: true, awayAt: net.TS } : { away: null, awayAt: null })
+    .catch(e => { awaySent = null; console.warn('離開狀態回報失敗', e); });
+}
+function watchAway() {
+  const hidden = () => document.visibilityState === 'hidden';
+  const back = () => { clearTimeout(blurTimer); if (!hidden()) reportAway(false); };
+  document.addEventListener('visibilitychange', () => { if (hidden()) { clearTimeout(blurTimer); reportAway(true); } else back(); });
+  window.addEventListener('pagehide', () => reportAway(true));
+  // 失去焦點（分割畫面、下拉通知、點到別的視窗）超過 1.5 秒才算離開，避免誤判
+  window.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(() => { if (!document.hasFocus()) reportAway(true); }, 1500); });
+  window.addEventListener('focus', back);
+  window.addEventListener('pointerdown', back, { capture: true });
+  reportAway(hidden());   // 重新整理後清掉上次留下的「離開」標記
 }
 
 function released() {
@@ -319,9 +354,28 @@ class MLZone extends LG.Zone {
     if (!gs || gs.status === 'setup') msg = '等待老師按「開始遊戲」…';
     else if (isLocked()) msg = '遊戲時間已結束';
     else if (!active) msg = '老師還沒有勾選你參加，請稍候';
-    if (msg) { btn.classList.add('disabled'); btn.textContent = '等待老師'; note.textContent = msg; }
+    if (msg) {
+      btn.classList.add('disabled'); btn.textContent = '等待老師'; note.innerHTML = M.esc(msg).replace(/…$/, '') + '<span class="ml-dots"><i>.</i><i>.</i><i>.</i></span>';
+      if (!isLocked()) this.addWaitFx();
+    }
     else note.textContent = runCount ? '可以重玩！每一局的成績都會留在大螢幕排行榜上' : '準備好就按「開始挑戰」';
     btn.after(note);
+  }
+
+  /* 等待老師開始時的待機動畫：飄浮的數學符號、光環、跳動的吉祥物 */
+  addWaitFx() {
+    const root = this.screen;
+    root.classList.add('ml-waiting');
+    const SYM = ['π', '√', '∑', '∞', 'θ', 'x²', '÷', '±', '∫', 'Δ', 'sin', 'log', '≠', '½', 'y=x', '∠', '%', 'eˣ', 'n!', '≤'];
+    const COL = ['#ffd34d', '#8cf06a', '#4fe0b0', '#5ab8ff', '#ff7ab6', '#c9a6ff'];
+    const layer = U.el('div', 'ml-wait-fx');
+    let h = '<div class="ml-wait-ring"></div><div class="ml-wait-ring r2"></div>';
+    for (let i = 0; i < 22; i++) {
+      const st = [`--x:${(i * 37 + 11) % 96 + 2}%`, `--d:${(-(i * 1.37) % 14).toFixed(2)}s`, `--t:${11 + (i * 7) % 9}s`, `--s:${(1.1 + (i * 5 % 7) * 0.22).toFixed(2)}em`, `--c:${COL[i % COL.length]}`, `--r:${(i % 2 ? 1 : -1) * (90 + i * 13 % 200)}deg`, `--w:${(i % 3 - 1) * 6}vw`].join(';');
+      h += `<span style="${st}">${SYM[i % SYM.length]}</span>`;
+    }
+    layer.innerHTML = h;
+    root.prepend(layer);
   }
 
   startGame() {

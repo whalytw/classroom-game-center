@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml5';
-import { createReview } from './ml-review.js?v=ml5';
+import { connect, isPermissionError } from './ml-net.js?v=ml6';
+import { createReview } from './ml-review.js?v=ml6';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -113,6 +113,7 @@ function onState() {
 }
 
 function tick() {
+  document.querySelectorAll('.mh-awayt').forEach(el => { el.textContent = awayFor(el.dataset.away); });
   if (!gs) return;
   const box = $('sessBox'), st = status(), end = endsAt();
   const show = st === 'running' && end > 0;
@@ -285,8 +286,13 @@ function syncLobby() {
 
 function seatRuns(u) { return Object.values(runs[u] || {}); }
 
+let lastAwayN = 0;
+const isAway = u => players[u]?.away === true;
+const awayFor = u => M.mmss(Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now())));
+
 function renderRoster() {
-  const list = playerList();
+  // 離開遊戲畫面（切到別的 App）的座號置頂，其餘依座號
+  const list = playerList().sort((a, b) => (isAway(b.uid) - isAway(a.uid)) || (a.seat - b.seat));
   $('joinedN').textContent = list.length;
   $('activeN').textContent = activeCount();
   const box = $('roster');
@@ -295,14 +301,19 @@ function renderRoster() {
     const rs = seatRuns(p.uid), on = active[p.uid] === true;
     const cur = rs.find(r => r.status === 'playing');
     const bestS = rs.reduce((m, r) => Math.max(m, Number(r.score) || 0), 0);
-    const st = !on ? '<span class="off">未參加</span>' : cur ? `<span class="play">第 ${Math.min((cur.done || 0) + 1, cur.total)}／${cur.total} 關</span>` : rs.length ? `<span>已玩 ${rs.length} 局</span>` : '<span class="wait">待命</span>';
-    return `<div class="mh-ritem${on ? ' on' : ''}" data-uid="${p.uid}">
-      <label class="mh-rchk"><input type="checkbox" data-act="${p.uid}"${on ? ' checked' : ''}><b>${p.seat}</b><small>號</small></label>
+    const away = isAway(p.uid);
+    const st = away ? `<span class="away" title="切到別的 App 或關掉螢幕">離開 <b class="mh-awayt" data-away="${p.uid}">${awayFor(p.uid)}</b></span>` : !on ? '<span class="off">未參加</span>' : cur ? `<span class="play">第 ${Math.min((cur.done || 0) + 1, cur.total)}／${cur.total} 關</span>` : rs.length ? `<span>已玩 ${rs.length} 局</span>` : '<span class="wait">待命</span>';
+    return `<div class="mh-ritem${on ? ' on' : ''}${away ? ' away' : ''}" data-uid="${p.uid}">
+      <label class="mh-rchk"><input type="checkbox" data-act="${p.uid}"${on ? ' checked' : ''}>${away ? '<i class="mh-bolt" title="離開遊戲畫面">⚡</i>' : ''}<b>${p.seat}</b><small>號</small></label>
       <div class="mh-rst">${st}</div>
       <div class="mh-rbest">${bestS ? bestS : ''}</div>
       <button type="button" class="mh-rel" data-rel="${p.uid}" title="釋放座號">✕</button>
     </div>`;
   }).join('');
+  // 有人新離開時捲回最上面，老師一定看得到
+  const awayN = list.filter(p => isAway(p.uid)).length;
+  if (awayN > lastAwayN) box.scrollTop = 0;
+  lastAwayN = awayN;
 }
 
 async function setAll(on) {
