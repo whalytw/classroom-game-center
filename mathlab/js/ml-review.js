@@ -175,6 +175,23 @@ export function createReview({ getCfg, onClose }) {
   $('rvUndo').addEventListener('click', () => ink.undo());
   $('rvRedo').addEventListener('click', () => ink.redo());
   $('rvClear').addEventListener('click', () => ink.clear());
+  // 題目區與手寫區左右互換：已寫的筆跡跟著所在的區域一起移過去（兩區等寬，左右各半）
+  const SWAP_KEY = 'cgcMathLab.reviewSwap';
+  let swapped = false;
+  try { swapped = localStorage.getItem(SWAP_KEY) === '1'; } catch { /* 略過 */ }
+  el.querySelector('.rv-body').classList.toggle('swap', swapped);
+  $('rvSwap').addEventListener('click', () => {
+    swapped = !swapped;
+    el.querySelector('.rv-body').classList.toggle('swap', swapped);
+    try { localStorage.setItem(SWAP_KEY, swapped ? '1' : '0'); } catch { /* 略過 */ }
+    const shift = s => {
+      if (!s.pts || !s.pts.length) return;
+      const d = s.pts[0][0] < 0.5 ? 0.5 : -0.5;
+      s.pts.forEach(p => { p[0] += d; });
+    };
+    for (const pg of pages.values()) { pg.strokes.forEach(shift); pg.redo.forEach(shift); }
+    ink.redraw();
+  });
   $('rvHint').addEventListener('click', () => zone.hint());
   $('rvAns').addEventListener('click', () => { zone.answerOn(); $('rvAns').disabled = true; });
   $('rvPrev').addEventListener('click', () => go(idx - 1, 0));

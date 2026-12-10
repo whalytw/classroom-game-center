@@ -181,7 +181,8 @@ body.focus .mh-panel { visibility: hidden; }
 .rv-nav { margin-left: auto; display: flex; align-items: center; gap: 0.6vw; }
 .rv-ver { display: flex; align-items: center; gap: 0.3em; color: var(--paper-dim); font-size: 0.9em; }
 .rv-ver button { font: inherit; background: rgba(160, 205, 255, 0.12); color: var(--paper); border: 1px solid var(--line); border-radius: 0.4em; padding: 0.2em 0.5em; cursor: pointer; }
-.rv-body { position: relative; display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); min-height: 0; }
+.rv-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+.rv-body.swap .rv-q { order: 2; border-right: 0; border-left: 2px dashed rgba(160, 205, 255, 0.25); }
 .rv-q { position: relative; min-height: 0; border-right: 2px dashed rgba(160, 205, 255, 0.25); }
 #rvZones { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .rv-blank { position: relative; background: radial-gradient(circle at 50% 40%, #0f2a2a, #0a1d1d); }
@@ -289,3 +290,55 @@ body.theme-ink .rv-blank, body.theme-pastel .rv-blank { background: #fbfaf5; }
 @keyframes mhBolt { 0%, 100% { transform: scale(1) rotate(0deg); } 10% { transform: scale(1.35) rotate(-12deg); } 20% { transform: scale(1) rotate(6deg); } }
 .mh-rst .away { color: #ffb4a0; font-weight: 700; }
 .mh-rst .away b { font-family: var(--font-num); color: #fff; }
+
+/* ---------- 排行榜列（2026-12 改版）：每欄 10 列，兩行式 ----------
+   第一行：名次、獎牌、座號（第 N 局）、分數；第二行：進度條與狀態。
+   字級 --fs 由程式依列高與欄寬計算，分數欄寬度自動，不會跑出框外。 */
+.mh-row { grid-template-columns: 1.5em 1.4em minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; column-gap: 0.45em; row-gap: 0.14em;
+  padding: 0.2em 0.65em 0.32em 0.5em; font-size: var(--fs, 20px); }
+.mh-row .rk { grid-column: 1; grid-row: 1 / 3; font-size: 1.3em; }
+.mh-row .md { grid-column: 2; grid-row: 1 / 3; }
+.mh-row .who { grid-column: 3; grid-row: 1; align-self: end; min-width: 0; overflow: hidden; }
+.mh-row .prog { grid-column: 3; grid-row: 2; height: 1.45em; font-size: 0.66em; padding: 0 0.5em; overflow: hidden; text-overflow: ellipsis; }
+.mh-row .prog span { overflow: hidden; text-overflow: ellipsis; }
+.mh-row .sc { grid-column: 4; grid-row: 1 / 3; font-size: 1.8em; min-width: 2.2em; color: #9fd3ff; line-height: 1; }
+
+/* 金、銀、銅獎牌 */
+.mh-row .md { position: relative; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin-top: 0.3em; font-style: normal; }
+.mh-row .md b { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 0.62em; line-height: 1;
+  width: 2.1em; height: 2.1em; color: rgba(70, 40, 0, 0.75); box-shadow: 0 0.08em 0.25em rgba(0, 0, 0, 0.5), inset 0 0 0 0.14em rgba(255, 255, 255, 0.35); }
+.mh-row .md:has(b)::before { content: ""; position: absolute; left: 50%; top: -0.42em; width: 0.95em; height: 0.75em; transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.mh-row.r1 .md b { background: radial-gradient(circle at 35% 30%, #fffbe0, #ffd34d 45%, #c98a00); }
+.mh-row.r2 .md b { background: radial-gradient(circle at 35% 30%, #ffffff, #d5dee9 45%, #8995a6); color: rgba(30, 40, 55, 0.7); }
+.mh-row.r3 .md b { background: radial-gradient(circle at 35% 30%, #ffe4cc, #e0904f 45%, #8f4a1c); color: rgba(60, 25, 0, 0.7); }
+.mh-row.r1 .md::before { background: linear-gradient(90deg, #e03a3a 0 50%, #2a6be0 50%); }
+.mh-row.r2 .md::before { background: linear-gradient(90deg, #2a6be0 0 50%, #e0e0e0 50%); }
+.mh-row.r3 .md::before { background: linear-gradient(90deg, #2f9e5a 0 50%, #e03a3a 50%); }
+.mh-row.r1 .md { animation: mhMedal 2.4s ease-in-out infinite; transform-origin: 50% -0.4em; }
+@keyframes mhMedal { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.mh-row.r1 .md b::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.8) 50%, transparent 65%) no-repeat; background-size: 250% 100%; animation: mhShine 2.6s ease-in-out infinite; }
+/* 第一名原本的皇冠改由金牌取代 */
+.mh-row.r1 .rk::before { content: none; }
+
+/* 前三名的分數：金、銀、銅漸層字 */
+.mh-row.r1 .sc, .mh-row.r2 .sc, .mh-row.r3 .sc { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mh-row.r1 .sc { background-image: linear-gradient(180deg, #fff6c2, #ffd34d 45%, #f0a000); filter: drop-shadow(0 0 0.25em rgba(255, 200, 60, 0.6)); font-size: 2em; }
+.mh-row.r2 .sc { background-image: linear-gradient(180deg, #ffffff, #dbe4ef 45%, #9aa7b8); filter: drop-shadow(0 0 0.2em rgba(220, 230, 245, 0.45)); }
+.mh-row.r3 .sc { background-image: linear-gradient(180deg, #ffe3c8, #f0a774 45%, #c0682e); filter: drop-shadow(0 0 0.2em rgba(240, 160, 100, 0.45)); }
+.mh-row.r1 .sc.bump, .mh-row.r2 .sc.bump, .mh-row.r3 .sc.bump { animation: scBumpTop 0.7s ease-out; }
+@keyframes scBumpTop { 25% { transform: scale(1.45); } }
+.mh-row .sc { transform-origin: 100% 50%; }
+
+/* 講解畫面下方：學生狀態 */
+.rv-away { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.5em; padding: 0.35em 0.8em; border-radius: 0.6em; white-space: nowrap; overflow: hidden; font-size: 1.05em; }
+.rv-away .ok { color: rgba(140, 240, 106, 0.75); font-size: 0.9em; }
+.rv-away.alert { justify-content: flex-start; background: rgba(255, 90, 90, 0.18); box-shadow: inset 0 0 0 2px rgba(255, 120, 90, 0.85); animation: mhAway 1.6s ease-in-out infinite; }
+.rv-away .n { color: #ffb4a0; font-weight: 800; }
+.rv-away .p { padding: 0.05em 0.45em; border-radius: 0.4em; background: rgba(0, 0, 0, 0.3); color: #fff; }
+.rv-away .p b { font-family: var(--font-num); font-size: 1.25em; color: #ffd34d; }
+.rv-away .p small { color: #ffb4a0; font-family: var(--font-num); }
+/* 第二行的進度條延伸到分數底下，狀態文字才放得下 */
+.mh-row .prog { grid-column: 3 / 5; }
+.mh-row .sc { grid-row: 1; align-self: end; font-size: 1.6em; min-width: 0; }
+.mh-row.r1 .sc { font-size: 1.75em; }

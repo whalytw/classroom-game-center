@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml6';
-import { createReview } from './ml-review.js?v=ml6';
+import { connect, isPermissionError } from './ml-net.js?v=ml7';
+import { createReview } from './ml-review.js?v=ml7';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -114,6 +114,7 @@ function onState() {
 
 function tick() {
   document.querySelectorAll('.mh-awayt').forEach(el => { el.textContent = awayFor(el.dataset.away); });
+  renderAwayStrip();
   if (!gs) return;
   const box = $('sessBox'), st = status(), end = endsAt();
   const show = st === 'running' && end > 0;
@@ -290,6 +291,22 @@ let lastAwayN = 0;
 const isAway = u => players[u]?.away === true;
 const awayFor = u => M.mmss(Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now())));
 
+/* 錯題講解畫面下方的學生狀態：誰離開了遊戲畫面（切到別的 App） */
+let lastStrip = '';
+function renderAwayStrip() {
+  const el = $('rvAway');
+  if (!el) return;
+  const list = playerList();
+  const away = list.filter(p => isAway(p.uid));
+  const html = !list.length ? ''
+    : !away.length ? `<span class="ok">✓ ${list.length} 人都在遊戲畫面</span>`
+    : `<i class="mh-bolt">⚡</i><span class="n">離開 ${away.length} 人</span>` + away.map(p => `<span class="p"><b>${p.seat}</b>號 <small>${awayFor(p.uid)}</small></span>`).join('');
+  if (html === lastStrip) return;
+  lastStrip = html;
+  el.innerHTML = html;
+  el.classList.toggle('alert', away.length > 0);
+}
+
 function renderRoster() {
   // 離開遊戲畫面（切到別的 App）的座號置頂，其餘依座號
   const list = playerList().sort((a, b) => (isAway(b.uid) - isAway(a.uid)) || (a.seat - b.seat));
@@ -372,14 +389,19 @@ function renderBoard() {
   const list = boardEntries();
   const multi = new Map();
   allEntries().forEach(e => multi.set(e.seat, (multi.get(e.seat) || 0) + 1));
-  // 依可用高度決定每欄列數與欄數
-  const rowH = Math.max(40, Math.min(70, window.innerHeight * 0.058));
-  const rows = Math.max(4, Math.floor((box.clientHeight - 8) / (rowH + 6)));
-  const cols = Math.min(3, Math.max(1, Math.ceil(list.length / rows)));
-  const shown = list.slice(0, rows * cols);
-  box.style.setProperty('--rows', rows);
+  // 每欄固定 10 列、最多 3 欄（最多顯示 30 筆），列高用滿可用高度；
+  // 字級同時受列高與欄寬限制，分數不會被擠出框外
+  const ROWS = 10, GAP = 6;
+  const rowH = Math.max(30, Math.floor((box.clientHeight - 4 - (ROWS - 1) * GAP) / ROWS));
+  const cols = Math.min(3, Math.max(1, Math.ceil(list.length / ROWS)));
+  const shown = list.slice(0, ROWS * cols);
+  const gapX = parseFloat(getComputedStyle(box).columnGap) || 16;
+  const colW = (box.clientWidth - (cols - 1) * gapX) / cols;
+  const fs = Math.min(rowH * 0.3, colW / 13.5, 34);
+  box.style.setProperty('--rows', ROWS);
   box.style.setProperty('--cols', cols);
   box.style.setProperty('--rowh', rowH + 'px');
+  box.style.setProperty('--fs', fs.toFixed(1) + 'px');
   if (!list.length) {
     nodes.clear();
     box.innerHTML = `<div class="mh-empty big">${status() === 'setup' ? '按上方「▶ 開始遊戲」後，學生的成績會即時出現在這裡' : '等待學生完成第一關…'}</div>`;
@@ -397,12 +419,12 @@ function renderBoard() {
     let n = nodes.get(e.key);
     if (!n) { n = document.createElement('div'); n.className = 'mh-row enter'; nodes.set(e.key, n); setTimeout(() => n.classList.remove('enter'), 700); }
     const pct = e.total ? Math.round(e.done / e.total * 100) : 0;
-    const st = e.status === 'playing' ? `<span class="live">第 ${Math.min(e.done + 1, e.total)}／${e.total} 關</span>`
-      : e.status === 'done' ? `<span class="fin">完成・答對 ${e.ok}／${e.total}</span>` : `<span class="stop">中斷・${e.done}／${e.total} 關</span>`;
+    const st = e.status === 'playing' ? `<span class="live">第 ${Math.min(e.done + 1, e.total)}/${e.total} 關</span>`
+      : e.status === 'done' ? `<span class="fin">✔ 完成・對 ${e.ok}/${e.total}</span>` : `<span class="stop">中斷・${e.done}/${e.total} 關</span>`;
     const oldScore = Number(n.dataset.score || e.score);
     n.dataset.rank = e.rank;
     n.className = n.className.replace(/\b(r1|r2|r3|playing|done|stopped)\b/g, '').trim() + ` ${e.rank <= 3 ? 'r' + e.rank : ''} ${e.status}`;
-    n.innerHTML = `<span class="rk">${e.rank}</span><span class="who"><b>${e.seat}</b><small>號</small>${boardMode === 'all' && multi.get(e.seat) > 1 ? `<em>第${e.no}局</em>` : ''}</span>
+    n.innerHTML = `<span class="rk">${e.rank}</span><i class="md">${e.rank <= 3 ? '<b>★</b>' : ''}</i><span class="who"><b>${e.seat}</b><small>號</small>${boardMode === 'all' && multi.get(e.seat) > 1 ? `<em>第${e.no}局</em>` : ''}</span>
       <span class="prog"><i style="width:${pct}%"></i>${st}</span><span class="sc">${oldScore}</span>`;
     if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
     newRank.set(e.key, e.rank);
