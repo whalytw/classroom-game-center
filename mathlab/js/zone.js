@@ -191,7 +191,7 @@
       } else {
         const n = this.cfg.levels.length;
         lv = `第 ${Math.min(this.li + 1, n)} 關／${n}`;
-        const t = this.timerOverride != null ? this.timerOverride : this.timeLeft;
+        const t = this.timerOverride != null ? this.timerOverride : Number.isFinite(this.timeLeft) ? this.timeLeft : this.cfg.time;   // 第一關開始前還沒有剩餘秒數
         tn = String(Math.max(0, Math.ceil(t - 1e-6)));
         frac = U.clamp(t / this.cfg.time, 0, 1);
         low = this.state === 'playing' && this.timeLeft <= 10;
@@ -318,9 +318,36 @@
 
     /* 答對瞬間：停格 0.07 秒＋單元色閃光（簡易特效時不做） */
     punch() {
+      // 連對越多越重：停格加長、畫面往下一震；平板震動（簡易特效時只震動）
+      const lv = this.combo >= 10 ? 3 : this.combo >= 5 ? 2 : this.combo >= 3 ? 1 : 0;
+      LG.audio.buzz(lv >= 2 ? [18, 40, 28] : [16 + lv * 6]);
       if (LG.settings.data.fx === 'lite') return;
-      this.hitStop = 0.07;
+      this.hitStop = 0.07 + lv * 0.02;
       this.bump(this.flashEl);
+      const st = this.stage;
+      st.classList.remove('thump', 'thump-1', 'thump-2', 'thump-3');
+      void st.offsetWidth;
+      st.classList.add('thump', 'thump-' + Math.max(1, lv));
+      this.after(0.5, () => st.classList.remove('thump', 'thump-1', 'thump-2', 'thump-3'));
+    }
+
+    /* 連對里程碑（3、5、10，之後每 5 連對）：畫面中央的大字＋衝擊波＋專屬音效 */
+    comboBurst(n) {
+      const tier = n >= 10 ? 3 : n >= 5 ? 2 : 1;
+      LG.audio.play('tier', tier);
+      LG.audio.buzz(tier >= 3 ? [30, 50, 30, 50, 60] : tier === 2 ? [30, 50, 50] : [40]);
+      if (LG.settings.data.fx === 'lite') return;
+      const [w, e] = { 1: ['手感發燙！', 'NICE COMBO'], 2: ['火力全開！', 'FEVER'], 3: ['無人能擋！', 'UNSTOPPABLE'] }[tier];
+      const el = U.el('div', 'cb-burst t' + tier,
+        `<i class="cb-ring"></i><i class="cb-ring r2"></i><b class="cb-n">${n}<small>連對</small></b><span class="cb-w">${w}</span><span class="cb-e">${e}</span>`);
+      this.stage.appendChild(el);
+      this.after(1.7, () => el.remove());
+      const p = this.fx.rel(this.stage);
+      this.fx.burst(p.x, p.y, {
+        n: 18 + tier * 10, shape: 'star', keep: !LG.theme.brush,
+        colors: tier >= 2 ? ['#ffb347', '#ff6a3d', '#fff3b0'] : [LG.TC('warn'), LG.TC('ok'), LG.TC('fg')],
+        speed: [320, 760 + tier * 120], life: [0.7, 1.2], size: [8, 15], gravity: 260
+      });
     }
 
     /* ---- 吉祥物（● 小圓、▲ 小角、■ 小方；見 mascot.js） ---- */
@@ -488,6 +515,7 @@
       }
       this.setCombo(this.combo);
       this.punch();
+      if (this.combo === 3 || this.combo === 5 || (this.combo >= 10 && this.combo % 5 === 0)) this.comboBurst(this.combo);
       const mp = this.combo >= 5 ? 'fever' : 'happy';
       this.setAva(mp);
       this.popMascot(mp);
@@ -545,6 +573,7 @@
       if (lost >= 2) this.breakCombo();
       this.popMascot('oops');
       LG.audio.play('wrong');
+      LG.audio.buzz([70, 50, 70]);
       this.toast(reason === 'timeout' ? '時間到' : '再次答錯', '本關 0 分，看看正解', 'bad');
       this.refreshHelpBtn(true);
       if (this.level) { try { this.level.reveal(reason); } catch (e) { console.error(e); } }

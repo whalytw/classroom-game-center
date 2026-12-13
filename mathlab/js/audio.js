@@ -24,6 +24,11 @@
   }
 
   A.unlock = () => { ensure(); };
+  /* 平板震動（Android 才有；iPad 的瀏覽器不支援就略過）。音量設成「關」時也不震 */
+  A.buzz = pattern => {
+    if (!LG.settings || LG.settings.data.volume <= 0 || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) { /* 不支援就算了 */ }
+  };
   A.setVolume = v => { if (master) master.gain.value = v * 0.55; };
 
   function tone(freq, dur, o) {
@@ -98,6 +103,18 @@
           break;
         }
         case 'fever': tone(330, 0.5, { type: 'sawtooth', gain: 0.05, slide: 990, delay: 0.3 }); tone(495, 0.5, { type: 'triangle', gain: 0.07, slide: 1485, delay: 0.3 }); break;
+        // 連對里程碑（v = 1：3 連對、2：5 連對、3：10 連對以上）：上升掃頻 → 重低音＋和弦，等級越高越華麗
+        case 'tier': {
+          const t = Math.min(3, Number(v) || 1), b = [523, 659, 784][t - 1];
+          noise(0.32, { gain: 0.11, filter: 'bandpass', freq: 400, sweep: 7000, q: 0.7 });
+          tone(b / 4, 0.5, { gain: 0.34, slide: b / 10, delay: 0.3 });
+          noise(0.3, { gain: 0.16, filter: 'lowpass', freq: 1200, sweep: 200, delay: 0.3 });
+          [1, 1.26, 1.5, 2].forEach(m => tone(b * m, 0.7, { type: 'triangle', gain: 0.09, delay: 0.3 }));
+          [1, 1.5].forEach(m => tone(b * m * 1.005, 0.6, { type: 'sawtooth', gain: 0.03, delay: 0.3 }));
+          if (t >= 2) [0, 4, 7, 12].forEach((s, i) => tone(b * 2 * Math.pow(2, s / 12), 0.14, { type: 'square', gain: 0.035, delay: 0.62 + i * 0.06 }));
+          if (t >= 3) for (let i = 0; i < 6; i++) noise(0.2, { gain: 0.08, filter: 'highpass', freq: 3500, delay: 0.9 + i * 0.07 });
+          break;
+        }
         case 'break': tone(520, 0.3, { type: 'triangle', gain: 0.09, slide: 180 }); noise(0.18, { gain: 0.08, filter: 'bandpass', freq: 1600, q: 2 }); break;
         // 最後 5 秒的心跳（咚、咚）
         case 'beat': tone(72, 0.16, { gain: 0.32, slide: 48 }); tone(64, 0.14, { gain: 0.2, slide: 44, delay: 0.16 }); break;

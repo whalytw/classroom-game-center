@@ -1,8 +1,8 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml11';
-import { createReview } from './ml-review.js?v=ml11';
+import { connect, isPermissionError } from './ml-net.js?v=ml12';
+import { createReview } from './ml-review.js?v=ml12';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -197,8 +197,8 @@ function renderForm() {
       <div class="mh-f"><label>平板音量</label><select data-k="volume">${[0, 0.35, 0.7, 1].map(n => opt(n, M.VOL_LABEL[n], d.volume)).join('')}</select></div>
       <div class="mh-f"><label>介面風格</label><select data-k="theme">${Object.keys(M.THEME_LABEL).map(k => opt(k, M.THEME_LABEL[k], d.theme)).join('')}</select></div>
       <div class="mh-f"><label>特效</label><select data-k="fx">${['rich', 'full', 'lite'].map(k => opt(k, M.FX_LABEL[k], d.fx)).join('')}</select></div>
+      <div class="mh-f"><label>吉祥物</label><select data-k="mascotMode">${['adv', 'classic', 'off'].map(k => opt(k, M.MASCOT_LABEL[k], d.mascot ? d.mascotSet : 'off')).join('')}</select></div>
     </div>
-    <label class="mh-check"><input type="checkbox" data-k="mascot"${d.mascot ? ' checked' : ''}> 顯示吉祥物</label>
     <details class="mh-f mh-col"><summary>玩法（點一下關閉／開啟，${Object.keys(LG.MECH).length - d.mechOff.length} 種開啟）</summary><div class="mh-mechs">${mechs}</div></details>`;
   updateDraftNote();
 }
@@ -207,7 +207,8 @@ function onFormChange(e) {
   const t = e.target, k = t.dataset.k;
   if (k) {
     const num = ['count', 'time', 'penalty', 'base', 'classSize', 'sessionMin'];
-    draft[k] = k === 'mascot' ? t.checked : num.includes(k) ? Number(t.value) : k === 'volume' ? Number(t.value) : t.value;
+    if (k === 'mascotMode') { draft.mascot = t.value !== 'off'; if (t.value !== 'off') draft.mascotSet = t.value; }
+    else draft[k] = k === 'mascot' ? t.checked : num.includes(k) ? Number(t.value) : k === 'volume' ? Number(t.value) : t.value;
     if (k === 'book') draft.units = LG.ml.sanitize({ book: draft.book, units: (LG.settings.data.units || {})[draft.book] || [] }).units;
   } else if (t.dataset.unit) {
     const u = Number(t.dataset.unit);

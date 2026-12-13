@@ -2,7 +2,7 @@
    流程：掃 QR Code → 選座號 → 等老師開始 → 自己一局一局玩（可重玩，每局成績都上排行榜）
    老師改設定：下一局生效；老師「全員重新開始」：目前這局結束（分數保留），用新設定重開；
    時間到或老師結束：鎖定畫面，請學生看大螢幕檢討。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml11';
+import { connect, isPermissionError } from './ml-net.js?v=ml12';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ const params = new URLSearchParams(location.search);
 const token = params.get('t');
 
 let net = null, uid = null, pass = null, room = null, seat = null;
-let gs = null, active = false, lobby = null, zone = null;
+let gs = null, active = false, lobby = null, zone = null, m3d = null;
 let run = null, runCount = 0, best = 0, writeQ = Promise.resolve();
 let appliedVer = null, seenRestart = null, pendingSettings = null, autoStartTimer = null;
 const unsubs = [];
@@ -409,9 +409,12 @@ class MLZone extends LG.Zone {
 function createZone() {
   if (zone) return;
   const host = $('zones');
+  // 吉祥物：依教室代碼＋座號隨機、均勻分配角色；選「冒險者」時再換成 3D 動畫（失敗就用靜態圖）
+  LG.mascot.seatAt(room, seat);
   zone = new MLZone((seat - 1) % 3, host);
   LG.game.zones = [zone, zone, zone];   // 3D 特效以區號找遊戲區
   zone.refreshRail();
+  import('./mascot3d.js?v=ml12').then(m => { m3d = m; m.sync(); }).catch(e => console.warn('3D 吉祥物模組載入失敗', e));
 }
 
 /* ---------- 遊戲引擎啟動（取代原版 main.js） ---------- */
@@ -430,11 +433,10 @@ function startEngine() {
     if (k === 'volume' || k === '*') LG.audio.setVolume(LG.settings.data.volume);
     if (k === 'theme' || k === '*') { LG.applyTheme(LG.settings.data.theme); LG.fx3d.clear(); if (zone) zone.onSettingsChanged(); }
     if (k === 'fx' || k === 'renderScale' || k === '*') LG.fx3d.applySetting();
-    if (k === 'mascot' && zone) zone.onSettingsChanged();
+    if ((k === 'mascot' || k === 'mascotSet') && zone) { LG.mascot.preload(); if (m3d) m3d.sync(); zone.onSettingsChanged(); }
   });
   LG.audio.setVolume(LG.settings.data.volume);
   LG.fx3d.applySetting();
-  LG.mascot.preload();
   const unlock = () => LG.audio.unlock();
   window.addEventListener('pointerdown', unlock, { capture: true });
   window.addEventListener('pointerup', unlock, { capture: true });

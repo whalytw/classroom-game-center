@@ -19,6 +19,7 @@
     theme: 'tech',        // 介面風格：tech 科技、ink 水墨、pastel 粉彩、ocean 深海、space 星空、forest 森林、aurora 極光
     fx: 'rich',           // 特效：rich 華麗（預設）、full 完整、lite 精簡
     mascot: true,         // 吉祥物（三區各一隻）：true 顯示、false 隱藏
+    mascotSet: 'classic', // 吉祥物種類：classic 經典（小圓、小角、小方）、adv 冒險者（6 個角色，平板為 3D）
     fxVer: 3,             // 設定版本：預設值改過時，舊版存的「舊預設值」會在第一次載入時改成新預設值（見 S.load）
     volume: 0.7,          // 音量
     classSize: 27,        // 班級人數（只用來估算時間）
@@ -41,6 +42,7 @@
     theme: v => ['tech', 'ink', 'pastel', 'ocean', 'space', 'forest', 'aurora'].includes(v),
     fx: v => ['rich', 'full', 'lite'].includes(v),
     mascot: v => v === true || v === false,
+    mascotSet: v => ['classic', 'adv'].includes(v),
     fxVer: v => Number.isInteger(v),
     volume: v => [0, 0.35, 0.7, 1].includes(v),
     classSize: v => Number.isInteger(v) && v >= 3 && v <= 60,
