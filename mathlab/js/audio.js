@@ -1,6 +1,8 @@
-/* 數學實驗室 — 音效
-   優先播放 assets/sfx/sfx.wav 裡的音檔（Kenney CC0，多段串成一個檔，sfx.json 記每段位置；見 assets/sfx/README.txt）；
-   音檔還沒載好或載入失敗時，用 Web Audio 即時合成的音效代替。 */
+/* 數學實驗室 — 音效（設定 sfx 選擇）
+   ・synth 原版：Web Audio 即時合成，不需要音檔（預設）
+   ・sample 真實音檔：assets/sfx/sfx.wav（Kenney CC0，多段串成一個檔，sfx.json 記每段位置；見 assets/sfx/README.txt），
+     還沒載好或載入失敗時，該音效用合成的代替
+   ・off 靜音：不出聲，平板也不震動 */
 'use strict';
 (function (LG) {
   let ctx = null, master = null, noiseBuf = null;
@@ -20,7 +22,6 @@
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       } catch (e) { ctx = null; return null; }
-      loadSprite();
     }
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* ignore */ } }
     return ctx;
@@ -40,8 +41,11 @@
       .catch(() => { /* 沒有音檔：用合成音效 */ });
   }
   // 播放音檔中的一段；回傳 false 表示沒有音檔（呼叫端改用合成音效）
+  const mode = () => (LG.settings && LG.settings.data.sfx) || 'synth';
   function smp(name, o) {
-    const seg = sprite && spriteMap && spriteMap[name];
+    if (mode() !== 'sample') return false;
+    if (!sprite) { loadSprite(); return false; }
+    const seg = spriteMap && spriteMap[name];
     if (!seg) return false;
     o = o || {};
     const src = ctx.createBufferSource();
@@ -58,7 +62,7 @@
   A.unlock = () => { ensure(); };
   /* 平板震動（Android 才有；iPad 的瀏覽器不支援就略過）。音量設成「關」時也不震 */
   A.buzz = pattern => {
-    if (!LG.settings || LG.settings.data.volume <= 0 || !navigator.vibrate) return;
+    if (!LG.settings || LG.settings.data.volume <= 0 || mode() === 'off' || !navigator.vibrate) return;
     try { navigator.vibrate(pattern); } catch (e) { /* 不支援就算了 */ }
   };
   A.setVolume = v => { if (master) master.gain.value = v * 0.55; };
@@ -98,8 +102,9 @@
 
   const lastPlay = {};
   A.play = (name, v) => {
-    if (!LG.settings || LG.settings.data.volume <= 0) return;
+    if (!LG.settings || LG.settings.data.volume <= 0 || mode() === 'off') return;
     if (!ensure()) return;
+    if (mode() === 'sample') loadSprite();
     const now = performance.now();
     if (lastPlay[name] && now - lastPlay[name] < 35) return; // 避免同一音效疊太密
     lastPlay[name] = now;
@@ -142,7 +147,7 @@
         case 'tier': {
           const t = Math.min(3, Number(v) || 1), b = [523, 659, 784][t - 1];
           noise(0.32, { gain: 0.11, filter: 'bandpass', freq: 400, sweep: 7000, q: 0.7 });
-          if (sprite) {
+          if (sprite && mode() === 'sample') {
             smp('hit', { gain: 0.5, delay: 0.3 });
             if (t === 1) smp('tier1', { gain: 0.34, delay: 0.3 });
             else smp('tierRun', { gain: 0.42, delay: 0.3, rate: t >= 3 ? 1.12 : 1 });

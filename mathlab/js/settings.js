@@ -22,6 +22,7 @@
     mascotSet: 'classic', // 吉祥物種類：classic 經典（小圓、小角、小方）、adv 冒險者（6 個角色，平板為 3D）
     fxVer: 3,             // 設定版本：預設值改過時，舊版存的「舊預設值」會在第一次載入時改成新預設值（見 S.load）
     volume: 0.7,          // 音量
+    sfx: 'synth',         // 音效：synth 原版（程式合成）、sample 真實音檔（Kenney）、off 靜音
     classSize: 27,        // 班級人數（只用來估算時間）
     pin: ''               // 設定頁密碼（空字串 = 不需要）
   };
@@ -45,6 +46,7 @@
     mascotSet: v => ['classic', 'adv'].includes(v),
     fxVer: v => Number.isInteger(v),
     volume: v => [0, 0.35, 0.7, 1].includes(v),
+    sfx: v => ['synth', 'sample', 'off'].includes(v),
     classSize: v => Number.isInteger(v) && v >= 3 && v <= 60,
     pin: v => v === '' || /^\d{4}$/.test(v)
   };

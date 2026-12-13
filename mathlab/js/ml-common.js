@@ -6,7 +6,7 @@
   /* 教師在大螢幕設定、透過 Firebase 發給每台平板的遊戲設定 */
   M.DEFAULTS = {
     book: '3A', units: [5, 6, 7], count: 8, time: 30, difficulty: 'easy', penalty: 10, base: 15,
-    mechOff: [], theme: 'tech', fx: 'full', mascot: true, mascotSet: 'adv', volume: 0.35,
+    mechOff: [], theme: 'tech', fx: 'full', mascot: true, mascotSet: 'adv', volume: 0.35, sfx: 'synth',
     classSize: 30, sessionMin: 15
   };
   M.SESSION_OPTIONS = [0, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50];   // 0 = 不限時
@@ -24,6 +24,7 @@
     mascot: v => v === true || v === false,
     mascotSet: v => ['adv', 'classic'].includes(v),
     volume: v => [0, 0.35, 0.7, 1].includes(v),
+    sfx: v => ['synth', 'sample', 'off'].includes(v),
     classSize: v => Number.isInteger(v) && v >= 5 && v <= 60,
     sessionMin: v => M.SESSION_OPTIONS.includes(v)
   };
@@ -59,7 +60,7 @@
     };
     put('book', s.book);
     put('units', Object.assign({}, S.data.units, { [s.book]: s.units }));
-    ['count', 'time', 'difficulty', 'penalty', 'base', 'mechOff', 'theme', 'fx', 'mascot', 'mascotSet', 'volume'].forEach(k => put(k, s[k]));
+    ['count', 'time', 'difficulty', 'penalty', 'base', 'mechOff', 'theme', 'fx', 'mascot', 'mascotSet', 'volume', 'sfx'].forEach(k => put(k, s[k]));
     return changed;
   };
 
@@ -67,6 +68,7 @@
   M.THEME_LABEL = { tech: '科技', ink: '水墨', pastel: '粉彩', ocean: '深海', space: '星空', forest: '森林', aurora: '極光' };
   M.FX_LABEL = { rich: '華麗（3D）', full: '完整', lite: '精簡' };
   M.MASCOT_LABEL = { off: '不顯示', adv: '冒險者（3D 動畫）', classic: '經典（小圓・小角・小方）' };
+  M.SFX_LABEL = { synth: '原版（合成）', sample: '真實音檔', off: '靜音' };
   M.VOL_LABEL = { 0: '關', 0.35: '小', 0.7: '中', 1: '大' };
 
   /* 一局的滿分（每關基本分＋全部秒數＋一路連對加分） */
