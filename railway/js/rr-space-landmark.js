@@ -3,7 +3,7 @@
    - 一座巨大的環形太空站閘門：三條軌道從環中間穿過，兩圈環各自慢慢轉，邊上有閃燈
    供 engine/rift-world.js 的 RaceRift({ extras: spaceLandmark }) 使用（宇宙沒有自訂 environment，只加東西）。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr8';
+import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr9';
 
 export const spaceLandmark = {
   build({ scene, tracks, own, random }) {

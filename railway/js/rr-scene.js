@@ -6,17 +6,17 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr8';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr9';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr8';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr8';
-import { candyEnvironment } from './rr-candy.js?v=rr8';
-import { dinoEnvironment } from './rr-dino.js?v=rr8';
-import { skyEnvironment } from './rr-sky.js?v=rr8';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr8';
-import { CartFx } from './rr-fx.js?v=rr8';
+import { RaceRift } from '../engine/rift-world.js?v=rr9';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr9';
+import { candyEnvironment } from './rr-candy.js?v=rr9';
+import { dinoEnvironment } from './rr-dino.js?v=rr9';
+import { skyEnvironment } from './rr-sky.js?v=rr9';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr9';
+import { CartFx } from './rr-fx.js?v=rr9';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -35,7 +35,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr8', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr9', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -414,6 +414,7 @@ export class RaceScene {
       for (const rift of this.rifts.values()) rift.updateRace(this.lanes);
       this.world.airshow?.updateRace(this.lanes.filter(l => l.present), this.raceSeconds);
     }
+    this.afterPlace?.(this.raceSeconds);   // 分組競賽的道具效果：車子都擺好之後再加上去
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
     this.autoQuality(realDt);
     const mainSpeed = (this.views[0]?.speed || 0) / 3.6;

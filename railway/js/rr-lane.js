@@ -10,6 +10,8 @@ const DROP_RATE = PENALTY_KMH / .5; // 0.5 秒掉完
 const RECOVER_RATE = 1.2;           // 答錯後回復的加速度（km/h 每秒）：慢慢回來，連錯才會越掉越多
 
 function penalise(lane) { lane.dropLeft = (lane.dropLeft || 0) + PENALTY_KMH; lane.slow = true; }
+/* 答對（或火箭蘑菇）：結束「慢慢回復」，用一般的加速度衝回該 JET 等級的速度（已經是 JET 3 時答對也一樣） */
+function recover(lane, rate = 12) { lane.dropLeft = 0; lane.slow = false; lane.rate = Math.max(lane.rate || 0, rate); }
 function drive(lane, dt, length, tick) {
   if (lane.finished === null && lane.dropLeft > 0) {
     const d = Math.min(lane.dropLeft, DROP_RATE * dt);
@@ -27,6 +29,7 @@ export class RaceLane extends QuizLane {
   settle(choice) {
     const r = super.settle(choice);
     if (r && !r.ok) penalise(this);
+    else if (r?.ok) recover(this);
     return r;
   }
   tick(dt, length) { drive(this, dt, length, (a, b) => super.tick(a, b)); }
@@ -36,17 +39,53 @@ export class RaceLane extends QuizLane {
 export const TEAM_STEP = 1 / 30;
 const CHECKPOINT = 2;   // 每 2 秒存一次狀態，晚到的事件只要從前一個存檔重算
 
+/* 道具：出手後多久打到對方（秒，飛行動畫的時間）、效果在畫面上持續多久 */
+export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6 };
+export const ITEM_SHOW = { boost: 5, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5 };
+export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze'];
+
 class TeamCart extends RaceLane {
   constructor(caps) {
     super([], 40, caps, 0);
     this.until = Infinity;   // 組車不出題，只吃事件
     this.ei = 0;             // 下一筆要套用的事件
+    this.stopUntil = 0; this.resumeRate = 12; this.resume = false; this.capUntil = 0; this.starUntil = 0;
   }
   apply(ev) {
     if (this.finished !== null) return;
+    if (ev.kind) { this.impact(ev.kind); return; }
     if (ev.ok) {
       if (ev.b > 0) this.ends.push(Math.max(this.ends.at(-1) ?? this.clock, this.clock) + ev.b);
-    } else penalise(this);
+      recover(this);
+    } else if (this.clock >= this.starUntil) penalise(this);   // 無敵星星：答錯不減速
+  }
+  /* 道具打到這台車（或自己用在自己身上） */
+  impact(kind) {
+    const t = this.clock;
+    switch (kind) {
+      case 'boost': for (let i = 0; i < 3; i++) this.ends.push(t + 5); this.ends.sort((a, b) => a - b); recover(this, 30); break;   // 至少 5 秒 JET 3，猛衝
+      case 'star': this.starUntil = t + 8; this.dropLeft = 0; break;
+      case 'rewind': {   // 時光倒轉：答錯的減速一筆勾銷
+        this.dropLeft = 0; this.slow = false;
+        const tier = Math.min(3, this.ends.filter(e => e > t).length);
+        this.driveSpeed = Math.max(this.driveSpeed, tier ? this.caps[tier - 1] : 60);
+        this.speed = this.driveSpeed + this.cloudBonus;
+        break;
+      }
+      case 'magnet': this.grantCloudBoost(20, 4); break;                         // 被磁力拉著跑：4 秒 +20 km/h
+      case 'pull': case 'banana': this.dropLeft = (this.dropLeft || 0) + 15; this.slow = true; break;
+      case 'shell': this.stopUntil = t + 2; this.resumeRate = 20; break;           // 翻車停 2 秒，再正常出發
+      case 'freeze': this.stopUntil = t + 2; this.resumeRate = 8; break;           // 結冰停 2 秒，接著慢慢加速
+      case 'lightning': this.capUntil = t + 6; break;                              // 6 秒最高 60 km/h
+    }
+  }
+  tick(dt, length) {
+    const stopped = this.clock < this.stopUntil;
+    if (stopped) { this.driveSpeed = 0; this.dropLeft = 0; this.slow = false; this.rate = 0; this.resume = true; this.cloudUntil = 0; }
+    else if (this.resume) { this.resume = false; this.rate = this.resumeRate; }
+    super.tick(dt, length);
+    if (stopped) { this.driveSpeed = 0; this.speed = 0; }
+    if (this.clock < this.capUntil && this.driveSpeed > 60) { this.driveSpeed = Math.max(60, this.driveSpeed - 40 * dt); this.speed = this.driveSpeed + this.cloudBonus; }
   }
   snapshot() { return { ...this, ends: this.ends.slice() }; }
   restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); }
@@ -59,14 +98,51 @@ export class TeamRace {
     this.events = [[], [], []];
     this.carts = [0, 1, 2].map(() => new TeamCart(caps));
     this.saves = [[], [], []];
+    this.uses = [];                 // 道具使用紀錄（公告用）[{ id, uid, g, t, it, tg }]
+    this.visual = [[], [], []];     // 每台車身上的道具效果 [{ kind, at, until, from, it }]
+    this.flights = [];              // 飛行中的道具 [{ it, from, to, launch, at }]
+  }
+  /* 把道具使用排成時間線：誰在什麼時候被什麼打到；無敵星星、護盾會擋下攻擊。只看事件、不看車速，所以每台機器算的都一樣 */
+  resolve(uses) {
+    const acts = [];
+    for (const u of uses) {
+      const self = kind => acts.push({ at: u.t, g: u.g, kind, use: u });
+      const hit = (to, kind) => { acts.push({ at: u.t + ITEM_DELAY[u.it], g: to, kind, use: u, attack: true }); this.flights.push({ it: u.it, from: u.g, to, launch: u.t, at: u.t + ITEM_DELAY[u.it] }); };
+      const tg = [0, 1, 2].includes(u.tg) && u.tg !== u.g ? u.tg : null;
+      if (u.it === 'mushroom') self('boost');
+      else if (u.it === 'star' || u.it === 'shield' || u.it === 'rewind') self(u.it);
+      else if (u.it === 'magnet') { self('magnet'); if (tg !== null) hit(tg, 'pull'); }
+      else if (u.it === 'lightning') [0, 1, 2].filter(x => x !== u.g).forEach(x => hit(x, 'lightning'));
+      else if (tg !== null) hit(tg, u.it);
+    }
+    acts.sort((a, b) => a.at - b.at || (a.use.id < b.use.id ? -1 : a.use.id > b.use.id ? 1 : 0) || a.g - b.g);
+    const star = [0, 0, 0], shields = [[], [], []], impacts = [[], [], []];
+    for (const a of acts) {
+      const g = a.g, v = { kind: a.kind, at: a.at, until: a.at + (ITEM_SHOW[a.kind] || 1), from: a.use.g, it: a.use.it, uid: a.use.uid };
+      if (a.kind === 'star') star[g] = a.at + 8;
+      if (a.kind === 'shield') { v.until = Infinity; shields[g].push(v); this.visual[g].push(v); continue; }
+      if (a.attack) {
+        if (star[g] > a.at) { this.visual[g].push({ ...v, kind: 'blocked', until: a.at + 1.2 }); continue; }
+        const sh = shields[g].shift();
+        if (sh) { sh.until = a.at; this.visual[g].push({ ...v, kind: 'pop', until: a.at + .8 }); continue; }
+      }
+      impacts[g].push({ id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind });
+      this.visual[g].push(v);
+    }
+    return impacts;
   }
   /* raw：rrTeam/{room}/{rid} 的內容 { uid: { n: { g, t, ok, b } } } */
   setRaw(raw) {
-    const lists = [[], [], []];
+    const lists = [[], [], []], uses = [];
     for (const [uid, items] of Object.entries(raw || {})) for (const [n, e] of Object.entries(items || {})) {
       if (!e || ![0, 1, 2].includes(e.g) || !Number.isFinite(Number(e.t))) continue;
-      lists[e.g].push({ id: uid + '/' + n, uid, t: Number(e.t), ok: !!e.ok, b: Math.max(0, Number(e.b) || 0) });
+      const id = uid + '/' + n;
+      if (e.it) { if (ITEM_IDS.includes(e.it)) uses.push({ id, uid, g: e.g, t: Number(e.t), it: e.it, tg: e.tg }); continue; }
+      lists[e.g].push({ id, uid, t: Number(e.t), ok: !!e.ok, b: Math.max(0, Number(e.b) || 0) });
     }
+    uses.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+    this.uses = uses; this.visual = [[], [], []]; this.flights = [];
+    this.resolve(uses).forEach((list, g) => lists[g].push(...list));
     for (let g = 0; g < 3; g++) {
       const list = lists[g].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const old = this.events[g];
@@ -112,13 +188,14 @@ export class TeamRace {
   /* 這組最近一位答對的人（大螢幕用他的動物當駕駛） */
   lastScorer(g, t) {
     const list = this.events[g];
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].ok && list[i].t <= t) return list[i];
+    for (let i = list.length - 1; i >= 0; i--) if (!list[i].kind && list[i].ok && list[i].t <= t) return list[i];
     return null;
   }
   /* 每位組員答對幾題 */
   tally() {
     const m = new Map();
     for (const list of this.events) for (const e of list) {
+      if (e.kind) continue;
       const r = m.get(e.uid) || { ok: 0, n: 0 };
       r.n++; if (e.ok) r.ok++;
       m.set(e.uid, r);

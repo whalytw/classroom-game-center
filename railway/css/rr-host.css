@@ -266,3 +266,16 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-tcol .row em { font-style: normal; font-weight: 900; color: #2b1d00; background: var(--gold); border-radius: 8px; padding: 0 8px; }
 .rh-viewtags .vt b, .rh-viewtags .vt .sp { white-space: nowrap; }
 .rh-viewtags .vt .who { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #0b1424cc; padding: 2px 12px; border-radius: 10px; font-size: 1.1rem; }
+
+/* ---------- 道具卡（分組競賽） ---------- */
+.rh-itempops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.rh-itempop { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 900; text-align: center; }
+.rh-itempop.use { bottom: 40px; display: flex; align-items: center; gap: 8px; background: linear-gradient(160deg, #fff7d6, #ffd34d); color: #3b2500; border: 3px solid #fff; border-radius: 16px; padding: 6px 16px; font-size: 1.35rem; box-shadow: 0 6px 22px #0008; animation: rh-use 3.2s ease-out forwards; }
+.rh-itempop.use i { font-style: normal; font-size: 2.2rem; }
+.rh-itempop.use b { -webkit-text-stroke: .5px #0006; }
+.rh-itempop.hit { top: 11%; animation: rh-hit 1.8s ease-out forwards; }
+.rh-itempop.hit i { display: block; font-style: normal; font-size: 4.5rem; line-height: 1; }
+.rh-itempop.hit b { display: block; font-size: 2.4rem; color: #fff; -webkit-text-stroke: 2px #a0142a; text-shadow: 0 4px 14px #000; }
+.rh-itempop.hit.blocked b, .rh-itempop.hit.pop b, .rh-itempop.hit.boost b, .rh-itempop.hit.star b, .rh-itempop.hit.shield b, .rh-itempop.hit.rewind b, .rh-itempop.hit.magnet b { -webkit-text-stroke: 2px #1d7a3a; }
+@keyframes rh-use { 0% { opacity: 0; transform: translate(-50%, 30px) scale(.6); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 16% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rh-hit { 0% { opacity: 0; transform: translateX(-50%) scale(2.2); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 20% { transform: translateX(-50%) scale(1.12) rotate(-4deg); } 28% { transform: translateX(-50%) scale(1) rotate(3deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px); } }

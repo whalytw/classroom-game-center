@@ -199,6 +199,11 @@ export class ScreenFx {
     this.combo = el('rj-fxcombo');
     this.card = el('rj-fxcard');
     this.feedEl = el('rj-fxfeed');
+    this.inkEl = el('rj-ink hidden');
+    this.inkEl.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;--s:${(1 + (i % 3) * .45).toFixed(2)};--d:${i * 40}ms"></i>`).join('');
+    this.castEl = el('rj-itemcast');
+    this.alertEl = el('rj-itemalert');
+    this.stage = stage;
     this.ctx = this.canvas.getContext('2d');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.level = 1; this.power = 0; this.kick = 0; this.drawn = false;
@@ -244,7 +249,23 @@ export class ScreenFx {
     this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
     this.card.className = 'rj-fxcard show small';
   }
-  reset() { this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  /* 道具卡：放出去時卡片翻到畫面中間，再飛走 */
+  itemCast(item, target) {
+    const e = this.castEl;
+    e.innerHTML = `<div class="c"><i>${item.icon}</i><b>${item.name}</b>${target ? `<small>→ <em style="color:${target.colour}">${target.name}</em></small>` : '<small>發動！</small>'}</div>`;
+    e.className = 'rj-itemcast'; void e.offsetWidth;
+    e.className = 'rj-itemcast show' + (target ? ' throw' : '');
+  }
+  /* 被道具打到／擋下來：上方跳出橫幅 */
+  alert(text, kind) {
+    const e = this.alertEl;
+    e.textContent = text;
+    e.className = 'rj-itemalert'; void e.offsetWidth;
+    e.className = 'rj-itemalert show ' + kind;
+  }
+  ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
+  starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); } }
+  reset() { this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {

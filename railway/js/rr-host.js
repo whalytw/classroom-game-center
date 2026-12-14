@@ -1,13 +1,14 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr8';
-import { Ink } from './rr-ink.js?v=rr8';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr8';
-import { TeamRace } from './rr-lane.js?v=rr8';
-import { unlockAudio, playMusic, stopMusic, audioReady } from './rr-audio.js?v=rr8';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr8';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr8';
+import { connect, isPermissionError } from './rr-net.js?v=rr9';
+import { Ink } from './rr-ink.js?v=rr9';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr9';
+import { TeamRace } from './rr-lane.js?v=rr9';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx } from './rr-audio.js?v=rr9';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr9';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr9';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr9';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -16,7 +17,7 @@ let token = params.get('t');
 let net, uid, pass, room, joinToken, studentUrl, books;
 let gs = null, draft = null, players = {}, active = {}, pos = {}, logs = {};
 let view = 'live', showQR = true, hostOk = true, lastLobby = '';
-let scene = null, builtKey = null, building = null;
+let scene = null, builtKey = null, building = null, itemFx = null;
 let team = { rid: null, raw: {}, sim: null, unsub: null };   // 分組競賽：本場全班的作答事件與三台組車
 const teamMode = () => sanitize(gs?.settings, books).mode === 'team';
 window.addEventListener('pointerup', () => unlockAudio(), { capture: true });
@@ -318,6 +319,8 @@ function updateDraftNote() {
 async function setupScene() {
   scene = new RaceScene($('scene'), { views: [0, 1, 2], camera: 'chase', tagScale: 0.8 });
   scene.onError = e => fatal(e.message);
+  itemFx = new ItemFx(scene);
+  scene.afterPlace = () => { const on = teamMode() && team.rid && team.t != null && scene.mode === 'race'; itemFx.update(on ? team.sim : null, team.t); };
   try { await scene.init(); scene.setResolution(1); } catch (e) { fatal('無法顯示 3D 畫面：' + (e?.message || e)); return; }
   ensureWorld();
   let last = performance.now();
@@ -422,7 +425,8 @@ function teamBroadcast() {
     if (riftSettings.src !== gs.settings) { riftSettings.src = gs.settings; riftSettings.s = sanitize(gs.settings, books); }
     [0, 1, 2].forEach(g => scene.setLaneRift(g, riftFor(riftSettings.s, curRid(), 'team' + g)));
   }
-  const t = Math.max(0, ((st === 'racing' ? net.now() : Number(gs.endedAt) || net.now()) - Number(gs.startAt)) / 1000);
+  const t = team.t = Math.max(0, ((st === 'racing' ? net.now() : Number(gs.endedAt) || net.now()) - Number(gs.startAt)) / 1000);
+  if (sim && st === 'racing') hostItems(sim, t);
   const now = performance.now(), swapDrv = now - teamDrvT > 600;
   if (swapDrv) teamDrvT = now;
   const tags = [];
@@ -443,6 +447,39 @@ function teamBroadcast() {
   } else cd.classList.add('hidden');
   stripT += 1 / 60;
   if (stripT > 0.25) { stripT = 0; drawStrip(list.map(e => ({ uid: 'team' + e.g, seat: e.g + 1, d: e.d, fin: e.fin, rank: e.rank, label: TEAMS[e.g].name[0], colour: TEAMS[e.g].colour }))); drawLiveHint(list); }
+}
+/* 道具：誰放了什麼（出現在放的那一組畫面底部）、打中誰（被打的那一組畫面中間跳字），大螢幕也放音效 */
+const itemSeen = new Set();
+const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
+  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾！', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
+function itemPop(g, html, cls, life) {
+  const r = scene.viewRects()[g];
+  if (!r) return;
+  const d = document.createElement('div');
+  d.className = 'rh-itempop ' + cls; d.innerHTML = html;
+  d.style.left = (r.x + r.width / 2) + 'px';
+  $('itemPops').appendChild(d);
+  setTimeout(() => d.remove(), life);
+}
+function hostItems(sim, t) {
+  for (const u of sim.uses) {
+    if (u.t > t || itemSeen.has(u.id)) continue;
+    itemSeen.add(u.id);
+    if (t - u.t > 2) continue;
+    const I = ITEMS[u.it], who = Number(pos[u.uid]?.seat) || '?';
+    const to = u.tg != null && u.tg !== u.g ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
+    itemPop(u.g, `<i>${I.icon}</i><span>${who} 號 ${I.name}${to}</span>`, 'use', 3200);
+    if (I.aim !== 'self') sfx('item:throw');
+  }
+  for (let g = 0; g < 3; g++) for (const v of sim.visual[g]) {
+    const key = g + v.kind + v.at + v.uid;
+    if (v.at > t || itemSeen.has(key)) continue;
+    itemSeen.add(key);
+    if (t - v.at > 1.5 || !HIT_WORD[v.kind]) continue;
+    const [icon, word, snd] = HIT_WORD[v.kind];
+    itemPop(g, `<i>${icon}</i><b>${word}</b>`, 'hit ' + v.kind, 1800);
+    if (snd) sfx(snd);
+  }
 }
 function drawTeamTags(tags) {
   const rects = scene.viewRects();

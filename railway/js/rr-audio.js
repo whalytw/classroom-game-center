@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr8';
+import { assetUrl } from './rr-scene.js?v=rr9';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -111,6 +111,22 @@ export function sfx(name, n = 0) {
     case 'landmark:deepsea': whale(t, .35); break;
     case 'landmark:sky': [0, 2, 4, 7].forEach((s, i) => tone('triangle', NOTES[Math.min(7, s)] / 2, t + i * .14, .5, .12)); break;
     case 'landmark:candy': [0, 2, 4, 6].forEach((s, i) => bell(NOTES[s], t + i * .09, .12)); break;
+    /* 道具卡 */
+    case 'item:roll': for (let i = 0; i < 8; i++) tone('square', 600 + (i % 4) * 180, t + i * .07, .05, .05); break;
+    case 'item:get': [0, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .07, .14)); break;
+    case 'item:throw': hiss(t, .35, .3, 'bandpass', 900, 2600, 2); break;
+    case 'item:hit': tone('square', 160, t, .35, .18, master, 50); hiss(t, .4, .4, 'lowpass', 1600, 300); break;
+    case 'item:boost': hiss(t, 1.2, .45, 'bandpass', 400, 3000, 1.2); tone('sawtooth', 110, t, 1, .08, master, 440); break;
+    case 'item:star': for (let i = 0; i < 12; i++) tone('triangle', NOTES[(i * 2) % 8] * 2, t + i * .06, .08, .07); break;
+    case 'item:shield': tone('sine', 300, t, .6, .14, master, 900); tone('sine', 450, t + .05, .6, .08, master, 1350); break;
+    case 'item:pop': hiss(t, .18, .5, 'highpass', 2000, 2000); tone('sine', 900, t, .12, .1, master, 300); break;
+    case 'item:rewind': tone('sawtooth', 900, t, .7, .07, master, 180); tone('sawtooth', 600, t + .1, .6, .05, master, 120); break;
+    case 'item:magnet': tone('sine', 70, t, 1.1, .3, master, 140); tone('square', 140, t, 1, .04, master, 280); break;
+    case 'item:banana': tone('sine', 700, t, .3, .14, master, 200); tone('sine', 500, t + .25, .35, .12, master, 1200); break;
+    case 'item:zap': hiss(t, .6, .6, 'highpass', 3000, 800); tone('square', 80, t, .5, .2, master, 40); break;
+    case 'item:freeze': for (let i = 0; i < 6; i++) bell(2400 + Math.random() * 1600, t + i * .05, .06); hiss(t, .6, .25, 'highpass', 6000, 3000); break;
+    case 'item:ink': hiss(t, .5, .5, 'lowpass', 500, 150); tone('sine', 200, t, .3, .15, master, 90); break;
+    case 'item:blocked': bell(NOTES[7] * 2, t, .16); bell(NOTES[4] * 2, t + .08, .12); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
   }
 }
