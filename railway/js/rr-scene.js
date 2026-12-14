@@ -6,16 +6,17 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr6';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr7';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr6';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr6';
-import { candyEnvironment } from './rr-candy.js?v=rr6';
-import { dinoEnvironment } from './rr-dino.js?v=rr6';
-import { skyEnvironment } from './rr-sky.js?v=rr6';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr6';
+import { RaceRift } from '../engine/rift-world.js?v=rr7';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr7';
+import { candyEnvironment } from './rr-candy.js?v=rr7';
+import { dinoEnvironment } from './rr-dino.js?v=rr7';
+import { skyEnvironment } from './rr-sky.js?v=rr7';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr7';
+import { CartFx } from './rr-fx.js?v=rr7';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -34,7 +35,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr6', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr7', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -114,6 +115,9 @@ export class RaceScene {
     this.buildEpoch = 0; this.resolution = 0.75; this.roundId = null;
     this.roundRandom = Math.random;
     this.aerialSpan = 32;
+    this.fxLanes = opts.fx || [];          // 哪幾條車道要答題特效（平板：自己的車）
+    this.quality = opts.quality || 'mid';  // 畫質：auto / high / mid / low
+    this.autoRes = null; this.autoSlow = 0; this.autoFast = 0;
     this._v = { desired: new THREE.Vector3(), look: new THREE.Vector3(), eye: new THREE.Vector3(), dir: new THREE.Vector3(),
       portal: new THREE.Vector3(), portalLook: new THREE.Vector3(), size: new THREE.Vector2() };
   }
@@ -132,8 +136,33 @@ export class RaceScene {
     return this;
   }
 
-  /* 渲染解析度（不用重鋪賽道） */
-  setResolution(r) { this.resolution = Number(r) || 0.75; this.resize(); }
+  /* 渲染解析度（老師的設定；不用重鋪賽道） */
+  setResolution(r) { this.resolution = Number(r) || 0.75; this.autoRes = null; this.resize(); }
+  /* 平板自己的畫質：high = 至少原尺寸、mid = 老師設定、low = 一半解析度＋看近一點＋粒子少、auto = 從老師設定開始，卡頓就自動降 */
+  setQuality(q) {
+    this.quality = ['auto', 'high', 'mid', 'low'].includes(q) ? q : 'auto';
+    this.autoRes = null; this.autoSlow = this.autoFast = 0;
+    for (const l of this.lanes) if (l.fx) l.fx.level = this.fxLevel;
+    this.resize();
+  }
+  get fxLevel() { return this.quality === 'low' ? .4 : 1; }
+  get pixelRes() {
+    const r = this.resolution;
+    if (this.quality === 'high') return Math.max(r, 1);
+    if (this.quality === 'low') return Math.min(r, .5);
+    if (this.quality === 'auto') return this.autoRes ?? r;
+    return r;
+  }
+  get fps() { return 1 / this.filteredFrame; }
+  /* 自動畫質：連續 3 秒低於約 38 FPS 就降一級解析度（最低 0.5），連續 10 秒高於 55 FPS 再慢慢升回老師設定 */
+  autoQuality(dt) {
+    if (this.quality !== 'auto' || document.hidden || dt > .5) return;
+    const now = this.autoRes ?? this.resolution, fps = this.fps;
+    this.autoSlow = fps < 38 ? this.autoSlow + dt : 0;
+    this.autoFast = fps > 55 ? this.autoFast + dt : 0;
+    if (this.autoSlow > 3 && now > .5) { this.autoRes = Math.max(.5, Math.round((now - .1) * 100) / 100); this.autoSlow = 0; this.resize(); }
+    else if (this.autoFast > 10 && now < this.resolution) { this.autoRes = Math.min(this.resolution, Math.round((now + .1) * 100) / 100); this.autoFast = 0; this.resize(); }
+  }
 
   /* map：rr-common 的 mapOf(設定)；drivers：三條車道的動物；perf：大螢幕可覆寫物件數與可視距離 */
   async build(map, drivers, onProgress = () => {}, perf = {}) {
@@ -157,6 +186,7 @@ export class RaceScene {
       await next.build((p, text) => { if (epoch === this.buildEpoch) onProgress(p, text); });
     } catch (e) { next.dispose(); throw e; }
     if (epoch !== this.buildEpoch) { next.dispose(); return false; }
+    for (const l of this.lanes) l.fx?.dispose();
     if (this.world) this.world.dispose();
     this.world = next;
     this.roundId = null;
@@ -180,7 +210,8 @@ export class RaceScene {
         motion: { distance: rig.departure, odometer: 0, speed: 0 },
         offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), smoothLook: new THREE.Vector3(),
         snapped: false, viewport: { x: 0, y: 0, width: 1, height: 1 }, riftTrack: null,
-        rift: null, riftTheme: null   // 這條車道這場要進的異次元（每位學生各自抽）
+        rift: null, riftTheme: null,  // 這條車道這場要進的異次元（每位學生各自抽）
+        fx: this.fxLanes.includes(i) ? new CartFx(rig, this.fxLevel) : null
       };
     });
     // 每種異次元一個場景，用到才建立；原版引擎（飛機表演）讀 world.rift 時看的是這個總管
@@ -342,7 +373,7 @@ export class RaceScene {
   resize() {
     if (!this.renderer || !this.world) return;
     const el = this.canvas, w = Math.max(50, el.clientWidth), h = Math.max(50, el.clientHeight);
-    const pr = Math.min(window.devicePixelRatio || 1, this.resolution);
+    const pr = Math.min(window.devicePixelRatio || 1, this.pixelRes);
     if (pr !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     this.renderer.getDrawingBufferSize(this._v.size);
@@ -363,11 +394,16 @@ export class RaceScene {
     this.raceSeconds = Math.max(0, raceSeconds);
     if (this.mode === 'preview') this.previewTime += dt;
     for (const lane of this.lanes) this.placeLane(lane, this.clock);
+    for (const lane of this.lanes) if (lane.fx) {
+      const cam = lane.camera, scale = (lane.viewport.height || 600) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+      lane.fx.update(dt, { speed: lane.present ? lane.speed || 0 : 0, tier: lane.present ? lane.tier || 0 : 0, streak: lane.streak || 0, finished: !!lane.finished || this.mode !== 'race', scale });
+    }
     if (this.mode === 'race') {
       for (const rift of this.rifts.values()) rift.updateRace(this.lanes);
       this.world.airshow?.updateRace(this.lanes.filter(l => l.present), this.raceSeconds);
     }
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
+    this.autoQuality(realDt);
     const mainSpeed = (this.views[0]?.speed || 0) / 3.6;
     this.world.updateEnvironment(dt, this.mode === 'race' ? mainSpeed : 0, this.filteredFrame);
     this.visibilityElapsed += dt;
@@ -452,13 +488,16 @@ export class RaceScene {
       camera.up.lerp(UP, portalBlend).normalize();
       fov = lerp(fov, 62, portalBlend);
     }
+    if (view.fx && !preview) fov += view.fx.fovBoost;
     const reset = !view.snapped, blend = reset ? 1 : 1 - Math.exp(-dt * 6);
     anchorCamera(camera, cart, V.desired, V.look, view.offset, view.lookOffset, dt, reset, preview ? 3 : view.riftTrack ? 10 : 6);
+    const shake = view.fx?.shakeAmount || 0;   // 答錯、恐龍吼叫：鏡頭晃一下
+    if (shake) camera.position.set(camera.position.x + (Math.random() - .5) * shake * 2, camera.position.y + (Math.random() - .5) * shake * 2, camera.position.z + (Math.random() - .5) * shake * 2);
     camera.fov = lerp(camera.fov, fov, blend); camera.updateProjectionMatrix();
     view.snapped = true;
   }
 
-  farFor() { return this.world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1); }
+  farFor() { return this.world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1) * (this.quality === 'low' ? .8 : 1); }
 
   applyEnvironment(view, camera = view.camera) {
     const rig = view.rig, world = this.world, scene = this.scene;

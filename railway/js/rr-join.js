@@ -2,10 +2,12 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr6';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr6';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor } from './rr-common.js?v=rr6';
-import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr6';
+import { connect, isPermissionError } from './rr-net.js?v=rr7';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr7';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor } from './rr-common.js?v=rr7';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr7';
+import { ScreenFx } from './rr-fx.js?v=rr7';
+import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 import { QuizLane } from '../engine/quiz-race.js?v=23';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +22,12 @@ let scene = null, building = null, builtKey = null, myDriver = null;
 let pos = {};                      // rrPos/{room}：全班位置
 let race = null;                   // { rid, goAt, joined, spectator, lane, done, logN, lastSend }
 let unitsKey = '', units = null;
+let screenFx = null, fxRift = null;   // 答題手感特效、目前所在的異次元
+const QUALITY = { auto: '自動', high: '高', mid: '中', low: '低' };
+let quality = 'auto';
+try { quality = Object.hasOwn(QUALITY, localStorage.getItem('cgcRailway.quality')) ? localStorage.getItem('cgcRailway.quality') : 'auto'; } catch { /* 略過 */ }
+/* 巨型標誌物在異次元的哪裡（0～1）：快到的時候放音效 */
+const LANDMARK_AT = { dino: .15, deepsea: .13, sky: .17, candy: .17, space: .19 };
 const unsubs = [];
 
 /* ---------- 小工具 ---------- */
@@ -114,7 +122,10 @@ async function enterGame() {
   keepAwake();
   applySide(localStorage.getItem('cgcRailway.side') === 'swap');
   $('meSeat').textContent = `${seat} 號`;
-  scene = new RaceScene($('scene'), { views: [1], camera: localStorage.getItem('cgcRailway.cam') === 'chase' ? 'chase' : 'aerial' });
+  scene = new RaceScene($('scene'), { views: [1], camera: localStorage.getItem('cgcRailway.cam') === 'chase' ? 'chase' : 'aerial', fx: [1], quality });
+  screenFx = new ScreenFx($('scene').parentElement);
+  screenFx.level = scene.fxLevel;
+  updateQualBtn();
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
   updateCamBtn();
   try {
@@ -238,6 +249,7 @@ function makeLane() {
 function endRace() {
   if (!race) return;
   race.ended = true;
+  screenFx?.reset();
   if (race.joined && race.lane) sendPos(true);
 }
 
@@ -270,7 +282,7 @@ function frame(t) {
         lane.tick(STEP, scene.raceLength);
         race.simTime += STEP;
         if (before !== 'finished' && lane.phase === 'finished') onFinish();
-        if (before === 'question' && lane.phase === 'feedback' && lane.result?.choice === null) logAnswer(lane);
+        if (before === 'question' && lane.phase === 'feedback' && lane.result?.choice === null) { logAnswer(lane); if (since - race.simTime < .5) fxWrong(true); }
       }
       if (!race.departed) { race.departed = true; play('depart'); }
     }
@@ -284,6 +296,39 @@ function frame(t) {
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; drawHud(now); drawQuiz(); }
   scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
+  watchRift(racing);
+  screenFx.update(dt, racing && race.lane && race.lane.finished === null ? race.lane.boostTier : 0);
+}
+
+/* ---------- 答題手感 ---------- */
+function fxCorrect(streak) {
+  scene.lanes[1]?.fx?.correct(streak);
+  screenFx.correct(streak);
+  sfx('sparkle');
+  if (streak >= 2) sfx('combo', streak);
+}
+function fxWrong(timeout) {
+  scene.lanes[1]?.fx?.wrong(timeout);
+  screenFx.wrong();
+  sfx(timeout ? 'timeout' : 'puff');
+}
+/* 穿過傳送門：白光＋標題卡＋呼嘯聲，異次元裡放環境音；快到巨型標誌物時放主題音效（恐龍吼叫、鏡頭震動） */
+function watchRift(racing) {
+  const lane = scene.lanes[1];
+  const theme = racing && lane?.riftTrack ? lane.riftTheme : null;
+  if (theme !== fxRift) {
+    if (theme) { screenFx.enterRift(theme); sfx('whoosh'); }
+    else if (racing) { screenFx.leaveRift(); sfx('whoosh'); }
+    fxRift = theme;
+    ambience(theme);
+  }
+  if (!theme || !race || race.landmarkDone || !scene.raceLength) return;
+  const p = (myState().distance / scene.raceLength - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
+  if (p < LANDMARK_AT[theme]) return;
+  race.landmarkDone = true;
+  if (p > LANDMARK_AT[theme] + .05) return;   // 重新整理後已經過了就不放
+  if (theme === 'dino') { sfx('roar'); lane.fx?.shake(.3, 1.5); }
+  else sfx('landmark:' + theme);
 }
 
 /* 自己的車（中間車道）＋左右兩位同學 */
@@ -306,12 +351,12 @@ function racers(now) {
 }
 function myState() {
   const lane = race?.lane;
-  if (!lane) return { distance: 0, speed: 0, tier: 0, finished: false, coast: 0 };
-  return { distance: lane.distance + lane.coastDistance, speed: lane.speed, tier: lane.boostTier, finished: lane.finished !== null, coast: lane.coastTime };
+  if (!lane) return { distance: 0, speed: 0, tier: 0, finished: false, coast: 0, streak: 0 };
+  return { distance: lane.distance + lane.coastDistance, speed: lane.speed, tier: lane.boostTier, finished: lane.finished !== null, coast: lane.coastTime, streak: lane.streak };
 }
 function updateLanes(dt, now) {
   const me = myState();
-  scene.setLane(1, { present: true, distance: me.distance, speed: me.speed, tier: me.tier, finished: me.finished, coast: me.coast, tag: null });
+  scene.setLane(1, { present: true, distance: me.distance, speed: me.speed, tier: me.tier, finished: me.finished, coast: me.coast, streak: me.streak, tag: null });
   const list = racers(now);
   rivalT += dt;
   if (rivalT > 0.4) { rivalT = 0; pickRivals(list, me.distance); }
@@ -419,13 +464,14 @@ $('qAnswers').addEventListener('pointerdown', e => {
   e.preventDefault();
   choose(Number(b.dataset.i));
 });
-$('hintBtn').addEventListener('click', () => { const lane = race?.lane; if (lane && lane.phase === 'question') { lane.hint(); if (lane.phase === 'feedback') logAnswer(lane); drawQuiz(true); } });
+$('hintBtn').addEventListener('click', () => { const lane = race?.lane; if (lane && lane.phase === 'question') { lane.hint(); if (lane.phase === 'feedback') { logAnswer(lane); fxWrong(true); } drawQuiz(true); } });
 function choose(i) {
   const lane = race?.lane;
   if (!lane || lane.phase !== 'question' || gs?.status !== 'racing') return;
   const result = lane.settle(lane.options[i]);
   if (!result) return;
   play(result.ok ? 'correct' : 'wrong');
+  if (result.ok) fxCorrect(lane.streak); else fxWrong(false);
   answerBtns[i].dataset.mark = result.ok ? 'correct' : 'wrong';
   logAnswer(lane);
   sendPos(true);
@@ -547,6 +593,32 @@ $('camBtn').addEventListener('click', () => {
   try { localStorage.setItem('cgcRailway.cam', scene.cameraMode); } catch { /* 略過 */ }
   scene.snapCameras(); updateCamBtn();
 });
+/* ---------- 畫質（每台平板自己記） ---------- */
+function updateQualBtn() { $('qualBtn').textContent = '⚙ 畫質 ' + QUALITY[quality]; }
+function drawQual() {
+  document.querySelectorAll('#qualPop [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === quality));
+  const fps = scene?.world ? Math.round(scene.fps) : 0;
+  $('qualFps').textContent = fps ? `目前約 ${fps} FPS・解析度 ${Math.round(Math.min(devicePixelRatio || 1, scene.pixelRes) * 100)}%` : '';
+}
+let qualTimer = 0;
+$('qualBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const pop = $('qualPop'), open = pop.classList.toggle('hidden') === false;
+  clearInterval(qualTimer);
+  if (open) { drawQual(); qualTimer = setInterval(drawQual, 500); }
+});
+$('qualPop').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-q]');
+  if (!b) return;
+  quality = b.dataset.q;
+  try { localStorage.setItem('cgcRailway.quality', quality); } catch { /* 略過 */ }
+  scene?.setQuality(quality);
+  if (screenFx) screenFx.level = scene.fxLevel;
+  updateQualBtn(); drawQual();
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#qualPop, #qualBtn')) { $('qualPop').classList.add('hidden'); clearInterval(qualTimer); } });
+
 /* ---------- 選動物駕駛 ---------- */
 function showDriver() {
   $('meImg').src = scene.manifest.models[myDriver]?.preview || '';

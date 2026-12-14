@@ -144,3 +144,38 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-pick img { width: 76px; height: 76px; object-fit: contain; }
 .rj-pick.on { border-color: #ffd34d; background: #2b4a72; }
 .rj-me .who { display: flex; flex-direction: column; align-items: center; }
+
+/* ---------- 畫質選單 ---------- */
+.rj-qualbtn { bottom: 56px; font-size: .85rem; padding: 6px 10px; }
+.rj-qual { position: absolute; right: 12px; bottom: 100px; width: 250px; z-index: 6; background: rgba(12,22,38,.94); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.rj-qual b { font-size: 1.05rem; }
+.rj-qual .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.rj-qual .opts button { border: 2px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 0; font-weight: 800; color: var(--dim); }
+.rj-qual .opts button.on { border-color: var(--gold); color: #1b1300; background: var(--gold); }
+.rj-qual p { margin: 0 0 6px; font-size: .82rem; color: var(--dim); line-height: 1.4; }
+.rj-qual small { color: #7fd3a6; font-weight: 700; font-size: .8rem; }
+
+/* ---------- 答題手感特效（疊在 3D 畫面上） ---------- */
+.rj-fxlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rj-fxflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.rj-fxflash.ok { box-shadow: inset 0 0 90px 10px rgba(120,255,150,.55); animation: rj-fade .7s ease-out; }
+.rj-fxflash.bad { box-shadow: inset 0 0 110px 20px rgba(255,60,80,.6); animation: rj-fade .9s ease-out; }
+.rj-fxflash.white { background: #fff; animation: rj-fade .8s ease-out; }
+@keyframes rj-fade { from { opacity: 1; } to { opacity: 0; } }
+.rj-fxcombo { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; text-align: center; opacity: 0; }
+.rj-fxcombo b { display: block; font-size: 2.4rem; font-weight: 900; color: #fff; -webkit-text-stroke: 2px #2a6b2f; text-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap; }
+.rj-fxcombo small { display: block; font-size: 1.3rem; font-weight: 900; color: var(--gold); text-shadow: 0 3px 10px #000; }
+.rj-fxcombo.fire b { color: #ffd34d; -webkit-text-stroke: 2px #b8320f; }
+.rj-fxcombo.show { animation: rj-combo 1.6s ease-out forwards; }
+.rj-fxcombo.big.show { animation: rj-combo 2.2s ease-out forwards; }
+.rj-fxcombo.big b { font-size: 3.4rem; }
+@keyframes rj-combo { 0% { opacity: 0; transform: translateX(-50%) scale(2.2); } 12% { opacity: 1; transform: translateX(-50%) scale(.92); } 20% { transform: translateX(-50%) scale(1.05); } 70% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px); } }
+.rj-fxcard { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; text-align: center; opacity: 0; padding: 18px 0; background: linear-gradient(90deg, transparent, rgba(8,14,30,.72) 20%, rgba(8,14,30,.72) 80%, transparent); }
+.rj-fxcard i { display: block; font-style: normal; font-size: 3rem; line-height: 1; }
+.rj-fxcard small { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: .4em; color: #b9d4ff; margin: 6px 0 2px; }
+.rj-fxcard b { display: block; font-size: 3.2rem; font-weight: 900; color: #fff; letter-spacing: .12em; text-shadow: 0 0 24px rgba(140,200,255,.9); }
+.rj-fxcard.small b { font-size: 2.2rem; }
+.rj-fxcard.show { animation: rj-card 3s ease-out forwards; }
+.rj-fxcard.small.show { animation-duration: 2.2s; }
+@keyframes rj-card { 0% { opacity: 0; letter-spacing: .6em; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rj-fxcombo.show, .rj-fxcard.show { animation-duration: 2.5s; } .rj-fxflash.white { animation: none; } }

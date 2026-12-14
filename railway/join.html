@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr6">
+<link rel="stylesheet" href="css/rr-join.css?v=rr7">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr6"></script>
+<script type="module" src="js/rr-join.js?v=rr7"></script>
 </head>
 <body class="rj">
 
@@ -46,6 +46,13 @@
     </div>
     <div id="strip" class="rj-strip hidden"><div class="track"><i class="goal"></i></div></div>
     <button id="camBtn" class="rj-cam" type="button">🎥 空拍</button>
+    <button id="qualBtn" class="rj-cam rj-qualbtn" type="button">⚙ 畫質</button>
+    <div id="qualPop" class="rj-qual hidden">
+      <b>畫質</b>
+      <div class="opts"><button type="button" data-q="auto">自動</button><button type="button" data-q="high">高</button><button type="button" data-q="mid">中</button><button type="button" data-q="low">低</button></div>
+      <p>畫面卡卡的就選「低」；「自動」會在卡頓時自己調低解析度。</p>
+      <small id="qualFps"></small>
+    </div>
     <div id="countdown" class="rj-count hidden"><small>準備出發</small><b>3</b></div>
     <div id="loading" class="rj-loading hidden"><div><p id="loadTitle">正在鋪設軌道…</p><div class="bar"><i id="loadBar"></i></div><small id="loadText"></small></div></div>
   </div>
