@@ -6,19 +6,19 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr12';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr13';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr12';
+import { RaceRift } from '../engine/rift-world.js?v=rr13';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr12';
-import { candyEnvironment } from './rr-candy.js?v=rr12';
-import { dinoEnvironment } from './rr-dino.js?v=rr12';
-import { skyEnvironment } from './rr-sky.js?v=rr12';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr12';
-import { CartFx } from './rr-fx.js?v=rr12';
-import { RiftPlay } from './rr-rift-play.js?v=rr12';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr13';
+import { candyEnvironment } from './rr-candy.js?v=rr13';
+import { dinoEnvironment } from './rr-dino.js?v=rr13';
+import { skyEnvironment } from './rr-sky.js?v=rr13';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr13';
+import { CartFx } from './rr-fx.js?v=rr13';
+import { RiftPlay } from './rr-rift-play.js?v=rr13';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -37,7 +37,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr12', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr13', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -630,6 +630,20 @@ export class RaceScene {
     g.add(tag.sprite);
     g.name = 'Ghost';
     this.ghost = g; this.ghostKey = lane.index + ':' + lane.driverId;
+  }
+  /* 把物件放到某條車道軌道上第 d 公尺（車道現在在地球就放地球、在異次元就放異次元；不同世界回傳 false） */
+  trackPose(lane, d, obj, lift = 0) {
+    if (!this.world || !lane?.rig) return false;
+    const inside = !!lane.riftTrack, here = !!lane.rift?.active && inRift(d, this.raceLength);
+    if (inside !== here) return false;
+    const track = inside ? lane.riftTrack : lane.rig.track, parent = inside ? lane.rift.scene : this.world.group;
+    if (obj.parent !== parent) parent.add(obj);
+    const at = lane.rig.departure + d, p = track.sample(at, {}), a = track.sample(at + 1, {}), b = track.sample(at - 1, {});
+    const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, h = Math.hypot(dx, dz);
+    obj.quaternion.setFromEuler(new THREE.Euler(-Math.atan2(dy, h), Math.atan2(dx, dz), inside ? p.roll || 0 : 0, 'YXZ'));
+    obj.position.set(p.x, p.y, p.z);
+    if (lift) obj.position.add(new THREE.Vector3(0, lift, 0).applyQuaternion(obj.quaternion));
+    return true;
   }
   placeGhost() {
     const lane = this.lanes[this.viewLanes[0]], d = this.ghostD;

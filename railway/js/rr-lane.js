@@ -73,9 +73,42 @@ export const TEAM_STEP = 1 / 30;
 const CHECKPOINT = 2;   // 每 2 秒存一次狀態，晚到的事件只要從前一個存檔重算
 
 /* 道具：出手後多久打到對方（秒，飛行動畫的時間）、效果在畫面上持續多久 */
-export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6 };
-export const ITEM_SHOW = { boost: 5, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5 };
-export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze'];
+export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6, ghost: 1, slime: 1.2 };
+export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6 };
+export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime'];
+/* 道具數值 */
+export const MUSHROOM_KMH = 15, MUSHROOM_SECS = 3;          // 火箭蘑菇：目前速度再加 15 km/h，3 秒
+export const FREEZE_SECS = 5, FREEZE_DROP = 15;            // 冰凍光線：5 秒內每秒掉 15 km/h（最低 0）
+export const STEAL_PART = .1;                              // 幽靈卡：偷走 10% 的加速秒數
+export const SLIME_KMH = 5, SLIME_SECS = 1.5, SLIME_RANGE = 150, SLIME_GAP = 8;   // 黏黏卡
+/* 字串 → 0～1 的亂數產生器（每台機器算出一樣的黏液位置） */
+export function seeded(text) {
+  let h = 2166136261;
+  for (const c of String(text)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+/* 黏液落在 from 公尺前方 150 公尺內、彼此不重疊的 5～8 個位置 */
+export function slimeSpots(seed, from, length) {
+  const rnd = seeded(seed), n = 5 + Math.floor(rnd() * 4), out = [];
+  for (let tries = 0; out.length < n && tries < 200; tries++) {
+    const d = from + 12 + rnd() * (SLIME_RANGE - 12);
+    if (d >= length - 2) continue;
+    if (out.every(x => Math.abs(x - d) >= SLIME_GAP)) out.push(d);
+  }
+  return out.sort((a, b) => a - b);
+}
+/* 把加速時間線 ends（一層一層接在後面）從最上層（最高 JET 等級）開始扣掉 secs 秒 */
+export function cutBoost(ends, now, secs) {
+  const live = ends.filter(e => e > now + 1e-8);
+  const segs = live.map((e, i) => e - (i ? live[i - 1] : now));
+  let left = secs;
+  for (let i = 0; i < segs.length && left > 0; i++) { const take = Math.min(segs[i], left); segs[i] -= take; left -= take; }
+  const out = [];
+  let at = now;
+  for (const s of segs) { if (s <= 1e-6) continue; at += s; out.push(at); }
+  return out;
+}
+const boostLeft = (ends, now) => Math.max(0, (ends.filter(e => e > now + 1e-8).at(-1) ?? now) - now);
 
 class TeamCart extends RaceLane {
   constructor(caps, gems = null) {
@@ -84,21 +117,28 @@ class TeamCart extends RaceLane {
     this.until = Infinity;   // 組車不出題，只吃事件
     this.ei = 0;             // 下一筆要套用的事件
     this.stopUntil = 0; this.resumeRate = 12; this.resume = false; this.capUntil = 0; this.starUntil = 0;
+    this.freezeUntil = 0; this.iceSpeed = 0;
+    this.mods = [];     // 暫時的加減速 [{ k(km/h), until }]：火箭蘑菇 +15、黏液 -5（可疊加）
+    this.slimes = [];   // 自己軌道上的黏液 [{ d, at, hit, ignored }]
   }
   apply(ev) {
     if (this.finished !== null) return;
-    if (ev.kind) { this.impact(ev.kind); return; }
+    if (ev.kind) { this.impact(ev.kind, ev); return; }
     if (ev.ok) {
       if (ev.b > 0) this.ends.push(Math.max(this.ends.at(-1) ?? this.clock, this.clock) + ev.b);
       recover(this);
     } else if (this.clock >= this.starUntil) penalise(this);   // 無敵星星：答錯不減速
   }
   /* 道具打到這台車（或自己用在自己身上） */
-  impact(kind) {
+  impact(kind, ev = {}) {
     const t = this.clock;
     switch (kind) {
-      case 'boost': for (let i = 0; i < 3; i++) this.ends.push(t + 5); this.ends.sort((a, b) => a - b); recover(this, 30); break;   // 至少 5 秒 JET 3，猛衝
-      case 'star': this.starUntil = t + 8; this.dropLeft = 0; break;
+      case 'boost': this.mods.push({ k: MUSHROOM_KMH, until: t + MUSHROOM_SECS }); break;   // 從目前速度再快 15 km/h
+      case 'star':   // 無敵：答錯不減速、解凍、黏液纏住的也放開
+        this.starUntil = t + 8; this.dropLeft = 0;
+        if (this.freezeUntil > t) this.freezeUntil = t;
+        this.mods = this.mods.filter(m => m.k > 0);
+        break;
       case 'rewind': {   // 時光倒轉：答錯的減速一筆勾銷
         this.dropLeft = 0; this.slow = false;
         const tier = Math.min(3, this.ends.filter(e => e > t).length);
@@ -109,20 +149,54 @@ class TeamCart extends RaceLane {
       case 'magnet': this.grantCloudBoost(20, 4); break;                         // 被磁力拉著跑：4 秒 +20 km/h
       case 'pull': case 'banana': this.dropLeft = (this.dropLeft || 0) + 15; this.slow = true; break;
       case 'shell': this.stopUntil = t + 2; this.resumeRate = 20; break;           // 翻車停 2 秒，再正常出發
-      case 'freeze': this.stopUntil = t + 2; this.resumeRate = 8; break;           // 結冰停 2 秒，接著慢慢加速
+      case 'freeze': this.freezeUntil = t + FREEZE_SECS; this.iceSpeed = this.driveSpeed; this.cloudUntil = 0; break;   // 變冰塊：每秒掉 15 km/h
+      case 'ghosted': this.ends = cutBoost(this.ends, t, ev.s || 0); break;        // 被幽靈偷走加速秒數（先偷最高等級）
+      case 'steal': if (ev.s > .05) this.ends.push(Math.max(this.ends.at(-1) ?? t, t) + ev.s); break;
+      case 'slime': this.slimes.push(...slimeSpots(ev.seed, this.distance, this.len || Infinity).map(d => ({ d, at: t, hit: null, ignored: false }))); break;
       case 'lightning': this.capUntil = t + 6; break;                              // 6 秒最高 60 km/h
     }
   }
   tick(dt, length) {
-    const stopped = this.clock < this.stopUntil;
+    const t0 = this.clock; this.len = length;
+    const stopped = t0 < this.stopUntil, frozen = t0 < this.freezeUntil;
     if (stopped) { this.driveSpeed = 0; this.dropLeft = 0; this.slow = false; this.rate = 0; this.resume = true; this.cloudUntil = 0; }
-    else if (this.resume) { this.resume = false; this.rate = this.resumeRate; }
+    else if (frozen) {
+      this.iceSpeed = Math.max(0, Math.min(this.iceSpeed, this.driveSpeed) - FREEZE_DROP * dt);
+      this.driveSpeed = this.iceSpeed; this.rate = 0; this.resume = true; this.resumeRate = 12;
+    } else if (this.resume) { this.resume = false; this.rate = this.resumeRate; }
     super.tick(dt, length);
     if (stopped) { this.driveSpeed = 0; this.speed = 0; }
+    if (frozen && this.finished === null) { this.driveSpeed = Math.min(this.driveSpeed, this.iceSpeed); this.speed = this.driveSpeed + this.cloudBonus; }
     if (this.clock < this.capUntil && this.driveSpeed > 60) { this.driveSpeed = Math.max(60, this.driveSpeed - 40 * dt); this.speed = this.driveSpeed + this.cloudBonus; }
+    if (this.finished !== null) return;
+    // 火箭蘑菇、黏液：直接加減在目前速度上（結冰時只有減速的算，翻車停住時都不算）
+    if (this.mods.length) {
+      this.mods = this.mods.filter(m => m.until > t0 + 1e-9);
+      let k = 0;
+      for (const m of this.mods) k += frozen && m.k > 0 ? 0 : m.k;
+      if (stopped) k = 0;
+      k = Math.max(k, -this.speed);
+      if (k) {
+        this.speed += k;
+        this.distance += k * dt / 3.6;
+        if (this.distance >= length) {   // 加速時剛好衝線
+          const v = Math.max(1, this.speed) / 3.6;
+          this.finished = this.clock - (this.distance - length) / v;
+          this.finishSpeed = this.speed; this.distance = length; this.phase = 'finished'; this.tier = 0; this.coastTime = 0; this.coastDistance = 0; this.revision++;
+          return;
+        }
+      }
+    }
+    // 壓到黏液：-5 km/h 纏住 1.5 秒（可疊加）；無敵星星時直接壓過去
+    for (const s of this.slimes) {
+      if (s.hit !== null || s.d > this.distance) continue;
+      s.hit = this.clock;
+      if (this.clock < this.starUntil) s.ignored = true;
+      else this.mods.push({ k: -SLIME_KMH, until: this.clock + SLIME_SECS });
+    }
   }
-  snapshot() { return { ...this, ends: this.ends.slice() }; }
-  restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); }
+  snapshot() { return { ...this, ends: this.ends.slice(), mods: this.mods.map(m => ({ ...m })), slimes: this.slimes.map(x => ({ ...x })) }; }
+  restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); this.mods = s.mods.map(m => ({ ...m })); this.slimes = s.slimes.map(x => ({ ...x })); }
 }
 
 /* events：每組一個陣列 [{ id, t, ok, b, uid }]，依 t 排序 */
@@ -138,7 +212,7 @@ export class TeamRace {
     this.flights = [];              // 飛行中的道具 [{ it, from, to, launch, at }]
   }
   /* 把道具使用排成時間線：誰在什麼時候被什麼打到；無敵星星、護盾會擋下攻擊。只看事件、不看車速，所以每台機器算的都一樣 */
-  resolve(uses) {
+  resolve(uses, answers = [[], [], []]) {
     const acts = [];
     for (const u of uses) {
       const self = kind => acts.push({ at: u.t, g: u.g, kind, use: u });
@@ -148,20 +222,48 @@ export class TeamRace {
       else if (u.it === 'star' || u.it === 'shield' || u.it === 'rewind') self(u.it);
       else if (u.it === 'magnet') { self('magnet'); if (tg !== null) hit(tg, 'pull'); }
       else if (u.it === 'lightning') [0, 1, 2].filter(x => x !== u.g).forEach(x => hit(x, 'lightning'));
+      else if (u.it === 'ghost') { if (tg !== null) hit(tg, 'ghosted'); }
+      else if (u.it === 'slime') { if (tg !== null) hit(tg, 'slime'); }
       else if (tg !== null) hit(tg, u.it);
     }
     acts.sort((a, b) => a.at - b.at || (a.use.id < b.use.id ? -1 : a.use.id > b.use.id ? 1 : 0) || a.g - b.g);
     const star = [0, 0, 0], shields = [[], [], []], impacts = [[], [], []];
+    /* 幽靈卡要知道對方當時剩幾秒加速：只看答題事件重算每組的加速時間線（不看車速，每台機器算的一樣） */
+    const model = [0, 1, 2].map(g => ({ list: answers[g].filter(e => !e.kind).sort((a, b) => a.t - b.t), i: 0, ends: [] }));
+    const boostAt = (g, t) => {
+      const m = model[g];
+      while (m.i < m.list.length && m.list[m.i].t <= t) {
+        const e = m.list[m.i++];
+        m.ends = m.ends.filter(x => x > e.t);
+        if (e.ok && e.b > 0) m.ends.push(Math.max(m.ends.at(-1) ?? e.t, e.t) + e.b);
+      }
+      m.ends = m.ends.filter(x => x > t);
+      return m;
+    };
     for (const a of acts) {
       const g = a.g, v = { kind: a.kind, at: a.at, until: a.at + (ITEM_SHOW[a.kind] || 1), from: a.use.g, it: a.use.it, uid: a.use.uid };
-      if (a.kind === 'star') star[g] = a.at + 8;
+      if (a.kind === 'star') {
+        star[g] = a.at + 8;
+        for (const f of this.visual[g]) if ((f.kind === 'freeze' || f.kind === 'slimed') && f.at <= a.at && f.until > a.at) f.until = a.at;   // 無敵星星解凍
+      }
       if (a.kind === 'shield') { v.until = Infinity; shields[g].push(v); this.visual[g].push(v); continue; }
       if (a.attack) {
         if (star[g] > a.at) { this.visual[g].push({ ...v, kind: 'blocked', until: a.at + 1.2 }); continue; }
         const sh = shields[g].shift();
         if (sh) { sh.until = a.at; this.visual[g].push({ ...v, kind: 'pop', until: a.at + .8 }); continue; }
       }
-      impacts[g].push({ id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind });
+      const imp = { id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind };
+      if (a.kind === 'ghosted') {   // 偷走對方 10% 的加速秒數，偷到的加給自己這組
+        const victim = boostAt(g, a.at), thief = boostAt(a.use.g, a.at);
+        const s = Math.round(boostLeft(victim.ends, a.at) * STEAL_PART * 100) / 100;
+        victim.ends = cutBoost(victim.ends, a.at, s);
+        if (s > .05) thief.ends.push(Math.max(thief.ends.at(-1) ?? a.at, a.at) + s);
+        imp.s = v.s = s;
+        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal', t: a.at, kind: 'steal', s });
+        this.visual[a.use.g].push({ ...v, kind: 'steal', until: a.at + ITEM_SHOW.steal });
+      }
+      if (a.kind === 'slime') imp.seed = a.use.id;
+      impacts[g].push(imp);
       this.visual[g].push(v);
     }
     return impacts;
@@ -177,7 +279,7 @@ export class TeamRace {
     }
     uses.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     this.uses = uses; this.visual = [[], [], []]; this.flights = [];
-    this.resolve(uses).forEach((list, g) => lists[g].push(...list));
+    this.resolve(uses, lists.map(l => l.slice())).forEach((list, g) => lists[g].push(...list));
     for (let g = 0; g < 3; g++) {
       const list = lists[g].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const old = this.events[g];

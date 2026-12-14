@@ -1,16 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr12';
-import { Ink } from './rr-ink.js?v=rr12';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr12';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr12';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr12';
-import { Confetti } from './rr-fx.js?v=rr12';
-import { Podium } from './rr-podium.js?v=rr12';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr12';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr12';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr12';
+import { connect, isPermissionError } from './rr-net.js?v=rr13';
+import { Ink } from './rr-ink.js?v=rr13';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr13';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr13';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr13';
+import { Confetti } from './rr-fx.js?v=rr13';
+import { Podium } from './rr-podium.js?v=rr13';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr13';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr13';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr13';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -216,7 +216,7 @@ function renderForm() {
   const shown = custom ? d.mix : mixForSeed(d.seed);
   const mixText = shown.map(r => `${BIOMES[r.biome]} ${Math.round(r.percent)}%`).join('・');
   $('setForm').innerHTML = `
-    <div class="rh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, `${b.name}（${b.source}）`, d.book)).join('')}</select></div>
+    <div class="rh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, b.name, d.book)).join('')}</select></div>
     <div class="rh-f rh-col"><label>出題單元 <button type="button" class="rh-chipbtn" data-all="1">全選</button></label><div class="rh-units">${units}</div></div>
     <div class="rh-grid2">
       <div class="rh-f"><label>每題秒數</label><select data-k="seconds">${SECONDS.map(n => opt(n, n + ' 秒', d.seconds)).join('')}</select></div>
@@ -531,6 +531,7 @@ function teamBroadcast() {
 /* 道具：誰放了什麼（出現在放的那一組畫面底部）、打中誰（被打的那一組畫面中間跳字），大螢幕也放音效 */
 const itemSeen = new Set();
 const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
+  ghosted: ['👻', '被偷走加速！', 'item:ghost'], steal: ['👻', '偷到加速！', null], slime: ['🟢', '黏液來了！', 'item:slime'],
   blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾！', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
 /* 第 i 條車道現在在畫面的哪一格（導播特寫時只有一格） */
 function rectFor(i) { const k = scene.views.findIndex(v => v.index === i); return k < 0 ? null : scene.viewRects()[k]; }
@@ -561,6 +562,14 @@ function hostItems(sim, t) {
     const [icon, word, snd] = HIT_WORD[v.kind];
     itemPop(g, `<i>${icon}</i><b>${word}</b>`, 'hit ' + v.kind, 1800);
     if (snd) sfx(snd);
+  }
+  for (let g = 0; g < 3; g++) for (const s of sim.carts[g]?.slimes || []) {   // 壓到黏液
+    const key = 'slime' + g + s.at + s.d;
+    if (s.hit === null || s.hit > t || itemSeen.has(key)) continue;
+    itemSeen.add(key);
+    if (t - s.hit > 1) continue;
+    itemPop(g, s.ignored ? '<i>⭐</i><b>壓過去！</b>' : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
+    if (!s.ignored) sfx('item:splat');
   }
 }
 function drawTeamTags(tags) {

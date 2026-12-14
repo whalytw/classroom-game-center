@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr12';
+import { assetUrl } from './rr-scene.js?v=rr13';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -128,6 +128,9 @@ export function sfx(name, n = 0) {
     case 'item:zap': hiss(t, .6, .6, 'highpass', 3000, 800); tone('square', 80, t, .5, .2, master, 40); break;
     case 'item:freeze': for (let i = 0; i < 6; i++) bell(2400 + Math.random() * 1600, t + i * .05, .06); hiss(t, .6, .25, 'highpass', 6000, 3000); break;
     case 'item:ink': hiss(t, .5, .5, 'lowpass', 500, 150); tone('sine', 200, t, .3, .15, master, 90); break;
+    case 'item:ghost': tone('sine', 520, t, 1, .09, master, 260); tone('sine', 780, t + .05, .9, .05, master, 390); hiss(t, .9, .12, 'bandpass', 1200, 500, 3); break;
+    case 'item:slime': tone('sine', 140, t, .35, .2, master, 60); hiss(t + .05, .3, .3, 'lowpass', 900, 200); break;
+    case 'item:splat': tone('sine', 220, t, .18, .16, master, 70); hiss(t, .16, .22, 'lowpass', 700, 150); break;
     case 'item:blocked': bell(NOTES[7] * 2, t, .16); bell(NOTES[4] * 2, t + .08, .12); break;
     /* 異次元收集品：一排越吸越高 */
     case 'gem': { const k = n % 5; bell(NOTES[Math.min(7, 2 + k)] * 2, t, .1); tone('triangle', NOTES[Math.min(7, 2 + k)] * 2, t, .09, .05); break; }

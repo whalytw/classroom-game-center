@@ -2,16 +2,16 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr12';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr12';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr12';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr12';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr12';
+import { connect, isPermissionError } from './rr-net.js?v=rr13';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr13';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr13';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr13';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr13';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr12';
-import { GEM_INFO } from './rr-rift-play.js?v=rr12';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr12';
-import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr12';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr13';
+import { GEM_INFO } from './rr-rift-play.js?v=rr13';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr13';
+import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr13';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -375,7 +375,7 @@ function useItem(i) {
   const card = it.hand[i], I = ITEMS[card];
   if (!I) return;
   const tg = pickTarget(card, g, teamEntries(net.now()));
-  if ((I.aim === 'ahead' || I.aim === 'behind') && tg === null) { toast('現在沒有別的隊伍可以打'); return; }
+  if ((I.aim === 'ahead' || I.aim === 'behind' || I.aim === 'random') && tg === null) { toast('現在沒有別的隊伍可以打'); return; }
   it.hand.splice(i, 1);
   saveItems(); drawItems();
   const key = 'i' + Date.now().toString(36), ev = { g, t: Math.round(lane.clock * 1000) / 1000, it: card };
@@ -383,7 +383,7 @@ function useItem(i) {
   race.team.seen.add(uid + '/' + key);
   net.set(`rrTeam/${room}/${race.rid}/${uid}/${key}`, ev).catch(e => {
     console.warn('道具使用失敗', e);
-    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v14' : '網路不穩，道具沒有放出去', 'bad');
+    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v15' : '網路不穩，道具沒有放出去', 'bad');
     if (race?.items && race.items.hand.length < HAND) { race.items.hand.push(card); saveItems(); drawItems(); }
   });
   screenFx.itemCast(I, tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
@@ -398,10 +398,13 @@ $('itemBar').addEventListener('pointerdown', e => {
 });
 /* 道具打到人：依時間線放特效（重新整理後，已經過去的不再放） */
 const HIT = {
-  shell: ['🐢 被龜殼打中，翻車了！', 'item:hit'], banana: ['🍌 踩到香蕉皮，打滑！', 'item:banana'], freeze: ['🧊 被冰凍了！', 'item:freeze'],
-  pull: ['🧲 被磁力拉住了！', 'item:magnet'], lightning: ['⚡ 被閃電打中，變小了！', 'item:zap'], ink: ['🦑 被噴墨汁了！', 'item:ink']
+  shell: ['🐢 被龜殼打中，翻車了！', 'item:hit'], banana: ['🍌 踩到香蕉皮，打滑！', 'item:banana'], freeze: ['🧊 變成冰塊了！用無敵星星可以解凍', 'item:freeze'],
+  pull: ['🧲 被磁力拉住了！', 'item:magnet'], lightning: ['⚡ 被閃電打中，變小了！', 'item:zap'], ink: ['🦑 被噴墨汁了！', 'item:ink'],
+  ghosted: [v => v.s > .05 ? `👻 幽靈偷走 ${v.s.toFixed(1)} 秒加速！` : '👻 幽靈來了，可是沒有加速可偷', 'item:ghost'], slime: ['🟢 前方掉下黏液，小心！', 'item:slime']
 };
-const BOON = { boost: ['🍄 火箭衝刺！', 'item:boost'], star: ['⭐ 無敵星星！', 'item:star'], shield: ['🛡️ 護盾展開', 'item:shield'], rewind: ['⏪ 時光倒轉，速度恢復！', 'item:rewind'], magnet: ['🧲 磁力拖拉！', 'item:magnet'] };
+const BOON = { boost: ['🍄 火箭衝刺！', 'item:boost'], star: ['⭐ 無敵星星！', 'item:star'], shield: ['🛡️ 護盾展開', 'item:shield'], rewind: ['⏪ 時光倒轉，速度恢復！', 'item:rewind'], magnet: ['🧲 磁力拖拉！', 'item:magnet'],
+  steal: [v => v.s > .05 ? `👻 偷到 ${v.s.toFixed(1)} 秒加速！` : '👻 對方沒有加速可偷', 'item:ghost'] };
+const say = (w, v) => typeof w === 'function' ? w(v) : w;
 const itemSeen = new Set();
 function itemImpacts() {
   const sim = race?.team && teamSim(), g = race?.team?.g;
@@ -415,13 +418,23 @@ function itemImpacts() {
     if (t - v.at > 1.5) continue;
     const mine = x === g, byUs = v.from === g, I = ITEMS[v.it];
     if (mine && HIT[v.kind]) {
-      screenFx.alert(HIT[v.kind][0], 'bad'); screenFx.flash('bad'); sfx(HIT[v.kind][1]);
+      screenFx.alert(say(HIT[v.kind][0], v), 'bad'); screenFx.flash('bad'); sfx(HIT[v.kind][1]);
       scene.lanes[g]?.fx?.shake(.25, v.kind === 'shell' ? 1 : .6);
     } else if (mine && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); sfx('item:blocked'); }
     else if (mine && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); sfx('item:pop'); }
-    else if (mine && BOON[v.kind] && v.uid !== uid) { screenFx.alert(BOON[v.kind][0], 'ok'); screenFx.flash('ok'); sfx(BOON[v.kind][1]); }
+    else if (mine && BOON[v.kind] && (v.uid !== uid || v.kind === 'steal')) { screenFx.alert(say(BOON[v.kind][0], v), 'ok'); screenFx.flash('ok'); sfx(BOON[v.kind][1]); }
     else if (!mine && byUs && HIT[v.kind]) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b>！`, true);
     else if (!mine && byUs && (v.kind === 'blocked' || v.kind === 'pop')) screenFx.feed(`<b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> 擋下了你們的${I.icon}${I.name}`, false);
+  }
+  // 壓到黏液
+  for (const s of sim.carts[g]?.slimes || []) {
+    if (s.hit === null || s.hit > t) continue;
+    const key = race.rid + 'slime' + g + s.at + s.d;
+    if (itemSeen.has(key)) continue;
+    itemSeen.add(key);
+    if (t - s.hit > 1) continue;
+    if (s.ignored) { screenFx.alert('⭐ 無敵！直接壓過黏液', 'ok'); sfx('item:blocked'); }
+    else { screenFx.alert('🟢 黏液纏住車輪！-5 km/h', 'bad'); sfx('item:splat'); scene.lanes[g]?.fx?.shake(.15, .4); }
   }
   const on = kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until);
   screenFx.ink(on('ink'));
