@@ -61,7 +61,7 @@ function drive(lane, dt, length, tick) {
 export class RaceLane extends QuizLane {
   settle(choice) {
     const r = super.settle(choice);
-    if (r && !r.ok) penalise(this);
+    if (r && !r.ok) { penalise(this); this.wrongs = (this.wrongs || 0) + 1; }   // 逾時、提示用光也算（徽章「全對」用）
     else if (r?.ok) recover(this);
     return r;
   }

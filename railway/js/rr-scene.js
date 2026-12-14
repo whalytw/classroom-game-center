@@ -6,18 +6,19 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr11';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr12';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr11';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr11';
-import { candyEnvironment } from './rr-candy.js?v=rr11';
-import { dinoEnvironment } from './rr-dino.js?v=rr11';
-import { skyEnvironment } from './rr-sky.js?v=rr11';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr11';
-import { CartFx } from './rr-fx.js?v=rr11';
-import { RiftPlay } from './rr-rift-play.js?v=rr11';
+import { RaceRift } from '../engine/rift-world.js?v=rr12';
+import { inRift } from '../engine/rift-rules.js?v=30';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr12';
+import { candyEnvironment } from './rr-candy.js?v=rr12';
+import { dinoEnvironment } from './rr-dino.js?v=rr12';
+import { skyEnvironment } from './rr-sky.js?v=rr12';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr12';
+import { CartFx } from './rr-fx.js?v=rr12';
+import { RiftPlay } from './rr-rift-play.js?v=rr12';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -36,7 +37,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr11', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr12', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -215,6 +216,7 @@ export class RaceScene {
     } catch (e) { next.dispose(); throw e; }
     if (epoch !== this.buildEpoch) { next.dispose(); return false; }
     for (const l of this.lanes) l.fx?.dispose();
+    this.dropGhost();
     if (this.world) this.world.dispose();
     this.world = next;
     this.roundId = null;
@@ -439,6 +441,7 @@ export class RaceScene {
     }
     this.afterPlace?.(this.raceSeconds);
     for (const lane of this.lanes) if (lane.shot) lane.label.sprite.visible = false;   // 特寫時不要名牌擋畫面
+    this.placeGhost();
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
     this.autoQuality(realDt);
     const mainSpeed = (this.views[0]?.speed || 0) / 3.6;
@@ -604,5 +607,51 @@ export class RaceScene {
     if (updateVis) this.visibilityElapsed = 0;
   }
 
-  dispose() { this.world?.dispose(); this.world = null; }
+  /* ---------- 幽靈車：自己上一場的半透明礦車（平板用，跟在自己的軌道上） ----------
+     distance：幽靈車在比賽裡跑到幾公尺（null＝不顯示） */
+  setGhost(distance) { this.ghostD = distance; }
+  dropGhost() {
+    if (!this.ghost) return;
+    this.ghost.removeFromParent();
+    this.ghostTag?.texture.dispose(); this.ghostTag?.material.dispose();
+    this.ghost = null; this.ghostKey = null;
+  }
+  buildGhost(lane) {
+    this.dropGhost();
+    this.ghostMat ??= new THREE.MeshStandardMaterial({ color: '#c8f4ff', emissive: '#4fc3ff', emissiveIntensity: 1.1, roughness: .5, transparent: true, opacity: .5, depthWrite: false });
+    const g = lane.rig.root.clone(true), drop = [];
+    g.traverse(o => { if (o !== g && (!o.visible || o.isSprite || o.isPoints)) drop.push(o); });
+    drop.forEach(o => o.removeFromParent());
+    g.traverse(o => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = o.receiveShadow = false; o.renderOrder = 4; } });
+    const tag = this.ghostTag = makeTag();
+    drawTag(tag, '👻 上一場', '', '#8fe3ff');
+    tag.sprite.position.set(0, 3.6, 0); tag.sprite.scale.set(4.2, 1.68, 1);
+    tag.material.opacity = .85;
+    g.add(tag.sprite);
+    g.name = 'Ghost';
+    this.ghost = g; this.ghostKey = lane.index + ':' + lane.driverId;
+  }
+  placeGhost() {
+    const lane = this.lanes[this.viewLanes[0]], d = this.ghostD;
+    const show = this.mode === 'race' && d != null && lane?.present && this.world;
+    if (!show) { if (this.ghost) this.ghost.visible = false; return; }
+    if (this.ghostKey !== lane.index + ':' + lane.driverId) this.buildGhost(lane);
+    // 幽靈車要和自己在同一個世界（都在地球，或都在同一個異次元）才畫
+    const meInside = !!lane.riftTrack, ghostInside = !!lane.rift?.active && inRift(d, this.raceLength);
+    if (meInside !== ghostInside) { this.ghost.visible = false; return; }
+    const track = meInside ? lane.riftTrack : lane.rig.track, parent = meInside ? lane.rift.scene : this.world.group;
+    if (this.ghost.parent !== parent) parent.add(this.ghost);
+    const at = lane.rig.departure + d, p = track.sample(at, {}), a = track.sample(at + 1, {}), b = track.sample(at - 1, {});
+    const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, h = Math.hypot(dx, dz);
+    this.ghost.quaternion.setFromEuler(new THREE.Euler(-Math.atan2(dy, h), Math.atan2(dx, dz), meInside ? p.roll || 0 : 0, 'YXZ'));
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.ghost.quaternion);
+    this.ghost.position.set(p.x, p.y, p.z).addScaledVector(up, .381);
+    this.ghost.visible = true;
+    // 和自己的車疊在一起時淡一點，才看得到自己
+    this.ghostMat.opacity = .5 * clamp(Math.abs(d - (lane.distance || 0)) / 8, .25, 1);
+    this.ghostTag.sprite.visible = Math.abs(d - (lane.distance || 0)) > 4;
+    this.ghost.updateMatrixWorld(true);
+  }
+
+  dispose() { this.dropGhost(); this.world?.dispose(); this.world = null; }
 }

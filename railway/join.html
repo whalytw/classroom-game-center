@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr11">
+<link rel="stylesheet" href="css/rr-join.css?v=rr12">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr11"></script>
+<script type="module" src="js/rr-join.js?v=rr12"></script>
 </head>
 <body class="rj">
 
@@ -64,6 +64,7 @@
         <img id="meImg" alt="" width="54" height="54">
         <div class="who"><b id="meSeat"></b><em id="meTeam" class="rj-team hidden"></em><small id="meName"></small><em>換動物</em></div>
       </button>
+      <button id="badgeBtn" class="rj-tool" type="button" title="我的徽章">🏅</button>
       <button id="sideBtn" class="rj-tool" type="button" title="題目區換邊">⇄</button>
       <button id="fsBtn" class="rj-tool" type="button" title="全螢幕">⛶</button>
     </header>
@@ -89,6 +90,16 @@
     <div id="pickGrid" class="rj-pickgrid"></div>
   </div>
 </section>
+
+<!-- 徽章牆 -->
+<section id="badgeView" class="rj-pickview hidden">
+  <div class="box">
+    <header><h2>🏅 我的徽章 <small id="badgeCount"></small></h2><button id="badgeClose" class="rj-btn ghost small" type="button">關閉</button></header>
+    <p class="rj-badgenote">徽章記在這台平板上（依房號與座號分開）。</p>
+    <div id="badgeGrid" class="rj-badgegrid"></div>
+  </div>
+</section>
+<div id="badgePop" class="rj-badgepop"></div>
 
 <!-- 蓋住整個畫面的訊息（座號被釋放、連線中斷） -->
 <section id="coverView" class="rj-cover hidden">

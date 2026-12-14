@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr11';
+import { assetUrl } from './rr-scene.js?v=rr12';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -137,6 +137,7 @@ export function sfx(name, n = 0) {
     case 'event:sky': hiss(t, 2.2, .3, 'bandpass', 400, 900, .7); [0, 4, 7, 4].forEach((s, i) => tone('triangle', NOTES[s], t + .3 + i * .22, .4, .09)); break;
     case 'event:candy': for (let i = 0; i < 14; i++) bell(NOTES[(i * 3) % 8] * 2, t + i * .09 + Math.random() * .05, .07); break;
     case 'event:space': hiss(t, 1.6, .45, 'bandpass', 2400, 300, 2); tone('sine', 1800, t, 1.4, .06, master, 200); hiss(t + 1.6, 1.6, .35, 'bandpass', 2400, 300, 2); break;
+    case 'badge': [0, 2, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .09, .12)); tone('triangle', NOTES[7], t + .4, .6, .1); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
   }
 }

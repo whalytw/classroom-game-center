@@ -2,15 +2,16 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr11';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr11';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr11';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr11';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr11';
+import { connect, isPermissionError } from './rr-net.js?v=rr12';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr12';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr12';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr12';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr12';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr11';
-import { GEM_INFO } from './rr-rift-play.js?v=rr11';
-import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr11';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr12';
+import { GEM_INFO } from './rr-rift-play.js?v=rr12';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr12';
+import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr12';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -24,6 +25,7 @@ let scene = null, building = null, builtKey = null, myDriver = null;
 let pos = {};                      // rrPos/{room}：全班位置
 let race = null;                   // { rid, goAt, joined, spectator, lane, done, logN, lastSend }
 let unitsKey = '', units = null;
+let progress = null;   // 徽章（這台平板、這個座號）
 let screenFx = null, fxRift = null;   // 答題手感特效、目前所在的異次元
 let itemFx = null;                    // 分組競賽：道具在 3D 畫面裡的樣子
 /* 分組競賽：三組各一台礦車（車道 0、1、2 = 金、藍、紅隊），自己的車在自己組的車道 */
@@ -135,6 +137,8 @@ async function enterGame() {
   itemFx = new ItemFx(scene);
   scene.afterPlace = () => { const on = race?.team && scene.mode === 'race'; itemFx.update(on ? teamSim() : null, on ? teamClock() : 0); };
   screenFx.level = scene.fxLevel;
+  progress = new Progress(room, seat);
+  progress.onBadge = showBadge;
   updateQualBtn();
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
   updateCamBtn();
@@ -383,6 +387,7 @@ function useItem(i) {
     if (race?.items && race.items.hand.length < HAND) { race.items.hand.push(card); saveItems(); drawItems(); }
   });
   screenFx.itemCast(I, tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
+  progress?.bump('items');
   sfx(CAST_SFX[card] || 'item:throw');
 }
 $('itemBar').addEventListener('pointerdown', e => {
@@ -506,11 +511,13 @@ function frame(t) {
   scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
   watchRift(racing);
   watchSprint(racing);
+  watchGhost(racing, since);
   screenFx.update(dt, racing && race.lane && race.lane.finished === null ? race.lane.boostTier : 0);
 }
 
 /* ---------- 答題手感 ---------- */
 function fxCorrect(streak) {
+  if (streak >= 10) progress?.give('streak10');
   scene.lanes[ML()]?.fx?.correct(streak);
   screenFx.correct(streak);
   sfx('sparkle');
@@ -537,7 +544,7 @@ function watchRift(racing) {
   const lane = scene.lanes[ML()];
   const theme = racing && lane?.riftTrack ? lane.riftTheme : null;
   if (theme !== fxRift) {
-    if (theme) { screenFx.enterRift(theme, GEM_INFO[theme]); sfx('whoosh'); race && (race.gemSeen = myGems()); }
+    if (theme) { screenFx.enterRift(theme, GEM_INFO[theme]); sfx('whoosh'); race && (race.gemSeen = myGems()); if (race?.joined) progress?.visit(theme); }
     else if (racing) { screenFx.leaveRift(); sfx('whoosh'); }
     fxRift = theme;
     ambience(theme);
@@ -545,7 +552,7 @@ function watchRift(racing) {
   if (!theme || !race || !scene.raceLength) return;
   // 收集品：吸到一個就叮一聲、右上角的數字跳一下
   const got = myGems();
-  if (got > (race.gemSeen || 0)) { sfx('gem', got); screenFx.gems(GEM_INFO[theme], got); }
+  if (got > (race.gemSeen || 0)) { sfx('gem', got); screenFx.gems(GEM_INFO[theme], got); if (got >= 40 && race.joined) progress?.give('gems'); }
   race.gemSeen = got;
   const p = (myState().distance / scene.raceLength - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
   // 主題大事件（畫面在 rr-rift-play.js）：放音效與字卡
@@ -708,8 +715,79 @@ function onFinish() {
     sfx('fanfare');
   }
   sendPos(true);
-  toast(`抵達終點！用時 ${race.lane.finished.toFixed(2)} 秒`, 'ok');
+  const fin = race.lane.finished;
+  let msg = `抵達終點！用時 ${fin.toFixed(2)} 秒`;
+  if (!race.team && race.ghost) {   // 和幽靈車（上一場的自己）比
+    const diff = race.ghost.fin - fin;
+    msg += diff > 0 ? `，比上一場快 ${diff.toFixed(1)} 秒！` : `，比上一場慢 ${(-diff).toFixed(1)} 秒`;
+    if (diff > 0 && race.rec) progress?.give('ghost');
+  }
+  toast(msg, 'ok');
+  finishBadges(fin);
 }
+/* 完賽時檢查的徽章（重新整理後才接上的那場不算「全對」與「超越自己」） */
+function finishBadges(fin) {
+  if (!progress || !race?.joined) return;
+  if (race.finCounted) return;
+  race.finCounted = true;
+  if (net.now() - race.goAt > (fin + 30) * 1000) return;   // 很久以前就完賽的（重新整理）不再算
+  progress.give('first');
+  progress.bump('races');
+  const lane = race.lane;
+  if (!race.resumeFrom && lane.correct >= 8 && !(lane.wrongs > 0)) progress.give('perfect');
+  // 第一名：比我早完賽的人（組）一個都沒有，而且至少兩人（兩組）參賽
+  if (race.team) {
+    const sim = teamSim(), mine = sim?.carts[race.team.g]?.finished;
+    const rivals = [0, 1, 2].filter(g => g !== race.team.g && teamSize(g) > 0);
+    if (sim && mine != null && rivals.length && rivals.every(g => sim.carts[g].finished === null || sim.carts[g].finished >= mine)) progress.give('win');
+  } else {
+    const others = Object.entries(pos).filter(([u, p]) => u !== uid && p?.rid === race.rid);
+    if (others.length && !others.some(([, p]) => p.fin != null && Number(p.fin) < fin)) progress.give('win');
+  }
+}
+/* ---------- 幽靈車：自己上一場（同長度賽道）的半透明礦車 ---------- */
+function watchGhost(racing, since) {
+  const lane = race?.lane, L = scene?.raceLength;
+  if (!racing || !race.joined || race.team || !lane || !L) { scene?.setGhost(null); return; }
+  if (race.ghost === undefined) {
+    race.ghost = loadGhost(room, seat, L);
+    race.rec = race.resumeFrom ? null : [];   // 中途接上的那場不記（記不完整）
+  }
+  const t = lane.clock;
+  if (lane.boostTier >= 3) progress?.give('jet3');
+  if (race.rec && lane.finished === null && t >= 0) {
+    const i = Math.floor(t / GHOST_STEP);
+    while (race.rec.length <= i) race.rec.push(Math.round(lane.distance * 10) / 10);
+  }
+  if (race.rec && lane.finished !== null && !race.recSaved) {
+    race.recSaved = true;
+    race.rec.push(L);
+    saveGhost(room, seat, L, race.rec, lane.finished);
+  }
+  scene.setGhost(race.ghost && lane.finished === null && t > 0 ? ghostAt(race.ghost, t, L) : null);
+}
+/* ---------- 徽章 ---------- */
+const badgeQueue = [];
+function showBadge(b) {
+  badgeQueue.push(b);
+  if (badgeQueue.length === 1) nextBadge();
+}
+function nextBadge() {
+  const b = badgeQueue[0], el = $('badgePop');
+  if (!b) return;
+  el.innerHTML = `<i>${b.icon}</i><div><small>獲得新徽章</small><b>${b.name}</b><em>${b.desc}</em></div>`;
+  el.className = 'rj-badgepop'; void el.offsetWidth; el.className = 'rj-badgepop show';
+  sfx('badge');
+  setTimeout(() => { badgeQueue.shift(); el.className = 'rj-badgepop'; setTimeout(nextBadge, 400); }, 3200);
+}
+$('badgeBtn').addEventListener('click', () => {
+  if (!progress) return;
+  const n = Object.keys(progress.got).length;
+  $('badgeCount').textContent = `${n} / ${BADGES.length}`;
+  $('badgeGrid').innerHTML = badgeWall(progress);
+  $('badgeView').classList.remove('hidden');
+});
+$('badgeClose').addEventListener('click', () => $('badgeView').classList.add('hidden'));
 /* 這台平板出過的題目：下一場先出還沒出過的（每個單元每個難度記最近 80 題） */
 const recentKey = () => `cgcRailway.recent.${room}.${seat}`;
 function loadRecent() { try { return JSON.parse(localStorage.getItem(recentKey()) || '{}') || {}; } catch { return {}; } }
