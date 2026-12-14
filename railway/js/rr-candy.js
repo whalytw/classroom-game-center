@@ -6,7 +6,7 @@
    - 巨型標誌物：三層蛋糕城堡，軌道從第一層中間穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles } from './rr-rift-kit.js?v=rr5';
+import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr6';
 
 /* 每場換一種天空 */
 const SKIES = [
@@ -63,40 +63,15 @@ function cakeCastle(scene, own, course, random, clock) {
   const site = landmarkSite(course, .2, 130);
   const C = site.centre;
   const R = Math.max(62, site.spreadX / 2 + 46);
-  let low = Infinity, high = -Infinity;
-  for (const path of site.paths) for (const p of path) if (Math.abs(p.z - C.z) < R + 4) { low = Math.min(low, p.y); high = Math.max(high, p.y); }
+  const { low, high } = pathSpan(site, R + 4);
   const bottom = low - 12, top = high + 15;
-  const pieces = [];
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  const add = (x, y, z, sx, sy, sz, ry, colour, hole = 6.4) => {
-    p.set(x, y, z);
-    if (hole && (site.clear(p, hole) || (site.clear(p, hole + 1.8) && random() < .5))) return;
-    pieces.push({ x, y, z, sx, sy, sz, ry, colour });
-  };
   // 第一層：一圈一圈的牆板，像切開的蛋糕：海綿蛋糕、奶油、草莓夾層
   const bands = ['#ffe2a8', '#ffe2a8', '#fff6ee', '#ff8fb8', '#ffe2a8', '#ffe2a8', '#fff6ee', '#ff8fb8'];
-  const n = Math.ceil(TAU * R / 3), rowH = 2.4;
-  const rows = Math.ceil((top - bottom) / rowH);
-  for (let r = 0; r < rows; r++) {
-    const y = bottom + (r + .5) * rowH, colour = r >= rows - 2 ? '#fff9fc' : bands[r % bands.length];
-    for (let k = 0; k < n; k++) {
-      const a = k / n * TAU;
-      add(C.x + Math.cos(a) * R, y, C.z + Math.sin(a) * R, 3.2, rowH + .05, 1.8, -a + Math.PI / 2, colour);
-    }
-  }
-  instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .75 })), pieces, 'CakeWalls');
+  instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .75 })),
+    ringWall(site, random, { radius: R, bottom, top, colour: (r, rows) => r >= rows - 2 ? '#fff9fc' : bands[r % bands.length] }), 'CakeWalls');
 
   // 軌道穿牆的地方：一圈粉紅糖果拱門，看得出入口在哪裡
-  const arches = [], ahead = new THREE.Vector3(), look = new THREE.Matrix4(), from = new THREE.Vector3();
-  for (const path of site.paths) for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i];
-    const ra = Math.hypot(a.x - C.x, a.z - C.z), rb = Math.hypot(b.x - C.x, b.z - C.z);
-    if ((ra - R) * (rb - R) > 0) continue;
-    ahead.subVectors(b, a).normalize();
-    from.set(b.x, b.y + 1.9, b.z);
-    look.lookAt(ahead.clone().add(from), from, new THREE.Vector3(0, 1, 0));
-    arches.push({ x: from.x, y: from.y, z: from.z, q: new THREE.Quaternion().setFromRotationMatrix(look), colour: '#ff6fb5' });
-  }
+  const arches = doorways(site, R).map(d => ({ ...d, colour: '#ff6fb5' }));
   instanced(scene, own(new THREE.TorusGeometry(7.6, 1.3, 12, 36)), animate(own(new THREE.MeshStandardMaterial({ roughness: .3, emissive: '#ff4fa0', emissiveIntensity: .25 })), clock, '', {
     varying: 'varying vec3 vArch;', vertex: 'vArch = position;',
     body: 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, step(.5, fract(atan(vArch.y, vArch.x) * 2.865 + vArch.z * .3)));'
@@ -131,7 +106,7 @@ function cakeCastle(scene, own, course, random, clock) {
   const towers = [], roofs = [], scoops = [];
   for (let k = 0; k < 8; k++) {
     const a = k / 8 * TAU + .2, x = C.x + Math.cos(a) * (R + 3), z = C.z + Math.sin(a) * (R + 3);
-    if (site.paths.some(path => path.some(pt => Math.hypot(pt.x - x, pt.z - z) < 16))) continue;
+    if (!farFromPaths(site, x, z, 16)) continue;
     const h = top - bottom + between(14, 26), colour = PASTELS[k % PASTELS.length];
     towers.push({ x, y: bottom - 8, z, sx: 6, sy: h + 8, sz: 6, colour });
     scoops.push({ x, y: bottom + h + 1.5, z, s: 7.2, colour: ['#ff9fc8', '#9ff0d0', '#fff4e0', '#c8a2ff'][k % 4] });
@@ -174,7 +149,7 @@ function cakeCastle(scene, own, course, random, clock) {
   }
   for (let k = 0; k < 40 && pillars.length < 14; k++) {
     const a = random() * TAU, r = between(.2, .9) * (R - 6), x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
-    if (site.paths.some(path => path.some(pt => Math.hypot(pt.x - x, pt.z - z) < 9))) continue;
+    if (!farFromPaths(site, x, z, 9)) continue;
     pillars.push({ x, y: bottom, z, sx: 1.6, sy: top - bottom, sz: 1.6, colour: ['#ff3b5c', '#37d67a', '#ff8fc8'][k % 3] });
   }
   instanced(scene, own(new THREE.SphereGeometry(1, 12, 8)), own(new THREE.MeshStandardMaterial({ roughness: .3, emissive: '#ffffff', emissiveIntensity: .55 })), inside, 'CandyLamps');

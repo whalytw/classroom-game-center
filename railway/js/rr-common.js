@@ -2,7 +2,7 @@
 
 /* 教師在大螢幕設定、透過 gameState/{room}/settings 發給每台平板 */
 export const DEFAULTS = {
-  book: 'h1', units: ['number'], seconds: 30, caps: [75, 90, 100],
+  book: 'h1', units: ['number'], seconds: 40, caps: [75, 90, 100],
   route: 'loop', length: 10, stations: 3, elevation: 75, rift: 50,
   themes: [],                     // 異次元主題：空的 = 隨機（所有已完成的主題）；否則只從勾選的主題抽
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
@@ -10,12 +10,12 @@ export const DEFAULTS = {
   features: true, skyline: true, airshow: true,
   classSize: 30, volume: 0.6, seed: 'CLASS1'
 };
-export const SECONDS = [20, 30, 45, 60];
+export const SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);   // 20～120 秒，每 10 秒一格
 export const LENGTHS = Array.from({ length: 18 }, (_, i) => i + 3);   // 3～20 公里
 export const STRAIGHT_MAX = 9;   // 直線賽道引擎最長 10 公里路線（比賽 9 公里＋1 公里緩衝）
 /* 異次元主題：ready = 已完成；其他的在選單顯示「製作中」 */
 export const RIFT_THEMES = { space: { name: '宇宙', ready: true }, deepsea: { name: '深海', ready: true },
-  candy: { name: '糖果王國', ready: true }, dino: { name: '恐龍時代', ready: false }, sky: { name: '天空之城', ready: false } };
+  candy: { name: '糖果王國', ready: true }, dino: { name: '恐龍時代', ready: true }, sky: { name: '天空之城', ready: true } };
 export const READY_THEMES = Object.keys(RIFT_THEMES).filter(k => RIFT_THEMES[k].ready);
 export const ELEVATIONS = [0, 25, 50, 75, 100, 150];
 export const ROUTES = { loop: '環形競速・三圈彎道', straight: '直線競速・三條直線' };
@@ -111,7 +111,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr5`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr6`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

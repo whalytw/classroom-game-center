@@ -1,4 +1,4 @@
-/* 礦車競速 — 異次元主題共用工具（深海、糖果王國、宇宙標誌物都用）
+/* 礦車競速 — 異次元主題共用工具（深海、糖果王國、恐龍時代、天空之城、宇宙標誌物都用）
    - courseOf(tracks)：三條漂浮軌道的範圍、沿線取點、跟著軌道起伏的地面高度
    - landmarkSite(course, u)：在第 u（0～1）處放巨型標誌物時，三條軌道穿過的位置（拿來在牆上開洞）
    - animate / instanced / merge：材質加動畫、一次放很多個、幾何合併 */
@@ -26,14 +26,16 @@ export function animate(material, clock, vertex, fragment = null) {
 
 /* 幾個 BufferGeometry 合成一個（都轉成不共用頂點）；colours 可給每個零件一個顏色（寫進 color 屬性） */
 export function merge(parts, own, colours = null) {
-  const position = [], normal = [], colour = [];
+  const position = [], normal = [], colour = [], uv = [];
   const c = new THREE.Color();
+  const withUv = parts.every(part => part.getAttribute('uv'));
   parts.forEach((part, k) => {
     const g = part.index ? part.toNonIndexed() : part;
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const p = g.getAttribute('position').array;
     position.push(...p);
     normal.push(...g.getAttribute('normal').array);
+    if (withUv) uv.push(...g.getAttribute('uv').array);
     if (colours) { c.set(colours[k]); for (let i = 0; i < p.length; i += 3) colour.push(c.r, c.g, c.b); }
     if (g !== part) g.dispose();
     part.dispose();
@@ -42,6 +44,7 @@ export function merge(parts, own, colours = null) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   if (colours) g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  if (withUv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return g;
 }
 
@@ -139,6 +142,49 @@ export function landmarkSite(course, u, reach = 90) {
     return paths.some(path => path.some(q => q.distanceToSquared(probe) < radius * radius));
   };
   return { centre, spreadX: Math.max(...xs) - Math.min(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), clear, near, paths };
+}
+
+/* 標誌物附近（離中心 z 在 reach 公尺內）軌道的最低、最高點 */
+export function pathSpan(site, reach) {
+  let low = Infinity, high = -Infinity;
+  for (const path of site.paths) for (const p of path) if (Math.abs(p.z - site.centre.z) < reach) { low = Math.min(low, p.y); high = Math.max(high, p.y); }
+  return { low, high };
+}
+
+/* 水平方向離每條軌道都至少 d 公尺（放塔、柱子用） */
+export function farFromPaths(site, x, z, d) {
+  return !site.paths.some(path => path.some(p => Math.hypot(p.x - x, p.z - z) < d));
+}
+
+/* 圓形城牆（蛋糕城堡、天空之城）：一圈一圈的牆板，軌道穿過的地方開洞；colour(row, rows, k, n) */
+export function ringWall(site, random, { radius, bottom, top, rowH = 2.4, panel = 3.2, depth = 1.8, hole = 6.4, colour }) {
+  const C = site.centre, items = [], p = new THREE.Vector3();
+  const n = Math.ceil(TAU * radius / panel), rows = Math.ceil((top - bottom) / rowH);
+  for (let r = 0; r < rows; r++) {
+    const y = bottom + (r + .5) * rowH;
+    for (let k = 0; k < n; k++) {
+      const a = k / n * TAU, x = C.x + Math.cos(a) * radius, z = C.z + Math.sin(a) * radius;
+      p.set(x, y, z);
+      if (site.clear(p, hole) || (site.clear(p, hole + 1.8) && random() < .5)) continue;
+      items.push({ x, y, z, sx: panel, sy: rowH + .05, sz: depth, ry: -a + Math.PI / 2, colour: colour(r, rows, k, n) });
+    }
+  }
+  return items;
+}
+
+/* 軌道穿過圓形城牆的地方（放入口拱門）：[{ x, y, z, q }]，拱門面向行車方向 */
+export function doorways(site, radius) {
+  const C = site.centre, out = [], ahead = new THREE.Vector3(), from = new THREE.Vector3(), look = new THREE.Matrix4();
+  for (const path of site.paths) for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const ra = Math.hypot(a.x - C.x, a.z - C.z), rb = Math.hypot(b.x - C.x, b.z - C.z);
+    if ((ra - radius) * (rb - radius) > 0) continue;
+    ahead.subVectors(b, a).normalize();
+    from.set(b.x, b.y + 1.9, b.z);
+    look.lookAt(ahead.clone().add(from), from, UP);
+    out.push({ x: from.x, y: from.y, z: from.z, q: new THREE.Quaternion().setFromRotationMatrix(look) });
+  }
+  return out;
 }
 
 /* 跟著鏡頭的粒子（氣泡、糖粉…）：shader 用 cameraPosition 循環，不管開到哪裡身邊都有 */
