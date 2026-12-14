@@ -2,14 +2,15 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr10';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr10';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr10';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr10';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr10';
+import { connect, isPermissionError } from './rr-net.js?v=rr11';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr11';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr11';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr11';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr11';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace } from './rr-lane.js?v=rr10';
-import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr10';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr11';
+import { GEM_INFO } from './rr-rift-play.js?v=rr11';
+import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr11';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -212,14 +213,16 @@ async function ensureWorld() {
   if (!scene?.renderer || !S) return;
   if (scene.resolution !== S.res) scene.setResolution(S.res);
   const key = mapKey(mapOf(S));
-  if (key === builtKey || building === key) return;
-  building = key;
+  // 換畫質要開關陰影也得重鋪；比賽中先不鋪，等這場結束
+  const shadowsChanged = !!scene.shadows !== scene.wantShadows && !(race?.joined && !race.ended && gs?.status === 'racing');
+  if ((key === builtKey && !shadowsChanged) || building === key + scene.wantShadows) return;
+  building = key + scene.wantShadows;
   $('loading').classList.remove('hidden');
   $('loadTitle').textContent = '正在鋪設今天的賽道…';
   const drivers = [scene.lanes[0]?.driverId || driverForSeat(scene.manifest, seat + 1), myDriver, scene.lanes[2]?.driverId || driverForSeat(scene.manifest, seat + 2)];
   try {
-    const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
-    if (!ok || building !== key) return;
+    const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key + scene.wantShadows) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
+    if (!ok || building !== key + scene.wantShadows) return;
     builtKey = key; building = null;
     rivals = { 0: null, 2: null };
     applyFocus();
@@ -270,7 +273,11 @@ function watchTeam(r) {
 function teamSim(r = race) {
   const t = r?.team;
   if (!t || !scene?.raceLength) return null;
-  if (!t.sim) { t.sim = new TeamRace(S.caps, scene.raceLength); t.sim.setRaw(t.raw); }
+  if (!t.sim) {
+    t.sim = new TeamRace(S.caps, scene.raceLength);
+    t.sim.setGems([0, 1, 2].map(g => scene.world?.rift && riftFor(S, r.rid, 'team' + g) ? gemLayout(scene.raceLength) : null));   // 進異次元的組才有收集品
+    t.sim.setRaw(t.raw);
+  }
   return t.sim;
 }
 /* 組員剛答完題：車子噴火花或冒煙，左邊跳一行訊息（自己的作答已經在 choose 裡放過特效） */
@@ -429,11 +436,13 @@ function makeLane() {
     race.logN = lane.number;
     if (r.fin != null) { lane.finished = Number(r.fin); lane.phase = 'finished'; lane.coastTime = 10; lane.speed = 0; race.finSent = true; }
   }
+  if (!race.team && scene.world?.rift && riftFor(S, race.rid, uid)) setGems(lane, gemLayout(scene.raceLength));   // 異次元收集品
   race.lane = lane; race.simTime = lane.clock;
 }
 
 function endRace() {
   if (!race) return;
+  setTimeout(ensureWorld, 0);   // 比賽中換了畫質（陰影）：現在重鋪
   race.ended = true;
   screenFx?.reset();
   drawItems();
@@ -528,18 +537,41 @@ function watchRift(racing) {
   const lane = scene.lanes[ML()];
   const theme = racing && lane?.riftTrack ? lane.riftTheme : null;
   if (theme !== fxRift) {
-    if (theme) { screenFx.enterRift(theme); sfx('whoosh'); }
+    if (theme) { screenFx.enterRift(theme, GEM_INFO[theme]); sfx('whoosh'); race && (race.gemSeen = myGems()); }
     else if (racing) { screenFx.leaveRift(); sfx('whoosh'); }
     fxRift = theme;
     ambience(theme);
   }
-  if (!theme || !race || race.landmarkDone || !scene.raceLength) return;
+  if (!theme || !race || !scene.raceLength) return;
+  // 收集品：吸到一個就叮一聲、右上角的數字跳一下
+  const got = myGems();
+  if (got > (race.gemSeen || 0)) { sfx('gem', got); screenFx.gems(GEM_INFO[theme], got); }
+  race.gemSeen = got;
   const p = (myState().distance / scene.raceLength - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
+  // 主題大事件（畫面在 rr-rift-play.js）：放音效與字卡
+  if (!race.eventDone && p >= RIFT_EVENT_AT) {
+    race.eventDone = true;
+    if (p < RIFT_EVENT_AT + .05) {
+      const [icon, text] = WOW[theme] || [];
+      if (icon) screenFx.wow(icon, text);
+      sfx('event:' + theme);
+      if (theme === 'dino') lane.fx?.shake(.25, 2.5);
+    }
+  }
+  if (race.landmarkDone) return;
   if (p < LANDMARK_AT[theme]) return;
   race.landmarkDone = true;
   if (p > LANDMARK_AT[theme] + .05) return;   // 重新整理後已經過了就不放
   if (theme === 'dino') { sfx('roar'); lane.fx?.shake(.3, 1.5); }
   else sfx('landmark:' + theme);
+}
+
+const WOW = { deepsea: ['🐋', '大鯨魚游過頭頂！'], dino: ['🦕', '長頸龍探頭看你！'], sky: ['🎈', '熱氣球升上來了！'], candy: ['🍬', '下糖果雨了！'], space: ['☄️', '彗星劃過眼前！'] };
+/* 這場吸到幾個收集品（分組時算全組的車） */
+function myGems() {
+  const sim = race?.team && teamSim();
+  if (sim && race.team.g !== null) return sim.state(race.team.g, race.lane?.clock ?? Math.max(0, (net.now() - race.goAt) / 1000)).gems || 0;
+  return race?.lane?.gemCount || 0;
 }
 
 /* 自己的車（中間車道）＋左右兩位同學 */
@@ -880,6 +912,10 @@ $('qualPop').addEventListener('click', e => {
   try { localStorage.setItem('cgcRailway.quality', quality); } catch { /* 略過 */ }
   scene?.setQuality(quality);
   if (screenFx) screenFx.level = scene.fxLevel;
+  if (scene?.world && !!scene.shadows !== scene.wantShadows) {
+    if (race?.joined && !race.ended && gs?.status === 'racing') toast(quality === 'high' ? '陰影會在這場比賽結束後開啟' : '陰影會在這場比賽結束後關閉');
+    else ensureWorld();
+  }
   updateQualBtn(); drawQual();
 });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#qualPop, #qualBtn')) { $('qualPop').classList.add('hidden'); clearInterval(qualTimer); } });

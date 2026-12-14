@@ -4,6 +4,7 @@
    TeamCart／TeamRace：分組競賽。每組一台礦車，組員每答一題就是一筆事件 { t(出發後幾秒), ok, b(加速秒數) }；
              每台平板與大螢幕都用同一份事件、同一個步長重算，算出來的組車位置一樣，不必再傳位置。 */
 import { QuizLane } from '../engine/quiz-race.js?v=23';
+import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 
 export const PENALTY_KMH = 10;      // 答錯一次掉多少
 const DROP_RATE = PENALTY_KMH / .5; // 0.5 秒掉完
@@ -12,6 +13,37 @@ const RECOVER_RATE = 1.2;           // 答錯後回復的加速度（km/h 每秒
 function penalise(lane) { lane.dropLeft = (lane.dropLeft || 0) + PENALTY_KMH; lane.slow = true; }
 /* 答對（或火箭蘑菇）：結束「慢慢回復」，用一般的加速度衝回該 JET 等級的速度（已經是 JET 3 時答對也一樣） */
 function recover(lane, rate = 12) { lane.dropLeft = 0; lane.slow = false; lane.rate = Math.max(lane.rate || 0, rate); }
+/* ---------- 異次元收集品（金幣、糖果、恐龍蛋、羽毛、星星碎片） ----------
+   軌道上每隔一段放一排 5 個；噴射（JET）中經過才吸得到，每吸一個加速 +3 km/h（最多 +15），持續 2.5 秒。
+   位置只看賽道長度，平板與大螢幕算的一樣；分組時每台組車也照同一個規則重算 */
+export const RIFT_EVENT_AT = .55;   // 異次元走到幾成時來一個主題大事件（鯨魚、長頸龍…）
+export const GEM_GROUPS = 12, GEM_ROW = 5, GEM_GAP = 5;
+const GEM_KMH = 3, GEM_MAX = 15, GEM_SECS = 2.5;
+export function gemLayout(length) {
+  const a = length * RIFT_ENTRY, span = length * (RIFT_EXIT - RIFT_ENTRY), out = [];
+  for (let k = 0; k < GEM_GROUPS; k++) {
+    const u = .07 + .86 * k / (GEM_GROUPS - 1);
+    for (let j = 0; j < GEM_ROW; j++) out.push(a + u * span + j * GEM_GAP);
+  }
+  return out;
+}
+/* 這台車要不要收集品（進不進異次元由頁面決定）；中途接上（重新整理）時，已經過的不算 */
+export function setGems(lane, gems) {
+  lane.gems = gems || null; lane.gemCount = lane.gemCount || 0;
+  lane.gi = gems ? gems.findIndex(d => d > lane.distance) : 0;
+  if (lane.gi < 0) lane.gi = gems.length;
+}
+function pickGems(lane) {
+  const gems = lane.gems;
+  if (!gems) return;
+  while (lane.gi < gems.length && gems[lane.gi] <= lane.distance) {
+    lane.gi++;
+    if (lane.finished !== null || lane.boostTier < 1) continue;
+    lane.gemCount++;
+    const cur = lane.cloudBonus;
+    lane.grantCloudBoost(cur >= GEM_MAX ? cur : Math.min(GEM_MAX, cur + GEM_KMH), Math.max(GEM_SECS, cur ? lane.cloudUntil - lane.clock : 0));
+  }
+}
 function drive(lane, dt, length, tick) {
   if (lane.finished === null && lane.dropLeft > 0) {
     const d = Math.min(lane.dropLeft, DROP_RATE * dt);
@@ -23,6 +55,7 @@ function drive(lane, dt, length, tick) {
   if (lane.slow) lane.rate = lane.dropLeft > 0 ? 0 : RECOVER_RATE;
   tick(dt, length);
   if (lane.tier > tier) lane.slow = false;   // 答對升級：原版的快速加速接手
+  pickGems(lane);
 }
 
 export class RaceLane extends QuizLane {
@@ -45,8 +78,9 @@ export const ITEM_SHOW = { boost: 5, star: 8, rewind: 1.5, magnet: 4, pull: 1.2,
 export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze'];
 
 class TeamCart extends RaceLane {
-  constructor(caps) {
+  constructor(caps, gems = null) {
     super([], 40, caps, 0);
+    setGems(this, gems);
     this.until = Infinity;   // 組車不出題，只吃事件
     this.ei = 0;             // 下一筆要套用的事件
     this.stopUntil = 0; this.resumeRate = 12; this.resume = false; this.capUntil = 0; this.starUntil = 0;
@@ -96,6 +130,7 @@ export class TeamRace {
   constructor(caps, length) {
     this.caps = caps; this.length = length;
     this.events = [[], [], []];
+    this.gems = [null, null, null];   // 每組進異次元才有收集品
     this.carts = [0, 1, 2].map(() => new TeamCart(caps));
     this.saves = [[], [], []];
     this.uses = [];                 // 道具使用紀錄（公告用）[{ id, uid, g, t, it, tg }]
@@ -160,7 +195,16 @@ export class TeamRace {
     while (saves.length && (saves.at(-1).clock > t || saves.at(-1).ei > firstChanged)) saves.pop();
     const cart = this.carts[g];
     if (saves.length) cart.restore(saves.at(-1));
-    else { this.carts[g] = new TeamCart(this.caps); }
+    else { this.carts[g] = new TeamCart(this.caps, this.gems[g]); }
+  }
+  /* 哪幾組有收集品；換了就整場從頭重算（比賽一開始就設定，通常不會真的重算） */
+  setGems(list) {
+    for (let g = 0; g < 3; g++) {
+      const gems = list[g] || null;
+      if ((this.gems[g]?.length || 0) === (gems?.length || 0) && this.gems[g]?.[0] === gems?.[0]) continue;
+      this.gems[g] = gems; this.saves[g] = [];
+      this.carts[g] = new TeamCart(this.caps, gems);
+    }
   }
   /* 算到出發後 t 秒 */
   advance(t) {
@@ -181,7 +225,7 @@ export class TeamRace {
     const c = this.carts[g];
     const extra = c.finished === null ? Math.max(0, Math.min(TEAM_STEP * 2, t - c.clock)) * c.speed / 3.6 : 0;
     return {
-      distance: Math.min(this.length + 60, c.distance + c.coastDistance + extra), speed: c.speed, tier: c.boostTier,
+      distance: Math.min(this.length + 60, c.distance + c.coastDistance + extra), speed: c.speed, tier: c.boostTier, gems: c.gemCount || 0,
       finished: c.finished, coast: c.coastTime
     };
   }

@@ -203,6 +203,7 @@ export class ScreenFx {
     this.inkEl.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;--s:${(1 + (i % 3) * .45).toFixed(2)};--d:${i * 40}ms"></i>`).join('');
     this.castEl = el('rj-itemcast');
     this.alertEl = el('rj-itemalert');
+    this.gemEl = el('rj-gems');
     this.stage = stage;
     this.ctx = this.canvas.getContext('2d');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,18 +237,36 @@ export class ScreenFx {
     while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove();
     setTimeout(() => d.remove(), 3200);
   }
-  enterRift(theme) {
+  enterRift(theme, gem = null) {
     const [icon, name] = RIFT_CARDS[theme] || ['✨', '異次元'];
     this.flash('white');
-    this.card.innerHTML = `<i>${icon}</i><small>進入異次元</small><b>${name}</b>`;
+    this.card.innerHTML = `<i>${icon}</i><small>進入異次元</small><b>${name}</b>` + (gem ? `<em>噴射中經過 ${gem.icon} ${gem.name}就吸得到，每個都能加速！</em>` : '');
+    this.gems(gem, 0);
     this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
     this.card.className = 'rj-fxcard show';
   }
   leaveRift() {
     this.flash('white');
+    this.gemEl.classList.remove('show');
     this.card.innerHTML = '<i>🌏</i><small>穿過傳送門</small><b>回到地球</b>';
     this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
     this.card.className = 'rj-fxcard show small';
+  }
+  /* 異次元收集品計數（右上角）：吸到時跳一下 */
+  gems(gem, n) {
+    const e = this.gemEl;
+    if (!gem) { e.classList.remove('show'); return; }
+    const bump = n > (this.gemN || 0);
+    this.gemN = n;
+    e.innerHTML = `<i>${gem.icon}</i><b>× ${n}</b>`;
+    e.className = 'rj-gems show';
+    if (bump) { void e.offsetWidth; e.className = 'rj-gems show bump'; }
+  }
+  /* 主題大事件的字卡（鯨魚來了…） */
+  wow(icon, text) {
+    this.card.innerHTML = `<i>${icon}</i><b>${text}</b>`;
+    this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
+    this.card.className = 'rj-fxcard show small wow';
   }
   /* 最後衝刺（自己跑到 85%） */
   sprint(left) {
@@ -272,7 +291,7 @@ export class ScreenFx {
   }
   ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
   starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); } }
-  reset() { this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  reset() { this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {

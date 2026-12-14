@@ -1,0 +1,290 @@
+/* 礦車競速 — 異次元裡的小玩法（第三包）
+   - 收集品：每個主題一種（深海金幣、糖果、恐龍蛋、羽毛、星星碎片），沿著每條漂浮軌道排成一排排；
+     車子噴射（JET）中經過就吸走（變大一下再消失），沒噴射就從身邊溜過。加速的規則在 rr-lane.js 的 gemLayout／pickGems
+   - 主題大事件：每趟異次元過一半時來一個「哇」的場面
+     深海：大鯨魚從頭頂游過　恐龍：長頸龍把頭伸到軌道上方　天空：熱氣球從身邊升上來
+     糖果：糖果雨　宇宙：兩顆彗星劃過眼前
+   畫面只看每台車的里程與噴射等級，平板與大螢幕各自算 */
+import * as THREE from 'three';
+import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr11';
+import { UP } from './rr-rift-kit.js?v=rr11';
+import { whaleGeometry } from './rr-deepsea.js?v=rr11';
+import { sauropodGeometry } from './rr-dino.js?v=rr11';
+import { balloonGeometry } from './rr-sky.js?v=rr11';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr11';
+
+/* 收集品長相與名字（頁面的計數也用這裡的圖示） */
+export const GEM_INFO = {
+  deepsea: { icon: '🪙', name: '金幣' }, candy: { icon: '🍬', name: '糖果' }, dino: { icon: '🥚', name: '恐龍蛋' },
+  sky: { icon: '🪶', name: '羽毛' }, space: { icon: '⭐', name: '星星碎片' }
+};
+const GEM_SIZE = 1.9;   // 空拍鏡頭也要看得清楚
+const PASTEL = ['#ff8fc7', '#8fd8ff', '#ffe27a', '#a8f0a0', '#c9a6ff', '#ffb37a'];
+
+function starGeometry() {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .22 : .52;
+    i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: .14, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 1 }).translate(0, 0, -.07);
+}
+function featherGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -.6); s.quadraticCurveTo(.34, -.1, .12, .55); s.quadraticCurveTo(0, .66, -.12, .55); s.quadraticCurveTo(-.34, -.1, 0, -.6);
+  return new THREE.ShapeGeometry(s, 6);
+}
+function gemGeometry(theme, own) {
+  switch (theme) {
+    case 'deepsea': return own(new THREE.CylinderGeometry(.42, .42, .1, 20).rotateX(Math.PI / 2));
+    case 'candy': return wrappedCandyGeometry(own).scale(.3, .3, .3);
+    case 'dino': return own(new THREE.SphereGeometry(.34, 14, 10).scale(1, 1.32, 1));
+    case 'sky': return own(featherGeometry());
+    default: return own(starGeometry());
+  }
+}
+function gemMaterial(theme, own) {
+  const m = {
+    deepsea: { color: '#ffcf3f', emissive: '#c98400', emissiveIntensity: .8, metalness: .65, roughness: .3 },
+    candy: { color: '#ffffff', emissive: '#ff5fa8', emissiveIntensity: .25, roughness: .35, vertexColors: true },
+    dino: { color: '#fff1d0', emissive: '#7a6232', emissiveIntensity: .35, roughness: .6 },
+    sky: { color: '#ffffff', emissive: '#7fb2ff', emissiveIntensity: .55, roughness: .7, side: THREE.DoubleSide },
+    space: { color: '#ffe680', emissive: '#ffb300', emissiveIntensity: .9, roughness: .3, metalness: .2 }
+  }[theme] || {};
+  return own(new THREE.MeshStandardMaterial(m));
+}
+
+const _a = {}, _b = {}, _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(),
+  _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/* 軌道上某一點的位置與方向（fwd 前方、side 右手邊、up 軌道的上方） */
+function frameAt(track, d) {
+  track.sample(d - 1, _a); track.sample(d + 1, _b);
+  const pos = new THREE.Vector3((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2);
+  const fwd = new THREE.Vector3(_b.x - _a.x, _b.y - _a.y, _b.z - _a.z).normalize();
+  const side = new THREE.Vector3(fwd.z, 0, -fwd.x).normalize();
+  track.sample(d, _a);
+  const q = new THREE.Quaternion().setFromEuler(_e.set(_a.pitch || 0, _a.yaw || 0, _a.roll || 0, 'YXZ'));
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  return { pos, fwd, side, up, q };
+}
+
+export class RiftPlay {
+  constructor(rift, theme, raceLength) {
+    this.rift = rift; this.theme = theme; this.length = raceLength;
+    const own = rift.own, scene = rift.scene;
+    this.gems = gemLayout(raceLength);
+    const geometry = gemGeometry(theme, own), material = gemMaterial(theme, own), colour = new THREE.Color();
+    this.sets = [];
+    for (const [rig, track] of rift.tracks) {
+      const mesh = new THREE.InstancedMesh(geometry, material, this.gems.length);
+      mesh.name = 'RiftGems'; mesh.frustumCulled = false; mesh.visible = false;
+      const base = this.gems.map((d, i) => {
+        const f = frameAt(track, rig.departure + d);
+        if (theme === 'candy') mesh.setColorAt(i, colour.set(PASTEL[i % PASTEL.length]));
+        return { pos: f.pos.addScaledVector(f.up, 1.9), up: f.up, q: f.q, d };
+      });
+      scene.add(mesh);
+      this.sets.push({ rig, track, mesh, base, got: new Float32Array(this.gems.length).fill(-1), last: null });
+    }
+    this.event = buildEvent(theme, rift, own);
+  }
+
+  /* lanes：場景的三條車道；seconds：出發後幾秒 */
+  update(lanes, seconds) {
+    for (const set of this.sets) {
+      const lane = lanes.find(l => l.rig === set.rig);
+      const on = !!lane?.present && lane.rift === this.rift;
+      set.mesh.visible = on;
+      if (!on) { set.last = null; continue; }
+      this.collect(set, lane, seconds);
+      this.drawGems(set, seconds);
+    }
+    this.event?.update(lanes.filter(l => l.present && l.rift === this.rift), seconds, this);
+  }
+
+  collect(set, lane, seconds) {
+    const d = lane.distance || 0, got = set.got;
+    if (set.last === null || d < set.last - 5) {   // 新的一場或中途接上：已經過的直接收起來
+      for (let i = 0; i < got.length; i++) got[i] = this.gems[i] <= d ? -2 : -1;
+      set.last = d;
+      return;
+    }
+    const jet = (lane.tier || 0) >= 1 && !lane.finished;
+    for (let i = 0; i < got.length; i++) {
+      const g = this.gems[i];
+      if (g > set.last && g <= d && got[i] === -1 && jet) got[i] = seconds;
+    }
+    set.last = d;
+  }
+
+  drawGems(set, seconds) {
+    const { mesh, base, got } = set;
+    const spin = this.theme === 'sky' ? .9 : 2.2;
+    for (let i = 0; i < base.length; i++) {
+      const b = base[i], t = got[i];
+      if (t === -2 || (t >= 0 && seconds - t > .35)) { mesh.setMatrixAt(i, ZERO); continue; }
+      let s = GEM_SIZE, rise = .25 * Math.sin(seconds * 2.4 + i * .7);
+      if (t >= 0) { const k = (seconds - t) / .35; s = GEM_SIZE * (1 + k * 1.2) * (1 - k * k); rise += k * 2.4; }
+      _p.copy(b.pos).addScaledVector(b.up, rise);
+      _q.copy(b.q).multiply(_q2.setFromAxisAngle(UP, seconds * spin + i * .5));
+      if (this.theme === 'sky') _q.multiply(_q2.setFromAxisAngle(_z, .5 * Math.sin(seconds * 1.7 + i)));
+      _m.compose(_p, _q, _s.setScalar(s));
+      mesh.setMatrixAt(i, _m);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* 這條車道在異次元走到幾成（0～1） */
+export function riftProgress(lane, length) {
+  return ((lane.distance || 0) / length - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
+}
+
+/* ---------- 主題大事件 ----------
+   每條車道各自計時：走到 RIFT_EVENT_AT 時開始；anchor = 'cart' 的跟著車子跑，數字的固定在「開始時車子前方幾公尺」 */
+function buildEvent(theme, rift, own) {
+  const make = EVENTS[theme];
+  if (!make) return null;
+  const spec = make(own);
+  const per = new Map();   // rig → { start, anchor, objects }
+  for (const [rig] of rift.tracks) {
+    const objects = spec.objects();
+    objects.forEach(o => { o.visible = false; o.frustumCulled = false; rift.scene.add(o); });
+    per.set(rig, { start: null, anchor: 0, objects });
+  }
+  return {
+    update(lanes, seconds, play) {
+      for (const [rig, st] of per) {
+        const lane = lanes.find(l => l.rig === rig);
+        const p = lane ? riftProgress(lane, play.length) : -1;
+        if (!lane || !lane.riftTrack || p < RIFT_EVENT_AT - .05 || p > 1) { st.start = null; st.objects.forEach(o => { o.visible = false; }); continue; }
+        if (st.start === null) {
+          if (p < RIFT_EVENT_AT || p > RIFT_EVENT_AT + .08) { st.objects.forEach(o => { o.visible = false; }); continue; }
+          st.start = seconds; st.anchor = (lane.distance || 0) + Math.max(spec.ahead || 0, (lane.speed || 0) / 3.6 * (spec.lead || 0));
+          // 地面大約在最低那條軌道下方 40 公尺（rr-rift-kit.js courseOf）
+          st.ground = Math.min(...[...rift.tracks].map(([r, tr]) => frameAt(tr, r.departure + st.anchor).pos.y)) - 40;
+        }
+        const t = seconds - st.start;
+        st.lane = lane;
+        if (t > spec.duration) { st.objects.forEach(o => { o.visible = false; }); continue; }
+        const track = rift.tracks.get(rig);
+        const f = frameAt(track, rig.departure + (spec.anchor === 'cart' ? (lane.distance || 0) : st.anchor));
+        spec.place(st.objects, t, f, seconds, st);
+        st.objects.forEach(o => { o.visible = true; });
+      }
+    }
+  };
+}
+
+const flat = f => ({ fwd: new THREE.Vector3(f.fwd.x, 0, f.fwd.z).normalize(), side: f.side });
+function put(o, f, side, up, ahead, s = 1) {
+  const { fwd } = flat(f);
+  o.position.copy(f.pos).addScaledVector(f.side, side).addScaledVector(UP, up).addScaledVector(fwd, ahead);
+  o.scale.setScalar(s);
+}
+const pop = (t, dur, edge = 1) => Math.min(1, t / edge, (dur - t) / edge);   // 淡入淡出用的大小
+
+const EVENTS = {
+  /* 大鯨魚：從左邊橫著游過軌道上方，車子從牠肚子底下穿過去 */
+  deepsea(own) {
+    const geometry = whaleGeometry(own);
+    const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide }));
+    return {
+      ahead: 90, lead: 4.2, duration: 13,
+      objects: () => [new THREE.Mesh(geometry, material)],
+      place([whale], t, f) {
+        put(whale, f, -34 + 8 * t, 17 + 1.5 * Math.sin(t * .8), 0, 1.25 * Math.max(.01, pop(t, 13, 1.2)));
+        whale.lookAt(_p.copy(whale.position).add(f.side));
+        whale.rotateX(.1 * Math.sin(t * 1.3));
+      }
+    };
+  },
+  /* 長頸龍：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去（軌道多高，牠就長多大） */
+  dino(own) {
+    const geometry = sauropodGeometry(own);
+    const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#8fae6b', roughness: .8, flatShading: true }));
+    return {
+      ahead: 90, lead: 3.4, duration: 14,
+      objects: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(geometry, material)); return [g]; },
+      place([dino], t, f, seconds, st) {
+        const head = 7.5;   // 頭在軌道上方幾公尺
+        const S = THREE.MathUtils.clamp((f.pos.y + head - st.ground) / 19.4, 1.3, 4.5);
+        // 身體在右手邊、臉朝軌道，頭剛好在軌道正上方；從地底慢慢站起來
+        const rise = 1 - Math.min(1, t / 1.6);
+        dino.position.copy(f.pos).addScaledVector(f.side, 13.6 * S).addScaledVector(UP, head - 19.4 * S - rise * rise * 19.4 * S * .6);
+        dino.lookAt(_p.copy(dino.position).addScaledVector(f.side, -1));
+        dino.rotateX(.04 * Math.sin(t * 1.1));   // 頭慢慢點
+        dino.children[0].scale.setScalar(S);
+      }
+    };
+  },
+  /* 熱氣球：一群從軌道兩邊下方慢慢升上來，車子從中間穿過 */
+  sky(own) {
+    const geometry = balloonGeometry(own);
+    const spots = [[-11, 0, '#ff6b6b'], [12, 22, '#ffd93d'], [-17, 44, '#6bcbff'], [10, 66, '#b38bff'], [-9, 88, '#7be08a'], [18, 110, '#ff9f45']];
+    return {
+      ahead: 80, lead: 2.6, duration: 15,
+      objects: () => spots.map(([, , c]) => new THREE.Mesh(geometry, own(new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .6, flatShading: true })))),
+      place(objs, t, f) {
+        objs.forEach((o, i) => {
+          const [side, ahead] = spots[i];
+          put(o, f, side + .8 * Math.sin(t * .6 + i), -12 + 3 * t - (i % 2) * 4 - i * .8, ahead, 2.2 * Math.max(.01, pop(t, 15, 1)));
+        });
+      }
+    };
+  },
+  /* 糖果雨：在車子四周下一陣彩色糖果，邊轉邊掉 */
+  candy(own) {
+    const geometry = wrappedCandyGeometry(own).scale(.5, .5, .5);
+    const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: '#ff6fb1', emissiveIntensity: .15 }));
+    const N = 60, drops = Array.from({ length: N }, (_, i) => ({ side: ((i * 37) % 29) - 14, ahead: ((i * 53) % 52) - 6, delay: (i * 0.137) % 4, spin: 1 + (i % 5) * .6 }));
+    return {
+      anchor: 'cart', duration: 9,
+      objects: () => {
+        const mesh = new THREE.InstancedMesh(geometry, material, N), c = new THREE.Color();
+        for (let i = 0; i < N; i++) mesh.setColorAt(i, c.set(PASTEL[i % PASTEL.length]));
+        return [mesh];
+      },
+      place([mesh], t, f, seconds) {
+        const { fwd } = flat(f);
+        for (let i = 0; i < N; i++) {
+          const d = drops[i], k = t - d.delay;
+          if (k < 0 || k > 4.5) { mesh.setMatrixAt(i, ZERO); continue; }
+          _p.copy(f.pos).addScaledVector(f.side, d.side).addScaledVector(fwd, d.ahead).addScaledVector(UP, 22 - 9 * k);
+          _q.setFromEuler(_e.set(seconds * d.spin, seconds * d.spin * .7, i, 'XYZ'));
+          _m.compose(_p, _q, _s.setScalar(1));
+          mesh.setMatrixAt(i, _m);
+        }
+        mesh.position.set(0, 0, 0);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    };
+  },
+  /* 彗星：兩顆一前一後從畫面左上方劃到右邊，拖著長長的光尾巴（軌道在宇宙裡會轉圈，所以照鏡頭的方向擺） */
+  space(own) {
+    const head = own(new THREE.SphereGeometry(1.6, 16, 12));
+    const tail = own(new THREE.ConeGeometry(1.5, 46, 16, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -23));
+    const headMat = own(new THREE.MeshBasicMaterial({ color: '#e8fbff' }));
+    const tailMat = own(new THREE.MeshBasicMaterial({ color: '#7fd8ff', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const comet = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(head, headMat), new THREE.Mesh(tail, tailMat)); return g; };
+    return {
+      anchor: 'cart', duration: 7,
+      objects: () => [comet(), comet()],
+      place(objs, t, f, seconds, st) {
+        const cam = st.lane.camera, e = cam.matrixWorld.elements;
+        const right = new THREE.Vector3(e[0], e[1], e[2]).normalize(), up = new THREE.Vector3(e[4], e[5], e[6]).normalize(), back = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+        objs.forEach((o, i) => {
+          const k = t - i * 1.6;
+          if (k < 0 || k > 4.5) { o.scale.setScalar(.001); return; }
+          const x = -170 + 76 * k, y = 70 - 9 * k + i * 14, z = 190 + i * 40;
+          o.position.copy(cam.position).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(back, -z);
+          o.lookAt(_p.copy(o.position).addScaledVector(right, 76).addScaledVector(up, -9));
+          o.scale.setScalar(3);
+        });
+      }
+    };
+  }
+};

@@ -1,16 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr10';
-import { Ink } from './rr-ink.js?v=rr10';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr10';
-import { TeamRace } from './rr-lane.js?v=rr10';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr10';
-import { Confetti } from './rr-fx.js?v=rr10';
-import { Podium } from './rr-podium.js?v=rr10';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr10';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr10';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr10';
+import { connect, isPermissionError } from './rr-net.js?v=rr11';
+import { Ink } from './rr-ink.js?v=rr11';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr11';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr11';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr11';
+import { Confetti } from './rr-fx.js?v=rr11';
+import { Podium } from './rr-podium.js?v=rr11';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr11';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr11';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr11';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -116,7 +116,12 @@ function watchTeam() {
 }
 function teamSim() {
   if (!team.rid || !scene?.raceLength) return null;
-  if (!team.sim) { team.sim = new TeamRace(sanitize(gs.settings, books).caps, scene.raceLength); team.sim.setRaw(team.raw); }
+  if (!team.sim) {
+    const s = sanitize(gs.settings, books);
+    team.sim = new TeamRace(s.caps, scene.raceLength);
+    team.sim.setGems([0, 1, 2].map(g => scene.world?.rift && riftFor(s, team.rid, 'team' + g) ? gemLayout(scene.raceLength) : null));   // 和平板同一套收集品
+    team.sim.setRaw(team.raw);
+  }
   const st = status(), t = gs?.startAt ? (st === 'racing' ? net.now() : Number(gs.endedAt) || net.now()) - Number(gs.startAt) : 0;
   team.sim.advance(Math.max(0, t / 1000));
   return team.sim;

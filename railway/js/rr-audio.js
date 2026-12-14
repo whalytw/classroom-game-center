@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr10';
+import { assetUrl } from './rr-scene.js?v=rr11';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -129,6 +129,14 @@ export function sfx(name, n = 0) {
     case 'item:freeze': for (let i = 0; i < 6; i++) bell(2400 + Math.random() * 1600, t + i * .05, .06); hiss(t, .6, .25, 'highpass', 6000, 3000); break;
     case 'item:ink': hiss(t, .5, .5, 'lowpass', 500, 150); tone('sine', 200, t, .3, .15, master, 90); break;
     case 'item:blocked': bell(NOTES[7] * 2, t, .16); bell(NOTES[4] * 2, t + .08, .12); break;
+    /* 異次元收集品：一排越吸越高 */
+    case 'gem': { const k = n % 5; bell(NOTES[Math.min(7, 2 + k)] * 2, t, .1); tone('triangle', NOTES[Math.min(7, 2 + k)] * 2, t, .09, .05); break; }
+    /* 主題大事件 */
+    case 'event:deepsea': whale(t, .4); whale(t + 1.6, .25); break;
+    case 'event:dino': roar(t, .45); tone('sine', 45, t + .2, 1.4, .35, master, 30); tone('sine', 45, t + 1.4, 1.2, .3, master, 30); break;
+    case 'event:sky': hiss(t, 2.2, .3, 'bandpass', 400, 900, .7); [0, 4, 7, 4].forEach((s, i) => tone('triangle', NOTES[s], t + .3 + i * .22, .4, .09)); break;
+    case 'event:candy': for (let i = 0; i < 14; i++) bell(NOTES[(i * 3) % 8] * 2, t + i * .09 + Math.random() * .05, .07); break;
+    case 'event:space': hiss(t, 1.6, .45, 'bandpass', 2400, 300, 2); tone('sine', 1800, t, 1.4, .06, master, 200); hiss(t + 1.6, 1.6, .35, 'bandpass', 2400, 300, 2); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
   }
 }

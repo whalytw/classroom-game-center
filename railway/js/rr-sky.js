@@ -6,7 +6,7 @@
    - 巨型標誌物：建在大浮島上的天空城堡，軌道從城牆中間穿過，塔頂旗子飄揚
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, pathSpan, farFromPaths, ringWall, doorways, Escorts } from './rr-rift-kit.js?v=rr10';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, pathSpan, farFromPaths, ringWall, doorways, Escorts } from './rr-rift-kit.js?v=rr11';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -47,7 +47,7 @@ function houseGeometry(own) {
   return merge([new THREE.BoxGeometry(3, 2.4, 3.6).translate(0, 1.2, 0), new THREE.ConeGeometry(2.8, 2, 4).rotateY(Math.PI / 4).scale(1, 1, 1.2).translate(0, 3.4, 0),
     new THREE.BoxGeometry(.8, 1.4, .1).translate(0, .7, 1.82), new THREE.BoxGeometry(.7, .7, .1).translate(.9, 1.5, 1.82)], own, ['#f4ead8', '#ffffff', '#6a4a30', '#ffe08a']);
 }
-function balloonGeometry(own) {
+export function balloonGeometry(own) {
   const envelope = new THREE.LatheGeometry([[0, -1.6], [.5, -1.3], [1.4, -.2], [1.9, 1], [2.05, 2], [1.85, 3], [1.2, 3.8], [0, 4.1]].map(([x, y]) => new THREE.Vector2(x, y)), 16).translate(0, 2, 0);
   const parts = [envelope, new THREE.BoxGeometry(1, .8, 1).translate(0, -1.3, 0)];
   for (const [x, z] of [[.45, .45], [-.45, .45], [.45, -.45], [-.45, -.45]]) parts.push(new THREE.CylinderGeometry(.03, .03, 1.6, 3).translate(x * .8, -.2, z * .8));

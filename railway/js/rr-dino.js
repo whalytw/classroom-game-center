@@ -7,7 +7,7 @@
    - 巨型標誌物：巨大的恐龍骨骸，軌道從肋骨底下穿過，脖子和頭骨垂到一旁、尾巴拖在另一旁
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr10';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr11';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -41,7 +41,7 @@ const FROND = {
 };
 const SWAY = 'vec3 io = vec3(instanceMatrix[3]); float sw = sin(clock * 1.2 + io.x * .07 + io.z * .05); transformed.x += sw * .05 * position.y * position.y; transformed.z += cos(clock * .9 + io.z * .06) * .03 * position.y * position.y;';
 
-function sauropodGeometry(own) {
+export function sauropodGeometry(own) {
   const parts = [new THREE.IcosahedronGeometry(1, 2).scale(3.2, 2.8, 5.5).translate(0, 8, 0)];
   for (const [x, z] of [[2, 3.2], [-2, 3.2], [2, -3.2], [-2, -3.2]]) parts.push(new THREE.CylinderGeometry(.95, .8, 7, 7).translate(x, 3.5, z));
   const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 9.5, 4.2), new THREE.Vector3(0, 13.5, 7.5), new THREE.Vector3(0, 17.5, 10.5), new THREE.Vector3(0, 19, 12.4)]);

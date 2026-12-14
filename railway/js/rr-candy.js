@@ -6,7 +6,7 @@
    - 巨型標誌物：三層蛋糕城堡，軌道從第一層中間穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr10';
+import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr11';
 
 /* 每場換一種天空 */
 const SKIES = [
@@ -43,7 +43,7 @@ function iceCreamGeometry(own) {
     new THREE.SphereGeometry(.78, 12, 8).translate(.08, 3.65, 0), new THREE.SphereGeometry(.68, 12, 8).translate(-.04, 4.55, 0), new THREE.SphereGeometry(.16, 6, 4).translate(0, 5.3, 0)];
   return merge(parts, own, ['#d9a35c', '#ff9fc8', '#9ff0d0', '#7b4a33', '#ff2848']);
 }
-function wrappedCandyGeometry(own) {
+export function wrappedCandyGeometry(own) {
   const parts = [new THREE.SphereGeometry(1, 14, 10).scale(1.25, .85, .85),
     new THREE.ConeGeometry(.75, 1.1, 10).rotateZ(Math.PI / 2).translate(1.75, 0, 0), new THREE.ConeGeometry(.75, 1.1, 10).rotateZ(-Math.PI / 2).translate(-1.75, 0, 0)];
   return merge(parts, own, ['#ffffff', '#ffffff', '#ffffff']);

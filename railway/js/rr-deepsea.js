@@ -7,7 +7,7 @@
    - 魚群、水母、鯨魚；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr10';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr11';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -74,7 +74,7 @@ function body(profile, extra, own, back, belly) {
   const size = Math.max(...profile.map(p => p[0]));
   return vertexColours(raw(position, own), (x, y, z, c) => c.copy(b).lerp(w, THREE.MathUtils.smoothstep(-y / size, .05, .5)));
 }
-function whaleGeometry(own) {
+export function whaleGeometry(own) {
   return body([[0, -11], [.55, -10], [1.4, -8], [2.3, -5], [2.9, -1.5], [3.1, 1.5], [2.9, 4.5], [2.3, 7.5], [1.4, 9.6], [0, 10.6]], [
     0, 0, -10.2, -5.6, .4, -13.9, -.6, 0, -12.6, 0, 0, -10.2, .6, 0, -12.6, 5.6, .4, -13.9,
     2.5, -1.1, 3.2, 6.6, -2.4, -.8, 2.5, -1.3, .4, -2.5, -1.1, 3.2, -6.6, -2.4, -.8, -2.5, -1.3, .4,
