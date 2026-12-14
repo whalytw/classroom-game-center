@@ -6,15 +6,18 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr4';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr5';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr4';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr4';
+import { RaceRift } from '../engine/rift-world.js?v=rr5';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr5';
+import { candyEnvironment } from './rr-candy.js?v=rr5';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr5';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
-const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment };
+const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment };
+const RIFT_EXTRAS = { space: spaceLandmark };
 import { Airshow } from '../engine/airshow.js?v=30';
 
 /* ---------- 模型來源 ---------- */
@@ -29,7 +32,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr4', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr5', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -46,15 +49,17 @@ export function loadManifest() {
 export const VEHICLES = ['Vehicle_Minecart_GoldenOak_001', 'Vehicle_Minecart_AzureLake_001', 'Vehicle_Minecart_RedCopper_001'];
 /* 沒選動物的同學：依座號固定一隻（24 種輪流） */
 export function driverForSeat(manifest, seat) {
-  const list = manifest.drivers;
+  const list = manifest?.drivers;
+  if (!list?.length) return null;
   return list[((Number(seat) || 1) * 7 + 3) % list.length];
 }
 /* rrPos 裡的 drv（動物編號）→ 模型代號；沒有就依座號 */
 export function driverOf(manifest, p) {
+  if (!manifest?.drivers) return null;
   const i = Number(p?.drv);
   return Number.isInteger(i) && i >= 0 && i < manifest.drivers.length ? manifest.drivers[i] : driverForSeat(manifest, p?.seat);
 }
-export function driverName(manifest, id) { return manifest.models[id]?.name?.replace(/^方塊/, '') || ''; }
+export function driverName(manifest, id) { return manifest?.models?.[id]?.name?.replace(/^方塊/, '') || ''; }
 
 /* 由地圖種子決定地形組合（所有平板、大螢幕算出來都一樣） */
 export function mixForSeed(seed) {
@@ -252,7 +257,7 @@ export class RaceScene {
     if (!world?.rift) return null;
     let rift = this.rifts.get(theme);
     if (!rift) {
-      rift = new RaceRift(world, () => this.roundRandom(), { environment: RIFT_ENVIRONMENTS[theme], users: new Set() });
+      rift = new RaceRift(world, () => this.roundRandom(), { environment: RIFT_ENVIRONMENTS[theme], extras: RIFT_EXTRAS[theme] || null, users: new Set() });
       this.rifts.set(theme, rift);
     }
     if (!rift.prepared) {

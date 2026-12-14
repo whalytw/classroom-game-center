@@ -98,12 +98,14 @@ function portalFrame(tracks, phase, sampleAt) {
 
 /* 課堂版：
    - options.environment：換掉宇宙的天空與太空船（例如深海），見 railway/js/rr-deepsea.js
+   - options.extras：不換天空，只多加東西（例如宇宙的巨型標誌物），見 railway/js/rr-space-landmark.js
    - options.users：只有放進這個 Set 的車道（view）會進這個異次元，讓每位學生各自抽、各自進不同的異次元 */
 export class RaceRift {
   constructor(world, random = Math.random, options = {}) {
     this.world = world;
     this.random = random;
     this.environment = options.environment ?? null;
+    this.extras = options.extras ?? null;
     this.users = options.users ?? null;
     this.draw = new RiftDraw(world.config.riftChance, random);
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -191,6 +193,7 @@ export class RaceRift {
       }
     }
     this.vessels = custom ? custom.life : new RiftVessels(this.scene, tracks, world.store, own);
+    this.extraLife = this.extras ? this.extras.build({scene: this.scene, tracks, world, own, random: randomGenerator(world.config.seed + ':rift-extras')}) : null;
   }
 
   async prepare(renderer, views, viewportWidth, windowHeight, configureOutdoor) {
@@ -290,6 +293,7 @@ export class RaceRift {
     this.portals.clock.value = this.reducedMotion ? seconds * .26 : seconds;
     this.sky.clock.value = this.reducedMotion ? 0 : seconds;
     this.vessels.update(seconds, views.filter(view => this.uses(view)), this.reducedMotion);
+    this.extraLife?.update(this.reducedMotion ? 0 : seconds);
     this.sky.pixelRatio.value = pixelRatio;
     this.scene.updateMatrixWorld();
   }

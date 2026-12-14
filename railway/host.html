@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr4">
+<link rel="stylesheet" href="css/rr-host.css?v=rr5">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr4"></script>
+<script type="module" src="js/rr-host.js?v=rr5"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -84,14 +84,35 @@
   </main>
 </div>
 
-<!-- 錯題放大 -->
-<section id="wq" class="rh-wq hidden">
-  <div class="box">
-    <div id="wqMeta" class="meta"></div>
-    <p id="wqPrompt" class="prompt"></p>
-    <div id="wqChoices" class="choices"></div>
-    <div class="row"><button id="wqShow" class="rh-btn go" type="button">顯示答案</button><button id="wqPrev" class="rh-btn" type="button">◀ 上一題</button><button id="wqNext" class="rh-btn" type="button">下一題 ▶</button><button id="wqClose" class="rh-btn ghost" type="button">✕ 關閉</button></div>
+<!-- 錯題檢討：題目＋空白板書區＋畫筆（照數學實驗室） -->
+<section id="wq" class="rv hidden">
+  <header class="rv-top">
+    <div id="wqMeta" class="rv-title"></div>
+    <div class="rv-nav">
+      <button id="wqPrev" class="rh-btn" type="button">◀ 上一題</button>
+      <button id="wqNext" class="rh-btn" type="button">下一題 ▶</button>
+      <button id="wqClose" class="rh-btn ghost" type="button">✕ 回到列表</button>
+    </div>
+  </header>
+  <div class="rv-body">
+    <div class="rv-q">
+      <p id="wqPrompt" class="prompt"></p>
+      <div id="wqChoices" class="choices"></div>
+    </div>
+    <div class="rv-blank"><span>空白板書區</span></div>
+    <canvas id="wqInk" class="rv-ink"></canvas>
   </div>
+  <footer class="rv-tools">
+    <div id="wqColors" class="rv-colors"></div>
+    <label class="rv-size"><span id="wqDot" class="rv-dot"></span><input id="wqWidth" type="range" min="2" max="36" value="6"></label>
+    <button id="wqEraser" class="rh-btn" type="button">橡皮擦</button>
+    <button id="wqUndo" class="rh-btn" type="button">↶ 復原</button>
+    <button id="wqRedo" class="rh-btn" type="button">↷ 重作</button>
+    <button id="wqClear" class="rh-btn ghost" type="button">全部清除</button>
+    <button id="wqSwap" class="rh-btn" type="button" title="題目區與手寫區左右互換">⇄ 左右互換</button>
+    <span class="rv-gap"></span>
+    <button id="wqShow" class="rh-btn go" type="button">顯示正解</button>
+  </footer>
 </section>
 </body>
 </html>

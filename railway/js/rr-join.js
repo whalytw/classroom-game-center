@@ -2,10 +2,10 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr4';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr4';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor } from './rr-common.js?v=rr4';
-import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr4';
+import { connect, isPermissionError } from './rr-net.js?v=rr5';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr5';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor } from './rr-common.js?v=rr5';
+import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr5';
 import { QuizLane } from '../engine/quiz-race.js?v=23';
 
 const $ = id => document.getElementById(id);
@@ -445,7 +445,7 @@ function drawQuiz(force) {
   qRev = lane.revision;
   const asking = lane.phase === 'question', fb = lane.phase === 'feedback';
   $('quiz').dataset.phase = lane.phase + (fb ? (lane.result?.ok ? ' ok' : ' miss') : '');
-  $('qUnit').textContent = lane.number ? `第 ${lane.number} 題 · ${LEVELS[lane.level - 1]} · ${lane.unit}` : '出發後第 8 秒出第一題';
+  $('qUnit').textContent = lane.number ? [`第 ${lane.number} 題`, LEVELS[lane.level - 1], lane.unit].filter(Boolean).join(" · ") : '出發後第 8 秒出第一題';
   $('hintBtn').classList.toggle('hidden', !asking);
   $('hintBtn').disabled = lane.hinted;
   if (asking) {

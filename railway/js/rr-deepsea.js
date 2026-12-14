@@ -1,16 +1,15 @@
 /* 礦車競速 — 「深海」異次元
    和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生（不必下載模型）：
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
-   - 氣泡與海雪：跟著鏡頭的粒子（不管開到哪裡身邊都有）
-   - 魚群（尾巴會擺）、水母（會一縮一放、觸手飄動）、鯨魚（尾鰭上下擺）
-   - 海床：沙地＋水面折射光紋、海帶林、珊瑚、岩石
+   - 氣泡與海雪：跟著鏡頭的粒子
+   - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊
+   - 巨型標誌物：沉沒的海盜船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
+   - 魚群、水母、鯨魚；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr5';
 
-const TAU = Math.PI * 2;
-const UP = new THREE.Vector3(0, 1, 0);
-
-/* 每場換一種水色（對應宇宙每場換一種星雲） */
+/* 每場換一種水色 */
 const WATERS = {
   indigo:    { top: '#58b8dc', mid: '#0d5578', deep: '#03182a' },
   amber:     { top: '#86dcc6', mid: '#167470', deep: '#032523' },
@@ -27,7 +26,7 @@ const KELP_COLOURS = ['#3f8f3a', '#5f8f2a', '#86782a', '#2f6f4f', '#4f9a52'];
 const CORAL_COLOURS = ['#ff9f68', '#ff70a6', '#c77dff', '#ff595e', '#ffca3a', '#f4a261', '#4dd6c4'];
 const ROCK_COLOURS = ['#6f6a62', '#5d6470', '#7d725f', '#4f5a5e'];
 
-/* 共用的水面光紋（海床與天空都用） */
+/* 水面光紋（海床與天空都用） */
 const CAUSTIC = `
 float seaCaustic(vec2 p, float t) {
   p = mod(p * .085, 6.2831853) - 250.;
@@ -42,104 +41,168 @@ float seaCaustic(vec2 p, float t) {
   return clamp(pow(abs(c), 8.), 0., 1.);
 }`;
 
-/* 在材質的頂點程式裡加一段（MeshStandardMaterial 也能用的 onBeforeCompile） */
-function animate(material, clock, vertex, fragment = null) {
-  material.onBeforeCompile = shader => {
-    shader.uniforms.clock = clock;
-    shader.vertexShader = 'uniform float clock;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vertex);
-    if (fragment) {
-      shader.fragmentShader = 'uniform float clock;\n' + fragment.head + '\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + fragment.body);
-      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (fragment.vertex || ''));
-      if (fragment.varying) {
-        shader.vertexShader = fragment.varying + '\n' + shader.vertexShader;
-        shader.fragmentShader = fragment.varying + '\n' + shader.fragmentShader;
-      }
-    }
-  };
-  material.customProgramCacheKey = () => vertex + (fragment?.body || '');
-  return material;
+/* ---------- 生物的形狀 ---------- */
+function vertexColours(g, colourOf) {
+  const p = g.getAttribute('position'), out = [], c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { colourOf(p.getX(i), p.getY(i), p.getZ(i), c); out.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3));
+  return g;
 }
-
+function raw(position, own) {
+  const g = own(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.computeVertexNormals();
+  return g;
+}
 /* 低多邊形魚：魚頭朝 +z、長約 1 */
 function fishGeometry(own) {
   const nose = [0, 0, .5], top = [0, .19, .05], belly = [0, -.16, .05], left = [-.075, 0, .05], right = [.075, 0, .05];
   const root = [0, 0, -.28], finTop = [0, .21, -.52], finBottom = [0, -.19, -.5], dorsal = [0, .3, -.05];
   const tris = [nose, top, right, nose, right, belly, nose, belly, left, nose, left, top,
     root, right, top, root, belly, right, root, left, belly, root, top, left,
-    root, finTop, finBottom, root, finBottom, finTop, top, dorsal, root, top, root, dorsal];
-  const position = [], colour = [];
-  for (const p of tris) { position.push(...p); const c = p[1] < -.02 ? 1 : .72; colour.push(c, c, c); }
-  const g = own(new THREE.BufferGeometry());
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
-  g.computeVertexNormals();
-  return g;
+    root, finTop, finBottom, top, dorsal, root];
+  return vertexColours(raw(tris.flat(), own), (x, y, z, c) => c.setScalar(y < -.02 ? 1 : .72));
 }
-
-/* 低多邊形鯨魚：頭朝 +z、長約 22 */
+/* 流線形身體（鯨魚、海豚共用）：profile = [[半徑, 長度方向位置]]，頭朝 +z */
+function body(profile, extra, own, back, belly) {
+  const lathe = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 10).toNonIndexed();
+  lathe.rotateX(Math.PI / 2);
+  lathe.scale(1, .82, 1);
+  const position = [...lathe.getAttribute('position').array, ...extra];
+  lathe.dispose();
+  const b = new THREE.Color(back), w = new THREE.Color(belly);
+  const size = Math.max(...profile.map(p => p[0]));
+  return vertexColours(raw(position, own), (x, y, z, c) => c.copy(b).lerp(w, THREE.MathUtils.smoothstep(-y / size, .05, .5)));
+}
 function whaleGeometry(own) {
-  const profile = [[0, -11], [.55, -10], [1.4, -8], [2.3, -5], [2.9, -1.5], [3.1, 1.5], [2.9, 4.5], [2.3, 7.5], [1.4, 9.6], [0, 10.6]]
-    .map(([r, y]) => new THREE.Vector2(r, y));
-  const body = new THREE.LatheGeometry(profile, 10).toNonIndexed();
-  body.rotateX(Math.PI / 2);
-  body.scale(1, .82, 1);
-  const extra = [
-    // 尾鰭
-    0, 0, -10.2, -5.6, .4, -13.9, -.6, 0, -12.6, 0, 0, -10.2, -.6, 0, -12.6, -5.6, .4, -13.9,
-    0, 0, -10.2, .6, 0, -12.6, 5.6, .4, -13.9, 0, 0, -10.2, 5.6, .4, -13.9, .6, 0, -12.6,
-    // 胸鰭
-    2.5, -1.1, 3.2, 6.6, -2.4, -.8, 2.5, -1.3, .4, 2.5, -1.1, 3.2, 2.5, -1.3, .4, 6.6, -2.4, -.8,
-    -2.5, -1.1, 3.2, -2.5, -1.3, .4, -6.6, -2.4, -.8, -2.5, -1.1, 3.2, -6.6, -2.4, -.8, -2.5, -1.3, .4,
-    // 背鰭
-    0, 2.3, -4, 0, 3.4, -6.2, 0, 2.1, -6.6, 0, 2.3, -4, 0, 2.1, -6.6, 0, 3.4, -6.2
-  ];
-  const position = [...body.getAttribute('position').array, ...extra];
-  body.dispose();
-  const back = new THREE.Color('#3b5871'), bellyColour = new THREE.Color('#c9d6df'), c = new THREE.Color();
-  const colour = [];
-  for (let i = 0; i < position.length; i += 3) {
-    c.copy(back).lerp(bellyColour, THREE.MathUtils.smoothstep(-position[i + 1], .2, 1.6));
-    colour.push(c.r, c.g, c.b);
-  }
-  const g = own(new THREE.BufferGeometry());
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
-  g.computeVertexNormals();
-  return g;
+  return body([[0, -11], [.55, -10], [1.4, -8], [2.3, -5], [2.9, -1.5], [3.1, 1.5], [2.9, 4.5], [2.3, 7.5], [1.4, 9.6], [0, 10.6]], [
+    0, 0, -10.2, -5.6, .4, -13.9, -.6, 0, -12.6, 0, 0, -10.2, .6, 0, -12.6, 5.6, .4, -13.9,
+    2.5, -1.1, 3.2, 6.6, -2.4, -.8, 2.5, -1.3, .4, -2.5, -1.1, 3.2, -6.6, -2.4, -.8, -2.5, -1.3, .4,
+    0, 2.3, -4, 0, 3.4, -6.2, 0, 2.1, -6.6], own, '#3b5871', '#c9d6df');
+}
+function dolphinGeometry(own) {
+  return body([[0, -1.3], [.12, -1.1], [.25, -.7], [.36, -.1], [.38, .3], [.3, .75], [.18, 1.05], [.09, 1.25], [.05, 1.5], [0, 1.55]], [
+    0, .3, -.05, 0, .62, -.4, 0, .28, -.5,
+    .3, -.15, .45, .75, -.35, .05, .28, -.18, .15, -.3, -.15, .45, -.75, -.35, .05, -.28, -.18, .15,
+    0, 0, -1.2, -.55, .02, -1.6, -.08, 0, -1.45, 0, 0, -1.2, .08, 0, -1.45, .55, .02, -1.6], own, '#5b7d99', '#e3edf2');
+}
+function turtleGeometry(own) {
+  const shell = new THREE.SphereGeometry(1, 8, 5, 0, TAU, 0, Math.PI / 2).scale(1, .42, 1.25);
+  const belly = new THREE.CircleGeometry(1, 8).rotateX(Math.PI / 2).scale(.95, 1, 1.2);
+  const head = new THREE.SphereGeometry(.3, 6, 4).scale(1, .8, 1.3).translate(0, .05, 1.45);
+  const fins = [[1, .62], [-1, .62], [1, -.75], [-1, -.75]].map(([s, z]) => new THREE.BoxGeometry(z > 0 ? 1.4 : .7, .08, z > 0 ? .45 : .35).translate(s * (z > 0 ? 1.25 : .85), -.02, z));
+  return merge([shell, belly, head, ...fins], own, ['#5f7d3a', '#c8c48a', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e']);
 }
 
-/* 幾個 BufferGeometry 合成一個（都先轉成不共用頂點） */
-function merge(parts, own) {
-  const position = [], normal = [];
-  for (const part of parts) {
-    const g = part.index ? part.toNonIndexed() : part;
-    position.push(...g.getAttribute('position').array);
-    normal.push(...g.getAttribute('normal').array);
-    if (g !== part) g.dispose();
-    part.dispose();
+/* ---------- 巨型標誌物：沉沒的海盜船（軌道從船身中間穿過，船艙裡有寶藏） ---------- */
+function pirateShip(scene, own, course, random, clock) {
+  const between = (a, b) => a + (b - a) * random();
+  const site = landmarkSite(course, .17, 70);
+  const C = site.centre;
+  const HL = Math.max(72, site.spreadX / 2 + 46), B = 15;
+  let keel = site.minY - C.y - 9, deck = site.maxY - C.y + 10;
+  if (deck - keel < 26) { const add = (26 - (deck - keel)) / 2; keel -= add; deck += add; }
+  // 船身橫躺在軌道上（船的長邊和軌道方向垂直），稍微歪一點
+  const ship = new THREE.Matrix4().makeTranslation(C.x, C.y, C.z).multiply(new THREE.Matrix4().makeRotationY(.16)).multiply(new THREE.Matrix4().makeRotationX(.09));
+  const half = x => B * Math.sqrt(Math.max(0, 1 - Math.abs(x / HL) ** 2.6));
+  const flare = y => .3 + .7 * Math.sin(Math.min(1, (y - keel) / (deck - keel) * 1.15) * Math.PI / 2);
+  const local = new THREE.Matrix4(), world = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), centre = new THREE.Vector3();
+  const pieces = [];
+  const put = (x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0, colour = '#6b4a2f', hole = 6.2) => {
+    local.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.set(sx, sy, sz));
+    world.multiplyMatrices(ship, local);
+    centre.setFromMatrixPosition(world);
+    if (hole && (site.clear(centre, hole) || (site.clear(centre, hole + 1.6) && random() < .55))) return;   // 車子要穿過的地方開洞（邊緣參差）
+    pieces.push({ matrix: world.clone(), colour });
+  };
+  const wood = () => random() < .08 ? '#4f6a3a' : ['#6b4a2f', '#5a3d26', '#7a5636', '#634328'][Math.floor(random() * 4)];
+  // 船殼：一列一列的木板（有些掉了）
+  for (let y = keel; y <= deck; y += 1.5) for (let x = -HL; x < HL; x += 3.6) {
+    const xc = x + 1.8, w = half(xc) * flare(y);
+    if (w < .8 || random() < .04) continue;
+    const slope = (half(xc + 1) - half(xc - 1)) * flare(y) / 2;
+    for (const side of [-1, 1]) put(xc, y, side * w, 3.75, 1.45, .4, -side * Math.atan(slope), 0, 0, wood());
   }
-  const g = own(new THREE.BufferGeometry());
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  return g;
-}
-
-function instanced(scene, own, geometry, material, items, name) {
-  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, items.length));
-  mesh.count = items.length;
-  mesh.name = name;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
-  items.forEach((it, i) => {
-    q.setFromEuler(e.set(it.rx || 0, it.ry || 0, it.rz || 0));
-    m.compose(p.set(it.x, it.y, it.z), q, s.set(it.sx ?? it.s, it.sy ?? it.s, it.sz ?? it.s));
-    mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, c.set(it.colour));
+  // 船底、甲板（破了好幾個洞）
+  for (let x = -HL; x < HL; x += 3.6) { const xc = x + 1.8, w = half(xc) * flare(keel); if (w > .5) put(xc, keel, 0, 3.7, .5, w * 2 + .6, 0, 0, 0, '#4a3220'); }
+  for (let x = -HL; x < HL; x += 1.4) { const w = half(x) * flare(deck); if (w > 1 && random() > .18) put(x, deck, 0, 1.25, .35, w * 2, 0, 0, 0, wood()); }
+  // 船尾樓（亮著窗）、桅杆（一根斷了）、帆桁、大砲、船首斜桅
+  put(-HL * .78, deck + 4.5, 0, 15, 9, half(-HL * .78) * 1.7, 0, 0, 0, '#5a3d26', 0);
+  for (const z of [-1, 1]) for (let k = -1; k <= 1; k++) put(-HL * .78 + k * 4, deck + 5.5, z * half(-HL * .78) * .86, 1.6, 1.6, .2, 0, 0, 0, '#ffcf6b', 0);
+  const masts = [[-HL * .42, 40, .06], [0, 21, .5], [HL * .42, 34, -.08]];
+  masts.forEach(([x, h, tilt]) => {
+    put(x, deck + h / 2, 0, 1, h, 1, 0, 0, tilt, '#4a3220', 0);
+    if (h > 25) { put(x, deck + h * .62, 0, 1, .7, 22, 0, 0, tilt, '#4a3220', 0); put(x, deck + h * .92, 0, 1, .6, 14, 0, 0, tilt, '#4a3220', 0); }
   });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.computeBoundingSphere();
-  scene.add(mesh);
-  return mesh;
+  for (let x = -HL * .6; x < HL * .6; x += 9) for (const side of [-1, 1]) {
+    const y = keel + (deck - keel) * .62, w = half(x) * flare(y);
+    put(x, y, side * (w + .9), 3.6, .9, .9, Math.PI / 2, 0, 0, '#2c2f33');
+  }
+  put(HL + 9, deck + 3, 0, 22, 1.1, 1.1, 0, 0, .28, '#4a3220', 0);
+  const hull = new THREE.InstancedMesh(own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .9 })), pieces.length);
+  const c = new THREE.Color();
+  pieces.forEach((it, i) => { hull.setMatrixAt(i, it.matrix); hull.setColorAt(i, c.set(it.colour)); });
+  hull.name = 'PirateShip';
+  hull.computeBoundingSphere();
+  scene.add(hull);
+
+  // 破帆：有破洞、會飄
+  const sails = [];
+  masts.forEach(([x, h, tilt]) => {
+    if (h < 25) return;
+    local.compose(p.set(x + 1.2, deck + h * .62 - 8, 0), q.setFromEuler(e.set(0, Math.PI / 2, tilt)), s.set(1, 1, 1));
+    world.multiplyMatrices(ship, local);
+    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), sc = new THREE.Vector3();
+    world.decompose(pos, quat, sc);
+    sails.push({ x: pos.x, y: pos.y, z: pos.z, q: quat, colour: '#d8cfb4' });
+  });
+  const sailMaterial = animate(own(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 })), clock,
+    'transformed.z += sin(clock * .8 + position.x * .25 + position.y * .2) * .9 * (1. - (position.y + 8.) / 16.);',
+    { varying: 'varying vec2 vSail;', vertex: 'vSail = uv;', body: `
+      vec2 g = vSail * vec2(9., 7.);
+      float n = fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453);
+      if (n > .82 || (vSail.y < .12 && fract(vSail.x * 5.3) > .55)) discard;` });
+  instanced(scene, own(new THREE.PlaneGeometry(20, 16, 8, 6)), sailMaterial, sails, 'Sails');
+
+  // 寶藏：每條軌道穿過船艙的地方，兩旁有木地板、寶箱、金幣堆、寶石，還有暖色的光
+  const chests = [], coins = [], gems = [], floors = [], lights = [];
+  const inverse = new THREE.Matrix4().copy(ship).invert();
+  const inShip = pt => { const v = pt.clone().applyMatrix4(inverse); return Math.abs(v.z) < B * .85 && Math.abs(v.x) < HL * .85; };
+  site.near.forEach(mid => {
+    for (const side of [-1, 1]) {
+      const fx = mid.x + side * 5.2, fy = mid.y - .35;
+      floors.push({ x: fx, y: fy, z: mid.z, sx: 4.2, sy: .3, sz: B * 1.6, colour: '#5a3d26' });
+      for (let k = 0; k < 2; k++) {
+        const cz = mid.z + (k ? 1 : -1) * between(3, 8) * side;
+        if (!inShip(new THREE.Vector3(fx, fy, cz))) continue;
+        chests.push({ x: fx + side * .4, y: fy + .15, z: cz, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, s: 1.15 });
+        for (let n = 0; n < 70; n++) {
+          const r = Math.sqrt(random()) * 2.6, a = random() * TAU;
+          coins.push({ x: fx + Math.cos(a) * r, y: fy + .2 + (2.6 - r) * .55 * random(), z: cz + (side > 0 ? 2.4 : -2.4) + Math.sin(a) * r * .8, rx: between(-.6, .6), rz: between(-.6, .6) });
+        }
+        for (let n = 0; n < 5; n++) gems.push({ x: fx + between(-1.6, 1.6), y: fy + .5 + random() * .6, z: cz + between(-2, 2), ry: random() * TAU, s: between(.8, 1.3), colour: ['#ff3b5c', '#3ddc84', '#3fa9ff', '#c77dff'][n % 4] });
+      }
+      if (side > 0) lights.push(new THREE.Vector3(mid.x, mid.y + 4, mid.z));
+    }
+  });
+  instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .9, color: '#ffffff' })), floors, 'TreasureFloors');
+  // 寶箱：箱身＋金邊＋打開的蓋子＋滿出來的金子
+  const lid = new THREE.CylinderGeometry(.72, .72, 2.2, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
+  lid.translate(0, 0, .72); lid.rotateX(-1.05); lid.translate(0, .65, -.72);
+  const chestGeometry = merge([new THREE.BoxGeometry(2.2, 1.3, 1.44), new THREE.BoxGeometry(2.26, .16, 1.5).translate(0, .58, 0), new THREE.BoxGeometry(.18, 1.34, 1.5).translate(-.7, 0, 0),
+    new THREE.BoxGeometry(.18, 1.34, 1.5).translate(.7, 0, 0), lid, new THREE.SphereGeometry(.95, 8, 4, 0, TAU, 0, Math.PI / 2).scale(1.05, .45, .7).translate(0, .62, 0)], own,
+    ['#6b3f1f', '#e8b830', '#e8b830', '#e8b830', '#7a4a26', '#ffd24a']);
+  chestGeometry.translate(0, .65, 0);
+  instanced(scene, chestGeometry, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, emissive: '#3a2600', emissiveIntensity: .6 })), chests, 'Chests');
+  const glitter = { varying: 'varying float vGlint;', vertex: 'vGlint = float(gl_InstanceID);',
+    body: 'totalEmissiveRadiance *= .6 + 1.6 * pow(max(0., sin(clock * 2.6 + vGlint * 7.31)), 12.);' };
+  instanced(scene, own(new THREE.CylinderGeometry(.32, .32, .07, 10)), animate(own(new THREE.MeshStandardMaterial({ color: '#ffcf40', metalness: .85, roughness: .28, emissive: '#c08a00', emissiveIntensity: .7 })), clock, '', glitter), coins, 'Coins');
+  instanced(scene, own(new THREE.OctahedronGeometry(.42)), animate(own(new THREE.MeshStandardMaterial({ metalness: .3, roughness: .15, emissive: '#ffffff', emissiveIntensity: .25 })), clock, '', glitter), gems, 'Gems');
+  for (const at of lights) { const l = new THREE.PointLight('#ffc860', 140, 38, 1.2); l.position.copy(at); scene.add(l); }
+
+  // 船底下把海床墊高，看起來是沉在海床上
+  const keelWorld = new THREE.Vector3(0, keel, 0).applyMatrix4(ship);
+  course.bumps.push({ x: C.x, z: C.z, rx: HL * 1.15, rz: B * 2.4, y: keelWorld.y - 1.5 });
 }
 
 export const deepSeaEnvironment = {
@@ -147,33 +210,8 @@ export const deepSeaEnvironment = {
     const clock = { value: 0 };
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
-
-    /* ---- 軌道範圍 ---- */
-    const middle = tracks[Math.floor(tracks.length / 2)].points;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = 0;
-    for (const t of tracks) for (const p of t.points) {
-      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); maxZ = Math.max(maxZ, p.z);
-    }
-    const length = maxZ;
-    const along = u => middle[Math.min(middle.length - 1, Math.max(0, Math.round(u * (middle.length - 1))))];
-    // 海床跟著軌道起伏：每 20 公尺記下三條軌道最低點與左右範圍，海床在最低點下方約 40 公尺，兩側往上變成峽谷
-    const BIN = 20, bins = Math.ceil(length / BIN) + 1;
-    const low = new Float32Array(bins).fill(Infinity), left = new Float32Array(bins).fill(Infinity), right = new Float32Array(bins).fill(-Infinity);
-    for (const t of tracks) for (const p of t.points) {
-      const b = Math.min(bins - 1, Math.max(0, Math.round(p.z / BIN)));
-      low[b] = Math.min(low[b], p.y); left[b] = Math.min(left[b], p.x); right[b] = Math.max(right[b], p.x);
-    }
-    for (let b = 1; b < bins; b++) if (!isFinite(low[b])) { low[b] = low[b - 1]; left[b] = left[b - 1]; right[b] = right[b - 1]; }
-    for (let b = bins - 2; b >= 0; b--) if (!isFinite(low[b])) { low[b] = low[b + 1]; left[b] = left[b + 1]; right[b] = right[b + 1]; }
-    const smoothLow = Float32Array.from(low, (_, b) => { let v = Infinity; for (let k = -6; k <= 6; k++) v = Math.min(v, low[Math.min(bins - 1, Math.max(0, b + k))]); return v; });
-    const binAt = z => { const f = Math.min(bins - 1.001, Math.max(0, z / BIN)), i = Math.floor(f), t = f - i; return [i, t]; };
-    const mixBin = (arr, z) => { const [i, t] = binAt(z); return arr[i] + (arr[i + 1] - arr[i]) * t; };
-    const floorY = minY - 40;
-    const floorAt = (x, z) => {
-      const base = mixBin(smoothLow, z) - 40, l = mixBin(left, z) - 45, r = mixBin(right, z) + 45;
-      const out = x < l ? l - x : x > r ? x - r : 0;
-      return base + Math.min(160, out * out * .0016) + 5 * Math.sin(x * .013 + 1.3) * Math.cos(z * .011) + 3 * Math.sin(z * .031 + x * .007) + 1.6 * Math.sin(x * .05 - z * .043);
-    };
+    const course = courseOf(tracks, 40);
+    const { along, length, maxY } = course;
 
     /* ---- 水、光 ---- */
     const water = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, deep: { value: new THREE.Color() } };
@@ -191,7 +229,6 @@ export const deepSeaEnvironment = {
     };
     show('indigo');
 
-    // 海水天空：依視線方向上亮下暗，頭頂有水面光紋
     const dome = new THREE.Mesh(own(new THREE.SphereGeometry(5200, 32, 16)), own(new THREE.ShaderMaterial({
       uniforms: { clock, top: water.top, mid: water.mid, deep: water.deep },
       side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
@@ -202,10 +239,7 @@ export const deepSeaEnvironment = {
         void main() {
           float y = vDir.y;
           vec3 c = y > 0. ? mix(mid, top, smoothstep(0., .75, y)) : mix(mid, deep, smoothstep(0., .55, -y));
-          if (y > .12) {
-            vec2 sky = vDir.xz / y * 60.;
-            c += vec3(.55, .85, .95) * seaCaustic(sky, clock * .35) * smoothstep(.12, .6, y) * .55;
-          }
+          if (y > .12) c += vec3(.55, .85, .95) * seaCaustic(vDir.xz / y * 60., clock * .35) * smoothstep(.12, .6, y) * .55;
           c += vec3(.9, 1., 1.) * pow(max(y, 0.), 9.) * .55;
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
@@ -217,9 +251,16 @@ export const deepSeaEnvironment = {
     dome.frustumCulled = false;
     scene.add(dome);
 
+    /* ---- 巨型標誌物（先放，海床才會在船底下墊高） ---- */
+    pirateShip(scene, own, course, random, clock);
+
     // 光柱
-    const shaftGeometry = own(new THREE.CylinderGeometry(4, 15, 1, 12, 1, true).translate(0, -.5, 0));
-    const shaftMaterial = own(new THREE.ShaderMaterial({
+    const shaftTop = maxY + 140;
+    const shafts = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 45, 30, 160)) }, () => {
+      const p = along(random()), s = between(.8, 2.3), x = p.x + between(-170, 170), z = p.z + between(-60, 60);
+      return { x, y: shaftTop + between(0, 50), z, rz: .22 + between(-.06, .06), rx: between(-.08, .08), sx: s, sz: s, sy: shaftTop - course.groundAt(x, z) + 30 };
+    });
+    instanced(scene, own(new THREE.CylinderGeometry(4, 15, 1, 12, 1, true).translate(0, -.5, 0)), own(new THREE.ShaderMaterial({
       uniforms: { clock }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       vertexShader: `varying float vH, vDist, vEdge, vId;
         void main() {
@@ -236,87 +277,34 @@ export const deepSeaEnvironment = {
           a *= (1. - smoothstep(160., 430., vDist)) * smoothstep(3., 26., vDist);
           gl_FragColor = vec4(vec3(.62, .92, 1.) * a, 1.);
         }`
-    }));
-    const shaftTop = maxY + 140;
-    const shafts = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 45, 30, 160)) }, () => {
-      const p = along(random()), s = between(.8, 2.3), x = p.x + between(-170, 170), z = p.z + between(-60, 60);
-      return { x, y: shaftTop + between(0, 50), z, rz: .22 + between(-.06, .06), rx: between(-.08, .08),
-        sx: s, sz: s, sy: shaftTop - floorAt(x, z) + 30, colour: '#ffffff' };
-    });
-    instanced(scene, own, shaftGeometry, shaftMaterial, shafts, 'LightShafts').frustumCulled = false;
+    })), shafts, 'LightShafts', false);
 
-    // 氣泡與海雪：在鏡頭周圍 140 公尺的方塊裡循環
-    const BOX = 140, N = 2600;
-    const pos = new Float32Array(N * 3), kind = new Float32Array(N), speed = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      pos[i * 3] = random() * BOX; pos[i * 3 + 1] = random() * BOX; pos[i * 3 + 2] = random() * BOX;
-      kind[i] = random() < .2 ? 1 : 0; speed[i] = random();
-    }
-    const particleGeometry = own(new THREE.BufferGeometry());
-    particleGeometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    particleGeometry.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
-    particleGeometry.setAttribute('speed', new THREE.BufferAttribute(speed, 1));
+    // 氣泡與海雪
     const pixelRatio = { value: 1 };
-    const particles = new THREE.Points(particleGeometry, own(new THREE.ShaderMaterial({
-      uniforms: { clock, pixelRatio, box: { value: BOX } }, transparent: true, depthWrite: false, fog: false,
-      vertexShader: `uniform float clock, pixelRatio, box; attribute float kind, speed; varying float vKind, vFade;
-        void main() {
-          vec3 p = position;
-          if (kind > .5) { p.y += clock * (2.4 + speed * 2.6); p.x += sin(clock * 3. + speed * 40.) * .3; }
-          else { p.y -= clock * (.12 + speed * .2); p.x += sin(clock * .3 + speed * 20.) * 1.4; }
-          vec3 rel = mod(p - cameraPosition + box * .5, box) - box * .5;
-          vec4 mv = viewMatrix * vec4(cameraPosition + rel, 1.);
-          vKind = kind; vFade = 1. - smoothstep(box * .26, box * .5, length(rel));
-          float size = kind > .5 ? (1.2 + speed * 1.8) * 70. : (.5 + speed * .6) * 55.;
-          gl_PointSize = clamp(pixelRatio * size / max(1., -mv.z), 1., 46.);
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: `varying float vKind, vFade;
-        void main() {
-          vec2 q = gl_PointCoord * 2. - 1.; float r = length(q);
-          if (r > 1.) discard;
-          float a; vec3 c;
-          if (vKind > .5) { a = smoothstep(.55, .88, r) * (1. - smoothstep(.88, 1., r)) * .8 + .5 * exp(-14. * dot(q - vec2(-.35, .35), q - vec2(-.35, .35))); c = vec3(.85, .98, 1.); }
-          else { a = exp(-4. * r * r) * .45; c = vec3(.8, .92, .95); }
-          gl_FragColor = vec4(c, a * vFade);
-        }`
-    })));
-    particles.name = 'BubblesAndSnow';
-    particles.frustumCulled = false;
-    particles.renderOrder = 10;
-    scene.add(particles);
+    cameraParticles(scene, own, random, {
+      count: 2600, box: 140, clock, pixelRatio, sizes: [30, 150],
+      vertexMotion: `
+        if (seed > .8) { p.y += clock * (2.4 + seed * 2.6); p.x += sin(clock * 3. + seed * 40.) * .3; }
+        else { p.y -= clock * (.12 + seed * .2); p.x += sin(clock * .3 + seed * 20.) * 1.4; }`,
+      fragment: `
+        if (r > 1.) discard;
+        if (vSeed > .8) { float a = smoothstep(.55, .88, r) * (1. - smoothstep(.88, 1., r)) * .8 + .5 * exp(-14. * dot(q - vec2(-.35, .35), q - vec2(-.35, .35))); gl_FragColor = vec4(.85, .98, 1., a * vFade); }
+        else gl_FragColor = vec4(.8, .92, .95, exp(-4. * r * r) * .3 * vFade);`
+    });
 
     /* ---- 海床 ---- */
-    const width = maxX - minX + 1000, depth = length + 1000, cx = (minX + maxX) / 2, cz = length / 2;
-    const sx = Math.min(90, Math.ceil(width / 24)), sz = Math.min(320, Math.ceil(depth / 24));
-    const floorGeometry = own(new THREE.PlaneGeometry(width, depth, sx, sz).rotateX(-Math.PI / 2));
-    const fp = floorGeometry.getAttribute('position'), sand = [], sandA = new THREE.Color('#c2ae82'), sandB = new THREE.Color('#7f8a72'), sc = new THREE.Color();
-    for (let i = 0; i < fp.count; i++) {
-      const x = fp.getX(i) + cx, z = fp.getZ(i) + cz;
-      fp.setXYZ(i, x, floorAt(x, z), z);
-      sc.copy(sandA).lerp(sandB, .5 + .5 * Math.sin(x * .021 + z * .017) * Math.cos(z * .009));
-      sand.push(sc.r, sc.g, sc.b);
-    }
-    floorGeometry.setAttribute('color', new THREE.Float32BufferAttribute(sand, 3));
-    floorGeometry.computeVertexNormals();
-    const floorMaterial = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true })), clock, '', {
+    const sandA = new THREE.Color('#c2ae82'), sandB = new THREE.Color('#7f8a72');
+    groundMesh(scene, own, course, animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true })), clock, '', {
       varying: 'varying vec3 vSeaPos;', vertex: 'vSeaPos = (modelMatrix * vec4(transformed, 1.)).xyz;', head: CAUSTIC,
       body: 'totalEmissiveRadiance += vec3(.45, .8, .85) * seaCaustic(vSeaPos.xz, clock * .5) * .55;'
-    });
-    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
-    floor.name = 'SeaFloor';
-    scene.add(floor);
+    }), (x, z, c) => c.copy(sandA).lerp(sandB, .5 + .5 * Math.sin(x * .021 + z * .017) * Math.cos(z * .009)));
 
-    // 海帶、珊瑚、岩石：沿著軌道下方一叢一叢
     const kelp = [], rocks = [], brain = [], tubes = [], fans = [];
     const clusters = Math.round(THREE.MathUtils.clamp(length / 9, 120, 700));
     for (let k = 0; k < clusters; k++) {
-      const p = along(random());
-      const x0 = p.x + between(-200, 200), z0 = p.z + between(-60, 60);
-      const type = random();
-      const n = 3 + Math.floor(random() * 8);
+      const p = along(random()), x0 = p.x + between(-200, 200), z0 = p.z + between(-60, 60), type = random(), n = 3 + Math.floor(random() * 8);
       for (let i = 0; i < n; i++) {
-        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = floorAt(x, z);
+        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z);
         if (type < .45) kelp.push({ x, y: y - .5, z, ry: random() * TAU, sx: between(1, 1.8), sy: between(9, 28), sz: 1, colour: pick(KELP_COLOURS) });
         else if (type < .65) { const s = between(1.2, 3.2); brain.push({ x, y: y - s * .25, z, s, sy: s * .7, ry: random() * TAU, colour: pick(CORAL_COLOURS) }); }
         else if (type < .82) tubes.push({ x, y, z, s: between(.8, 1.6), sy: between(2, 6), ry: random() * TAU, colour: pick(CORAL_COLOURS) });
@@ -324,72 +312,76 @@ export const deepSeaEnvironment = {
         else rocks.push({ x, y: y - .6, z, sx: between(2, 9), sy: between(1, 4.5), sz: between(2, 8), ry: random() * TAU, rx: between(-.2, .2), colour: pick(ROCK_COLOURS) });
       }
     }
-    const kelpMaterial = animate(own(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })), clock,
+    instanced(scene, own(new THREE.PlaneGeometry(1.2, 1, 1, 8).translate(0, .5, 0)), animate(own(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })), clock,
       `float kh = position.y; float kp = float(gl_InstanceID) * 1.37;
        transformed.x += sin(clock * 1.05 + kp + kh * 2.6) * .9 * kh * kh;
-       transformed.z += cos(clock * .8 + kp) * .35 * kh * kh;`);
-    instanced(scene, own, own(new THREE.PlaneGeometry(1.2, 1, 1, 8).translate(0, .5, 0)), kelpMaterial, kelp, 'Kelp').frustumCulled = false;
+       transformed.z += cos(clock * .8 + kp) * .35 * kh * kh;`), kelp, 'Kelp', false);
     const coralMaterial = own(new THREE.MeshStandardMaterial({ roughness: .75, flatShading: true }));
-    instanced(scene, own, own(new THREE.SphereGeometry(1, 8, 6)), coralMaterial, brain, 'BrainCoral');
-    instanced(scene, own, own(new THREE.CylinderGeometry(.32, .45, 1, 6).translate(0, .5, 0)), coralMaterial, tubes, 'TubeCoral');
-    instanced(scene, own, own(new THREE.ConeGeometry(1, 1, 5).translate(0, .5, 0)), coralMaterial, fans, 'FanCoral');
-    instanced(scene, own, own(new THREE.IcosahedronGeometry(1, 0)), own(new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true })), rocks, 'Rocks');
+    instanced(scene, own(new THREE.SphereGeometry(1, 8, 6)), coralMaterial, brain, 'BrainCoral');
+    instanced(scene, own(new THREE.CylinderGeometry(.32, .45, 1, 6).translate(0, .5, 0)), coralMaterial, tubes, 'TubeCoral');
+    instanced(scene, own(new THREE.ConeGeometry(1, 1, 5).translate(0, .5, 0)), coralMaterial, fans, 'FanCoral');
+    instanced(scene, own(new THREE.IcosahedronGeometry(1, 0)), own(new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true })), rocks, 'Rocks');
 
-    /* ---- 水母（位置固定，縮放、漂浮、觸手都在顯示卡算） ---- */
+    /* ---- 水母 ---- */
     const jellies = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 22, 40, 300)) }, () => {
       const p = along(random()), side = random() < .5 ? -1 : 1;
       return { x: p.x + side * between(7, 50), y: p.y + between(-14, 20), z: p.z + between(-20, 20), s: between(1.1, 3), ry: random() * TAU, colour: pick(JELLY_COLOURS) };
     });
     const bob = 'float jp = float(gl_InstanceID) * 2.39; float jb = sin(clock * .55 + jp) * .45;';
-    const bellMaterial = animate(own(new THREE.MeshStandardMaterial({ transparent: true, opacity: .62, roughness: .25, side: THREE.DoubleSide, depthWrite: false })), clock,
-      `${bob} float pulse = sin(clock * 2.1 + jp); transformed.xz *= 1. + .15 * pulse; transformed.y *= 1. - .1 * pulse; transformed.y += jb;`,
-      { head: '', body: 'totalEmissiveRadiance += vColor.rgb * .55;' });
-    const bellProfile = [[0, 1], [.42, .96], [.78, .78], [.98, .45], [1.04, .12], [.88, 0]].map(([x, y]) => new THREE.Vector2(x, y));
-    const bells = instanced(scene, own, own(new THREE.LatheGeometry(bellProfile, 12)), bellMaterial, jellies, 'JellyBells');
+    instanced(scene, own(new THREE.LatheGeometry([[0, 1], [.42, .96], [.78, .78], [.98, .45], [1.04, .12], [.88, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 12)),
+      animate(own(new THREE.MeshStandardMaterial({ transparent: true, opacity: .62, roughness: .25, side: THREE.DoubleSide, depthWrite: false })), clock,
+        `${bob} float pulse = sin(clock * 2.1 + jp); transformed.xz *= 1. + .15 * pulse; transformed.y *= 1. - .1 * pulse; transformed.y += jb;`,
+        { body: 'totalEmissiveRadiance += vColor.rgb * .55;' }), jellies, 'JellyBells', false);
     const ribbons = [];
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * TAU, r = i === 6 ? 0 : .55;
       ribbons.push(new THREE.PlaneGeometry(.13, 3.4, 1, 10).translate(0, -1.75, 0).rotateY(a).translate(Math.cos(a) * r, .05, Math.sin(a) * r));
     }
-    const tentacleMaterial = animate(own(new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })), clock,
-      `${bob} float hang = -position.y; transformed.x += sin(hang * 1.8 - clock * 2.4 + jp) * .16 * hang; transformed.z += cos(hang * 1.4 - clock * 2. + jp) * .11 * hang; transformed.y += jb;`);
-    const tentacles = instanced(scene, own, merge(ribbons, own), tentacleMaterial, jellies, 'JellyTentacles');
-    bells.frustumCulled = tentacles.frustumCulled = false;
+    instanced(scene, merge(ribbons, own), animate(own(new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })), clock,
+      `${bob} float hang = -position.y; transformed.x += sin(hang * 1.8 - clock * 2.4 + jp) * .16 * hang; transformed.z += cos(hang * 1.4 - clock * 2. + jp) * .11 * hang; transformed.y += jb;`),
+      jellies, 'JellyTentacles', false);
 
-    /* ---- 魚群（每格畫面重算位置） ---- */
-    const fishMaterial = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25, flatShading: true, side: THREE.DoubleSide })), clock,
-      `float fp = float(gl_InstanceID) * 1.618; transformed.x += sin(clock * 9. + fp) * .14 * smoothstep(.15, -.5, position.z);`);
+    /* ---- 魚群 ---- */
     const schoolCount = Math.round(THREE.MathUtils.clamp(length / 85, 12, 60)), perSchool = 22;
     const schools = Array.from({ length: schoolCount }, (_, k) => {
       const p = along((k + .2 + .6 * random()) / schoolCount), side = random() < .5 ? -1 : 1;
       const [a, b] = pick(FISH_COLOURS), size = between(.9, 2.1);
       return {
         anchor: new THREE.Vector3(p.x + side * between(10, 34), p.y + between(-8, 16), p.z),
-        radius: between(9, 22), speed: between(.16, .32) * (random() < .5 ? -1 : 1), phase: random() * TAU, size,
+        radius: between(9, 22), speed: between(.16, .32) * (random() < .5 ? -1 : 1), phase: random() * TAU,
         fish: Array.from({ length: perSchool }, () => ({
           offset: new THREE.Vector3(between(-3.5, 3.5), between(-1.8, 1.8), between(-5, 5)).multiplyScalar(size * 1.3),
           wobble: random() * TAU, scale: size * between(.8, 1.15), colour: random() < .5 ? a : b
         }))
       };
     });
-    const fish = new THREE.InstancedMesh(fishGeometry(own), fishMaterial, schoolCount * perSchool);
+    const fish = new THREE.InstancedMesh(fishGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25, flatShading: true, side: THREE.DoubleSide })), clock,
+      'float fp = float(gl_InstanceID) * 1.618; transformed.x += sin(clock * 9. + fp) * .14 * smoothstep(.15, -.5, position.z);'), schoolCount * perSchool);
     fish.name = 'FishSchools';
     fish.frustumCulled = false;
     { const c = new THREE.Color(); let i = 0; for (const s of schools) for (const f of s.fish) fish.setColorAt(i++, c.set(f.colour)); }
     scene.add(fish);
 
     /* ---- 鯨魚 ---- */
-    const whaleMaterial = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide })), clock,
-      `float wp = float(gl_InstanceID) * 2.1; float tail = smoothstep(0., -12.5, position.z); transformed.y += sin(clock * 1.25 + wp) * 1.7 * tail * tail;`);
-    const whales = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 600, 2, 10)) }, (_, k, all) => {
-      const p = along((k + .3 + .4 * random()) / Math.round(THREE.MathUtils.clamp(length / 600, 2, 10))), side = random() < .5 ? -1 : 1;
+    const whaleCount = Math.round(THREE.MathUtils.clamp(length / 600, 2, 10));
+    const whales = Array.from({ length: whaleCount }, (_, k) => {
+      const p = along((k + .3 + .4 * random()) / whaleCount), side = random() < .5 ? -1 : 1;
       return { centre: new THREE.Vector3(p.x + side * between(40, 65), p.y + between(16, 34), p.z), radius: between(70, 100),
         speed: between(.045, .065) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(1.25, 1.7) };
     });
-    const whaleMesh = new THREE.InstancedMesh(whaleGeometry(own), whaleMaterial, whales.length);
+    const whaleMesh = new THREE.InstancedMesh(whaleGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide })), clock,
+      'float wp = float(gl_InstanceID) * 2.1; float tail = smoothstep(0., -12.5, position.z); transformed.y += sin(clock * 1.25 + wp) * 1.7 * tail * tail;'), whales.length);
     whaleMesh.name = 'Whales';
     whaleMesh.frustumCulled = false;
     scene.add(whaleMesh);
+
+    /* ---- 伴游：每台車左邊三隻海豚、右邊一隻海龜 ---- */
+    const dolphins = new Escorts(scene, dolphinGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .1, flatShading: true, side: THREE.DoubleSide })), clock,
+      'float dp = float(gl_InstanceID) * 1.9; float dt = smoothstep(0., -1.4, position.z); transformed.y += sin(clock * 6. + dp) * .2 * dt * dt;'),
+      [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
+    const turtles = new Escorts(scene, turtleGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, flatShading: true, side: THREE.DoubleSide })), clock,
+      'float tp = float(gl_InstanceID) * 2.3; float fl = smoothstep(.7, 1.6, abs(position.x)); transformed.y += sin(clock * 2.4 + tp + (position.z > 0. ? 0. : 1.6)) * .45 * fl;'),
+      [{ side: 8.5, up: -1.2, ahead: 2, ph: .5, scale: 1.7 }], 'SeaTurtles');
 
     /* ---- 每格畫面 ---- */
     const m = new THREE.Matrix4(), eye = new THREE.Vector3(), spot = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), wiggle = new THREE.Vector3(), size = new THREE.Vector3();
@@ -400,7 +392,7 @@ export const deepSeaEnvironment = {
       m.setPosition(position);
       mesh.setMatrixAt(i, m);
     };
-    function update(seconds) {
+    function update(seconds, views) {
       let i = 0;
       for (const s of schools) {
         const a = seconds * s.speed + s.phase;
@@ -419,8 +411,10 @@ export const deepSeaEnvironment = {
         place(whaleMesh, k, at, dir, w.scale);
       });
       whaleMesh.instanceMatrix.needsUpdate = true;
+      dolphins.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
+      turtles.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
     }
-    update(0);
+    update(0, []);
 
     return {
       palette: ['#7fe3d4', '#ffd39a', '#a8c5ff'],
@@ -429,7 +423,7 @@ export const deepSeaEnvironment = {
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},
-        update(seconds, views, reducedMotion) { update(reducedMotion ? seconds * .3 : seconds); },
+        update(seconds, views, reducedMotion) { update(reducedMotion ? seconds * .3 : seconds, views); },
         dispose() {}
       }
     };

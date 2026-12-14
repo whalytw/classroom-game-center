@@ -15,7 +15,7 @@ export const LENGTHS = Array.from({ length: 18 }, (_, i) => i + 3);   // 3～20 
 export const STRAIGHT_MAX = 9;   // 直線賽道引擎最長 10 公里路線（比賽 9 公里＋1 公里緩衝）
 /* 異次元主題：ready = 已完成；其他的在選單顯示「製作中」 */
 export const RIFT_THEMES = { space: { name: '宇宙', ready: true }, deepsea: { name: '深海', ready: true },
-  candy: { name: '糖果王國', ready: false }, dino: { name: '恐龍時代', ready: false }, sky: { name: '天空之城', ready: false } };
+  candy: { name: '糖果王國', ready: true }, dino: { name: '恐龍時代', ready: false }, sky: { name: '天空之城', ready: false } };
 export const READY_THEMES = Object.keys(RIFT_THEMES).filter(k => RIFT_THEMES[k].ready);
 export const ELEVATIONS = [0, 25, 50, 75, 100, 150];
 export const ROUTES = { loop: '環形競速・三圈彎道', straight: '直線競速・三條直線' };
@@ -111,7 +111,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr4`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr5`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

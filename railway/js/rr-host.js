@@ -1,9 +1,10 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr4';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr4';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr4';
+import { connect, isPermissionError } from './rr-net.js?v=rr5';
+import { Ink } from './rr-ink.js?v=rr5';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr5';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr5';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -528,15 +529,62 @@ function renderWrong() {
       <span class="wcnt"><b>${E.wrong}</b><small>人次答錯<br>共作答 ${E.seen}</small><i style="width:${Math.round(E.wrong / max * 100)}%"></i></span>
     </button>`).join('');
 }
+/* 畫筆（照數學實驗室）：每一題各自保留板書 */
+let ink = null;
+const inkPages = new Map();
+const INK_COLOURS = [['#ffffff', '白'], ['#ff4d5e', '紅'], ['#ffc233', '黃'], ['#3ddc84', '綠'], ['#3fa9ff', '藍']];
+function setupInk() {
+  ink = new Ink($('wqInk'));
+  ink.color = INK_COLOURS[1][0];
+  $('wqColors').innerHTML = INK_COLOURS.map(([c, n]) => `<button type="button" class="rv-color" data-c="${c}" style="--c:${c}" title="${n}">${n}</button>`).join('');
+  $('wqColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { ink.color = b.dataset.c; ink.mode = 'pen'; syncInk(); } });
+  ink.onChange = syncInk;
+  $('wqWidth').addEventListener('input', e => { ink.width = Number(e.target.value); syncInk(); });
+  $('wqEraser').addEventListener('click', () => { ink.mode = ink.mode === 'eraser' ? 'pen' : 'eraser'; syncInk(); });
+  $('wqUndo').addEventListener('click', () => ink.undo());
+  $('wqRedo').addEventListener('click', () => ink.redo());
+  $('wqClear').addEventListener('click', () => ink.clear());
+  // 題目區與手寫區左右互換：已寫的筆跡跟著所在的區域一起移過去
+  const KEY = 'cgcRailway.reviewSwap';
+  let swapped = false;
+  try { swapped = localStorage.getItem(KEY) === '1'; } catch { /* 略過 */ }
+  $('wq').querySelector('.rv-body').classList.toggle('swap', swapped);
+  $('wqSwap').addEventListener('click', () => {
+    swapped = !swapped;
+    $('wq').querySelector('.rv-body').classList.toggle('swap', swapped);
+    try { localStorage.setItem(KEY, swapped ? '1' : '0'); } catch { /* 略過 */ }
+    const shift = s => { if (s.pts?.length) { const d = s.pts[0][0] < 0.5 ? 0.5 : -0.5; s.pts.forEach(p => { p[0] += d; }); } };
+    for (const pg of inkPages.values()) { pg.strokes.forEach(shift); pg.redo.forEach(shift); }
+    ink.redraw();
+  });
+}
+function syncInk() {
+  $('wqColors').querySelectorAll('.rv-color').forEach(b => b.classList.toggle('on', ink.mode === 'pen' && b.dataset.c === ink.color));
+  $('wqEraser').classList.toggle('on', ink.mode === 'eraser');
+  const d = $('wqDot'), w = Math.max(4, ink.width * 1.3);
+  d.style.width = d.style.height = w + 'px';
+  d.style.background = ink.mode === 'eraser' ? 'transparent' : ink.color;
+  d.style.borderColor = ink.mode === 'eraser' ? '#fff' : ink.color;
+  $('wqUndo').disabled = !ink.page.strokes.length;
+  $('wqRedo').disabled = !ink.page.redo.length;
+  $('wqClear').disabled = !ink.visible().length;
+}
 function openWq(i) {
-  wqIndex = Math.max(0, Math.min(wrongList.length - 1, i));
+  wqIndex = (i + wrongList.length) % Math.max(1, wrongList.length);
   const E = wrongList[wqIndex];
   if (!E) return;
-  $('wqMeta').textContent = `${E.u}・第 ${wqIndex + 1} / ${wrongList.length} 題・答錯 ${E.wrong} 人次（逾時 ${E.timeout}）・座號 ${E.seats.sort((a, b) => a - b).join('、')}`;
+  $('wqMeta').innerHTML = `<span class="rv-rank">${wqIndex + 1}</span><span class="rv-unit">${esc(E.u)}</span><span class="rv-cnt">答錯 <b>${E.wrong}</b> 人次（逾時 ${E.timeout}）・共作答 ${E.seen}・座號 ${E.seats.sort((a, b) => a - b).join('、') || '—'}</span>`;
+  $('wqPrev').disabled = $('wqNext').disabled = wrongList.length < 2;
+  $('wqShow').disabled = false;
   $('wqPrompt').textContent = E.q;
   const picks = [...E.picks.entries()].sort((a, b) => b[1] - a[1]);
   $('wqChoices').innerHTML = (picks.length ? '<small>大家選的錯誤答案</small>' : '') + picks.map(([c, n]) => `<span class="pick">${esc(c)}<b>${n} 人次</b></span>`).join('') + `<span class="ans hidden">正解 <b>${esc(E.a)}</b></span>`;
+  const wasHidden = $('wq').classList.contains('hidden');
   $('wq').classList.remove('hidden');
+  if (!inkPages.has(E.q)) inkPages.set(E.q, { strokes: [], redo: [] });
+  const page = inkPages.get(E.q);
+  if (wasHidden) requestAnimationFrame(() => { ink.resize(); ink.setPage(page); syncInk(); });
+  else { ink.setPage(page); syncInk(); }
 }
 
 /* ---------- QR Code、檢視切換 ---------- */
@@ -592,7 +640,8 @@ function bindUI() {
     const s = e.target.closest('[data-scope]'); if (s) { wrongScope = s.dataset.scope; renderWrong(); return; }
     const b = e.target.closest('[data-w]'); if (b) openWq(Number(b.dataset.w));
   });
-  $('wqShow').addEventListener('click', () => $('wqChoices').querySelector('.ans')?.classList.remove('hidden'));
+  setupInk();
+  $('wqShow').addEventListener('click', () => { $('wqChoices').querySelector('.ans')?.classList.remove('hidden'); $('wqShow').disabled = true; });
   $('wqPrev').addEventListener('click', () => openWq(wqIndex - 1));
   $('wqNext').addEventListener('click', () => openWq(wqIndex + 1));
   $('wqClose').addEventListener('click', () => $('wq').classList.add('hidden'));

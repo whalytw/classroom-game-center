@@ -1,0 +1,225 @@
+/* 礦車競速 — 異次元主題共用工具（深海、糖果王國、宇宙標誌物都用）
+   - courseOf(tracks)：三條漂浮軌道的範圍、沿線取點、跟著軌道起伏的地面高度
+   - landmarkSite(course, u)：在第 u（0～1）處放巨型標誌物時，三條軌道穿過的位置（拿來在牆上開洞）
+   - animate / instanced / merge：材質加動畫、一次放很多個、幾何合併 */
+import * as THREE from 'three';
+
+export const TAU = Math.PI * 2;
+export const UP = new THREE.Vector3(0, 1, 0);
+
+/* 在材質的頂點程式裡加一段；fragment 可加在自發光之後 */
+export function animate(material, clock, vertex, fragment = null) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.clock = clock;
+    let vs = 'uniform float clock;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vertex + '\n' + (fragment?.vertex || ''));
+    let fs = shader.fragmentShader;
+    if (fragment) {
+      fs = 'uniform float clock;\n' + (fragment.head || '') + '\n' + fs.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (fragment.body || ''));
+      if (fragment.varying) { vs = fragment.varying + '\n' + vs; fs = fragment.varying + '\n' + fs; }
+    }
+    shader.vertexShader = vs;
+    shader.fragmentShader = fs;
+  };
+  material.customProgramCacheKey = () => vertex + (fragment?.body || '') + (fragment?.vertex || '');
+  return material;
+}
+
+/* 幾個 BufferGeometry 合成一個（都轉成不共用頂點）；colours 可給每個零件一個顏色（寫進 color 屬性） */
+export function merge(parts, own, colours = null) {
+  const position = [], normal = [], colour = [];
+  const c = new THREE.Color();
+  parts.forEach((part, k) => {
+    const g = part.index ? part.toNonIndexed() : part;
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const p = g.getAttribute('position').array;
+    position.push(...p);
+    normal.push(...g.getAttribute('normal').array);
+    if (colours) { c.set(colours[k]); for (let i = 0; i < p.length; i += 3) colour.push(c.r, c.g, c.b); }
+    if (g !== part) g.dispose();
+    part.dispose();
+  });
+  const g = own(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  if (colours) g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  return g;
+}
+
+/* 一次放很多個：items = [{ x, y, z, s | sx sy sz, rx ry rz, colour }] */
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
+export function instanced(scene, geometry, material, items, name, culled = true) {
+  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, items.length));
+  mesh.count = items.length;
+  mesh.name = name;
+  items.forEach((it, i) => {
+    if (it.q) _q.copy(it.q); else _q.setFromEuler(_e.set(it.rx || 0, it.ry || 0, it.rz || 0, it.order || 'XYZ'));
+    _m.compose(_p.set(it.x, it.y, it.z), _q, _s.set(it.sx ?? it.s ?? 1, it.sy ?? it.s ?? 1, it.sz ?? it.s ?? 1));
+    mesh.setMatrixAt(i, _m);
+    mesh.setColorAt(i, _c.set(it.colour || '#ffffff'));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.frustumCulled = culled;
+  scene.add(mesh);
+  return mesh;
+}
+
+/* 三條軌道的範圍與「跟著軌道起伏的地面」 */
+export function courseOf(tracks, below = 40) {
+  const middle = tracks[Math.floor(tracks.length / 2)].points;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, length = 0;
+  for (const t of tracks) for (const p of t.points) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); length = Math.max(length, p.z);
+  }
+  const along = u => middle[Math.min(middle.length - 1, Math.max(0, Math.round(u * (middle.length - 1))))];
+  const BIN = 20, bins = Math.ceil(length / BIN) + 1;
+  const low = new Float32Array(bins).fill(Infinity), left = new Float32Array(bins).fill(Infinity), right = new Float32Array(bins).fill(-Infinity);
+  for (const t of tracks) for (const p of t.points) {
+    const b = Math.min(bins - 1, Math.max(0, Math.round(p.z / BIN)));
+    low[b] = Math.min(low[b], p.y); left[b] = Math.min(left[b], p.x); right[b] = Math.max(right[b], p.x);
+  }
+  for (let b = 1; b < bins; b++) if (!isFinite(low[b])) { low[b] = low[b - 1]; left[b] = left[b - 1]; right[b] = right[b - 1]; }
+  for (let b = bins - 2; b >= 0; b--) if (!isFinite(low[b])) { low[b] = low[b + 1]; left[b] = left[b + 1]; right[b] = right[b + 1]; }
+  const smoothLow = Float32Array.from(low, (_, b) => { let v = Infinity; for (let k = -6; k <= 6; k++) v = Math.min(v, low[Math.min(bins - 1, Math.max(0, b + k))]); return v; });
+  const at = (arr, z) => { const f = Math.min(bins - 1.001, Math.max(0, z / BIN)), i = Math.floor(f), t = f - i; return arr[i] + (arr[i + 1] - arr[i]) * t; };
+  const bumps = [];   // 標誌物底下把地面墊高：{ x, z, rx, rz, y }
+  const groundAt = (x, z) => {
+    const base = at(smoothLow, z) - below, l = at(left, z) - 45, r = at(right, z) + 45;
+    const out = x < l ? l - x : x > r ? x - r : 0;
+    let y = base + Math.min(160, out * out * .0016) + 5 * Math.sin(x * .013 + 1.3) * Math.cos(z * .011) + 3 * Math.sin(z * .031 + x * .007) + 1.6 * Math.sin(x * .05 - z * .043);
+    for (const b of bumps) {
+      const d = Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz);
+      if (d < 1.6) y = Math.max(y, THREE.MathUtils.lerp(b.y, y, THREE.MathUtils.smoothstep(d, .75, 1.6)));
+    }
+    return y;
+  };
+  return { tracks, middle, along, length, minX, maxX, minY, maxY, groundAt, bumps };
+}
+
+/* 地面網格（顏色由 colourAt(x, z, color) 決定） */
+export function groundMesh(scene, own, course, material, colourAt) {
+  const width = course.maxX - course.minX + 1000, depth = course.length + 1000, cx = (course.minX + course.maxX) / 2, cz = course.length / 2;
+  const sx = Math.min(90, Math.ceil(width / 24)), sz = Math.min(320, Math.ceil(depth / 24));
+  const g = own(new THREE.PlaneGeometry(width, depth, sx, sz).rotateX(-Math.PI / 2));
+  const p = g.getAttribute('position'), colour = [], c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + cx, z = p.getZ(i) + cz;
+    p.setXYZ(i, x, course.groundAt(x, z), z);
+    colourAt(x, z, c);
+    colour.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, material);
+  mesh.name = 'Ground';
+  scene.add(mesh);
+  return mesh;
+}
+
+/* 在第 u 處放巨型標誌物：三條軌道在那附近的位置（車子會經過的路徑，抬高到車身中間） */
+export function landmarkSite(course, u, reach = 90) {
+  const zc = course.along(u).z;
+  // 每條軌道每 1.5 公尺取一點（軌道控制點太疏，不夠拿來挖洞）
+  const paths = course.tracks.map(t => {
+    const out = [], q = {};
+    for (let m = 0; m <= t.length; m += 1.5) {
+      t.sample(t.start + m, q);
+      if (Math.abs(q.z - zc) < reach) out.push(new THREE.Vector3(q.x, q.y, q.z));
+    }
+    return out;
+  });
+  const near = paths.map(path => path.reduce((a, p) => Math.abs(p.z - zc) < Math.abs(a.z - zc) ? p : a));
+  const xs = near.map(p => p.x), ys = near.map(p => p.y);
+  const centre = new THREE.Vector3(xs.reduce((a, b) => a + b) / xs.length, ys.reduce((a, b) => a + b) / ys.length, zc);
+  const lift = new THREE.Vector3(0, 1.9, 0), probe = new THREE.Vector3();
+  // 車子穿過的地方不能有牆：給一個點，看它離任何一條軌道的行車路徑（抬高到車身中間）多近
+  const clear = (point, radius) => {
+    probe.copy(point).sub(lift);
+    return paths.some(path => path.some(q => q.distanceToSquared(probe) < radius * radius));
+  };
+  return { centre, spreadX: Math.max(...xs) - Math.min(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), clear, near, paths };
+}
+
+/* 跟著鏡頭的粒子（氣泡、糖粉…）：shader 用 cameraPosition 循環，不管開到哪裡身邊都有 */
+export function cameraParticles(scene, own, random, { count = 2400, box = 140, clock, pixelRatio, vertexMotion, fragment, colours = null, sizes = [1, 1] }) {
+  const pos = new Float32Array(count * 3), seed = new Float32Array(count), tint = new Float32Array(count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = random() * box; pos[i * 3 + 1] = random() * box; pos[i * 3 + 2] = random() * box;
+    seed[i] = random();
+    c.set(colours ? colours[Math.floor(random() * colours.length)] : '#ffffff');
+    tint[i * 3] = c.r; tint[i * 3 + 1] = c.g; tint[i * 3 + 2] = c.b;
+  }
+  const g = own(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
+  const points = new THREE.Points(g, own(new THREE.ShaderMaterial({
+    uniforms: { clock, pixelRatio, box: { value: box } }, transparent: true, depthWrite: false, fog: false,
+    vertexShader: `uniform float clock, pixelRatio, box; attribute float seed; attribute vec3 tint; varying float vSeed, vFade; varying vec3 vTint;
+      void main() {
+        vec3 p = position;
+        ${vertexMotion}
+        vec3 rel = mod(p - cameraPosition + box * .5, box) - box * .5;
+        vec4 mv = viewMatrix * vec4(cameraPosition + rel, 1.);
+        vSeed = seed; vTint = tint; vFade = 1. - smoothstep(box * .26, box * .5, length(rel));
+        float size = mix(${sizes[0].toFixed(2)}, ${sizes[1].toFixed(2)}, seed);
+        gl_PointSize = clamp(pixelRatio * size / max(1., -mv.z), 1., 46.);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying float vSeed, vFade; varying vec3 vTint;
+      void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q); ${fragment} }`
+  })));
+  points.frustumCulled = false;
+  points.renderOrder = 10;
+  scene.add(points);
+  return points;
+}
+
+/* 伴游／伴飛：跟著每台在異次元裡的車，放在車旁邊（offsets 是 [側邊, 高度, 前後] 公尺） */
+export class Escorts {
+  constructor(scene, geometry, material, perView, name, maxViews = 3) {
+    this.perView = perView;
+    this.mesh = new THREE.InstancedMesh(geometry, material, perView.length * maxViews);
+    this.mesh.name = name;
+    this.mesh.frustumCulled = false;
+    this.max = maxViews;
+    const c = new THREE.Color();
+    for (let v = 0; v < maxViews; v++) perView.forEach((e, k) => this.mesh.setColorAt(v * perView.length + k, c.set(e.colour || '#ffffff')));
+    this.hide();
+    scene.add(this.mesh);
+    this.m = new THREE.Matrix4(); this.a = {}; this.b = {}; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.side = new THREE.Vector3(); this.eye = new THREE.Vector3(); this.size = new THREE.Vector3();
+  }
+  hide() {
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < this.mesh.count; i++) this.mesh.setMatrixAt(i, zero);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  /* motion(e, seconds) → { side, up, ahead, pitch }：每一隻的擺動 */
+  update(seconds, views, motion) {
+    const { m, a, b, pos, dir, side, eye, size } = this;
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let v = 0; v < this.max; v++) {
+      const view = views[v], track = view?.riftTrack;
+      this.perView.forEach((e, k) => {
+        const i = v * this.perView.length + k;
+        if (!track) { this.mesh.setMatrixAt(i, zero); return; }
+        const o = motion(e, seconds, v);
+        const d = view.motion.distance + o.ahead;
+        track.sample(d - 1.5, a); track.sample(d + 1.5, b);
+        dir.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
+        side.set(dir.z, 0, -dir.x).normalize();
+        pos.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2).addScaledVector(side, o.side).addScaledVector(UP, o.up);
+        dir.y += o.pitch || 0;
+        dir.normalize();
+        m.identity();
+        m.lookAt(eye.copy(pos).add(dir), pos, UP);
+        m.scale(size.setScalar(e.scale || 1));
+        m.setPosition(pos);
+        this.mesh.setMatrixAt(i, m);
+      });
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
