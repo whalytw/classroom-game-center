@@ -3,7 +3,7 @@
 /* 教師在大螢幕設定、透過 gameState/{room}/settings 發給每台平板 */
 export const DEFAULTS = {
   book: 'h1', units: ['number'], seconds: 30, caps: [75, 90, 100],
-  route: 'loop', length: 3, stations: 3, elevation: 75, rift: 40,
+  route: 'loop', length: 3, stations: 3, elevation: 75, rift: 50,
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
   density: 1000, view: 300, res: 0.75,
   features: true, skyline: true, airshow: true,
@@ -14,7 +14,7 @@ export const LENGTHS = [3, 4, 5, 6, 7];
 export const ELEVATIONS = [0, 25, 50, 75, 100, 150];
 export const ROUTES = { loop: '環形競速・三圈彎道', straight: '直線競速・三條直線' };
 export const STATIONS = [2, 3];
-export const RIFTS = Array.from({ length: 11 }, (_, i) => i * 5);
+export const RIFTS = Array.from({ length: 11 }, (_, i) => i * 10);   // 0%～100%，每 10% 一格
 export const DENSITIES = [1000, 2000, 5000, 8000, 12000, 20000];
 export const VIEWS = [300, 550, 900];
 export const RESOLUTIONS = [0.6, 0.75, 1, 1.5];
@@ -90,7 +90,7 @@ export function mapKey(m) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr2`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr3`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {
