@@ -6,17 +6,17 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr9';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr10';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr9';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr9';
-import { candyEnvironment } from './rr-candy.js?v=rr9';
-import { dinoEnvironment } from './rr-dino.js?v=rr9';
-import { skyEnvironment } from './rr-sky.js?v=rr9';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr9';
-import { CartFx } from './rr-fx.js?v=rr9';
+import { RaceRift } from '../engine/rift-world.js?v=rr10';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr10';
+import { candyEnvironment } from './rr-candy.js?v=rr10';
+import { dinoEnvironment } from './rr-dino.js?v=rr10';
+import { skyEnvironment } from './rr-sky.js?v=rr10';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr10';
+import { CartFx } from './rr-fx.js?v=rr10';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -35,7 +35,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr9', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr10', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -156,6 +156,19 @@ export class RaceScene {
     lane.fx ??= new CartFx(lane.rig, this.fxLevel);
     this.views = [lane];
     this.resize(); this.snapCameras();
+  }
+  /* 大螢幕導播：暫時只畫某幾條車道（特寫時一條佔滿畫面），之後再換回三格 */
+  setViews(list) {
+    if (!this.world || list.join() === this.views.map(v => v.index).join()) return;
+    this.viewLanes = list.slice();
+    this.views = list.map(i => this.lanes[i]).filter(Boolean);
+    this.resize();
+  }
+  /* 特寫鏡頭：'side' 從側面跟拍、'front' 在車前倒退拍、'orbit' 繞著車轉；null 回到一般鏡頭 */
+  setShot(i, shot) {
+    const lane = this.lanes[i];
+    if (!lane || lane.shot === shot) return;
+    lane.shot = shot; lane.shotTime = 0; lane.snapped = false;
   }
   get fxLevel() { return this.quality === 'low' ? .4 : 1; }
   get pixelRes() {
@@ -414,7 +427,8 @@ export class RaceScene {
       for (const rift of this.rifts.values()) rift.updateRace(this.lanes);
       this.world.airshow?.updateRace(this.lanes.filter(l => l.present), this.raceSeconds);
     }
-    this.afterPlace?.(this.raceSeconds);   // 分組競賽的道具效果：車子都擺好之後再加上去
+    this.afterPlace?.(this.raceSeconds);
+    for (const lane of this.lanes) if (lane.shot) lane.label.sprite.visible = false;   // 特寫時不要名牌擋畫面   // 分組競賽的道具效果：車子都擺好之後再加上去
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
     this.autoQuality(realDt);
     const mainSpeed = (this.views[0]?.speed || 0) / 3.6;
@@ -450,6 +464,27 @@ export class RaceScene {
       V.look.x += p.upX * 1.65; V.look.y += p.upY * 1.65; V.look.z += p.upZ * 1.65;
       if (!view.rift?.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
       fov = 64; camera.far = 12000;
+    } else if (view.shot && !preview) {
+      // 導播特寫（大螢幕）
+      view.shotTime = (view.shotTime || 0) + dt;
+      const st = view.shotTime, nx = p.nx, nz = p.nz;
+      if (view.shot === 'side') {
+        const side = 7.5 - Math.min(2, st * .5), slide = 4 - st * 1.6;   // 慢慢靠近、從車頭滑到車尾
+        V.desired.set(cart.x + nx * side + p.tx * slide, cart.y + 2.2, cart.z + nz * side + p.tz * slide);
+        V.look.set(cart.x + p.tx * 1.5, cart.y + 1.3, cart.z + p.tz * 1.5);
+        fov = 48;
+      } else if (view.shot === 'front') {
+        const ahead = rig.track.sample(along + 9 - Math.min(3, st * .8));
+        V.desired.set(ahead.x + nx * 2.2, ahead.y + 2.1, ahead.z + nz * 2.2);
+        V.look.set(cart.x, cart.y + 1.4, cart.z);
+        fov = 50;
+      } else {
+        const angle = p.yaw + 1.2 + st * .45, dist = 7.5;
+        V.desired.set(cart.x - Math.sin(angle) * dist, cart.y + 3, cart.z - Math.cos(angle) * dist);
+        V.look.set(cart.x, cart.y + 1.3, cart.z);
+        fov = 50;
+      }
+      camera.far = 18000;
     } else if (preview) {
       // 等待時：慢慢繞著自己的車轉
       const angle = p.yaw + 0.6 + this.previewTime * 0.12, dist = 11;

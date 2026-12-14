@@ -2,14 +2,14 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr9';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr9';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr9';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr9';
-import { ScreenFx } from './rr-fx.js?v=rr9';
+import { connect, isPermissionError } from './rr-net.js?v=rr10';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr10';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr10';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr10';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr10';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace } from './rr-lane.js?v=rr9';
-import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr9';
+import { RaceLane, TeamRace } from './rr-lane.js?v=rr10';
+import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr10';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -496,6 +496,7 @@ function frame(t) {
   if (race?.team) itemImpacts(); else { screenFx.ink(false); screenFx.starred(false); }
   scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
   watchRift(racing);
+  watchSprint(racing);
   screenFx.update(dt, racing && race.lane && race.lane.finished === null ? race.lane.boostTier : 0);
 }
 
@@ -511,6 +512,17 @@ function fxWrong(timeout) {
   screenFx.wrong();
   sfx(timeout ? 'timeout' : 'puff');
 }
+/* 最後衝刺：自己（分組時是自己那一組）跑到 85% 時提醒一次 */
+function watchSprint(racing) {
+  if (!racing || !race?.joined || race.sprintDone || !scene.raceLength) return;
+  const me = myState(), L = scene.raceLength;
+  if (me.finished || me.distance < L * .85) return;
+  race.sprintDone = true;
+  if (me.distance > L * .9) return;   // 重新整理後已經過了就不放
+  screenFx.sprint(Math.round(L - me.distance));
+  sfx('sprint');
+}
+let confetti = null;
 /* 穿過傳送門：白光＋標題卡＋呼嘯聲，異次元裡放環境音；快到巨型標誌物時放主題音效（恐龍吼叫、鏡頭震動） */
 function watchRift(racing) {
   const lane = scene.lanes[ML()];
@@ -658,6 +670,11 @@ function sendPos(force) {
 }
 function onFinish() {
   play('finish');
+  if (net.now() - race.goAt < (race.lane.finished + 5) * 1000) {   // 剛剛衝線才放彩帶（重新整理時不放）
+    confetti ??= new Confetti($('scene').parentElement);
+    confetti.burst(1.4);
+    sfx('fanfare');
+  }
   sendPos(true);
   toast(`抵達終點！用時 ${race.lane.finished.toFixed(2)} 秒`, 'ok');
 }

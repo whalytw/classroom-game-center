@@ -1,14 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr9';
-import { Ink } from './rr-ink.js?v=rr9';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr9';
-import { TeamRace } from './rr-lane.js?v=rr9';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx } from './rr-audio.js?v=rr9';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr9';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr9';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr9';
+import { connect, isPermissionError } from './rr-net.js?v=rr10';
+import { Ink } from './rr-ink.js?v=rr10';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr10';
+import { TeamRace } from './rr-lane.js?v=rr10';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr10';
+import { Confetti } from './rr-fx.js?v=rr10';
+import { Podium } from './rr-podium.js?v=rr10';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr10';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr10';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr10';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -29,6 +31,7 @@ function fatal(msg) { const f = $('fatal'); f.textContent = msg; f.classList.rem
 async function boot() {
   try {
     net = await connect('rr-host');
+    if (net.mock) window.__rrHost = { get net() { return net; }, get scene() { return scene; }, get dir() { return dir; } };   // 本機測試用
     if (net.mock && !token) { token = net.seedRoom().hostToken; history.replaceState({}, '', `?mock=1&t=${token}`); }
     if (!token) throw new Error('網址中沒有教師控制通行證，請從管理中心複製「教師控制網址」。');
     uid = await net.signIn();
@@ -408,6 +411,7 @@ function updateBroadcast(dt) {
     tags.push(e);
   }
   drawViewTags(tags);
+  direct(tags.map((e, i) => e && { lane: i, key: e.uid, label: `${e.seat} 號`, colour: seatColour(e.seat), rank: e.rank, d: e.d, fin: e.fin }), list[0] && { key: list[0].uid, label: `${list[0].seat} 號`, d: list[0].d, fin: list[0].fin });
   // 倒數
   const cd = $('countdown');
   if (st === 'racing') {
@@ -417,6 +421,76 @@ function updateBroadcast(dt) {
   stripT += dt;
   if (stripT > 0.25) { stripT = 0; drawStrip(list); drawLiveHint(list); }
 }
+/* ---------- 自動導播 ----------
+   換第一名：切到新第一名的側面特寫；有人衝線奪冠：特寫他到終點轉過來的鏡頭＋彩帶；
+   第一名跑到 85%：「最後衝刺」橫幅、音樂加快。特寫幾秒後回到三格。 */
+let dirOn = localStorage.getItem('cgcRailway.director') !== 'off';
+const dir = { rid: null, leader: null, leaderAt: 0, sprint: false, champ: false, lane: null, key: null, until: 0, next: 0 };
+let confetti = null;
+function closeup(lane, key, shot, secs, html) {
+  const now = performance.now();
+  if (dir.lane !== null && dir.lane !== lane) scene.setShot(dir.lane, null);
+  dir.lane = lane; dir.key = key; dir.until = now + secs * 1000;
+  scene.setShot(lane, shot);
+  scene.setViews([lane]);
+  const cap = $('dirCap');
+  cap.innerHTML = html;
+  cap.className = 'rh-dircap'; void cap.offsetWidth; cap.className = 'rh-dircap show';
+}
+function endCloseup() {
+  if (dir.lane === null) return;
+  scene.setShot(dir.lane, null);
+  dir.lane = null; dir.key = null;
+  scene.setViews([0, 1, 2]);
+  $('dirCap').className = 'rh-dircap';
+  lastTags = '';
+}
+function banner(html) {
+  const b = $('dirBanner');
+  b.innerHTML = html;
+  b.className = 'rh-dirbanner'; void b.offsetWidth; b.className = 'rh-dirbanner show';
+}
+/* lanes：三格各是誰 { lane, key, label, colour, rank, d, fin }；leader：全場第一名（不一定在畫面上，個人賽時一定是） */
+function direct(lanes, leader) {
+  const st = status(), now = performance.now(), rid = curRid();
+  if (dir.rid !== rid) { Object.assign(dir, { rid, leader: null, sprint: false, champ: false, next: 0, leaderShown: true }); musicRate(1); }
+  if (st !== 'racing' || !leader) { endCloseup(); return; }
+  const t = (net.now() - Number(gs.startAt)) / 1000, L = scene.raceLength || 1;
+  // 特寫中：時間到、那一格換人、進了異次元就收
+  if (dir.lane !== null) {
+    const e = lanes[dir.lane];
+    if (now > dir.until || !e || e.key !== dir.key || !dirOn) endCloseup();
+  }
+  const name = e => `<b style="color:${e.colour}">${e.label}</b>`;
+  // 奪冠：第一位衝線的人
+  const champ = lanes.find(e => e && e.fin != null && e.rank === 1);
+  if (champ && !dir.champ) {
+    dir.champ = true;
+    confetti ??= new Confetti($('scene').parentElement);
+    confetti.burst(2);
+    sfx('fanfare');
+    if (dirOn) closeup(champ.lane, champ.key, 'orbit', 7, `🏆 ${name(champ)} 衝線奪冠！`);
+    else banner(`🏆 ${name(champ)} 衝線奪冠！`);
+    dir.next = now + 9000;
+  }
+  // 最後衝刺
+  if (!dir.sprint && leader.fin == null && leader.d >= L * .85) {
+    dir.sprint = true;
+    banner(`🏁 最後衝刺！<small>${leader.label} 離終點 ${Math.max(0, Math.round(L - leader.d))} 公尺</small>`);
+    sfx('sprint');
+    musicRate(1.08);
+  }
+  // 換第一名（開賽 12 秒後、兩次特寫至少隔 10 秒；第一名要在新位置待 1.5 秒以上，避免來回交換一直切）
+  if (leader.key !== dir.leader) { dir.leaderShown = dir.leader === null || t < 10; dir.leader = leader.key; dir.leaderAt = now; }   // 開賽頭 10 秒大家擠在一起，換來換去不算「搶下」
+  const top = lanes.find(e => e && e.key === leader.key);
+  if (dirOn && top && !dir.leaderShown && now - dir.leaderAt > 1500 && t > 12 && now > dir.next && dir.lane === null && leader.fin == null && !scene.lanes[top.lane]?.riftTrack) {
+    dir.leaderShown = true;
+    closeup(top.lane, top.key, 'side', 4.5, `🔥 ${name(top)} 搶下第一！`);
+    dir.next = now + 10000;
+  }
+  $('viewTags').classList.toggle('closeup', dir.lane !== null);
+}
+
 /* 分組競賽：三格畫面固定是金、藍、紅隊 */
 let teamDrvT = 0;
 function teamBroadcast() {
@@ -440,6 +514,7 @@ function teamBroadcast() {
     tags.push({ ...e, last: last && t - last.t < 4 ? Number(pos[last.uid]?.seat) || null : null });
   }
   drawTeamTags(tags);
+  direct(tags.map((e, i) => e && { lane: i, key: 'team' + e.g, label: TEAMS[e.g].name, colour: TEAMS[e.g].colour, rank: e.rank, d: e.d, fin: e.fin }), list[0] && { key: 'team' + list[0].g, label: TEAMS[list[0].g].name, d: list[0].d, fin: list[0].fin });
   const cd = $('countdown');
   if (st === 'racing') {
     const c = (net.now() - Number(gs.startAt)) / 1000;
@@ -452,8 +527,10 @@ function teamBroadcast() {
 const itemSeen = new Set();
 const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
   blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾！', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
+/* 第 i 條車道現在在畫面的哪一格（導播特寫時只有一格） */
+function rectFor(i) { const k = scene.views.findIndex(v => v.index === i); return k < 0 ? null : scene.viewRects()[k]; }
 function itemPop(g, html, cls, life) {
-  const r = scene.viewRects()[g];
+  const r = rectFor(g);
   if (!r) return;
   const d = document.createElement('div');
   d.className = 'rh-itempop ' + cls; d.innerHTML = html;
@@ -482,9 +559,8 @@ function hostItems(sim, t) {
   }
 }
 function drawTeamTags(tags) {
-  const rects = scene.viewRects();
   const html = tags.map((e, i) => {
-    const r = rects[i];
+    const r = rectFor(i);
     if (!r) return '';
     const style = `left:${r.x}px;width:${r.width}px`;
     if (!e) return `<div class="vt empty" style="${style}"></div>`;
@@ -507,9 +583,8 @@ function drawLiveHint(list) {
 }
 let lastTags = '';
 function drawViewTags(tags) {
-  const rects = scene.viewRects();
   const html = tags.map((e, i) => {
-    const r = rects[i];
+    const r = rectFor(i);
     if (!r) return '';
     const style = `left:${r.x}px;width:${r.width}px`;
     if (!e) return `<div class="vt empty" style="${style}"></div>`;
@@ -631,9 +706,27 @@ function renderResult() {
   const L = (sanitize(gs.settings, books).length || 3) * 1000;
   const podium = [1, 0, 2].map(i => list[i]).map((e, k) => e ? `<div class="pd p${e.rank <= 3 ? e.rank : 4}"><div class="who" style="border-color:${seatColour(e.seat)}">${e.seat}<small>號</small></div><div class="stand"><b>${['🥈', '🥇', '🥉'][k]}</b><span>${e.fin != null ? e.fin.toFixed(2) + ' 秒' : (e.d / 1000).toFixed(2) + ' km'}</span><small>答對 ${e.ok} 題</small></div></div>` : '<div class="pd none"></div>').join('');
   const rows = list.map(e => `<div class="row${e.rank <= 3 ? ' top' : ''}"><span class="rk">${e.rank}</span><b style="color:${seatColour(e.seat)}">${e.seat} 號</b><span class="t">${e.fin != null ? e.fin.toFixed(2) + ' 秒' : `未完賽・${Math.round(e.raw / L * 100)}%`}</span><span class="ok">答對 ${e.ok} / ${e.n}</span></div>`).join('');
-  const html = `<div class="rh-podium">${podium}</div><div class="rh-table" style="--rows:${Math.max(8, Math.ceil(list.length / 3))}">${rows}</div>`;
+  const p3 = podiumReady() && list.slice(0, 3).map(e => `<b style="color:${seatColour(e.seat)}">${e.seat} 號</b><span>${e.fin != null ? e.fin.toFixed(2) + ' 秒' : (e.d / 1000).toFixed(2) + ' km'}</span><small>答對 ${e.ok} 題</small>`);
+  const html = `${p3 ? podiumHtml(p3) : `<div class="rh-podium">${podium}</div>`}<div class="rh-table" style="--rows:${Math.max(8, Math.ceil(list.length / 3))}">${rows}</div>`;
   if (html !== box.dataset.html) { box.dataset.html = html; box.innerHTML = html; }   // 不重畫就不會一直重播頒獎動畫
+  if (p3) showPodium(box, list.slice(0, 3).map((e, i) => ({ driver: driverOf(scene.manifest, pos[e.uid]), vehicle: i })));
 }
+
+/* 3D 頒獎台（大螢幕的 3D 場景準備好了才用，不然用原本的平面頒獎台） */
+let podium3d = null;
+const podiumReady = () => !!scene?.store && !!scene?.manifest && podium3d !== false;
+const podiumHtml = labels => `<div class="rh-podium p3d">${labels.map((l, i) => `<div class="pl r${i + 1}">${l}</div>`).join('')}</div>`;
+function showPodium(box, places) {
+  const el = box.querySelector('.rh-podium.p3d');
+  if (!el) return;
+  try { podium3d ??= new Podium(scene.store); } catch (e) { console.warn('3D 頒獎台無法使用', e); podium3d = false; return; }
+  const fresh = podium3d.container !== el;
+  podium3d.attach(el, [...el.querySelectorAll('.pl')]);
+  podium3d.show(places);
+  if (fresh && status() === 'finished') resultConfetti(el);
+}
+let resultFx = null;
+function resultConfetti(el) { if (resultFx?.canvas.parentElement !== el) resultFx = new Confetti(el); setTimeout(() => resultFx.burst(1.6), 1700); }
 
 /* 分組競賽成績：三組頒獎台＋每組組員答對題數（最多的是 MVP） */
 function renderTeamResult() {
@@ -646,7 +739,10 @@ function renderTeamResult() {
     const best = members[0]?.ok || 0;
     return `<div class="rh-tcol" style="--tc:${TEAMS[e.g].colour}"><h3>${e.rank}．${TEAMS[e.g].name}<small>共答對 ${members.reduce((a, m) => a + m.ok, 0)} 題</small></h3>${members.map(m => `<div class="row"><b>${m.seat} 號</b><span>答對 ${m.ok} / ${m.n}</span>${best && m.ok === best ? '<em>MVP</em>' : ''}</div>`).join('')}</div>`;
   }).join('');
-  const html = `<div class="rh-podium">${podium}</div><div class="rh-tcols">${cols}</div>`;
+  const mvp = g => playerList().filter(p => teamOf(ts, p.seat) === g).map(p => ({ ...p, ok: tally.get(p.uid)?.ok || 0 })).sort((a, b) => b.ok - a.ok || a.seat - b.seat)[0];
+  const p3 = podiumReady() && list.slice(0, 3).map(e => `<b style="color:${TEAMS[e.g].colour}">${TEAMS[e.g].name}</b><span>${e.fin != null ? e.fin.toFixed(2) + ' 秒' : (e.d / 1000).toFixed(2) + ' km'}</span><small>${teamSize(e.g)} 人${mvp(e.g) ? `・MVP ${mvp(e.g).seat} 號` : ''}</small>`);
+  const html = `${p3 ? podiumHtml(p3) : `<div class="rh-podium">${podium}</div>`}<div class="rh-tcols">${cols}</div>`;
+  if (p3) queueMicrotask(() => showPodium(box, list.slice(0, 3).map(e => { const m = mvp(e.g); return { driver: m ? driverOf(scene.manifest, pos[m.uid]) : null, vehicle: e.g }; })));
   if (html !== box.dataset.html) { box.dataset.html = html; box.innerHTML = html; }
 }
 
@@ -873,6 +969,8 @@ function bindUI() {
   $('setForm').addEventListener('click', onFormClick);
   $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);
   $('qrToggle').addEventListener('change', e => setQR(e.target.checked));
+  $('dirToggle').checked = dirOn;
+  $('dirToggle').addEventListener('change', e => { dirOn = e.target.checked; try { localStorage.setItem('cgcRailway.director', dirOn ? 'on' : 'off'); } catch { /* 略過 */ } if (!dirOn) endCloseup(); });
   $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabLive').addEventListener('click', () => setView('live'));

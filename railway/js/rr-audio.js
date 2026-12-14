@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr9';
+import { assetUrl } from './rr-scene.js?v=rr10';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -112,6 +112,8 @@ export function sfx(name, n = 0) {
     case 'landmark:sky': [0, 2, 4, 7].forEach((s, i) => tone('triangle', NOTES[Math.min(7, s)] / 2, t + i * .14, .5, .12)); break;
     case 'landmark:candy': [0, 2, 4, 6].forEach((s, i) => bell(NOTES[s], t + i * .09, .12)); break;
     /* 道具卡 */
+    case 'sprint': [0, 2, 4, 7].forEach((s, i) => tone('square', NOTES[Math.min(7, s)] / 2, t + i * .1, .16, .09)); tone('sawtooth', NOTES[7] / 2, t + .4, .6, .08); break;
+    case 'fanfare': [[0, 0], [4, .15], [7, .3], [7, .45], [5, .6], [7, .75]].forEach(([s, d]) => { tone('triangle', NOTES[Math.min(7, s)], t + d, .25, .14); tone('square', NOTES[Math.min(7, s)] / 2, t + d, .2, .04); }); break;
     case 'item:roll': for (let i = 0; i < 8; i++) tone('square', 600 + (i % 4) * 180, t + i * .07, .05, .05); break;
     case 'item:get': [0, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .07, .14)); break;
     case 'item:throw': hiss(t, .35, .3, 'bandpass', 900, 2600, 2); break;
@@ -218,6 +220,12 @@ export function playMusic(choice, vol, tracks) {
     gain.gain.setTargetAtTime(0.42 * vol, ctx.currentTime, 0.4);
   }).catch(e => console.warn('背景音樂', e));
   return track;
+}
+/* 最後衝刺：音樂加快一點（1 = 原速） */
+export function musicRate(rate) {
+  const src = music?.source;
+  if (!src || !ctx) return;
+  try { src.playbackRate.setTargetAtTime(rate, ctx.currentTime, .8); } catch { /* 略過 */ }
 }
 export function stopMusic(fade = 1.2) {
   const m = music;

@@ -249,6 +249,13 @@ export class ScreenFx {
     this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
     this.card.className = 'rj-fxcard show small';
   }
+  /* 最後衝刺（自己跑到 85%） */
+  sprint(left) {
+    this.flash('white');
+    this.card.innerHTML = `<i>🏁</i><small>最後衝刺</small><b>剩 ${left} 公尺</b>`;
+    this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
+    this.card.className = 'rj-fxcard show small';
+  }
   /* 道具卡：放出去時卡片翻到畫面中間，再飛走 */
   itemCast(item, target) {
     const e = this.castEl;
@@ -292,5 +299,51 @@ export class ScreenFx {
       g.beginPath(); g.moveTo(cx + x * r0, cy + y * r0); g.lineTo(cx + x * r1, cy + y * r1); g.stroke();
     }
     this.drawn = true;
+  }
+}
+
+/* 彩帶：衝線、奪冠時從上方噴出來（平板與大螢幕共用；畫在自己的 canvas 上，放完就停） */
+const CONFETTI_COLOURS = ['#ffd34d', '#ff5d6c', '#3fa9ff', '#5be37d', '#c86bff', '#ffffff', '#ff9f1a'];
+export class Confetti {
+  constructor(container) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'fx-confetti';
+    container.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d');
+    this.bits = []; this.raf = 0;
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  /* power：1 = 一般衝線、2 = 冠軍（更多、更久） */
+  burst(power = 1) {
+    const c = this.canvas, w = c.clientWidth || 800, h = c.clientHeight || 600;
+    const n = Math.round((this.reduced ? 40 : 140) * power);
+    for (let i = 0; i < n; i++) {
+      const fromLeft = i % 2 === 0;
+      this.bits.push({
+        x: fromLeft ? -10 : w + 10, y: h * (.55 + Math.random() * .3),
+        vx: (fromLeft ? 1 : -1) * (w * (.35 + Math.random() * .55)), vy: -h * (.9 + Math.random() * .7),
+        r: Math.random() * Math.PI, vr: (Math.random() - .5) * 14, s: 6 + Math.random() * 8,
+        c: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length], life: 3 + Math.random() * 1.5 * power, shape: i % 3
+      });
+    }
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(t => this.tick(t)); }
+  }
+  tick(t) {
+    const dt = Math.min(.05, (t - this.last) / 1000); this.last = t;
+    const c = this.canvas, g = this.ctx, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    g.clearRect(0, 0, w, h);
+    const grav = h * 1.1;
+    this.bits = this.bits.filter(b => (b.life -= dt) > 0 && b.y < h + 40);
+    for (const b of this.bits) {
+      b.vx *= Math.pow(.25, dt); b.vy = Math.min(b.vy + grav * dt, h * .25); b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.min(1, b.life); g.fillStyle = b.c;
+      if (b.shape === 0) g.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      else if (b.shape === 1) { g.beginPath(); g.arc(0, 0, b.s / 3, 0, Math.PI * 2); g.fill(); }
+      else g.fillRect(-b.s / 6, -b.s / 2, b.s / 3, b.s);
+      g.restore();
+    }
+    if (this.bits.length) this.raf = requestAnimationFrame(tt => this.tick(tt));
+    else { this.raf = 0; g.clearRect(0, 0, w, h); }
   }
 }
