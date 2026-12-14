@@ -8,8 +8,19 @@ export const DEFAULTS = {
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
   density: 1000, view: 300, res: 0.75,
   features: true, skyline: true, airshow: true,
-  classSize: 30, volume: 0.6, seed: 'CLASS1'
+  classSize: 30, volume: 0.6, seed: 'CLASS1',
+  music: 'random', musicVol: 0.5,  // 大螢幕背景音樂：off / random / 曲目代號
+  mode: 'solo',                   // solo = 個人賽；team = 分組競賽（三組各一台礦車）
+  teams: {}                       // 分組競賽：{ s座號: 0|1|2 }（鍵加 s，避免 Firebase 把數字鍵當陣列）
 };
+/* 分組競賽的三組，對應三台礦車（金橡木、蔚藍湖、紅銅） */
+export const TEAMS = [{ name: '金隊', colour: '#ffc233' }, { name: '藍隊', colour: '#3fa9ff' }, { name: '紅隊', colour: '#ff5d6c' }];
+export const teamOf = (s, seat) => { const g = s?.teams?.['s' + seat]; return g === 0 || g === 1 || g === 2 ? g : null; };
+/* 背景音樂（原版的配樂，音檔在 math-railway-race 網站） */
+export const MUSIC = { 'racing-game-menu': 'Racing Game Menu', 'super-wreck-roadway': 'Super Wreck Roadway', 'hyper-ultra-racing': 'Hyper Ultra-Racing',
+  'hyperflight-racing': 'Hyperflight Racing', 'tech-rave-faster': 'Tech Rave (Faster)', 'determined-pursuit': 'Determined Pursuit',
+  'battle-rpg-theme': 'Battle RPG Theme', 'retro-level-3': 'Retro Game Music Pack · Level 3' };
+export const MUSIC_VOLS = [0.2, 0.35, 0.5, 0.7, 1];
 export const SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);   // 20～120 秒，每 10 秒一格
 export const LENGTHS = Array.from({ length: 18 }, (_, i) => i + 3);   // 3～20 公里
 export const STRAIGHT_MAX = 9;   // 直線賽道引擎最長 10 公里路線（比賽 9 公里＋1 公里緩衝）
@@ -66,6 +77,10 @@ export function sanitize(raw, books) {
     airshow: v => typeof v === 'boolean',
     classSize: v => Number.isInteger(v) && v >= 5 && v <= 60,
     volume: v => VOLUMES.includes(v),
+    music: v => v === 'off' || v === 'random' || Object.hasOwn(MUSIC, v),
+    musicVol: v => MUSIC_VOLS.includes(v),
+    mode: v => v === 'solo' || v === 'team',
+    teams: v => v && typeof v === 'object' && !Array.isArray(v),
     seed: v => typeof v === 'string' && /^[A-Z0-9]{1,12}$/.test(v)
   };
   for (const k of Object.keys(s)) {
@@ -74,6 +89,7 @@ export function sanitize(raw, books) {
     if (k === 'units' || k === 'caps') v = arr(v);
     if (k === 'themes') v = [...new Set(arr(v).filter(t => READY_THEMES.includes(t)))];
     if (k === 'mix') v = cleanMix(v);
+    if (k === 'teams' && v && typeof v === 'object') v = Object.fromEntries(Object.entries(v).filter(([key, g]) => /^s\d{1,2}$/.test(key) && [0, 1, 2].includes(g)));
     if (ok[k](v)) s[k] = v;
   }
   if (s.route === 'straight' && s.length > STRAIGHT_MAX) s.length = STRAIGHT_MAX;
@@ -111,7 +127,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr7`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr8`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

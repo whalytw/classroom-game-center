@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr7">
+<link rel="stylesheet" href="css/rr-host.css?v=rr8">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr7"></script>
+<script type="module" src="js/rr-host.js?v=rr8"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -58,6 +58,7 @@
           <div class="rh-qrsize" role="group" aria-label="QR Code 大小">
             <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
           </div>
+          <div class="rh-qrmode" role="group" aria-label="比賽模式"><button type="button" data-mode="solo">🏁 個人賽</button><button type="button" data-mode="team">👥 分組競賽</button></div>
           <div class="rh-qrhead">用平板掃描加入｜房號 <b id="qrRoom2">----</b></div>
           <div class="rh-qrbox"><div id="qrcode"></div></div>
           <div class="rh-qrtext">
@@ -66,6 +67,7 @@
             <div class="t3">房號 <b id="qrRoom">----</b></div>
             <div id="joinUrl" class="t4"></div>
           </div>
+          <div id="teamBoard" class="rh-teams hidden"></div>
         </div>
       </div>
     </section>

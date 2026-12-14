@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr7';
+import { assetUrl } from './rr-scene.js?v=rr8';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -169,4 +169,45 @@ export function ambience(theme) {
     next = ctx.currentTime + every[0] + Math.random() * (every[1] - every[0]);
   }, 120);
   amb = { theme, gain, nodes, timer };
+}
+
+/* ---------- 背景音樂（大螢幕）：原版的 8 首配樂，每場可指定或隨機 ---------- */
+let music = null, lastTrack = null;
+const musicFiles = new Map();
+export const audioReady = () => !!ctx && ctx.state === 'running';
+/* choice：'random' 或曲目代號；回傳實際播放的曲目代號 */
+export function playMusic(choice, vol, tracks) {
+  stopMusic(0.3);
+  if (!ctx || !choice || choice === 'off') return null;
+  let track = choice;
+  if (choice === 'random') {
+    const pool = tracks.filter(t => t !== lastTrack);
+    track = pool[Math.floor(Math.random() * pool.length)];
+  }
+  lastTrack = track;
+  if (!musicFiles.has(track)) {
+    const p = fetch(assetUrl(`assets/audio/${track}.mp3`)).then(r => { if (!r.ok) throw new Error('音樂載入失敗'); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b));
+    p.catch(() => musicFiles.delete(track));
+    musicFiles.set(track, p);
+  }
+  const gain = ctx.createGain(), token = { track, gain, source: null };
+  gain.gain.value = 0.0001;
+  gain.connect(ctx.destination);
+  music = token;
+  musicFiles.get(track).then(buf => {
+    if (music !== token) return;
+    const s = ctx.createBufferSource();
+    s.buffer = buf; s.loop = true; s.connect(gain); s.start();
+    token.source = s;
+    gain.gain.setTargetAtTime(0.42 * vol, ctx.currentTime, 0.4);
+  }).catch(e => console.warn('背景音樂', e));
+  return track;
+}
+export function stopMusic(fade = 1.2) {
+  const m = music;
+  music = null;
+  if (!m || !ctx) return;
+  m.gain.gain.cancelScheduledValues(ctx.currentTime);
+  m.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3);
+  setTimeout(() => { try { m.source?.stop(); } catch { /* 已停 */ } m.source?.disconnect(); m.gain.disconnect(); }, fade * 1000 + 300);
 }

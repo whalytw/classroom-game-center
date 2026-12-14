@@ -198,6 +198,7 @@ export class ScreenFx {
     this.flashEl = el('rj-fxflash');
     this.combo = el('rj-fxcombo');
     this.card = el('rj-fxcard');
+    this.feedEl = el('rj-fxfeed');
     this.ctx = this.canvas.getContext('2d');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.level = 1; this.power = 0; this.kick = 0; this.drawn = false;
@@ -222,6 +223,14 @@ export class ScreenFx {
     }
   }
   wrong() { this.flash('bad'); }
+  /* 分組競賽：組員答題的即時訊息（右上角，幾秒後消失） */
+  feed(html, ok) {
+    const d = document.createElement('div');
+    d.className = 'item ' + (ok ? 'ok' : 'bad'); d.innerHTML = html;
+    this.feedEl.prepend(d);
+    while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove();
+    setTimeout(() => d.remove(), 3200);
+  }
   enterRift(theme) {
     const [icon, name] = RIFT_CARDS[theme] || ['✨', '異次元'];
     this.flash('white');

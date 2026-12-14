@@ -232,3 +232,37 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rv-dot { display: inline-block; border-radius: 50%; border: 2px solid; min-width: 4px; }
 .rv-gap { flex: 1 !important; }
 .rv-tools .rh-btn.on { background: #ffc233; color: #2a1d00; border-color: #ffc233; }
+
+/* ---------- 比賽模式（QR Code 畫面左上）與分組看板 ---------- */
+.rh-qrmode { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; z-index: 2; }
+.rh-qrmode button { border: 2px solid var(--line); background: #0e1a2e; border-radius: 10px; padding: 6px 14px; font-weight: 800; color: var(--dim); font-size: 1rem; }
+.rh-qrmode button.on { background: var(--gold); border-color: var(--gold); color: #2b1d00; }
+.rh-qr.size-huge .rh-qrmode, .rh-qr.size-big .rh-qrmode { display: none; }
+.rh-qr.team { gap: 24px; padding-top: 56px; }
+.rh-qr.team .rh-qrtext { display: none; }
+.rh-qr.size-big .rh-teams, .rh-qr.size-huge .rh-teams { display: none; }
+.rh-teams { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.rh-tbtop { display: flex; align-items: center; gap: 12px; }
+.rh-tbtop b { font-size: 1.5rem; }
+.rh-tbtop span { color: var(--dim); margin-right: auto; }
+.rh-tbcols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rh-tb { border: 3px solid var(--tc); border-radius: 16px; background: color-mix(in srgb, var(--tc) 12%, #0b1424); padding: 8px 10px; overflow: auto; transition: transform .15s, box-shadow .15s; }
+.rh-tb.over { transform: scale(1.03); box-shadow: 0 0 24px var(--tc); }
+.rh-tb h3 { margin: 0 0 8px; color: var(--tc); font-size: 1.5rem; display: flex; align-items: baseline; gap: 8px; }
+.rh-tb h3 small { color: var(--dim); font-size: .95rem; }
+.rh-tb .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rh-tb em { color: var(--dim); font-style: normal; }
+.rh-teams .chip, .chip.ghost { display: grid; place-items: center; min-width: 52px; height: 52px; padding: 0 8px; border-radius: 14px; background: #fff; color: #10233a; font-weight: 900; font-size: 1.5rem; cursor: grab; touch-action: none; user-select: none; }
+.chip.ghost { position: fixed; z-index: 99; transform: translate(-50%, -50%) scale(1.15); pointer-events: none; box-shadow: 0 10px 30px #000a; }
+.rh-tdot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font-style: normal; font-size: .75rem; font-weight: 900; color: #10131a; margin-left: 4px; align-self: center; }
+.rh-viewtags .vt .who { font-style: normal; font-weight: 900; color: #8cf06a; text-shadow: 0 2px 6px #000; animation: rh-blink .5s infinite alternate; }
+.rh-podium .who.team { font-size: 1.5rem; width: 120px; }
+.rh-tcols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+.rh-tcol { border: 3px solid var(--tc); border-radius: 16px; padding: 10px 14px; background: #0e1a2e; }
+.rh-tcol h3 { margin: 0 0 8px; color: var(--tc); display: flex; justify-content: space-between; align-items: baseline; }
+.rh-tcol h3 small { color: var(--dim); font-size: .9rem; }
+.rh-tcol .row { display: flex; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid #ffffff14; }
+.rh-tcol .row span { color: var(--dim); margin-right: auto; }
+.rh-tcol .row em { font-style: normal; font-weight: 900; color: #2b1d00; background: var(--gold); border-radius: 8px; padding: 0 8px; }
+.rh-viewtags .vt b, .rh-viewtags .vt .sp { white-space: nowrap; }
+.rh-viewtags .vt .who { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #0b1424cc; padding: 2px 12px; border-radius: 10px; font-size: 1.1rem; }

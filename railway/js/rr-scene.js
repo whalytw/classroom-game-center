@@ -6,17 +6,17 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr7';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr8';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr7';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr7';
-import { candyEnvironment } from './rr-candy.js?v=rr7';
-import { dinoEnvironment } from './rr-dino.js?v=rr7';
-import { skyEnvironment } from './rr-sky.js?v=rr7';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr7';
-import { CartFx } from './rr-fx.js?v=rr7';
+import { RaceRift } from '../engine/rift-world.js?v=rr8';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr8';
+import { candyEnvironment } from './rr-candy.js?v=rr8';
+import { dinoEnvironment } from './rr-dino.js?v=rr8';
+import { skyEnvironment } from './rr-sky.js?v=rr8';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr8';
+import { CartFx } from './rr-fx.js?v=rr8';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -35,7 +35,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr7', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr8', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -144,6 +144,18 @@ export class RaceScene {
     this.autoRes = null; this.autoSlow = this.autoFast = 0;
     for (const l of this.lanes) if (l.fx) l.fx.level = this.fxLevel;
     this.resize();
+  }
+  /* 平板：自己的車在哪條車道（分組競賽時就是自己那一組的車道），鏡頭與答題特效跟著它 */
+  setFocus(i) {
+    if (this.viewLanes.length === 1 && this.viewLanes[0] === i && this.fxLanes.length === 1 && this.fxLanes[0] === i) return;
+    this.viewLanes = [i]; this.fxLanes = [i];
+    if (!this.world) return;
+    for (const l of this.lanes) if (l.fx && l.index !== i) { l.fx.dispose(); l.fx = null; }
+    const lane = this.lanes[i];
+    if (!lane) return;
+    lane.fx ??= new CartFx(lane.rig, this.fxLevel);
+    this.views = [lane];
+    this.resize(); this.snapCameras();
   }
   get fxLevel() { return this.quality === 'low' ? .4 : 1; }
   get pixelRes() {
