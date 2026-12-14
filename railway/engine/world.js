@@ -119,7 +119,9 @@ export class RailWorld {
     this.scene = scene; this.store = store; this.config = config;
     this.shadowProfile = shadowProfile(config);
     const createLayout = config.routeMode === 'straight' ? createStraightRoute : createCircuitRoute;
-    this.route = createLayout((config.length + 1) * 1000, config.seed, { elevationLimit: config.elevationLimit, stations: config.stations, turns: config.turns });
+    // 課堂版：環形軌道引擎最長 15 公里；比賽超過 14 公里就多繞一段（路線本來就是頭尾相接的環）
+    const routeKm = config.routeMode === 'straight' ? config.length + 1 : Math.min(config.length + 1, 15);
+    this.route = createLayout(routeKm * 1000, config.seed, { elevationLimit: config.elevationLimit, stations: config.stations, turns: config.turns });
     this.stations = this.route.lanes ? straightStations(this.route, config.stations, config.length * 1000) : stationsFor(this.route, config.stations);
     this.stationPasses = this.stations.flatMap(s => s.passes ?? [s]).sort((a, b) => a.distance - b.distance);
     const raceMetres = config.length * 1000;

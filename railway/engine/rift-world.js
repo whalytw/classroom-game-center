@@ -51,8 +51,8 @@ function railMesh(track, from, end, material, own) {
   return new THREE.Mesh(geometry, material);
 }
 
-function spaceTrackMeshes(scene, track, lane, spacing, sleeper, own) {
-  const hue = new THREE.Color(TRACK_PALETTES[lane]);
+function spaceTrackMeshes(scene, track, lane, spacing, sleeper, own, palette = TRACK_PALETTES) {
+  const hue = new THREE.Color(palette[lane % palette.length]);
   const metal = own(new THREE.MeshStandardMaterial({
     color: hue.clone().lerp(new THREE.Color('#e4dae1'), .35),
     emissive: hue, emissiveIntensity: .19, roughness: .42, metalness: .43,
@@ -96,10 +96,15 @@ function portalFrame(tracks, phase, sampleAt) {
   return {frame, radius: Math.max(24, reach * 1.96 + 14)};
 }
 
+/* 課堂版：
+   - options.environment：換掉宇宙的天空與太空船（例如深海），見 railway/js/rr-deepsea.js
+   - options.users：只有放進這個 Set 的車道（view）會進這個異次元，讓每位學生各自抽、各自進不同的異次元 */
 export class RaceRift {
-  constructor(world, random = Math.random) {
+  constructor(world, random = Math.random, options = {}) {
     this.world = world;
     this.random = random;
+    this.environment = options.environment ?? null;
+    this.users = options.users ?? null;
     this.draw = new RiftDraw(world.config.riftChance, random);
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.resources = [];
@@ -126,9 +131,15 @@ export class RaceRift {
     this.vessels.reset(randomGenerator(this.world.config.seed + ':rift-traffic:' + this.round++));
   }
 
+  uses(view) { return !this.users || this.users.has(view); }
+
   updateRace(views) {
+    if (this.users && this.outdoorPortals) {
+      // 每條車道自己的傳送門：只有要進這個異次元的車道看得到
+      for (const portal of this.outdoorPortals) portal.mesh.visible = portal.rigs.some(rig => views.some(view => view.rig === rig && this.users.has(view)));
+    }
     if (!this.draw.result || this.active) return;
-    if (views.some(({quiz, rig}) => quiz.distance >= RIFT_REVEAL * rig.raceLength)) this.exterior.visible = true;
+    if (views.some(view => this.uses(view) && view.quiz.distance >= RIFT_REVEAL * view.rig.raceLength)) this.exterior.visible = true;
   }
 
   build() {
@@ -136,23 +147,28 @@ export class RaceRift {
     const routeRandom = randomGenerator(world.config.seed + ':rift-track');
     this.scene = new THREE.Scene();
     this.scene.name = 'RiftScene';
-    this.scene.background = new THREE.Color('#070920');
-    this.scene.fog = new THREE.Fog('#10122b', 200, 870);
     this.scene.environment = world.scene.environment;
-    this.scene.environmentIntensity = .44;
-    this.scene.add(new THREE.HemisphereLight('#e1eaff', '#413967', 1.66));
-    const key = new THREE.DirectionalLight('#d4e5ff', 2.18);
-    key.position.set(-75, 85, -50);
-    this.scene.add(key);
-
     const tracks = createRiftTracks(world.carts, routeRandom);
     this.tracks = new Map(tracks.map(track => [track.rig, track]));
-    this.sky = addDeepSky(this.scene, tracks[0].length, randomGenerator(world.config.seed + ':rift-sky'), own);
+    let custom = null;
+    if (this.environment) {
+      custom = this.environment.build({scene: this.scene, tracks, world, own, random: randomGenerator(world.config.seed + ':rift-sky')});
+      this.sky = custom.sky;
+    } else {
+      this.scene.background = new THREE.Color('#070920');
+      this.scene.fog = new THREE.Fog('#10122b', 200, 870);
+      this.scene.environmentIntensity = .44;
+      this.scene.add(new THREE.HemisphereLight('#e1eaff', '#413967', 1.66));
+      const key = new THREE.DirectionalLight('#d4e5ff', 2.18);
+      key.position.set(-75, 85, -50);
+      this.scene.add(key);
+      this.sky = addDeepSky(this.scene, tracks[0].length, randomGenerator(world.config.seed + ':rift-sky'), own);
+    }
     const sleepers = {
       geometry: own(new THREE.BoxGeometry(2.76, .16, .28)),
       material: own(new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#3b2d40', emissiveIntensity: .34, roughness: .87})),
     };
-    this.chunks = tracks.flatMap((track, index) => spaceTrackMeshes(this.scene, track, index, world.sleeperPitch, sleepers, own));
+    this.chunks = tracks.flatMap((track, index) => spaceTrackMeshes(this.scene, track, index, world.sleeperPitch, sleepers, own, custom?.palette));
     this.portals = new RiftPortals(own, world.carts.length);
     this.outdoorPortals = [];
     this.links = new Map(world.carts.map(rig => [rig, []]));
@@ -166,6 +182,7 @@ export class RaceRift {
         const outside = portalFrame(rigs, phase, outdoorSample);
         const outdoor = this.portals.add(this.exterior, outside.frame, outside.radius, !entering, own, 'OutdoorRift' + name);
         if (!world.route.lanes) outdoor.mesh.layers.set(world.carts.indexOf(rigs[0]) + 1);
+        outdoor.rigs = rigs;
         this.outdoorPortals.push(outdoor);
         for (const rig of rigs) {
           const link = linkPortal(outdoorSample(rig, phase), spaceSample(this.tracks.get(rig), phase), outdoor, space, entering);
@@ -173,7 +190,7 @@ export class RaceRift {
         }
       }
     }
-    this.vessels = new RiftVessels(this.scene, tracks, world.store, own);
+    this.vessels = custom ? custom.life : new RiftVessels(this.scene, tracks, world.store, own);
   }
 
   async prepare(renderer, views, viewportWidth, windowHeight, configureOutdoor) {
@@ -220,7 +237,7 @@ export class RaceRift {
   }
 
   inside(view, distance = view.quiz.distance) {
-    return this.active && inRift(distance, view.rig.raceLength);
+    return this.active && this.uses(view) && inRift(distance, view.rig.raceLength);
   }
 
   routeFor(view) {
@@ -241,7 +258,7 @@ export class RaceRift {
   }
 
   clearance(x, y, z, padding) {
-    if (!this.draw.result || !this.outdoorPortals) return y;
+    if (!this.draw.result || !this.outdoorPortals || this.users?.size === 0) return y;
     let safest = y;
     for (const {mesh, radius, tx, tz} of this.outdoorPortals) {
       const dx = x - mesh.position.x, dz = z - mesh.position.z;
@@ -272,7 +289,7 @@ export class RaceRift {
     this.portals.beginFrame();
     this.portals.clock.value = this.reducedMotion ? seconds * .26 : seconds;
     this.sky.clock.value = this.reducedMotion ? 0 : seconds;
-    this.vessels.update(seconds, views, this.reducedMotion);
+    this.vessels.update(seconds, views.filter(view => this.uses(view)), this.reducedMotion);
     this.sky.pixelRatio.value = pixelRatio;
     this.scene.updateMatrixWorld();
   }
@@ -283,12 +300,12 @@ export class RaceRift {
   }
 
   cameraBlend(view) {
-    if (!this.active) return 0;
+    if (!this.active || !this.uses(view)) return 0;
     return 1 - smoothstep(32, 67, Math.abs(portalDistance(view.motion.odometer, view.rig.raceLength)));
   }
 
   cameraFor(view) {
-    if (!this.active) return {camera: view.camera, space: false};
+    if (!this.active || !this.uses(view)) return {camera: view.camera, space: false};
     const {odometer} = view.motion, {raceLength} = view.rig;
     const [entry, exit] = this.links.get(view.rig);
     const link = odometer < raceLength * RIFT_ENTRY + 42 ? entry : exit;

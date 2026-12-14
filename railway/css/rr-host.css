@@ -204,3 +204,8 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-mixrow i { width: 12px; height: 12px; border-radius: 50%; }
 .rh-mixrow select, .rh-mixrow input { background: #0c1829; color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 4px 6px; font: inherit; min-width: 0; }
 .rh-livehint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #4a1820ee; color: #ffd0d5; padding: 16px 24px; border-radius: 14px; font-size: 1.25rem; font-weight: 700; text-align: center; line-height: 1.6; pointer-events: none; }
+
+/* 異次元主題勾選 */
+.rh-themes { max-height: none; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+.rh-unit.off { opacity: .5; }
+.rh-unit small, .rh-sub { color: var(--muted, #8ea3c0); font-weight: 400; font-size: .78em; }

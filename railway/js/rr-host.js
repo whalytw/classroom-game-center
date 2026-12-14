@@ -1,9 +1,9 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr3';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr3';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr3';
+import { connect, isPermissionError } from './rr-net.js?v=rr4';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr4';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr4';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -53,7 +53,7 @@ async function boot() {
     net.on(`playerAccess/${room}`, v => { players = v || {}; autoInclude(); syncLobby(); renderRoster(); });
     net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
     net.on(`rrPos/${room}`, v => { pos = v || {}; renderRoster(); checkAllFinished(); if (view === 'result') renderResult(); },
-      e => fatal(isPermissionError(e) ? '讀不到學生的比賽位置：請到 Firebase 發布 firebase-rules-v11.json（新增 rrPos、rrLog），否則轉播與名單不會動。' : '讀取比賽位置失敗：' + (e?.message || e)));
+      e => fatal(isPermissionError(e) ? '讀不到學生的比賽位置：請到 Firebase 發布 firebase-rules-v12.json（含 rrPos、rrLog），否則轉播與名單不會動。' : '讀取比賽位置失敗：' + (e?.message || e)));
     net.on(`rrLog/${room}`, v => { logs = v || {}; if (view === 'wrong') renderWrong(); }, e => console.warn('讀取作答紀錄失敗', e));
     net.on(`hostPasses/${token}`, v => {
       hostOk = !!v && v.status === 'active' && Date.now() < v.expiresAt;
@@ -84,7 +84,7 @@ function onState() {
   $('endBtn').classList.toggle('hidden', st !== 'racing');
   document.querySelectorAll('.rh-bar .rh-btn, .rh-rtools .rh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn'].includes(b.id)) b.disabled = !hostOk; });
   $('setForm').classList.toggle('locked', st === 'racing');
-  document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'racing' || !hostOk; });
+  document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'racing' || !hostOk || el.dataset.soon === '1'; });
   updateDraftNote();
   ensureWorld();
   if (st === 'racing' && scene) { scene.mode = 'race'; }
@@ -164,11 +164,16 @@ function renderForm() {
     ${sec('track', '賽道', `
       <div class="rh-f"><label>軌道模式</label><select data-k="route">${Object.entries(ROUTES).map(([k, v]) => opt(k, v, d.route)).join('')}</select></div>
       <div class="rh-grid2">
-        <div class="rh-f"><label>競賽長度</label><select data-k="length">${LENGTHS.map(n => opt(n, n + ' 公里', d.length)).join('')}</select></div>
+        <div class="rh-f"><label>競賽長度</label><select data-k="length">${LENGTHS.filter(n => d.route !== 'straight' || n <= STRAIGHT_MAX).map(n => opt(n, n + ' 公里', d.length)).join('')}</select></div>
         <div class="rh-f"><label>沿線車站</label><select data-k="stations">${STATIONS.map(n => opt(n, n + ' 座', d.stations)).join('')}</select></div>
         <div class="rh-f"><label>軌道起伏上限</label><select data-k="elevation">${ELEVATIONS.map(n => opt(n, n ? n + ' 公尺' : (d.route === 'loop' ? '僅跨線坡' : '平坦'), d.elevation)).join('')}</select></div>
         <div class="rh-f"><label>異次元機率</label><select data-k="rift">${RIFTS.map(n => opt(n, n ? n + '%' : '關閉', d.rift)).join('')}</select></div>
       </div>
+      ${d.rift ? `<div class="rh-f rh-col"><label>異次元主題 <small class="rh-sub">每位學生各自抽，有沒有進、進哪個都和別人無關</small></label><div class="rh-units rh-themes">
+        <label class="rh-unit"><input type="checkbox" data-theme="random"${d.themes.length ? '' : ' checked'}>隨機</label>
+        ${Object.entries(RIFT_THEMES).map(([k, t]) => `<label class="rh-unit${t.ready ? '' : ' off'}"><input type="checkbox" data-theme="${k}"${t.ready ? '' : ' disabled data-soon="1"'}${d.themes.includes(k) ? ' checked' : ''}>${t.name}${t.ready ? '' : ' <small>製作中</small>'}</label>`).join('')}
+      </div></div>` : ''}
+      <small class="rh-hint">${d.route === 'straight' ? `直線賽道最長 ${STRAIGHT_MAX} 公里。` : '環形賽道超過 14 公里時，會多繞一段同樣的環線。'}</small>
       <div class="rh-f rh-map"><label>地圖</label><span>代號 <b>${esc(d.seed)}</b></span><button type="button" class="rh-btn small" data-newmap="1">🎲 換一張地圖</button></div>`)}
     ${sec('mix', '地形環境', `
       <div class="rh-seg small rh-mixmode"><button type="button" data-mixmode="random" class="${custom ? '' : 'on'}">隨地圖代號</button><button type="button" data-mixmode="custom" class="${custom ? 'on' : ''}">自訂比例</button></div>
@@ -197,6 +202,13 @@ function onFormChange(e) {
     const num = ['seconds', 'length', 'elevation', 'classSize', 'volume', 'stations', 'rift', 'density', 'view', 'res'];
     draft[k] = num.includes(k) ? Number(t.value) : ['features', 'skyline', 'airshow'].includes(k) ? t.value === 'on' : t.value;
     if (k === 'book') draft.units = [];
+    if (draft.route === 'straight' && draft.length > STRAIGHT_MAX) draft.length = STRAIGHT_MAX;
+  } else if (t.dataset.theme) {
+    const th = t.dataset.theme;
+    if (th === 'random') draft.themes = [];
+    else draft.themes = t.checked ? [...new Set(draft.themes.concat(th))] : draft.themes.filter(x => x !== th);
+    changed(true);
+    return;
   } else if (t.dataset.unit) {
     const u = t.dataset.unit;
     draft.units = t.checked ? [...new Set(draft.units.concat(u))] : draft.units.filter(x => x !== u);
@@ -217,7 +229,7 @@ function onFormChange(e) {
     if (caps.every((x, i) => Number.isInteger(x) && x > (i ? caps[i - 1] : 60) && x <= 120)) draft.caps = caps;
     else { alert('三級速度要一級比一級快，介於 61 到 120 km/h。'); renderForm(); return; }
   }
-  changed(k === 'book' || k === 'route');
+  changed(k === 'book' || k === 'route' || k === 'rift');
 }
 function onFormClick(e) {
   const b = e.target.closest('button');
@@ -301,6 +313,7 @@ function raceEntries() {
 
 /* 三條車道跟拍前三名：已經在畫面上的人留在原車道，只有掉出前三名的那一道換人 */
 let slots = [null, null, null];
+const riftSettings = { src: null, s: null };
 const disp = new Map();
 let stripT = 0;
 function updateBroadcast(dt) {
@@ -316,6 +329,11 @@ function updateBroadcast(dt) {
     slots[i] = u; disp.delete(u);
   }
   slots.forEach((u, i) => { const e = u && list.find(x => x.uid === u); if (e) scene.setLaneDriver(i, e.drv); });
+  // 每條車道跟著那位學生自己抽到的異次元（和平板用同一套算法，結果一樣）
+  if (st === 'racing' && scene.roundId === curRid()) {
+    if (riftSettings.src !== gs.settings) { riftSettings.src = gs.settings; riftSettings.s = sanitize(gs.settings, books); }
+    slots.forEach((u, i) => scene.setLaneRift(i, u ? riftFor(riftSettings.s, curRid(), u) : null));
+  }
   const tags = [];
   for (let i = 0; i < 3; i++) {
     const e = slots[i] && list.find(x => x.uid === slots[i]);
@@ -344,7 +362,7 @@ function drawLiveHint(list) {
   const since = gs?.startAt ? (net.now() - Number(gs.startAt)) / 1000 : 0;
   let text = '';
   if (st === 'racing' && since > 10 && !list.some(e => e.d > 1)) {
-    text = activeCount() ? '已出發 10 秒，還沒收到任何平板的位置。<br>請確認 Firebase 規則已更新到 v11，或看看平板有沒有出現錯誤訊息。' : '沒有學生參加這場比賽：請在右邊名單勾選「參加」。';
+    text = activeCount() ? '已出發 10 秒，還沒收到任何平板的位置。<br>請確認 Firebase 規則已更新到 v12，或看看平板有沒有出現錯誤訊息。' : '沒有學生參加這場比賽：請在右邊名單勾選「參加」。';
   }
   el.innerHTML = text;
   el.classList.toggle('hidden', !text);

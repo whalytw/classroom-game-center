@@ -2,10 +2,10 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr3';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr3';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES } from './rr-common.js?v=rr3';
-import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr3';
+import { connect, isPermissionError } from './rr-net.js?v=rr4';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr4';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor } from './rr-common.js?v=rr4';
+import { unlockAudio, play, setVolume } from './rr-audio.js?v=rr4';
 import { QuizLane } from '../engine/quiz-race.js?v=23';
 
 const $ = id => document.getElementById(id);
@@ -252,11 +252,12 @@ function frame(t) {
   const racing = gs?.status === 'racing' && race && !race.ended && worldReady();
   let since = racing ? (now - race.goAt) / 1000 : 0;
   scene.mode = racing || (race && race.ended && race.joined) ? 'race' : 'preview';
-  // 這場有沒有異次元：依比賽代號抽（全班一樣），出發倒數時先預備好傳送門
+  // 這場有沒有異次元、進哪一個：每位學生各自抽（地圖代號＋比賽代號＋自己的 uid），和同學無關
   if (racing && scene.roundId !== race.rid && !race.roundPending) {
     race.roundPending = true;
     const r = race;
-    scene.startRound(r.rid).catch(e => console.warn('異次元預備失敗', e)).finally(() => { r.roundPending = false; });
+    scene.startRound(r.rid).then(() => { if (scene.roundId === r.rid) scene.setAllRift(riftFor(S, r.rid, uid)); })
+      .catch(e => console.warn('異次元預備失敗', e)).finally(() => { r.roundPending = false; });
   }
   if (racing && race.joined) {
     makeLane();
@@ -362,7 +363,7 @@ function enqueueSend(data) {
   const body = Object.assign({ seat, ready: builtKey || '', drv: scene?.manifest ? Math.max(0, scene.manifest.drivers.indexOf(myDriver)) : 0, t: net.TS }, data);
   sendQ = sendQ.then(() => net.update(path, body)).then(() => { sendFailed = false; }).catch(e => {
     console.warn('位置回報失敗', e);
-    if (!sendFailed) toast(isPermissionError(e) ? '無法把位置傳到大螢幕：請老師確認 Firebase 規則已更新到 v11' : '網路不穩，位置暫時傳不到大螢幕', 'bad');
+    if (!sendFailed) toast(isPermissionError(e) ? '無法把位置傳到大螢幕：請老師確認 Firebase 規則已更新到 v12' : '網路不穩，位置暫時傳不到大螢幕', 'bad');
     sendFailed = true;
   });
 }

@@ -6,11 +6,15 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=30';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr4';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=30';
+import { RaceRift } from '../engine/rift-world.js?v=rr4';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr4';
+
+/* 異次元主題 → 場景（空的 = 原版宇宙） */
+const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment };
 import { Airshow } from '../engine/airshow.js?v=30';
 
 /* ---------- 模型來源 ---------- */
@@ -25,7 +29,7 @@ globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船�
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr3', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr4', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -168,10 +172,20 @@ export class RaceScene {
         state: { distance: rig.departure, speed: 0, elapsed: 0 },
         motion: { distance: rig.departure, odometer: 0, speed: 0 },
         offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), smoothLook: new THREE.Vector3(),
-        snapped: false, viewport: { x: 0, y: 0, width: 1, height: 1 }, riftTrack: null
+        snapped: false, viewport: { x: 0, y: 0, width: 1, height: 1 }, riftTrack: null,
+        rift: null, riftTheme: null   // 這條車道這場要進的異次元（每位學生各自抽）
       };
     });
-    next.rift = config.riftChance > 0 ? new RaceRift(next, random) : null;
+    // 每種異次元一個場景，用到才建立；原版引擎（飛機表演）讀 world.rift 時看的是這個總管
+    const rifts = this.rifts = new Map();
+    next.rift = config.riftChance > 0 ? {
+      inside: view => !!view.rift?.inside(view),
+      clearance: (x, y, z, pad) => { let v = y; for (const r of rifts.values()) v = Math.max(v, r.clearance(x, y, z, pad)); return v; },
+      draw: { get result() { return [...rifts.values()].some(r => r.draw.result && r.users.size > 0); } },
+      blocksFlight: () => false,
+      dispose: () => { for (const r of rifts.values()) r.dispose(); rifts.clear(); }
+    } : null;
+    this.prepareQueue = Promise.resolve();
     next.airshow = config.airshowPlane ? new Airshow(next, random) : null;
     this.views = this.viewLanes.map(i => this.lanes[i]);
     next.group.visible = true;
@@ -188,34 +202,81 @@ export class RaceScene {
   get loop() { return this.world?.config.routeMode === 'loop'; }
   snapCameras() { for (const v of this.views) v.snapped = false; this.visibilityElapsed = 100; }
 
-  /* 一場比賽開始：抽這場有沒有異次元（依比賽代號，大家都一樣），需要時先預備傳送門 */
+  /* 一場比賽開始：收起上一場的傳送門。誰進哪個異次元由 setLaneRift 個別指定 */
   async startRound(rid) {
     const world = this.world;
     if (!world || this.roundId === rid) return;
     this.roundId = rid;
     this.roundRandom = randomGenerator(world.config.seed + ':round:' + rid);
     world.airshow?.reset();
-    const rift = world.rift;
-    if (rift?.rollRound()) {
-      if (!rift.prepared) {
+    this.resetRifts();
+  }
+  /* 回到準備狀態：收起傳送門 */
+  endRound() {
+    this.resetRifts();
+    this.roundId = null;
+  }
+  resetRifts() {
+    for (const lane of this.lanes) { this.assignRift(lane, null); lane.riftTheme = null; }
+    for (const rift of this.rifts?.values() || []) { rift.exterior.visible = false; rift.portals?.reset(); rift.draw.result = false; rift.roundId = null; }
+  }
+  get riftThisRound() { return this.lanes.some(l => l.riftTheme); }
+
+  /* 這條車道這場進哪個異次元（null = 不進）。平板：三條車道都跟自己一樣；大螢幕：各跟各的學生 */
+  setLaneRift(index, theme) {
+    const lane = this.lanes[index];
+    if (!lane) return;
+    theme = this.world?.rift && Object.hasOwn(RIFT_ENVIRONMENTS, theme) ? theme : null;
+    if (lane.riftTheme === theme) return;
+    lane.riftTheme = theme;
+    this.assignRift(lane, null);
+    if (!theme) return;
+    const round = this.roundId;
+    this.riftScene(theme).then(rift => {
+      if (rift && lane.riftTheme === theme && this.roundId === round) this.assignRift(lane, rift);
+    }).catch(err => console.warn('異次元預備失敗', err));
+  }
+  setAllRift(theme) { this.lanes.forEach((_, i) => this.setLaneRift(i, theme)); }
+
+  assignRift(lane, rift) {
+    const old = lane.rift;
+    if (old === rift) return;
+    if (old) { old.placeCart(lane, lane.rig.track); old.users.delete(lane); }
+    lane.rift = rift;
+    if (rift) rift.users.add(lane);
+  }
+
+  /* 某個主題的異次元場景：第一次用到時建立並預備（一次只預備一個，避免同時塞爆顯示卡） */
+  async riftScene(theme) {
+    const world = this.world;
+    if (!world?.rift) return null;
+    let rift = this.rifts.get(theme);
+    if (!rift) {
+      rift = new RaceRift(world, () => this.roundRandom(), { environment: RIFT_ENVIRONMENTS[theme], users: new Set() });
+      this.rifts.set(theme, rift);
+    }
+    if (!rift.prepared) {
+      rift.preparing ??= this.prepareQueue = this.prepareQueue.catch(() => {}).then(() => {
+        if (world !== this.world || rift.disposed) return;
         const width = Math.max(...this.views.map(v => v.viewport.width));
-        await rift.prepare(this.renderer, this.lanes, width, innerHeight, (lane, camera, gate) => {
+        return rift.prepare(this.renderer, this.lanes, width, innerHeight, (lane, camera, gate) => {
           this.applyEnvironment(lane, camera);
           world.setVisibility(camera, world.config.viewDistance, false, gate);
           this.scene.updateMatrixWorld();
         });
-        if (world !== this.world || rift.disposed) return;
-      }
+      });
+      await rift.preparing;
+    }
+    if (world !== this.world || rift.disposed || !rift.prepared) return null;
+    if (rift.roundId !== this.roundId) {
+      rift.roundId = this.roundId;
+      rift.exterior.visible = false;
+      rift.portals?.reset();
+      rift.draw.result = true;
       rift.configureRound();
     }
+    return rift;
   }
-  /* 回到準備狀態：收起傳送門 */
-  endRound() {
-    const rift = this.world?.rift;
-    if (rift) { rift.exterior.visible = false; rift.portals?.reset(); }
-    this.roundId = null;
-  }
-  get riftThisRound() { return !!this.world?.rift?.draw.result; }
 
   async setLaneDriver(index, id) {
     const lane = this.lanes[index];
@@ -250,9 +311,9 @@ export class RaceScene {
     lane.motion.distance = lane.state.distance = rig.departure + d;
     lane.motion.speed = lane.state.speed = (lane.speed || 0) / 3.6;
     lane.state.elapsed = elapsed;
-    const rift = racing ? world.rift : null;
+    const rift = racing ? lane.rift : null;
     const track = rift ? rift.routeFor(lane) : rig.track;
-    world.rift?.placeCart(lane, track);
+    lane.rift?.placeCart(lane, track);
     world.updateCart(lane.motion.distance, d, lane.speed > 1 ? 0.4 : 0, 0, rig, track);
     if (rig.turbo) {
       const tier = lane.present && !lane.finished ? lane.tier : 0;
@@ -296,7 +357,7 @@ export class RaceScene {
     if (this.mode === 'preview') this.previewTime += dt;
     for (const lane of this.lanes) this.placeLane(lane, this.clock);
     if (this.mode === 'race') {
-      this.world.rift?.updateRace(this.lanes);
+      for (const rift of this.rifts.values()) rift.updateRace(this.lanes);
       this.world.airshow?.updateRace(this.lanes.filter(l => l.present), this.raceSeconds);
     }
     this.filteredFrame = lerp(this.filteredFrame, clamp(realDt, 1 / 144, 1 / 20), 0.1);
@@ -331,7 +392,7 @@ export class RaceScene {
       V.desired.set(behind.x + 4.8 * p.upX, behind.y + 6.5 * p.upY, behind.z + 4.8 * p.upZ);
       V.look.set(ahead.x, ahead.y, ahead.z).lerp(cart, .31);
       V.look.x += p.upX * 1.65; V.look.y += p.upY * 1.65; V.look.z += p.upZ * 1.65;
-      if (!world.rift.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
+      if (!view.rift?.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
       fov = 64; camera.far = 12000;
     } else if (preview) {
       // 等待時：慢慢繞著自己的車轉
@@ -373,7 +434,7 @@ export class RaceScene {
       V.desired.y = Math.max(V.desired.y, terrainY + 2);
     }
     // 接近傳送門：照原版把鏡頭拉到車後，穿過門時畫面才接得上
-    const portalBlend = this.mode === 'race' ? (world.rift?.cameraBlend(view) ?? 0) : 0;
+    const portalBlend = this.mode === 'race' ? (view.rift?.cameraBlend(view) ?? 0) : 0;
     if (portalBlend > 0) {
       const track = view.riftTrack ?? rig.track;
       const behind = track.sample(along - 17), ahead = track.sample(along + 12);
@@ -405,16 +466,17 @@ export class RaceScene {
 
   render(dt) {
     const r = this.renderer, world = this.world, split = this.views.length > 1;
-    const rift = this.mode === 'race' ? world.rift : null;
+    const racing = this.mode === 'race';
     const updateVis = split || this.visibilityElapsed > 0.18;
     const seconds = this.raceSeconds;
     if (this.views.some(v => !v.riftTrack)) world.airshow?.draw(seconds, r.domElement.height);
     for (const v of this.views) this.updateCamera(v, dt);
-    rift?.updateVisuals(this.lanes, seconds, r.getPixelRatio());
+    if (racing) for (const rift of this.rifts.values()) rift.updateVisuals(this.lanes, seconds, r.getPixelRatio());
     r.setScissorTest(split);
     const portalWidth = Math.max(...this.views.map(v => v.viewport.width));
     let matricesReady = false;
     for (const [index, v] of this.views.entries()) {
+      const rift = racing ? v.rift : null;
       const renderView = rift?.cameraFor(v) ?? { camera: v.camera, space: false };
       const { camera, space } = renderView;
       const configure = (cam, inSpace, gate = null) => {

@@ -3,14 +3,20 @@
 /* 教師在大螢幕設定、透過 gameState/{room}/settings 發給每台平板 */
 export const DEFAULTS = {
   book: 'h1', units: ['number'], seconds: 30, caps: [75, 90, 100],
-  route: 'loop', length: 3, stations: 3, elevation: 75, rift: 50,
+  route: 'loop', length: 10, stations: 3, elevation: 75, rift: 50,
+  themes: [],                     // 異次元主題：空的 = 隨機（所有已完成的主題）；否則只從勾選的主題抽
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
   density: 1000, view: 300, res: 0.75,
   features: true, skyline: true, airshow: true,
   classSize: 30, volume: 0.6, seed: 'CLASS1'
 };
 export const SECONDS = [20, 30, 45, 60];
-export const LENGTHS = [3, 4, 5, 6, 7];
+export const LENGTHS = Array.from({ length: 18 }, (_, i) => i + 3);   // 3～20 公里
+export const STRAIGHT_MAX = 9;   // 直線賽道引擎最長 10 公里路線（比賽 9 公里＋1 公里緩衝）
+/* 異次元主題：ready = 已完成；其他的在選單顯示「製作中」 */
+export const RIFT_THEMES = { space: { name: '宇宙', ready: true }, deepsea: { name: '深海', ready: true },
+  candy: { name: '糖果王國', ready: false }, dino: { name: '恐龍時代', ready: false }, sky: { name: '天空之城', ready: false } };
+export const READY_THEMES = Object.keys(RIFT_THEMES).filter(k => RIFT_THEMES[k].ready);
 export const ELEVATIONS = [0, 25, 50, 75, 100, 150];
 export const ROUTES = { loop: '環形競速・三圈彎道', straight: '直線競速・三條直線' };
 export const STATIONS = [2, 3];
@@ -50,6 +56,7 @@ export function sanitize(raw, books) {
     stations: v => STATIONS.includes(v),
     elevation: v => ELEVATIONS.includes(v),
     rift: v => RIFTS.includes(v),
+    themes: v => Array.isArray(v),
     mix: v => Array.isArray(v),
     density: v => DENSITIES.includes(v),
     view: v => VIEWS.includes(v),
@@ -65,9 +72,11 @@ export function sanitize(raw, books) {
     let v = raw[k];
     if (v === undefined || v === null) continue;
     if (k === 'units' || k === 'caps') v = arr(v);
+    if (k === 'themes') v = [...new Set(arr(v).filter(t => READY_THEMES.includes(t)))];
     if (k === 'mix') v = cleanMix(v);
     if (ok[k](v)) s[k] = v;
   }
+  if (s.route === 'straight' && s.length > STRAIGHT_MAX) s.length = STRAIGHT_MAX;
   if (books) {
     const b = books.find(x => x.id === s.book) || books[0];
     s.book = b.id;
@@ -77,8 +86,8 @@ export function sanitize(raw, books) {
   return s;
 }
 
-/* 會影響 3D 世界的設定（改了平板就要重鋪賽道） */
-export const mapOf = s => ({ seed: s.seed, route: s.route, length: s.length, stations: s.stations, elevation: s.elevation, rift: s.rift, mix: s.mix,
+/* 會影響 3D 世界的設定（改了平板就要重鋪賽道）。異次元只記「有沒有開」，機率與主題每場比賽才讀，改了不用重鋪 */
+export const mapOf = s => ({ seed: s.seed, route: s.route, length: s.length, stations: s.stations, elevation: s.elevation, rift: s.rift > 0 ? 1 : 0, mix: s.mix,
   density: s.density, view: s.view, features: s.features, skyline: s.skyline, airshow: s.airshow });
 /* 地圖的短代號（平板回報「這張地圖已鋪好」用） */
 export function mapKey(m) {
@@ -87,10 +96,22 @@ export function mapKey(m) {
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
   return m.seed + '-' + (h >>> 0).toString(36);
 }
+/* 這位學生這場比賽進不進異次元、進哪一個：每人各自抽（用地圖代號＋比賽代號＋學生 uid 當種子），
+   平板與大螢幕各自算出來的結果一樣，不必再傳 Firebase */
+export function riftFor(s, rid, uid) {
+  if (!s?.rift || !rid || !uid) return null;
+  let h = 2166136261;
+  for (const c of `${s.seed}:rift:${rid}:${uid}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const next = () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  next();
+  if (next() * 100 >= s.rift) return null;
+  const pool = s.themes?.length ? s.themes : READY_THEMES;
+  return pool[Math.floor(next() * pool.length)] || null;
+}
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr3`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr4`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {
