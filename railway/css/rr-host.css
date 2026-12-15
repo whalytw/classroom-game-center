@@ -148,11 +148,11 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-qrtext .t3 { font-size: 1.4rem; margin-top: 16px; color: var(--dim); }
 .rh-qrtext .t3 b { color: var(--gold); font-size: 2.2rem; letter-spacing: .1em; }
 .rh-qrtext .t4 { margin-top: 14px; color: var(--dim); font-size: .85rem; word-break: break-all; max-width: 22em; }
-.rh-qr.size-big { flex-direction: column; gap: 10px; }
+.rh-qr.size-big { flex-direction: column; gap: 10px; padding-top: 54px; }   /* 上方留給大小按鈕，標題才不會被蓋住 */
 .rh-qr.size-big .rh-qrtext { display: none; }
 .rh-qr.size-big .rh-qrhead, .rh-qr.size-huge .rh-qrhead { display: block; font-size: 1.6rem; font-weight: 800; }
 .rh-qrhead b { color: var(--gold); }
-.rh-qr.size-huge { position: fixed; z-index: 60; flex-direction: column; gap: 10px; background: #0b1424; }
+.rh-qr.size-huge { position: fixed; z-index: 60; flex-direction: column; gap: 10px; background: #0b1424; padding-top: 54px; }
 .rh-qr.size-huge .rh-qrtext { display: none; }
 
 /* 名單 */
@@ -234,10 +234,12 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rv-tools .rh-btn.on { background: #ffc233; color: #2a1d00; border-color: #ffc233; }
 
 /* ---------- 比賽模式（QR Code 畫面左上）與分組看板 ---------- */
-.rh-qrmode { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; z-index: 2; }
-.rh-qrmode button { border: 2px solid var(--line); background: #0e1a2e; border-radius: 10px; padding: 6px 14px; font-weight: 800; color: var(--dim); font-size: 1rem; }
-.rh-qrmode button.on { background: var(--gold); border-color: var(--gold); color: #2b1d00; }
-.rh-qr.size-huge .rh-qrmode, .rh-qr.size-big .rh-qrmode { display: none; }
+/* 上方列：比賽模式切換 */
+.rh-mode { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: #0b1424; border: 2px solid var(--line); }
+.rh-mode button { border: 0; background: transparent; border-radius: 9px; padding: 5px 12px; font-weight: 800; color: var(--dim); font-size: .95rem; white-space: nowrap; }
+.rh-mode button.on { background: var(--gold); color: #2b1d00; }
+.rh-mode button:disabled { cursor: not-allowed; opacity: .55; }
+.rh-mode button.on:disabled { opacity: .8; }
 .rh-qr.team { gap: 24px; padding-top: 56px; }
 .rh-qr.team .rh-qrtext { display: none; }
 .rh-qr.size-big .rh-teams, .rh-qr.size-huge .rh-teams { display: none; }

@@ -1,16 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr15';
-import { Ink } from './rr-ink.js?v=rr15';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr15';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr15';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr15';
-import { Confetti } from './rr-fx.js?v=rr15';
-import { Podium } from './rr-podium.js?v=rr15';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr15';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr15';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr15';
+import { connect, isPermissionError } from './rr-net.js?v=rr16';
+import { Ink } from './rr-ink.js?v=rr16';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr16';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr16';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr16';
+import { Confetti } from './rr-fx.js?v=rr16';
+import { Podium } from './rr-podium.js?v=rr16';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr16';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr16';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr16';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -92,6 +92,7 @@ function onState() {
   chip.textContent = { setup: '準備中', racing: '比賽中', finished: '比賽結束' }[st] || st;
   $('startBtn').classList.toggle('hidden', st === 'racing');
   $('startBtn').textContent = st === 'finished' ? '▶ 再比一場' : '▶ 開始比賽';
+  document.querySelectorAll('[data-mode]').forEach(b => { b.disabled = st === 'racing'; });
   $('endBtn').classList.toggle('hidden', st !== 'racing');
   document.querySelectorAll('.rh-bar .rh-btn, .rh-rtools .rh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn'].includes(b.id)) b.disabled = !hostOk; });
   $('setForm').classList.toggle('locked', st === 'racing');
@@ -791,7 +792,8 @@ function renderTeams() {
   const box = $('teamBoard'), on = draft?.mode === 'team';
   if (on !== renderTeams.on) { renderTeams.on = on; if (studentUrl) makeQR(); }
   $('qrCover').classList.toggle('team', on);
-  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === (draft?.mode || 'solo')));
+  document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === (draft?.mode || 'solo')); b.disabled = status() === 'racing'; });
+  $('modeSeg').title = status() === 'racing' ? '比賽中不能換模式' : '';
   box.classList.toggle('hidden', !on);
   if (!on) return;
   const lock = status() === 'racing';
@@ -837,7 +839,7 @@ function bindTeamDrag() {
   board.addEventListener('pointerup', end);
   board.addEventListener('pointercancel', end);
   board.addEventListener('click', e => { if (e.target.closest('[data-shuffle]')) shuffleTeams(); });
-  $('qrCover').addEventListener('click', e => {
+  $('modeSeg').addEventListener('click', e => {   // 上方列的比賽模式切換（QR Code 放大時也看得到）
     const b = e.target.closest('[data-mode]');
     if (!b || status() === 'racing' || draft.mode === b.dataset.mode) return;
     draft.mode = b.dataset.mode;
@@ -958,9 +960,11 @@ function makeQR() {
   const home = document.querySelector('.rh-view');
   if (qrSize === 'huge' && cover.parentElement !== document.body) document.body.appendChild(cover);
   if (qrSize !== 'huge' && cover.parentElement !== home) home.appendChild(cover);
+  const barH = qrSize === 'huge' ? document.querySelector('.rh-bar').offsetHeight : 0;
+  cover.style.top = barH ? barH + 'px' : '';   // 全螢幕 QR Code 不蓋住上方列（比賽模式、開始比賽都還按得到）
   const v = home.getBoundingClientRect();
   const teamOn = draft?.mode === 'team';   // 分組時 QR Code 縮小，旁邊放分組看板
-  const size = Math.max(160, Math.round(qrSize === 'huge' ? Math.min(innerHeight * 0.9, innerWidth * 0.6) : qrSize === 'big' ? Math.min(v.height - 110, v.width * 0.94) : teamOn ? Math.min(v.height * 0.6, v.width * 0.28) : Math.min(v.height * 0.86, v.width * 0.5)));
+  const size = Math.max(160, Math.round(qrSize === 'huge' ? Math.min((innerHeight - barH) * 0.72, innerWidth * 0.6) : qrSize === 'big' ? Math.min(v.height - 140, v.width * 0.94) : teamOn ? Math.min(v.height * 0.6, v.width * 0.28) : Math.min(v.height * 0.86, v.width * 0.5)));
   if (window.QRCode && studentUrl) new window.QRCode(el, { text: studentUrl, width: size, height: size, correctLevel: window.QRCode.CorrectLevel[qrSize === 'normal' ? 'M' : 'L'] });
   else el.textContent = studentUrl || '';
 }
