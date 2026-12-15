@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr16';
+import { assetUrl } from './rr-scene.js?v=rr17';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -131,6 +131,9 @@ export function sfx(name, n = 0) {
     case 'item:ghost': tone('sine', 520, t, 1, .09, master, 260); tone('sine', 780, t + .05, .9, .05, master, 390); hiss(t, .9, .12, 'bandpass', 1200, 500, 3); break;
     case 'item:slime': tone('sine', 140, t, .35, .2, master, 60); hiss(t + .05, .3, .3, 'lowpass', 900, 200); break;
     case 'item:splat': tone('sine', 220, t, .18, .16, master, 70); hiss(t, .16, .22, 'lowpass', 700, 150); break;
+    case 'item:eagle': tone('sawtooth', 1900, t, .55, .07, master, 1100); tone('triangle', 2100, t + .02, .5, .08, master, 1250); hiss(t, .5, .14, 'highpass', 2500, 1800); break;
+    case 'item:snatch': hiss(t, .25, .4, 'bandpass', 700, 2400, 1.5); tone('sawtooth', 1700, t + .1, .4, .07, master, 1000); break;
+    case 'item:curse': tone('sawtooth', 220, t, 1.1, .1, master, 82); tone('sawtooth', 233, t + .02, 1.1, .08, master, 87); tone('sine', 110, t, 1.2, .2, master, 41); break;
     case 'item:blocked': bell(NOTES[7] * 2, t, .16); bell(NOTES[4] * 2, t + .08, .12); break;
     /* 異次元收集品：一排越吸越高 */
     case 'gem': { const k = n % 5; bell(NOTES[Math.min(7, 2 + k)] * 2, t, .1); tone('triangle', NOTES[Math.min(7, 2 + k)] * 2, t, .09, .05); break; }

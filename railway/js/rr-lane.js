@@ -73,10 +73,14 @@ export const TEAM_STEP = 1 / 30;
 const CHECKPOINT = 2;   // 每 2 秒存一次狀態，晚到的事件只要從前一個存檔重算
 
 /* 道具：出手後多久打到對方（秒，飛行動畫的時間）、效果在畫面上持續多久 */
-export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6, ghost: 1, slime: 1.2 };
-export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6 };
-export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime'];
+export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6, ghost: 1, slime: 1.2, eagle: 1.4, curse: 1 };
+export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6, eagle: 2.2, eaglemiss: 1.6, curse: 10 };
+export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime', 'eagle', 'curse'];
+/* 抽卡：每答對幾題一張、手上最多幾張（平板發卡、老鷹找「誰手上有卡」共用） */
+export const ITEM_EVERY = 3, HAND_MAX = 2;
 /* 道具數值 */
+export const SHIELD_SECS = 3;                              // 能量護盾：第一次被攻擊時啟動，3 秒內什麼都擋（閃電除外）
+export const CURSE_SECS = 10;                              // 降級卡：JET 等級降一級，持續 10 秒（加速秒數照樣消耗）
 export const MUSHROOM_KMH = 15, MUSHROOM_SECS = 3;          // 火箭蘑菇：目前速度再加 15 km/h，3 秒
 export const FREEZE_SECS = 5, FREEZE_DROP = 15;            // 冰凍光線：5 秒內每秒掉 15 km/h（最低 0）
 export const STEAL_PART = .1;                              // 幽靈卡：偷走 10% 的加速秒數
@@ -115,12 +119,16 @@ class TeamCart extends RaceLane {
     super([], 40, caps, 0);
     setGems(this, gems);
     this.until = Infinity;   // 組車不出題，只吃事件
+    this.dropLeft = 0; this.slow = false;   // 先給初值：回到更早的存檔時才會一起還原
     this.ei = 0;             // 下一筆要套用的事件
     this.stopUntil = 0; this.resumeRate = 12; this.resume = false; this.capUntil = 0; this.starUntil = 0;
     this.freezeUntil = 0; this.iceSpeed = 0;
+    this.curseUntil = 0; this.cursed = false;                    // 降級卡
+    this.armed = 0; this.shieldUntil = 0; this.touched = null;   // 護盾：待命幾個、啟動到何時、剛剛有沒有因為壓到黏液而啟動
     this.mods = [];     // 暫時的加減速 [{ k(km/h), until }]：火箭蘑菇 +15、黏液 -5（可疊加）
     this.slimes = [];   // 自己軌道上的黏液 [{ d, at, hit, ignored }]
   }
+  get boostTier() { return Math.max(0, super.boostTier - (this.clock < this.curseUntil ? 1 : 0)); }
   apply(ev) {
     if (this.finished !== null) return;
     if (ev.kind) { this.impact(ev.kind, ev); return; }
@@ -138,10 +146,14 @@ class TeamCart extends RaceLane {
         this.starUntil = t + 8; this.dropLeft = 0;
         if (this.freezeUntil > t) this.freezeUntil = t;
         this.mods = this.mods.filter(m => m.k > 0);
+        this.curseUntil = Math.min(this.curseUntil, t);   // 解除降級
         break;
+      case 'shield': this.armed++; break;
+      case 'guard': this.armed = Math.max(0, this.armed - 1); this.shieldUntil = t + SHIELD_SECS; break;
+      case 'curse': this.curseUntil = t + CURSE_SECS; this.cursed = true; break;
       case 'rewind': {   // 時光倒轉：答錯的減速一筆勾銷
         this.dropLeft = 0; this.slow = false;
-        const tier = Math.min(3, this.ends.filter(e => e > t).length);
+        const tier = this.boostTier;
         this.driveSpeed = Math.max(this.driveSpeed, tier ? this.caps[tier - 1] : 60);
         this.speed = this.driveSpeed + this.cloudBonus;
         break;
@@ -164,7 +176,11 @@ class TeamCart extends RaceLane {
       this.iceSpeed = Math.max(0, Math.min(this.iceSpeed, this.driveSpeed) - FREEZE_DROP * dt);
       this.driveSpeed = this.iceSpeed; this.rate = 0; this.resume = true; this.resumeRate = 12;
     } else if (this.resume) { this.resume = false; this.rate = this.resumeRate; }
+    if (this.cursed && t0 >= this.curseUntil) { this.cursed = false; if (!this.slow) this.rate = Math.max(this.rate, 12); }   // 詛咒結束：加速回原本的等級
+    const caps = this.caps;
+    if (this.cursed) this.caps = [60, caps[0], caps[1]];   // 降級：JET 3 只剩 JET 2 的速度…JET 1 等於沒有噴射
     super.tick(dt, length);
+    this.caps = caps;
     if (stopped) { this.driveSpeed = 0; this.speed = 0; }
     if (frozen && this.finished === null) { this.driveSpeed = Math.min(this.driveSpeed, this.iceSpeed); this.speed = this.driveSpeed + this.cloudBonus; }
     if (this.clock < this.capUntil && this.driveSpeed > 60) { this.driveSpeed = Math.max(60, this.driveSpeed - 40 * dt); this.speed = this.driveSpeed + this.cloudBonus; }
@@ -191,12 +207,36 @@ class TeamCart extends RaceLane {
     for (const s of this.slimes) {
       if (s.hit !== null || s.d > this.distance) continue;
       s.hit = this.clock;
-      if (this.clock < this.starUntil) s.ignored = true;
+      if (this.clock < this.starUntil) s.ignored = 'star';
+      else if (this.clock < this.shieldUntil) s.ignored = 'shield';
+      else if (this.armed > 0) { this.armed--; this.shieldUntil = this.clock + SHIELD_SECS; this.touched = this.clock; s.ignored = 'shield'; }   // 黏液也算第一次攻擊：護盾啟動
       else this.mods.push({ k: -SLIME_KMH, until: this.clock + SLIME_SECS });
     }
   }
   snapshot() { return { ...this, ends: this.ends.slice(), mods: this.mods.map(m => ({ ...m })), slimes: this.slimes.map(x => ({ ...x })) }; }
   restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); this.mods = s.mods.map(m => ({ ...m })); this.slimes = s.slimes.map(x => ({ ...x })); }
+}
+
+/* 從作答與使用紀錄推算每個人手上有幾張卡：每答對 3 題一張、最多 2 張（滿了就不發），用掉就少一張 */
+function handCounter(answers, uses) {
+  const flow = [
+    ...answers.flatMap((list, g) => list.filter(e => e.ok).map(e => ({ t: e.t, o: 0, uid: e.uid, g }))),
+    ...uses.map(u => ({ t: u.t, o: 1, uid: u.uid, g: u.g }))
+  ].sort((a, b) => a.t - b.t || a.o - b.o || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+  const m = new Map();
+  let i = 0;
+  return {
+    to(t) {
+      for (; i < flow.length && flow[i].t <= t; i++) {
+        const e = flow[i], h = m.get(e.uid) || { g: e.g, ok: 0, n: 0 };
+        m.set(e.uid, h);
+        if (e.o) h.n = Math.max(0, h.n - 1);
+        else if (++h.ok % ITEM_EVERY === 0 && h.n < HAND_MAX) h.n++;
+      }
+    },
+    holders: g => [...m].filter(([, h]) => h.g === g && h.n > 0).map(([uid]) => uid).sort(),
+    take(uid) { const h = m.get(uid); if (h) h.n = Math.max(0, h.n - 1); }
+  };
 }
 
 /* events：每組一個陣列 [{ id, t, ok, b, uid }]，依 t 排序 */
@@ -210,8 +250,10 @@ export class TeamRace {
     this.uses = [];                 // 道具使用紀錄（公告用）[{ id, uid, g, t, it, tg }]
     this.visual = [[], [], []];     // 每台車身上的道具效果 [{ kind, at, until, from, it }]
     this.flights = [];              // 飛行中的道具 [{ it, from, to, launch, at }]
+    this.touches = [[], [], []];    // 每組的護盾因為壓到黏液而啟動的時刻（模擬時才知道，知道了就重排道具時間線）
+    this.parsed = { uses: [], lists: [[], [], []] };
   }
-  /* 把道具使用排成時間線：誰在什麼時候被什麼打到；無敵星星、護盾會擋下攻擊。只看事件、不看車速，所以每台機器算的都一樣 */
+  /* 把道具使用排成時間線：誰在什麼時候被什麼打到；無敵星星、護盾會擋下攻擊。只看事件（和模擬出來的黏液碰撞時刻），所以每台機器算的都一樣 */
   resolve(uses, answers = [[], [], []]) {
     const acts = [];
     for (const u of uses) {
@@ -226,8 +268,15 @@ export class TeamRace {
       else if (u.it === 'slime') { if (tg !== null) hit(tg, 'slime'); }
       else if (tg !== null) hit(tg, u.it);
     }
+    this.touches.forEach((list, g) => list.forEach(at => acts.push({ at, g, kind: 'touch', use: { id: '', g, it: 'shield' } })));
     acts.sort((a, b) => a.at - b.at || (a.use.id < b.use.id ? -1 : a.use.id > b.use.id ? 1 : 0) || a.g - b.g);
-    const star = [0, 0, 0], shields = [[], [], []], impacts = [[], [], []];
+    const star = [0, 0, 0], guard = [0, 0, 0], shields = [[], [], []], impacts = [[], [], []];
+    const raise = (g, at) => {   // 護盾啟動：擋 3 秒、慢慢消失
+      const sh = shields[g].shift();
+      sh.until = at; guard[g] = at + SHIELD_SECS;
+      this.visual[g].push({ kind: 'guard', at, until: guard[g], from: g, it: 'shield', uid: sh.uid });
+    };
+    const hands = handCounter(answers, uses);
     /* 幽靈卡要知道對方當時剩幾秒加速：只看答題事件重算每組的加速時間線（不看車速，每台機器算的一樣） */
     const model = [0, 1, 2].map(g => ({ list: answers[g].filter(e => !e.kind).sort((a, b) => a.t - b.t), i: 0, ends: [] }));
     const boostAt = (g, t) => {
@@ -241,16 +290,28 @@ export class TeamRace {
       return m;
     };
     for (const a of acts) {
+      if (a.kind === 'touch') { if (guard[a.g] <= a.at && shields[a.g].length) raise(a.g, a.at); continue; }
       const g = a.g, v = { kind: a.kind, at: a.at, until: a.at + (ITEM_SHOW[a.kind] || 1), from: a.use.g, it: a.use.it, uid: a.use.uid };
       if (a.kind === 'star') {
         star[g] = a.at + 8;
-        for (const f of this.visual[g]) if ((f.kind === 'freeze' || f.kind === 'slimed') && f.at <= a.at && f.until > a.at) f.until = a.at;   // 無敵星星解凍
+        for (const f of this.visual[g]) if ((f.kind === 'freeze' || f.kind === 'curse') && f.at <= a.at && f.until > a.at) f.until = a.at;   // 無敵星星解凍、解除降級
       }
-      if (a.kind === 'shield') { v.until = Infinity; shields[g].push(v); this.visual[g].push(v); continue; }
+      if (a.kind === 'shield') { v.until = Infinity; shields[g].push(v); this.visual[g].push(v); impacts[g].push({ id: 'x:' + a.use.id + ':' + g, t: a.at, kind: 'shield' }); continue; }
       if (a.attack) {
         if (star[g] > a.at) { this.visual[g].push({ ...v, kind: 'blocked', until: a.at + 1.2 }); continue; }
-        const sh = shields[g].shift();
-        if (sh) { sh.until = a.at; this.visual[g].push({ ...v, kind: 'pop', until: a.at + .8 }); continue; }
+        if (a.kind !== 'lightning') {   // 護盾擋不住閃電，閃電也不會讓護盾啟動
+          if (guard[g] <= a.at && shields[g].length) { raise(g, a.at); impacts[g].push({ id: 'x:' + a.use.id + ':guard', t: a.at, kind: 'guard' }); }
+          if (guard[g] > a.at) { this.visual[g].push({ ...v, kind: 'pop', until: a.at + .8 }); continue; }
+        }
+      }
+      if (a.kind === 'eagle') {   // 老鷹只找手上有卡的人；原本那位剛好用掉了，就換同隊另一位有卡的
+        hands.to(a.at);
+        const who = hands.holders(g);
+        v.victim = who.includes(a.use.tu) ? a.use.tu : who.length ? who[Math.floor(seeded(a.use.id)() * who.length)] : null;
+        v.id = a.use.id;
+        if (v.victim) hands.take(v.victim); else { v.kind = 'eaglemiss'; v.until = a.at + ITEM_SHOW.eaglemiss; }
+        this.visual[g].push(v);
+        continue;
       }
       const imp = { id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind };
       if (a.kind === 'ghosted') {   // 偷走對方 10% 的加速秒數，偷到的加給自己這組
@@ -258,8 +319,8 @@ export class TeamRace {
         const s = Math.round(boostLeft(victim.ends, a.at) * STEAL_PART * 100) / 100;
         victim.ends = cutBoost(victim.ends, a.at, s);
         if (s > .05) thief.ends.push(Math.max(thief.ends.at(-1) ?? a.at, a.at) + s);
-        imp.s = v.s = s;
-        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal', t: a.at, kind: 'steal', s });
+        imp.s = v.s = s; imp.id += ':' + s;   // 偷到的秒數變了（有晚到的作答）就要重算
+        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal:' + s, t: a.at, kind: 'steal', s });
         this.visual[a.use.g].push({ ...v, kind: 'steal', until: a.at + ITEM_SHOW.steal });
       }
       if (a.kind === 'slime') imp.seed = a.use.id;
@@ -274,12 +335,20 @@ export class TeamRace {
     for (const [uid, items] of Object.entries(raw || {})) for (const [n, e] of Object.entries(items || {})) {
       if (!e || ![0, 1, 2].includes(e.g) || !Number.isFinite(Number(e.t))) continue;
       const id = uid + '/' + n;
-      if (e.it) { if (ITEM_IDS.includes(e.it)) uses.push({ id, uid, g: e.g, t: Number(e.t), it: e.it, tg: e.tg }); continue; }
+      if (e.it) { if (ITEM_IDS.includes(e.it)) uses.push({ id, uid, g: e.g, t: Number(e.t), it: e.it, tg: e.tg, tu: e.tu }); continue; }
       lists[e.g].push({ id, uid, t: Number(e.t), ok: !!e.ok, b: Math.max(0, Number(e.b) || 0) });
     }
     uses.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
-    this.uses = uses; this.visual = [[], [], []]; this.flights = [];
-    this.resolve(uses, lists.map(l => l.slice())).forEach((list, g) => lists[g].push(...list));
+    this.uses = uses; this.parsed = { uses, lists };
+    this.arrange();
+  }
+  /* 重排時間線；回頭重算的車如果有護盾碰撞紀錄被丟掉，就再排一次 */
+  arrange() { for (let i = 0; i < 10; i++) if (!this.arrangeOnce()) return; }
+  arrangeOnce() {
+    const { uses, lists: answers } = this.parsed, lists = answers.map(l => l.slice());
+    let dropped = false;
+    this.visual = [[], [], []]; this.flights = [];
+    this.resolve(uses, answers).forEach((list, g) => lists[g].push(...list));
     for (let g = 0; g < 3; g++) {
       const list = lists[g].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const old = this.events[g];
@@ -290,7 +359,17 @@ export class TeamRace {
       if (i === old.length && i === list.length) continue;
       const cart = this.carts[g], t = i < list.length ? list[i].t : Infinity;
       if (cart.ei > i || (i < list.length && t < cart.clock)) this.rewind(g, Math.min(t, i < old.length ? old[i].t : Infinity), i);
+      const kept = this.touches[g].filter(x => x <= this.carts[g].clock);
+      if (kept.length < this.touches[g].length) { this.touches[g] = kept; dropped = true; }
     }
+    return dropped;
+  }
+  /* 第 t 秒時哪些人手上有道具卡 [{ uid, g }]（老鷹卡選目標用） */
+  holders(t) {
+    const h = handCounter(this.parsed.lists, this.uses);
+    for (const v of this.visual.flat().filter(v => v.kind === 'eagle' && v.at <= t).sort((a, b) => a.at - b.at)) { h.to(v.at); h.take(v.victim); }
+    h.to(t);
+    return [0, 1, 2].flatMap(g => h.holders(g).map(uid => ({ uid, g })));
   }
   rewind(g, t, firstChanged) {
     const saves = this.saves[g];
@@ -304,12 +383,15 @@ export class TeamRace {
     for (let g = 0; g < 3; g++) {
       const gems = list[g] || null;
       if ((this.gems[g]?.length || 0) === (gems?.length || 0) && this.gems[g]?.[0] === gems?.[0]) continue;
-      this.gems[g] = gems; this.saves[g] = [];
+      this.gems[g] = gems; this.saves[g] = []; this.touches[g] = [];
       this.carts[g] = new TeamCart(this.caps, gems);
     }
+    this.arrange();
   }
   /* 算到出發後 t 秒 */
-  advance(t) {
+  advance(t) { for (let i = 0; i < 60; i++) { if (!this.run(t)) return; this.arrange(); } }
+  /* 有護盾因為壓到黏液而啟動時回傳 true：後面的攻擊要重新排 */
+  run(t) {
     for (let g = 0; g < 3; g++) {
       const cart = this.carts[g], list = this.events[g], saves = this.saves[g];
       let budget = 40000;
@@ -319,8 +401,14 @@ export class TeamRace {
         if (cart.finished !== null) { cart.clock += TEAM_STEP; cart.coast(TEAM_STEP); continue; }
         cart.tick(TEAM_STEP, this.length);
         if (cart.finished !== null) cart.clock = Math.max(cart.clock, cart.finished);
+        if (cart.touched !== null) {
+          const at = cart.touched;
+          cart.touched = null;
+          if (!this.touches[g].includes(at)) { this.touches[g].push(at); return true; }
+        }
       }
     }
+    return false;
   }
   /* 畫面用：組車在 t 秒時的狀態（步與步之間用速度補，畫面才不會一頓一頓） */
   state(g, t) {

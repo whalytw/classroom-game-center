@@ -1,14 +1,14 @@
 /* 礦車競速 — 分組競賽的道具卡
-   ITEMS：十二種道具的名稱、圖示、說明、目標；drawItem：依名次抽卡（落後的組比較容易抽到強的）；pickTarget：出手時決定打誰
+   ITEMS：十四種道具的名稱、圖示、說明、目標；drawItem：依名次抽卡（落後的組比較容易抽到強的）；pickTarget：出手時決定打誰
    ItemFx：道具在 3D 場景裡的樣子（平板、大螢幕共用）。要畫什麼全部由 TeamRace 的 visual／flights 時間線決定，
            所以每台機器看到的一樣，重新整理也接得上。 */
 import * as THREE from 'three';
 
 export const ITEMS = {
   mushroom: { icon: '🍄', name: '火箭蘑菇', desc: '從目前速度再快 15 km/h，持續 3 秒', aim: 'self' },
-  star: { icon: '⭐', name: '無敵星星', desc: '8 秒內不怕答錯、不怕攻擊；還能解凍、壓過黏液', aim: 'self' },
+  star: { icon: '⭐', name: '無敵星星', desc: '8 秒內不怕答錯、不怕任何攻擊；還能解凍、解除降級、壓過黏液', aim: 'self' },
   magnet: { icon: '🧲', name: '磁力拖拉', desc: '拉住前一隊：自己加速、對方減速', aim: 'ahead' },
-  shield: { icon: '🛡️', name: '能量護盾', desc: '擋下下一次攻擊', aim: 'self' },
+  shield: { icon: '🛡️', name: '能量護盾', desc: '第一次被攻擊時自動啟動，3 秒內什麼攻擊都擋下；擋不住閃電', aim: 'self' },
   rewind: { icon: '⏪', name: '時光倒轉', desc: '答錯的減速一筆勾銷', aim: 'self' },
   banana: { icon: '🍌', name: '香蕉皮', desc: '後面那隊打滑，掉 15 km/h', aim: 'behind' },
   shell: { icon: '🐢', name: '追蹤龜殼', desc: '打中前一隊，翻車停 2 秒', aim: 'ahead' },
@@ -16,13 +16,22 @@ export const ITEMS = {
   ink: { icon: '🦑', name: '墨魚汁', desc: '前一隊的畫面被墨汁遮住 5 秒', aim: 'ahead' },
   freeze: { icon: '🧊', name: '冰凍光線', desc: '隨機一隊變冰塊：5 秒內每秒掉 15 km/h', aim: 'random' },
   ghost: { icon: '👻', name: '幽靈卡', desc: '隨機偷走一隊 10% 的加速秒數（先偷最高 JET 等級的）', aim: 'random' },
-  slime: { icon: '🟢', name: '黏黏卡', desc: '隨機一隊前方 150 公尺掉下 5～8 灘黏液，壓到掉 5 km/h、纏住 1.5 秒', aim: 'random' }
+  slime: { icon: '🟢', name: '黏黏卡', desc: '隨機一隊前方 150 公尺掉下 5～8 灘黏液，壓到掉 5 km/h、纏住 1.5 秒', aim: 'random' },
+  eagle: { icon: '🦅', name: '老鷹卡', desc: '老鷹飛到別隊某個人的畫面上，隨機叼走他的一張道具卡', aim: 'holder' },
+  curse: { icon: '😈', name: '降級卡', desc: '隨機詛咒一隊 10 秒：JET 等級降一級，加速秒數照樣消耗', aim: 'random' }
 };
+/* 道具說明頁 */
+const AIM_TEXT = { self: '自己用', ahead: '打前一隊', behind: '打後一隊', others: '打其他兩隊', random: '隨機打一隊', holder: '隨機找一人' };
+export function itemGuide() {
+  const card = ([id, I]) => `<div class="rj-gcard ${I.aim === 'self' ? 'self' : 'atk'}" data-item="${id}"><i>${I.icon}</i><div><b>${I.name}</b><em>${AIM_TEXT[I.aim]}</em><p>${I.desc}</p></div></div>`;
+  const all = Object.entries(ITEMS), part = (title, list) => `<h3>${title}</h3><div class="rj-gcards">${list.map(card).join('')}</div>`;
+  return part('🛡️ 幫自己隊', all.filter(([, I]) => I.aim === 'self')) + part('🎯 對付別隊', all.filter(([, I]) => I.aim !== 'self'));
+}
 /* 抽卡機率（權重）：第一名多拿防守、陷害後面的卡；最後一名多拿衝刺、追趕的卡 */
 const WEIGHTS = {
-  first: { banana: 22, shield: 18, rewind: 12, slime: 12, ink: 9, mushroom: 9, star: 7, freeze: 6, shell: 5 },
-  middle: { mushroom: 13, shell: 13, magnet: 11, freeze: 10, ink: 10, slime: 10, ghost: 9, banana: 8, shield: 6, rewind: 6, star: 5, lightning: 2 },
-  last: { mushroom: 17, magnet: 15, ghost: 15, shell: 13, star: 11, freeze: 9, lightning: 7, ink: 5, rewind: 4, shield: 4 }
+  first: { banana: 20, shield: 18, rewind: 11, slime: 12, curse: 8, eagle: 7, ink: 9, mushroom: 9, star: 7, freeze: 6, shell: 5 },
+  middle: { mushroom: 13, shell: 13, magnet: 11, freeze: 10, ink: 10, slime: 10, ghost: 9, eagle: 8, curse: 8, banana: 8, shield: 6, rewind: 6, star: 5, lightning: 2 },
+  last: { mushroom: 17, magnet: 15, ghost: 15, shell: 13, star: 11, curse: 10, freeze: 9, eagle: 7, lightning: 7, ink: 5, rewind: 4, shield: 4 }
 };
 export function drawItem(rank, teams, random = Math.random) {
   const w = rank <= 1 ? WEIGHTS.first : rank >= teams ? WEIGHTS.last : WEIGHTS.middle;
@@ -43,6 +52,12 @@ export function pickTarget(it, g, ranked, random = Math.random) {
   const ahead = ranked[i - 1], behind = ranked[i + 1];
   if (aim === 'behind') return (behind || ahead)?.g ?? null;
   return (ahead || behind)?.g ?? null;   // 第一名丟「前一隊」的道具就打第二名
+}
+
+/* 老鷹卡：從別隊（還在跑的優先）手上有卡的人裡面隨機挑一位；沒有人有卡就回傳 null */
+export function pickHolder(g, ranked, holders, random = Math.random) {
+  const others = holders.filter(h => h.g !== g), live = others.filter(h => ranked.some(e => e.g === h.g && e.fin == null));
+  return live.length ? live[Math.floor(random() * live.length)] : null;
 }
 
 /* ---------- 3D 樣子 ---------- */
@@ -88,9 +103,34 @@ export class ItemFx {
       beam: new THREE.MeshBasicMaterial({ color: '#c06bff', opacity: .7, side: THREE.DoubleSide, ...add }),
       bolt: new THREE.SpriteMaterial({ map: boltTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
       ghost: new THREE.SpriteMaterial({ map: emojiTexture('👻'), transparent: true, depthWrite: false }),
+      eagle: new THREE.SpriteMaterial({ map: emojiTexture('🦅'), transparent: true, depthWrite: false }),
+      curse: new THREE.SpriteMaterial({ map: emojiTexture('😈'), transparent: true, depthWrite: false }),
       slime: new THREE.MeshStandardMaterial({ color: '#57e03c', emissive: '#2fae1c', emissiveIntensity: .6, roughness: .18, metalness: 0 })
     };
     this.slimes = [];   // 軌道上的黏液（共用一池）
+    this.purple = new Map();   // 原本的車身材質 → 發紫光的複本
+  }
+  /* 降級卡：整台車身閃紫光（on＝false 時換回原本的材質） */
+  curseBody(k, root, on, t) {
+    if (!on) {
+      if (k.cursed.size) { for (const [mesh, mat] of k.cursed) mesh.material = mat; k.cursed.clear(); }
+      return;
+    }
+    const swap = m => {
+      if (!m?.isMeshStandardMaterial && !m?.isMeshPhongMaterial && !m?.isMeshLambertMaterial) return m;
+      if (m.userData.curseOf) return m;
+      let c = this.purple.get(m);
+      if (!c) { c = m.clone(); c.userData = { curseOf: true }; c.emissive.set('#a012ff'); c.emissiveMap = null; this.purple.set(m, c); }
+      return c;
+    };
+    root.traverse(o => {
+      if (!o.isMesh || k.cursed.has(o)) return;
+      const next = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+      if (Array.isArray(next) ? next.every((m, i) => m === o.material[i]) : next === o.material) return;
+      k.cursed.set(o, o.material); o.material = next;
+    });
+    const glow = .25 + .95 * Math.pow(.5 + .5 * Math.sin(t * 8), 2);   // 一明一暗
+    for (const c of this.purple.values()) c.emissiveIntensity = glow;
   }
   slimeMesh(i) {
     let o = this.slimes[i];
@@ -131,13 +171,16 @@ export class ItemFx {
     let k = this.rigs.get(rig);
     if (k) return k;
     const m = (g, mat, name) => { const o = new THREE.Mesh(g, mat); o.name = name; o.visible = false; o.renderOrder = 7; rig.root.add(o); return o; };
-    const star = new THREE.MeshBasicMaterial().copy(this.mat.star);
+    const star = new THREE.MeshBasicMaterial().copy(this.mat.star), bubble = this.mat.shield.clone();
     k = {
-      shield: m(this.geo.bubble, this.mat.shield, 'ItemShield'), star: m(this.geo.bubble, star, 'ItemStar'),
+      shield: m(this.geo.bubble, bubble, 'ItemShield'), star: m(this.geo.bubble, star, 'ItemStar'),
       ice: m(this.geo.ice, this.mat.ice, 'ItemIce'), flame: m(this.geo.cone, this.mat.flame, 'ItemFlame'),
-      bolt: new THREE.Sprite(this.mat.bolt), ghost: new THREE.Sprite(this.mat.ghost), starMat: star, base: rig.root.scale.x
+      bolt: new THREE.Sprite(this.mat.bolt), ghost: new THREE.Sprite(this.mat.ghost), eagle: new THREE.Sprite(this.mat.eagle.clone()), curse: new THREE.Sprite(this.mat.curse.clone()),
+      cursed: new Map(), starMat: star, base: rig.root.scale.x
     };
     k.ghost.scale.set(3.4, 3.4, 1); k.ghost.visible = false; k.ghost.renderOrder = 8; rig.root.add(k.ghost);
+    k.eagle.scale.set(5, 5, 1); k.curse.scale.set(2.2, 2.2, 1);
+    for (const o of [k.eagle, k.curse]) { o.visible = false; o.renderOrder = 8; rig.root.add(o); }
     k.shield.position.y = k.star.position.y = 1.2; k.ice.position.y = 1.2;
     k.flame.rotation.x = -Math.PI / 2; k.flame.position.set(0, .8, -3.4);
     k.bolt.scale.set(3, 24, 1); k.bolt.position.y = 13; k.bolt.visible = false; rig.root.add(k.bolt);
@@ -147,7 +190,9 @@ export class ItemFx {
   /* 換地圖時舊的車沒了：清掉 */
   prune() {
     const live = new Set(this.scene.lanes.map(l => l.rig));
-    for (const [rig, k] of this.rigs) if (!live.has(rig)) { k.starMat.dispose(); this.rigs.delete(rig); }
+    for (const [rig, k] of this.rigs) if (!live.has(rig)) { this.curseBody(k, rig.root, false); [k.starMat, k.shield.material, k.eagle.material, k.curse.material].forEach(m => m.dispose()); this.rigs.delete(rig); }
+    for (const c of this.purple.values()) c.dispose();
+    this.purple.clear();
     for (const [key, o] of this.flying) { o.removeFromParent(); this.flying.delete(key); }
     for (const o of this.slimes) o.removeFromParent();
   }
@@ -156,7 +201,7 @@ export class ItemFx {
   clear() {
     if (!this.live) return;
     this.live = false;
-    for (const [rig, k] of this.rigs) { for (const o of [k.shield, k.star, k.ice, k.flame, k.bolt, k.ghost]) o.visible = false; rig.root.scale.setScalar(k.base); }
+    for (const [rig, k] of this.rigs) { for (const o of [k.shield, k.star, k.ice, k.flame, k.bolt, k.ghost, k.eagle, k.curse]) o.visible = false; this.curseBody(k, rig.root, false); rig.root.scale.setScalar(k.base); }
     for (const [key, o] of this.flying) { o.removeFromParent(); this.flying.delete(key); }
     for (const o of this.slimes) o.visible = false;
   }
@@ -171,14 +216,30 @@ export class ItemFx {
       if (!lane) continue;
       const k = this.kit(lane.rig), root = lane.rig.root;
       const on = kind => sim.visual[g].find(v => v.kind === kind && v.at <= t && t < v.until);
-      const shield = on('shield'), pop = on('pop'), star = on('star'), boost = on('boost'), freeze = on('freeze');
+      const shield = on('shield'), guard = on('guard'), pop = on('pop'), star = on('star'), boost = on('boost'), freeze = on('freeze');
       const bolt = on('lightning'), shell = on('shell'), banana = on('banana'), pull = on('pull');
-      const ghosted = on('ghosted'), steal = on('steal');
-      k.shield.visible = !!(shield || pop) && lane.present;
+      const ghosted = on('ghosted'), steal = on('steal'), eagle = on('eagle') || on('eaglemiss'), curse = on('curse');
+      // 護盾：待命時只有淡淡一層；第一次被攻擊時亮起來，3 秒內慢慢消失，擋到東西會震一下
+      k.shield.visible = !!(shield || guard) && lane.present;
       if (k.shield.visible) {
-        const s = pop ? 1 + (t - pop.at) * 1.6 : 1 + Math.sin(t * 4) * .04;
-        k.shield.scale.setScalar(s);
-        this.mat.shield.opacity = pop ? .5 * (1 - (t - pop.at) / .8) : .32;
+        const hit = pop ? Math.max(0, 1 - (t - pop.at) / .5) : 0;
+        k.shield.scale.setScalar(1 + (guard ? .08 : Math.sin(t * 3) * .03) + hit * .22);
+        k.shield.material.opacity = guard ? .62 * (1 - (t - guard.at) / (guard.until - guard.at)) + hit * .3 : .13 + Math.sin(t * 3) * .03;
+      }
+      // 降級卡：車身閃紫光，車頂冒出小惡魔
+      this.curseBody(k, root, !!curse && lane.present, t);
+      k.curse.visible = !!curse && lane.present;
+      if (curse) {
+        const fade = smooth(curse.at, curse.at + .3, t) * (1 - smooth(curse.until - .4, curse.until, t));
+        k.curse.position.set(Math.sin(t * 2.2) * 1.1, 3.6 + Math.sin(t * 3.1) * .3, 0); k.curse.material.opacity = fade;
+      }
+      // 老鷹：俯衝到車上，叼了卡片往上飛走
+      k.eagle.visible = !!eagle && lane.present;
+      if (eagle) {
+        const p = (t - eagle.at) / (eagle.until - eagle.at), down = Math.min(1, p / .4), up = Math.max(0, (p - .4) / .6);
+        k.eagle.position.set((1 - down) * 7 - up * 8, 2.6 + (1 - down) * 8 + up * 9, 0);
+        k.eagle.scale.set(5, 5 * (.82 + .18 * Math.sin(t * 22)), 1);
+        k.eagle.material.opacity = 1 - smooth(.8, 1, p);
       }
       k.star.visible = !!star && lane.present;
       if (star) { k.starMat.color.setHSL((t * 1.3) % 1, 1, .6); k.star.scale.setScalar(1.05 + Math.sin(t * 9) * .06); }
@@ -239,6 +300,7 @@ export class ItemFx {
     else if (it === 'lightning') { const s = new THREE.Sprite(this.mat.bolt); s.scale.set(1.5, 5, 1); g.add(s); }
     else if (it === 'ink') { const m = new THREE.Mesh(this.geo.shell, new THREE.MeshBasicMaterial({ color: '#1b1024' })); g.add(m); }
     else if (it === 'ghost') { const s = new THREE.Sprite(this.mat.ghost); s.scale.set(3, 3, 1); g.add(s); }
+    else if (it === 'eagle' || it === 'curse') { const s = new THREE.Sprite(this.mat[it]); s.scale.setScalar(it === 'eagle' ? 4.5 : 2.6); g.add(s); }
     else if (it === 'slime') { const m = new THREE.Mesh(this.geo.slime, this.mat.slime); m.scale.setScalar(.9); g.add(m); }
     else g.add(new THREE.Mesh(this.geo.shard, this.mat.shard));
     g.traverse(o => { o.frustumCulled = false; });

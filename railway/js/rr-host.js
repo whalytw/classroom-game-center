@@ -1,16 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr16';
-import { Ink } from './rr-ink.js?v=rr16';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr16';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr16';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr16';
-import { Confetti } from './rr-fx.js?v=rr16';
-import { Podium } from './rr-podium.js?v=rr16';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr16';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr16';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr16';
+import { connect, isPermissionError } from './rr-net.js?v=rr17';
+import { Ink } from './rr-ink.js?v=rr17';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr17';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr17';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr17';
+import { Confetti } from './rr-fx.js?v=rr17';
+import { Podium } from './rr-podium.js?v=rr17';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr17';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr17';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr17';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -533,7 +533,8 @@ function teamBroadcast() {
 const itemSeen = new Set();
 const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
   ghosted: ['👻', '被偷走加速！', 'item:ghost'], steal: ['👻', '偷到加速！', null], slime: ['🟢', '黏液來了！', 'item:slime'],
-  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾！', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
+  curse: ['😈', '降級！', 'item:curse'], eagle: ['🦅', '卡片被叼走！', 'item:snatch'], eaglemiss: ['🦅', '撲了個空', null], guard: ['🛡️', '護盾啟動！', 'item:shield'],
+  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾待命', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
 /* 第 i 條車道現在在畫面的哪一格（導播特寫時只有一格） */
 function rectFor(i) { const k = scene.views.findIndex(v => v.index === i); return k < 0 ? null : scene.viewRects()[k]; }
 function itemPop(g, html, cls, life) {
@@ -560,7 +561,9 @@ function hostItems(sim, t) {
     if (v.at > t || itemSeen.has(key)) continue;
     itemSeen.add(key);
     if (t - v.at > 1.5 || !HIT_WORD[v.kind]) continue;
-    const [icon, word, snd] = HIT_WORD[v.kind];
+    if (v.kind === 'guard' && sim.visual[g].some(x => x.kind === 'pop' && x.at === v.at)) continue;   // 已經會跳「護盾擋下」
+    let [icon, word, snd] = HIT_WORD[v.kind];
+    if (v.kind === 'eagle') word = `${Number(pos[v.victim]?.seat) || '?'} 號的卡被叼走！`;
     itemPop(g, `<i>${icon}</i><b>${word}</b>`, 'hit ' + v.kind, 1800);
     if (snd) sfx(snd);
   }
@@ -569,7 +572,7 @@ function hostItems(sim, t) {
     if (s.hit === null || s.hit > t || itemSeen.has(key)) continue;
     itemSeen.add(key);
     if (t - s.hit > 1) continue;
-    itemPop(g, s.ignored ? '<i>⭐</i><b>壓過去！</b>' : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
+    itemPop(g, s.ignored ? `<i>${s.ignored === 'shield' ? '🛡️' : '⭐'}</i><b>壓過去！</b>` : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
     if (!s.ignored) sfx('item:splat');
   }
 }

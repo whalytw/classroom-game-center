@@ -291,7 +291,29 @@ export class ScreenFx {
   }
   ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
   starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); } }
-  reset() { this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  cursed(on) { if (this.curseOn !== on) { this.curseOn = on; this.stage.classList.toggle('rj-cursed', on); } }
+  /* 老鷹俯衝下來，抓住 slot（畫面座標）的卡片，再往上飛走 */
+  eagle(icon, slot) {
+    const box = this.stage.getBoundingClientRect(), x = slot.left + slot.width / 2 - box.left, y = slot.top + slot.height / 2 - box.top;
+    const d = document.createElement('div');
+    d.className = 'rj-eagle';
+    d.innerHTML = `<b class="card">${icon}</b><i>🦅</i>`;
+    this.stage.append(d);
+    const bird = d.querySelector('i'), card = d.querySelector('b'), fly = { duration: 2200, fill: 'both' };
+    // 🦅 的圖案臉朝左：從右上俯衝到卡片、往左上飛走
+    const from = [x + 160 + Math.random() * 120, -180], to = [-200, -120 - Math.random() * 120], grab = .4;
+    const pos = (px, py, s = 1) => `translate(${px}px, ${py}px) translate(-50%, -50%) scale(${s})`;
+    bird.animate([
+      { transform: pos(from[0], from[1], 1.5), easing: 'cubic-bezier(.4,0,.7,1)' },
+      { transform: pos(x, y - 62, 1), offset: grab, easing: 'linear' },
+      { transform: pos(x, y - 58, 1.08), offset: grab + .06, easing: 'cubic-bezier(.4,0,.8,.8)' },
+      { transform: pos(to[0], to[1], 1.6) }], fly);
+    card.animate([
+      { transform: pos(x, y) }, { transform: pos(x, y), offset: grab }, { transform: pos(x, y + 6), offset: grab + .06, easing: 'cubic-bezier(.4,0,.8,.8)' },
+      { transform: pos(to[0], to[1] + 100, 1.3) + ' rotate(-25deg)' }], fly).onfinish = () => d.remove();
+    setTimeout(() => d.remove(), 3000);
+  }
+  reset() { this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {

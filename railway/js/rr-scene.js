@@ -6,20 +6,20 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr16';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr17';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr16';
+import { RaceRift } from '../engine/rift-world.js?v=rr17';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr16';
-import { candyEnvironment } from './rr-candy.js?v=rr16';
-import { dinoEnvironment } from './rr-dino.js?v=rr16';
-import { skyEnvironment } from './rr-sky.js?v=rr16';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr16';
-import { CartFx } from './rr-fx.js?v=rr16';
-import { RiftPlay } from './rr-rift-play.js?v=rr16';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr16';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr17';
+import { candyEnvironment } from './rr-candy.js?v=rr17';
+import { dinoEnvironment } from './rr-dino.js?v=rr17';
+import { skyEnvironment } from './rr-sky.js?v=rr17';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr17';
+import { CartFx } from './rr-fx.js?v=rr17';
+import { RiftPlay } from './rr-rift-play.js?v=rr17';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr17';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -50,7 +50,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr16', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr17', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {

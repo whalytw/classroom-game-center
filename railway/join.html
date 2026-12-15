@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr16">
+<link rel="stylesheet" href="css/rr-join.css?v=rr17">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr16"></script>
+<script type="module" src="js/rr-join.js?v=rr17"></script>
 </head>
 <body class="rj">
 
@@ -78,6 +78,7 @@
       <div class="rj-wait-icon">🚂</div>
       <p id="waitTitle">等老師開始比賽</p>
       <small id="waitText">請看大螢幕</small>
+      <button id="guideBtn" class="rj-btn rj-guidebtn hidden" type="button">🎴 看道具卡說明</button>
       <div id="resultBox" class="rj-result hidden"></div>
     </div>
   </aside>
@@ -100,6 +101,15 @@
   </div>
 </section>
 <div id="badgePop" class="rj-badgepop"></div>
+
+<!-- 道具卡說明（分組競賽，比賽開始前） -->
+<section id="guideView" class="rj-pickview rj-guide hidden">
+  <div class="box">
+    <header><h2>🎴 分組競賽・道具卡 <em id="guideTeam"></em></h2><button id="guideClose" class="rj-btn go small" type="button">看完了</button></header>
+    <p class="rj-guidehow"><b>每答對 3 題</b>抽一張，<b>最多拿 2 張</b>。比賽中點畫面右邊的卡片就會使用。</p>
+    <div id="guideCards" class="rj-guidecards"></div>
+  </div>
+</section>
 
 <!-- 蓋住整個畫面的訊息（座號被釋放、連線中斷） -->
 <section id="coverView" class="rj-cover hidden">
