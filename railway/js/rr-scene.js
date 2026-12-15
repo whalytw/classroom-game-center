@@ -6,19 +6,19 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr13';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr14';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr13';
+import { RaceRift } from '../engine/rift-world.js?v=rr14';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr13';
-import { candyEnvironment } from './rr-candy.js?v=rr13';
-import { dinoEnvironment } from './rr-dino.js?v=rr13';
-import { skyEnvironment } from './rr-sky.js?v=rr13';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr13';
-import { CartFx } from './rr-fx.js?v=rr13';
-import { RiftPlay } from './rr-rift-play.js?v=rr13';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr14';
+import { candyEnvironment } from './rr-candy.js?v=rr14';
+import { dinoEnvironment } from './rr-dino.js?v=rr14';
+import { skyEnvironment } from './rr-sky.js?v=rr14';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr14';
+import { CartFx } from './rr-fx.js?v=rr14';
+import { RiftPlay } from './rr-rift-play.js?v=rr14';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -35,9 +35,21 @@ const ASSET_BASE = (() => {
 export const assetUrl = p => new URL(p, new URL(ASSET_BASE, location.href)).href;
 globalThis.RR_ASSET_BASE = assetUrl('./');   // 異次元的材質、太空船模型也從這裡讀
 
+/* 素材離線快取：註冊 railway/sw.js，素材清單版本換了就換一份快取（網址加 ?nocache=1 可關掉） */
+let cacheAsked = false;
+export function enableAssetCache(version) {
+  if (cacheAsked || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+  cacheAsked = true;
+  if (new URLSearchParams(location.search).has('nocache')) { navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => r.unregister())).catch(() => {}); return; }
+  const url = new URL('../sw.js', import.meta.url);
+  url.searchParams.set('v', String(version || 1)); url.searchParams.set('base', assetUrl('./'));
+  navigator.serviceWorker.register(url.href, { scope: new URL('../', import.meta.url).pathname }).catch(e => console.warn('素材快取沒有啟用', e));
+  navigator.storage?.persist?.().catch(() => {});   // 請瀏覽器不要自動清掉
+}
+
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr13', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr14', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -126,6 +138,7 @@ export class RaceScene {
 
   async init() {
     this.manifest = await loadManifest();
+    enableAssetCache(this.manifest.version);
     const renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = false;

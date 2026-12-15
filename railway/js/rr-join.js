@@ -2,16 +2,16 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr13';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr13';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr13';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr13';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr13';
+import { connect, isPermissionError } from './rr-net.js?v=rr14';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr14';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr14';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr14';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr14';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr13';
-import { GEM_INFO } from './rr-rift-play.js?v=rr13';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr13';
-import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr13';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT } from './rr-lane.js?v=rr14';
+import { GEM_INFO } from './rr-rift-play.js?v=rr14';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr14';
+import { ITEMS, drawItem, pickTarget, ItemFx } from './rr-items.js?v=rr14';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -191,6 +191,7 @@ async function onGameState(v) {
   S = sanitize(gs.settings, books);
   setVolume(S.volume);
   ensureWorld();
+  if (!$('loading').classList.contains('hidden')) loadingMode();
   applyFocus();
   loadUnits();
   if (gs.status === 'racing' && gs.rid && race?.rid !== gs.rid) startRace();
@@ -212,17 +213,37 @@ function applyFocus() {
   for (const j of [0, 1, 2]) if (j !== i && scene.lanes[j]?.driverId === myDriver) scene.setLaneDriver(j, driverForSeat(scene.manifest, seat + j + 1));
   scene.snapCameras();
 }
-/* 地圖或畫質改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖） */
-async function ensureWorld() {
+/* 讀取畫面：還沒有賽道、或比賽中等新賽道時蓋住整個畫面；其他時候（老師在調設定）只在角落顯示進度，舊賽道照常看得到 */
+function loadingMode() { $('loading').classList.toggle('mini', !!scene?.world && gs?.status !== 'racing'); }
+/* 地圖或畫質改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖）
+   老師在調設定時（不在比賽中）等他停手 2.5 秒才重鋪，連改好幾項也只鋪一次 */
+const SETTLE_MS = 2500;
+let settleKey = null, settleTimer = 0;
+async function ensureWorld(settled = false) {
   if (!scene?.renderer || !S) return;
   if (scene.resolution !== S.res) scene.setResolution(S.res);
   const key = mapKey(mapOf(S));
   // 換畫質要開關陰影也得重鋪；比賽中先不鋪，等這場結束
   const shadowsChanged = !!scene.shadows !== scene.wantShadows && !(race?.joined && !race.ended && gs?.status === 'racing');
-  if ((key === builtKey && !shadowsChanged) || building === key + scene.wantShadows) return;
+  if ((key === builtKey && !shadowsChanged) || building === key + scene.wantShadows) {
+    if (settleKey && key === builtKey) { clearTimeout(settleTimer); settleKey = null; $('loading').classList.add('hidden'); }   // 老師又改回原本的設定
+    return;
+  }
+  if (!settled && scene.world && key !== builtKey && gs?.status !== 'racing') {
+    if (settleKey !== key) {
+      settleKey = key; clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => { if (settleKey === key) { settleKey = null; ensureWorld(true); } }, SETTLE_MS);
+      if (!building) {
+        $('loading').classList.remove('hidden'); loadingMode();
+        $('loadTitle').textContent = '老師正在調整賽道…'; $('loadBar').style.width = '3%'; $('loadText').textContent = '調整好就換新的賽道';
+      }
+    }
+    return;
+  }
+  clearTimeout(settleTimer); settleKey = null;
   building = key + scene.wantShadows;
-  $('loading').classList.remove('hidden');
-  $('loadTitle').textContent = '正在鋪設今天的賽道…';
+  $('loading').classList.remove('hidden'); loadingMode();
+  $('loadTitle').textContent = scene.world ? '正在換新的賽道…' : '正在鋪設今天的賽道…';
   const drivers = [scene.lanes[0]?.driverId || driverForSeat(scene.manifest, seat + 1), myDriver, scene.lanes[2]?.driverId || driverForSeat(scene.manifest, seat + 2)];
   try {
     const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key + scene.wantShadows) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });

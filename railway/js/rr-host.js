@@ -1,16 +1,16 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr13';
-import { Ink } from './rr-ink.js?v=rr13';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr13';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr13';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr13';
-import { Confetti } from './rr-fx.js?v=rr13';
-import { Podium } from './rr-podium.js?v=rr13';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr13';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr13';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr13';
+import { connect, isPermissionError } from './rr-net.js?v=rr14';
+import { Ink } from './rr-ink.js?v=rr14';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr14';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr14';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr14';
+import { Confetti } from './rr-fx.js?v=rr14';
+import { Podium } from './rr-podium.js?v=rr14';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr14';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr14';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr14';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

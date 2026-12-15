@@ -79,6 +79,12 @@ body.swap .rj-stage { order: 2; }
 .rj-loading .bar { height: 14px; border-radius: 8px; background: #22395a; overflow: hidden; }
 .rj-loading .bar i { display: block; height: 100%; width: 3%; background: linear-gradient(90deg, #3ccf7a, #ffd34d); transition: width .3s; }
 .rj-loading small { display: block; margin-top: 10px; color: var(--dim); }
+/* 老師在調設定：舊賽道照常顯示，進度縮到左上角 */
+.rj-loading.mini { inset: auto; left: 12px; top: 64px; display: block; padding: 10px 14px; border-radius: 14px; background: rgba(12, 22, 38, .86); border: 2px solid #2b4a70; pointer-events: none; z-index: 5; }
+.rj-loading.mini > div { width: 230px; text-align: left; }
+.rj-loading.mini p { font-size: .95rem; margin: 0 0 6px; }
+.rj-loading.mini .bar { height: 7px; }
+.rj-loading.mini small { margin-top: 5px; font-size: .78rem; }
 
 /* ---------- 題目區 ---------- */
 .rj-panel { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 12px 16px 14px; background: var(--panel); border-top: 3px solid var(--line); min-height: 38vh; }
