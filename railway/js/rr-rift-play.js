@@ -7,12 +7,12 @@
    畫面只看每台車的里程與噴射等級，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr14';
-import { UP } from './rr-rift-kit.js?v=rr14';
-import { whaleGeometry } from './rr-deepsea.js?v=rr14';
-import { sauropodGeometry } from './rr-dino.js?v=rr14';
-import { balloonGeometry } from './rr-sky.js?v=rr14';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr14';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr15';
+import { UP } from './rr-rift-kit.js?v=rr15';
+import { whaleGeometry } from './rr-deepsea.js?v=rr15';
+import { sauropodGeometry } from './rr-dino.js?v=rr15';
+import { balloonGeometry } from './rr-sky.js?v=rr15';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr15';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
