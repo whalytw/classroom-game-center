@@ -30,5 +30,13 @@ export const games = [
     enabled: true,
     hostPage: "./railway/host.html",
     joinPage: "./railway/join.html"
+  },
+  {
+    id: "bingo",
+    name: "賓果連線",
+    description: "全班平板各自排好賓果表，每輪先選希望號碼、再答一題數學實驗室的題目；答對的人越容易開出自己想要的號碼。全班同步看開獎動畫，先達到指定連線數的前幾名獲勝。",
+    enabled: true,
+    hostPage: "./bingo/host.html",
+    joinPage: "./bingo/join.html"
   }
 ];

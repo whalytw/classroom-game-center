@@ -1,0 +1,602 @@
+/* 賓果連線（Classroom Game Center 版）— 教師大螢幕
+   左：遊戲設定　中：QR Code／開獎看板／排行榜　右：已加入的學生（遊戲中依名次排）
+   狀態：setup（學生排表格）→ playing（一輪一輪：選號 → 作答 → 開獎）→ finished（排行榜）→「準備下一局」回到 setup。
+   每一輪由這一頁推進（大螢幕要一直開著）：
+     pick  選希望號碼（時間到或全員按確定）
+     quiz  每人一題數學實驗室的題目（時間到或全員作答完）
+     draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
+import { connect, isPermissionError } from './bg-net.js?v=bg1';
+import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, DRAW_LEAD, DRAW_HOLD,
+  sanitize, pointsOf, okPoints, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg1';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow } from './bg-anims.js?v=bg1';
+import { STYLES } from './bg-board.js?v=bg1';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg1';
+
+const LG = window.LG;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let token = params.get('t');
+
+let net, uid, pass, room, joinToken, studentUrl;
+let gs = null, draft = null, players = {}, active = {}, boards = {}, answers = {};
+let view = 'live', showQR = true, hostOk = true, lastLobby = '';
+const show = new DrawShow(document.body);
+const BOOKS = LG.BOOKS;
+const S = () => sanitize(gs?.settings, BOOKS, READY_ANIMS);
+window.addEventListener('pointerup', () => unlockAudio(), { capture: true });
+const autoKey = () => `cgcBingo.seen.${room}`;
+
+function fatal(msg) { const f = $('fatal'); f.textContent = msg; f.classList.remove('hidden'); }
+
+/* ---------- 啟動 ---------- */
+async function boot() {
+  try {
+    net = await connect('bg-host');
+    if (net.mock) window.__bgHost = { get net() { return net; }, get gs() { return gs; }, get boards() { return boards; }, get answers() { return answers; } };   // 本機測試用
+    if (net.mock && !token) { token = net.seedRoom().hostToken; history.replaceState({}, '', `?mock=1&t=${token}`); }
+    if (!token) throw new Error('網址中沒有教師控制通行證，請從管理中心複製「教師控制網址」。');
+    uid = await net.signIn();
+    pass = await net.get(`hostPasses/${token}`);
+    if (!pass) throw new Error('教師控制連結不存在、已關閉或已到期。');
+    room = pass.roomCode;
+    joinToken = pass.joinToken;
+    if (!joinToken) { try { joinToken = (await net.get(`rooms/${room}`))?.joinToken; } catch { /* 非管理員讀不到 */ } }
+    await net.set(`roomHosts/${room}/${uid}`, { hostToken: token, joinedAt: Date.now() });
+    $('roomCode').textContent = $('qrRoom').textContent = $('qrRoom2').textContent = room;
+    studentUrl = shortJoinUrl(joinToken || '');
+    $('joinUrl').textContent = studentUrl;
+
+    gs = await net.get(`gameState/${room}`);
+    if (!gs || gs.game !== 'bingo') {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('cgcBingo.teacherDraft') || 'null'); } catch { /* 略過 */ }
+      gs = { game: 'bingo', status: 'setup', settings: sanitize(saved, BOOKS, READY_ANIMS), settingsVer: 1, gid: '', updatedAt: net.TS };
+      await net.set(`gameState/${room}`, gs);
+    }
+    draft = sanitize(gs.settings, BOOKS, READY_ANIMS);
+    try { $('autoInc').checked = localStorage.getItem('cgcBingo.autoInclude') !== '0'; } catch { $('autoInc').checked = true; }
+    bindUI();
+    renderForm();
+    net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
+    net.on(`playerAccess/${room}`, v => { players = v || {}; autoInclude(); syncLobby(); renderRoster(); });
+    net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
+    net.on(`bgBoard/${room}`, v => { boards = v || {}; renderRoster(); },
+      e => fatal(isPermissionError(e) ? '讀不到學生的賓果表：請到 Firebase 發布 firebase-rules-v19.json（含 bgBoard、bgAns）。' : '讀取賓果表失敗：' + (e?.message || e)));
+    net.on(`bgAns/${room}`, v => { answers = v || {}; renderRoster(); renderPhase(); }, e => console.warn('讀取作答失敗', e));
+    net.on(`hostPasses/${token}`, v => {
+      hostOk = !!v && v.status === 'active' && Date.now() < v.expiresAt;
+      if (!hostOk) fatal('教師控制連結已關閉或到期。');
+      onState();
+    });
+    setInterval(tick, 250);
+    makeQR();
+    setQR(status() === 'setup');
+    if (status() === 'finished') setView('result');
+    onState();
+  } catch (e) {
+    console.error(e);
+    fatal(isPermissionError(e) ? '沒有權限：請確認 Firebase 規則已更新為 v19，且連結仍有效。' : (e?.message || '無法開啟教師頁。'));
+  }
+}
+
+/* ---------- 遊戲狀態 ---------- */
+const status = () => gs?.status || 'setup';
+const curGid = () => gs?.gid || '';
+const round = () => gs?.round || null;
+const drawnList = () => strToNums(gs?.drawn);
+const histRounds = () => (typeof gs?.hist === 'string' && gs.hist ? gs.hist.split('|').map(strToNums) : []);
+
+let lastStatus = null;
+function onState() {
+  const st = status(), s = S();
+  setVolume(s.volume);
+  const chip = $('stateChip');
+  chip.className = 'bh-chip ' + st;
+  chip.textContent = { setup: '準備中', playing: '遊戲中', finished: '遊戲結束' }[st] || st;
+  $('startBtn').classList.toggle('hidden', st === 'playing');
+  $('startBtn').textContent = st === 'finished' ? '↺ 準備下一局' : '▶ 開始遊戲';
+  $('endBtn').classList.toggle('hidden', st !== 'playing');
+  document.querySelectorAll('.bh-bar .bh-btn, .bh-rtools .bh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn'].includes(b.id)) b.disabled = !hostOk; });
+  $('setForm').classList.toggle('locked', st === 'playing');
+  document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'playing' || !hostOk || el.dataset.soon === '1'; });
+  if (st !== lastStatus) {
+    if (st === 'finished') { setView('result'); sfx('fanfare'); }
+    if (st === 'playing' && lastStatus) { setQR(false); setView('live'); }
+    lastStatus = st;
+  }
+  updateDraftNote();
+  renderRoster();
+  renderBoard();
+  renderPhase();
+  playDraw();
+  if (view === 'result') renderResult();
+}
+
+async function publish(extra = {}) {
+  const s = sanitize(draft, BOOKS, READY_ANIMS);
+  try { localStorage.setItem('cgcBingo.teacherDraft', JSON.stringify(s)); } catch { /* 略過 */ }
+  await net.update(`gameState/${room}`, Object.assign({ settings: s, settingsVer: (Number(gs.settingsVer) || 0) + 1, updatedAt: net.TS }, extra));
+}
+
+/* 參加這一局的學生：有勾選參加、而且交了這一局的表格 */
+function participants() {
+  const gid = curGid();
+  return playerList().filter(p => active[p.uid] === true).map(p => {
+    const b = boards[p.uid];
+    const cells = b && b.gid === gid ? strToCells(b.cells) : null;
+    return { uid: p.uid, seat: p.seat, cells: cells && validCells(cells, S().size) ? cells : null };
+  }).filter(p => p.cells);
+}
+const ansOf = (u, n) => answers?.[u]?.[curGid()]?.[n] || null;
+function pointsTotal() {
+  const out = {}, gid = curGid(), per = S().per;
+  for (const [u, byG] of Object.entries(answers || {})) {
+    const rs = byG?.[gid];
+    if (!rs) continue;
+    out[u] = Object.values(rs).reduce((a, r) => a + pointsOf(r?.a, per), 0);
+  }
+  return out;
+}
+function currentStandings() {
+  const s = S();
+  return standings(participants(), histRounds(), s.size, s.lines, pointsTotal());
+}
+
+async function start() {
+  const st = status();
+  if (st === 'playing') return;
+  if (st === 'finished') {
+    // 回到準備：學生可以重新排表格、換風格
+    await net.update(`gameState/${room}`, { status: 'setup', round: null, updatedAt: net.TS });
+    setQR(true);
+    setView('live');
+    return;
+  }
+  if (!activeCount() && joinedCount()) await setAll(true);
+  const total = activeCount();
+  if (!total && !confirm('還沒有學生參加，確定要開始嗎？')) return;
+  const notReady = playerList().filter(p => active[p.uid] === true && !boardDone(p.uid)).length;
+  if (notReady && !confirm(`還有 ${notReady} 位同學的表格沒有填滿。\n開始後會自動幫他們把空格隨機填好，確定開始？`)) return;
+  const s = sanitize(draft, BOOKS, READY_ANIMS);
+  const now = net.now(), gid = gameId();
+  await net.update('', { [`bgAns/${room}`]: null });
+  await publish({ status: 'playing', gid, drawn: '', hist: '', st: null, endedAt: null, startedAt: now,
+    round: { n: 1, ph: 'pick', t0: now + LEAD, t1: now + LEAD + s.pick * 1000, nums: '', anim: '' } });
+  setQR(false);
+  setView('live');
+}
+
+let ending = false;
+async function endGame(auto = false) {
+  if (ending || status() !== 'playing') return;
+  if (!auto && !confirm('確定結束這一局？\n還沒完成的同學依目前連線數排名。')) return;
+  ending = true;
+  try { await net.update(`gameState/${room}`, { status: 'finished', endedAt: net.TS, updatedAt: net.TS }); }
+  finally { ending = false; }
+}
+
+/* ---------- 每一輪的推進 ---------- */
+let busy = false;
+function tick() {
+  if (gs) renderClock();
+  document.querySelectorAll('[data-away]').forEach(el => { el.textContent = awayFor(el.dataset.away); });
+  if (busy || !hostOk || status() !== 'playing') return;
+  const r = round(), now = net.now();
+  if (!r) return;
+  const people = participants();
+  if (r.ph === 'pick') {
+    const all = people.length > 0 && people.every(p => ansOf(p.uid, r.n)?.c === true);
+    if (now >= r.t1 || (all && now >= r.t0 + 1500)) step(() => toQuiz(r));
+  } else if (r.ph === 'quiz') {
+    const all = people.length > 0 && people.every(p => ansOf(p.uid, r.n)?.a);
+    if (now >= r.t1 + QUIZ_GRACE || (all && now >= r.t0)) step(() => toDraw(r));
+  } else if (r.ph === 'draw') {
+    if (now >= r.t1) step(() => finishRound(r));
+  }
+}
+async function step(fn) {
+  busy = true;
+  try { await fn(); } catch (e) { console.error(e); } finally { setTimeout(() => { busy = false; }, 300); }
+}
+async function toQuiz(r) {
+  const s = S(), now = net.now();
+  await net.update(`gameState/${room}/round`, { ph: 'quiz', t0: now + QUIZ_LEAD, t1: now + QUIZ_LEAD + s.seconds * 1000 });
+}
+async function toDraw(r) {
+  const s = S(), n = s.size, drawn = new Set(drawnList());
+  const pool = [];
+  for (let v = 1; v <= n * n; v++) if (!drawn.has(v)) pool.push(v);
+  const entries = participants().map(p => { const a = ansOf(p.uid, r.n); return { id: p.uid, score: pointsOf(a?.a, s.per), wishes: strToNums(a?.w) }; });
+  const k = Math.min(s.per, pool.length);
+  const res = drawNumbers(entries, pool, k);
+  const anim = pickAnim(s.anims, Math.random, gs.lastAnim);
+  const now = net.now(), t0 = now + DRAW_LEAD;
+  lastHow = res.how;
+  await net.update(`gameState/${room}`, { lastAnim: anim, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k) + DRAW_HOLD, nums: numsToStr(res.nums), anim }) });
+}
+async function finishRound(r) {
+  const s = S(), nums = strToNums(r.nums);
+  const drawn = drawnList().concat(nums);
+  const hist = histRounds().concat([nums]);
+  const pts = pointsTotal();
+  const st = standings(participants(), hist, s.size, s.lines, pts);
+  const fin = st.filter(e => e.fin != null).length;
+  const need = Math.min(s.top, Math.max(1, st.length));
+  const over = (st.length && fin >= need) || drawn.length >= s.size * s.size;
+  const compact = {};
+  st.forEach(e => { compact[e.uid] = { l: e.lines, f: e.fin || 0, r: e.rank || 0, p: e.pts }; });
+  const upd = { drawn: numsToStr(drawn), hist: hist.map(numsToStr).join('|'), st: compact, updatedAt: net.TS };
+  if (over) Object.assign(upd, { status: 'finished', endedAt: net.TS, round: Object.assign({}, r, { ph: 'done' }) });
+  else { const now = net.now(); upd.round = { n: r.n + 1, ph: 'pick', t0: now + 800, t1: now + 800 + s.pick * 1000, nums: '', anim: '' }; }
+  await net.update(`gameState/${room}`, upd);
+}
+
+/* ---------- 開獎動畫（大螢幕也播） ---------- */
+let lastHow = null, announced = '';
+function playDraw() {
+  const r = round();
+  if (!r || r.ph !== 'draw' || status() !== 'playing') { if (show.playing && (!r || r.ph !== 'draw')) show.stop(); return; }
+  const nums = strToNums(r.nums);
+  if (!nums.length) return;
+  const key = `${curGid()}:${r.n}`;
+  if (net.now() > r.t1) return;
+  show.play({ key, id: r.anim, nums, max: S().size ** 2, startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`,
+    onEnd: () => announce(r, nums) });
+}
+/* 動畫結束：看板上亮起新號碼；有人新達標就在看板上方報名字 */
+function announce(r, nums) {
+  const key = `${curGid()}:${r.n}`;
+  if (announced === key) return;
+  announced = key;
+  renderBoard(nums);
+  const s = S(), before = new Set(drawnList()), after = new Set([...before, ...nums]);
+  const news = [];
+  participants().forEach(p => {
+    const a = completed(p.cells, s.size, before).length, b = completed(p.cells, s.size, after).length;
+    if (b > a) news.push({ seat: p.seat, lines: b, bingo: a < s.lines && b >= s.lines });
+  });
+  const bingo = news.filter(x => x.bingo).sort((a, b) => a.seat - b.seat);
+  if (bingo.length) { banner(`🎉 BINGO！${bingo.map(x => `<b>${x.seat}</b> 號`).join('、')}達到 ${s.lines} 條連線`, 'win'); sfx('bingo'); }
+  else if (news.length) { banner(`✨ ${news.slice(0, 8).map(x => `${x.seat} 號`).join('、')}${news.length > 8 ? ` 等 ${news.length} 人` : ''}連成新的一條線`, 'line'); sfx('line'); }
+}
+let bannerT = 0;
+function banner(html, cls) {
+  const el = $('banner');
+  el.innerHTML = html; el.className = 'bh-banner show ' + cls;
+  clearTimeout(bannerT); bannerT = setTimeout(() => { el.className = 'bh-banner'; }, 5200);
+}
+
+/* ---------- 中：開獎看板 ---------- */
+let boardKey = '';
+function renderBoard(extra = []) {
+  const s = S(), n = s.size, max = n * n;
+  const r = round();
+  // 開獎動畫播完前，看板還不顯示這一輪的號碼
+  // 準備下一局時，gameState 還留著上一局的號碼（給排行榜分頁用），開獎看板先清空
+  const prep = status() === 'setup';
+  const showNow = new Set(prep ? [] : drawnList().concat(extra));
+  const lastNums = prep ? [] : extra.length ? extra : histRounds().slice(-1)[0] || [];
+  const key = `${n}|${[...showNow].join(',')}|${lastNums.join(',')}`;
+  if (key === boardKey) return;
+  boardKey = key;
+  const el = $('numBoard');
+  el.style.setProperty('--cols', n <= 6 ? n * 2 : n);
+  let h = '';
+  for (let v = 1; v <= max; v++) h += `<b class="${showNow.has(v) ? 'on' : ''}${lastNums.includes(v) ? ' new' : ''}">${v}</b>`;
+  el.innerHTML = h;
+  $('latest').innerHTML = lastNums.length ? lastNums.map(v => `<b>${v}</b>`).join('') : '<span class="dim">還沒開獎</span>';
+  $('latest').parentElement.querySelector('h3').textContent = r && status() === 'playing' ? `最新開出（已開 ${showNow.size}／${max}）` : `已開出 ${showNow.size}／${max}`;
+}
+function renderPhase() {
+  const el = $('phase'), st = status(), r = round(), s = S();
+  if (!gs) return;
+  if (st === 'setup') { el.innerHTML = `<b>準備中</b><span>學生排好賓果表、選好美術風格後，按「開始遊戲」</span>`; el.className = 'bh-phase'; return; }
+  if (st === 'finished') { el.innerHTML = `<b>遊戲結束</b><span>共 ${histRounds().length} 輪、開出 ${drawnList().length} 個號碼</span>`; el.className = 'bh-phase done'; return; }
+  if (!r) return;
+  const people = participants();
+  const picked = people.filter(p => ansOf(p.uid, r.n)?.c === true).length;
+  const answered = people.filter(p => ansOf(p.uid, r.n)?.a).length;
+  const okN = people.filter(p => ansOf(p.uid, r.n)?.a === 'ok').length;
+  const text = {
+    pick: `<b>第 ${r.n} 輪｜選希望號碼</b><span>在表格上點選 ${s.per} 個最希望開出的號碼　已確定 <i>${picked}</i>／${people.length}</span>`,
+    quiz: `<b>第 ${r.n} 輪｜作答中</b><span>答對 ${okPoints(s.per)} 分、答錯 ${WRONG_POINTS} 分，得分越高越容易開出自己想要的號碼　已作答 <i>${answered}</i>／${people.length}</span>`,
+    draw: `<b>第 ${r.n} 輪｜開獎</b><span>本輪 ${answered} 人作答、${okN} 人答對</span>`,
+    done: `<b>第 ${r.n} 輪</b>`
+  }[r.ph] || '';
+  el.innerHTML = text;
+  el.className = 'bh-phase ' + r.ph;
+}
+function renderClock() {
+  const r = round(), el = $('phaseClock'), rb = $('roundBox');
+  if (status() !== 'playing' || !r) { el.textContent = ''; rb.textContent = ''; return; }
+  const now = net.now();
+  rb.innerHTML = `第 <b>${r.n}</b> 輪`;
+  if (r.ph === 'pick' || r.ph === 'quiz') {
+    const left = now < r.t0 ? r.t1 - r.t0 : r.t1 - now;
+    el.textContent = (r.ph === 'pick' ? '選號 ' : '作答 ') + mmss(left);
+    el.classList.toggle('low', now >= r.t0 && left <= 5000);
+  } else { el.textContent = '開獎中'; el.classList.remove('low'); }
+  renderPhaseCount();
+}
+let phaseCountT = 0;
+function renderPhaseCount() { const now = Date.now(); if (now - phaseCountT > 1000) { phaseCountT = now; renderPhase(); } }
+
+/* ---------- 排行榜 ---------- */
+function renderResult() {
+  const box = $('result');
+  if (!gs) return;
+  const s = S();
+  const list = status() === 'setup' ? [] : currentStandings();
+  const fin = list.filter(e => e.fin != null);
+  const rest = list.filter(e => e.fin == null);
+  if (!list.length) { box.innerHTML = '<div class="bh-empty">還沒有成績。按「開始遊戲」開始第一局。</div>'; return; }
+  const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r);
+  box.innerHTML = `
+    <h2>${status() === 'finished' ? '🏆 最終排行榜' : '目前排行'}<small>${s.size}×${s.size}｜${s.lines} 條連線完成｜前 ${s.top} 名</small></h2>
+    <div class="bh-podium">${fin.slice(0, 3).map(e => `<div class="pl r${e.rank}"><i>${medal(e.rank)}</i><b>${e.seat}</b><small>號</small><span>第 ${e.fin} 輪完成｜答題 ${e.pts} 分</span></div>`).join('') || '<div class="dim">還沒有人完成</div>'}</div>
+    <table class="bh-table"><thead><tr><th>名次</th><th>座號</th><th>連線</th><th>完成輪</th><th>答題總分</th></tr></thead><tbody>
+    ${fin.concat(rest).map(e => `<tr class="${e.fin != null ? 'fin' : ''}"><td>${e.rank ? medal(e.rank) : '—'}</td><td><b>${e.seat}</b> 號</td><td>${e.lines} 條</td><td>${e.fin ?? '—'}</td><td>${e.pts}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+/* ---------- 左：設定 ---------- */
+function opt(v, label, cur) { return `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${label}</option>`; }
+const openSecs = new Set(['bank']);
+function sec(id, title, body) { return `<details class="bh-sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary>${title}</summary><div class="bh-secbody">${body}</div></details>`; }
+function renderForm() {
+  const d = draft, bk = BOOKS[d.book];
+  const books = LG.bank.books();
+  const mechs = Object.keys(LG.MECH).filter(m => LG.bank.levels[m]);
+  const units = bk ? bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${u.id}"${d.units.includes(u.id) ? ' checked' : ''}><span>${esc(u.tag)}　${esc(u.name)}</span></label>`).join('') : '';
+  const groups = bk?.groups?.length ? `<div class="bh-groups">${bk.groups.map(([label, ids]) => `<button type="button" class="bh-chipbtn" data-group="${ids.join(',')}">${esc(label)}</button>`).join('')}<button type="button" class="bh-chipbtn" data-group="all">全部</button></div>` : '';
+  const animBox = Object.entries(ANIMS).map(([id, a]) => `<label class="bh-unit${a.ready ? '' : ' soon'}"><input type="checkbox" data-anim="${id}"${d.anims.includes(id) ? ' checked' : ''}${a.ready ? '' : ' data-soon="1" disabled'}><span>${a.icon} ${esc(a.name)}${a.ready ? '' : '<small>製作中</small>'}</span></label>`).join('');
+  $('setForm').innerHTML = `
+    <div class="bh-grid2">
+      <div class="bh-f"><label>表格大小</label><select data-k="size">${SIZES.map(n => opt(n, `${n}×${n}（1～${n * n}）`, d.size)).join('')}</select></div>
+      <div class="bh-f"><label>完成條件</label><select data-k="lines">${LINE_OPTS.map(n => opt(n, `${n} 條連線`, d.lines)).join('')}</select></div>
+      <div class="bh-f"><label>結束條件</label><select data-k="top">${TOP_OPTS.map(n => opt(n, `前 ${n} 名完成`, d.top)).join('')}</select></div>
+      <div class="bh-f"><label>每輪開出</label><select data-k="per">${PER_OPTS.map(n => opt(n, `${n} 個號碼`, d.per)).join('')}</select></div>
+      <div class="bh-f"><label>每題秒數</label><select data-k="seconds">${SECONDS.map(n => opt(n, `${n} 秒`, d.seconds)).join('')}</select></div>
+      <div class="bh-f"><label>選號時間</label><select data-k="pick">${PICK_OPTS.map(n => opt(n, `${n} 秒`, d.pick)).join('')}</select></div>
+    </div>
+    <div class="bh-hint">答對 <b>${okPoints(d.per)}</b> 分、答錯 <b>${WRONG_POINTS}</b> 分、沒作答 0 分；每輪依得分比例決定開出誰希望的號碼。</div>
+    ${sec('bank', '題庫（沿用數學實驗室）', `
+      <div class="bh-grid2">
+        <div class="bh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, esc(b.label), d.book)).join('')}</select></div>
+        <div class="bh-f"><label>難度</label><select data-k="difficulty">${Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join('')}</select></div>
+      </div>
+      ${groups}
+      <div class="bh-units">${units}</div>`)}
+    ${sec('mech', `玩法（${mechs.length - d.mechOff.filter(m => mechs.includes(m)).length}／${mechs.length} 種）`, `
+      <div class="bh-hint">每題從勾選的玩法隨機抽一種。</div>
+      <div class="bh-units mech">${mechs.map(m => `<label class="bh-unit"><input type="checkbox" data-mech="${m}"${d.mechOff.includes(m) ? '' : ' checked'}><span>${esc(LG.MECH[m].label)}</span></label>`).join('')}</div>`)}
+    ${sec('anim', `開獎動畫（${d.anims.length ? `勾選 ${d.anims.length} 支` : '全部隨機'}）`, `
+      <div class="bh-hint">不勾 = 從全部已完成的動畫隨機播；勾選 = 只從勾選的動畫隨機播。</div>
+      <div class="bh-units anim">${animBox}</div>
+      <a class="bh-link" href="anims.html" target="_blank" rel="noopener">▶ 開啟動畫檢視頁</a>`)}
+    ${sec('etc', '其他', `
+      <div class="bh-grid2">
+        <div class="bh-f"><label>班級人數（座號）</label><input type="number" data-k="classSize" min="5" max="60" value="${d.classSize}"></div>
+        <div class="bh-f"><label>音量</label><select data-k="volume">${VOLUMES.map(v => opt(v, VOL_LABEL[v], d.volume)).join('')}</select></div>
+      </div>
+      <div class="bh-hint">學生可選的美術風格：${Object.values(STYLES).filter(x => x.ready).map(x => x.icon + x.name).join('、')}（其餘製作中）</div>`)}
+    <div id="estimate" class="bh-est"></div>`;
+  updateEstimate();
+  onState();
+}
+function updateEstimate() {
+  const d = sanitize(draft, BOOKS, READY_ANIMS), el = $('estimate');
+  if (!el) return;
+  const rounds = estimateRounds(d);
+  const per = d.pick + d.seconds * 0.8 + 12 + DRAW_HOLD / 1000 + (QUIZ_LEAD + DRAW_LEAD) / 1000 + 2;
+  el.innerHTML = `預估約 <b>${rounds}</b> 輪、<b>${Math.round(rounds * per / 60)}</b> 分鐘<small>（每輪約 ${Math.round(per)} 秒；答對的人多時會比較快）</small>`;
+}
+function onFormChange(e) {
+  const t = e.target;
+  if (t.dataset.k) {
+    let v = t.value;
+    if (['size', 'lines', 'top', 'per', 'seconds', 'pick', 'classSize'].includes(t.dataset.k)) v = Number(v);
+    if (t.dataset.k === 'volume') v = Number(v);
+    draft[t.dataset.k] = v;
+    if (t.dataset.k === 'book') draft.units = [];
+    draft = sanitize(draft, BOOKS, READY_ANIMS);
+    changed(['book', 'per', 'size'].includes(t.dataset.k));
+    return;
+  }
+  if (t.dataset.unit) {
+    const u = Number(t.dataset.unit);
+    const set = new Set(draft.units);
+    if (t.checked) set.add(u); else set.delete(u);
+    if (!set.size) { t.checked = true; return; }
+    draft.units = [...set];
+    changed(false);
+  }
+  if (t.dataset.mech) {
+    const set = new Set(draft.mechOff);
+    if (t.checked) set.delete(t.dataset.mech); else set.add(t.dataset.mech);
+    const all = Object.keys(LG.MECH).filter(m => LG.bank.levels[m]);
+    if (all.filter(m => !set.has(m)).length < 2) { t.checked = true; alert('至少要留 2 種玩法。'); return; }
+    draft.mechOff = [...set];
+    changed(true);
+  }
+  if (t.dataset.anim) {
+    const set = new Set(draft.anims);
+    if (t.checked) set.add(t.dataset.anim); else set.delete(t.dataset.anim);
+    draft.anims = [...set];
+    changed(true);
+  }
+}
+function onFormClick(e) {
+  const g = e.target.closest('[data-group]');
+  if (!g) return;
+  const bk = BOOKS[draft.book];
+  draft.units = g.dataset.group === 'all' ? bk.unitIds.slice() : g.dataset.group.split(',').map(Number);
+  changed(true);
+}
+async function changed(rerender) {
+  if (rerender) renderForm();
+  else updateEstimate();
+  syncLobby();
+  if (status() !== 'playing') await publish();
+}
+function updateDraftNote() {
+  const el = $('draftNote');
+  if (!el || !gs) return;
+  el.textContent = status() === 'playing' ? '遊戲中不能改設定；結束後可以調整。' : '設定一改，學生平板立刻更新（表格大小改了要重新排）。';
+}
+
+/* ---------- 右：學生名單 ---------- */
+const playerList = () => Object.entries(players).map(([u, p]) => ({ uid: u, seat: Number(p.seat) })).sort((a, b) => a.seat - b.seat);
+const joinedCount = () => playerList().length;
+const activeCount = () => playerList().filter(p => active[p.uid] === true).length;
+const isAway = u => players[u]?.away === true;
+const awayFor = u => mmss(Math.max(0, net.now() - (Number(players[u]?.awayAt) || net.now())));
+function boardDone(u) { const b = boards[u]; const c = b ? strToCells(b.cells) : []; return validCells(c, S().size); }
+function autoInclude() {
+  if (!$('autoInc').checked || !hostOk) return;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(autoKey()) || '[]'); } catch { /* 略過 */ }
+  const fresh = Object.keys(players).filter(u => !seen.includes(u));
+  if (!fresh.length) return;
+  const upd = {};
+  fresh.forEach(u => { if (active[u] !== true) upd[u] = true; });
+  try { localStorage.setItem(autoKey(), JSON.stringify(seen.concat(fresh))); } catch { /* 略過 */ }
+  if (Object.keys(upd).length) net.update(`activePlayers/${room}`, upd).catch(e => console.warn(e));
+}
+function syncLobby() {
+  if (!joinToken || !hostOk || !draft) return;
+  const taken = {};
+  playerList().forEach(p => { taken[p.seat] = true; });
+  const lobby = { classSize: draft.classSize, taken };
+  const s = JSON.stringify(lobby);
+  if (s === lastLobby) return;
+  lastLobby = s;
+  net.set(`mlLobby/${joinToken}`, lobby).catch(e => console.warn('座號清單更新失敗', e));
+}
+let rosterT = 0;
+function renderRoster() {
+  if (!gs) return;
+  const now = Date.now();
+  if (now - rosterT < 300) { clearTimeout(renderRoster.t); renderRoster.t = setTimeout(renderRoster, 320); return; }
+  rosterT = now;
+  const st = status(), s = S(), r = round();
+  const stand = st === 'setup' ? [] : currentStandings();
+  const byUid = new Map(stand.map((e, i) => [e.uid, Object.assign({ order: i }, e)]));
+  const list = playerList().sort((a, b) => (isAway(b.uid) - isAway(a.uid)) || ((byUid.get(a.uid)?.order ?? 999) - (byUid.get(b.uid)?.order ?? 999)) || (a.seat - b.seat));
+  $('joinedN').textContent = list.length;
+  $('activeN').textContent = activeCount();
+  $('readyN').textContent = playerList().filter(p => active[p.uid] === true && boardDone(p.uid)).length;
+  const box = $('roster');
+  if (!list.length) { box.innerHTML = '<div class="bh-empty">還沒有學生加入。<br>勾選上方「顯示 QR Code」讓學生掃描。</div>'; return; }
+  box.innerHTML = list.map(p => {
+    const on = active[p.uid] === true, away = isAway(p.uid), e = byUid.get(p.uid), b = boards[p.uid];
+    let stx = '', bar = '';
+    if (away) stx = `<span class="away">離開 <b data-away="${p.uid}">${awayFor(p.uid)}</b></span>`;
+    else if (!on) stx = '<span class="off">未參加</span>';
+    else if (st === 'setup') {
+      const filled = b ? strToCells(b.cells).filter(Boolean).length : 0;
+      stx = boardDone(p.uid) ? `<span class="ok">排好了 ${STYLES[b.sty]?.icon || ''}</span>` : `<span class="wait">排號中 ${filled}／${s.size * s.size}</span>`;
+    } else if (e) {
+      const a = r ? ansOf(p.uid, r.n) : null;
+      const mark = st !== 'playing' || !r ? '' : r.ph === 'pick' ? (a?.c ? '<i class="ok">✓</i>' : '<i class="wait">…</i>') : r.ph === 'quiz' ? (a?.a === 'ok' ? '<i class="ok">○</i>' : a?.a ? '<i class="bad">✕</i>' : '<i class="wait">✎</i>') : (a?.a === 'ok' ? '<i class="ok">○</i>' : a?.a === 'x' ? '<i class="bad">✕</i>' : '');
+      stx = `<span class="live">${e.lines} 條</span>${mark}`;
+      bar = `<i class="bar" style="width:${Math.min(100, e.lines / s.lines * 100).toFixed(1)}%"></i>`;
+    } else stx = '<span class="off">下一局</span>';
+    const medal = e?.rank ? (e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : e.rank) : '';
+    return `<div class="bh-ritem${on ? ' on' : ''}${away ? ' away' : ''}${e?.fin ? ' fin' : ''}">${bar}
+      <span class="rk">${medal}</span>
+      <label class="bh-rchk"><input type="checkbox" data-act="${p.uid}"${on ? ' checked' : ''}>${away ? '<i class="bolt">⚡</i>' : ''}<b style="--sc:${seatColour(p.seat)}">${p.seat}</b><small>號</small></label>
+      <div class="bh-rst">${stx}</div>
+      <div class="bh-rpts">${e ? `${e.pts} 分` : ''}</div>
+      <button type="button" class="bh-rel" data-rel="${p.uid}" title="釋放座號">✕</button>
+    </div>`;
+  }).join('');
+  renderTop(stand);
+}
+function renderTop(stand) {
+  const el = $('topList');
+  const fin = stand.filter(e => e.fin != null);
+  if (!fin.length) {
+    const near = stand.slice(0, 5).filter(e => e.lines > 0);
+    el.innerHTML = near.length ? near.map(e => `<div class="row"><b>${e.seat}</b> 號<span>${e.lines} 條</span></div>`).join('') : '<span class="dim">還沒有人連線</span>';
+    return;
+  }
+  const medal = r => (r <= 3 ? ['🥇', '🥈', '🥉'][r - 1] : r + '.');
+  el.innerHTML = fin.map(e => `<div class="row fin"><i>${medal(e.rank)}</i><b>${e.seat}</b> 號<span>第 ${e.fin} 輪</span></div>`).join('');
+}
+async function setAll(on) {
+  const upd = {};
+  playerList().forEach(p => { upd[p.uid] = on ? true : null; });
+  if (Object.keys(upd).length) await net.update(`activePlayers/${room}`, upd);
+}
+async function release(u) {
+  const p = players[u];
+  if (!p) return;
+  if (!confirm(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面。`)) return;
+  await net.update('', { [`seatClaims/${room}/${p.seat}`]: null, [`playerAccess/${room}/${u}`]: null, [`activePlayers/${room}/${u}`]: null, [`bgBoard/${room}/${u}`]: null });
+}
+
+/* ---------- QR Code、檢視切換 ---------- */
+function shortJoinUrl(tok) {
+  if (net.mock) { const u = new URL('join.html', location.href); u.search = `?t=${encodeURIComponent(tok)}&mock=1`; return u.href; }
+  let code = '~' + encodeURIComponent(tok);
+  if (/^([0-9a-f]{2})+$/.test(tok)) {
+    const bin = tok.match(/../g).map(x => String.fromCharCode(parseInt(x, 16))).join('');
+    code = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  return new URL('../b/', location.href).href + '#' + code;
+}
+let qrSize = 'normal';
+try { qrSize = ['normal', 'big', 'huge'].includes(localStorage.getItem('cgcBingo.qrSize')) ? localStorage.getItem('cgcBingo.qrSize') : 'normal'; } catch { /* 略過 */ }
+function makeQR() {
+  const el = $('qrcode'); el.innerHTML = '';
+  const cover = $('qrCover');
+  cover.classList.remove('size-normal', 'size-big', 'size-huge'); cover.classList.add('size-' + qrSize);
+  cover.querySelectorAll('[data-qs]').forEach(b => b.classList.toggle('on', b.dataset.qs === qrSize));
+  const home = document.querySelector('.bh-view');
+  if (qrSize === 'huge' && cover.parentElement !== document.body) document.body.appendChild(cover);
+  if (qrSize !== 'huge' && cover.parentElement !== home) home.appendChild(cover);
+  const barH = qrSize === 'huge' ? document.querySelector('.bh-bar').offsetHeight : 0;
+  cover.style.top = barH ? barH + 'px' : '';
+  const v = home.getBoundingClientRect();
+  const size = Math.max(160, Math.round(qrSize === 'huge' ? Math.min((innerHeight - barH) * 0.72, innerWidth * 0.6) : qrSize === 'big' ? Math.min(v.height - 140, v.width * 0.94) : Math.min(v.height * 0.86, v.width * 0.5)));
+  if (window.QRCode && studentUrl) new window.QRCode(el, { text: studentUrl, width: size, height: size, correctLevel: window.QRCode.CorrectLevel[qrSize === 'normal' ? 'M' : 'L'] });
+  else el.textContent = studentUrl || '';
+}
+function setQRSize(s) { qrSize = s; try { localStorage.setItem('cgcBingo.qrSize', s); } catch { /* 略過 */ } makeQR(); }
+function setQR(on) { showQR = on; $('qrToggle').checked = on; $('qrCover').classList.toggle('hidden', !on); }
+function setView(v) {
+  view = v;
+  for (const [tab, id] of [['tabLive', 'live'], ['tabResult', 'result']]) { $(tab).classList.toggle('on', v === id); $(id).classList.toggle('hidden', v !== id); }
+  if (v === 'result') renderResult();
+}
+
+function bindUI() {
+  $('startBtn').addEventListener('click', start);
+  $('endBtn').addEventListener('click', () => endGame(false));
+  $('fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); });
+  $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); setTimeout(makeQR, 350); });
+  $('setForm').addEventListener('change', onFormChange);
+  $('setForm').addEventListener('click', onFormClick);
+  $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);
+  $('qrToggle').addEventListener('change', e => setQR(e.target.checked));
+  $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
+  $('tabLive').addEventListener('click', () => setView('live'));
+  $('tabResult').addEventListener('click', () => setView('result'));
+  $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
+  $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
+  $('allOnBtn').addEventListener('click', () => setAll(true));
+  $('allOffBtn').addEventListener('click', () => { if (confirm('取消全部學生的參加？')) setAll(false); });
+  $('autoInc').addEventListener('change', e => { try { localStorage.setItem('cgcBingo.autoInclude', e.target.checked ? '1' : '0'); } catch { /* 略過 */ } if (e.target.checked) autoInclude(); });
+  $('clearBtn').addEventListener('click', async () => {
+    if (status() === 'playing') { alert('遊戲中不能清除紀錄。'); return; }
+    if (!confirm('確定清除這個房間的全部賓果紀錄（作答紀錄與成績）？學生排好的表格會保留。此動作無法復原。')) return;
+    await net.update('', { [`bgAns/${room}`]: null });
+    await net.update(`gameState/${room}`, { gid: '', status: 'setup', round: null, drawn: '', hist: '', st: null, updatedAt: net.TS });
+  });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(makeQR, 250); });
+}
+
+boot();

@@ -1,0 +1,16 @@
+/* 賓果連線 — 開獎動畫的全螢幕圖層（大螢幕與平板共用） */
+.bg-show { position: fixed; inset: 0; z-index: 900; background: rgba(0, 0, 0, .86); animation: bg-show-in .6s ease-out; }
+.bg-show.hidden { display: none; }
+.bg-show canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s, filter .5s; }
+.bg-show.pre canvas { opacity: .25; filter: blur(3px); }
+.bg-show.out { animation: bg-show-out .45s ease-in forwards; }
+@keyframes bg-show-in { from { background: rgba(0, 0, 0, 0); } }
+@keyframes bg-show-out { to { opacity: 0; } }
+.bg-show-title { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 2; padding: .2em 1em; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #fff; font: 900 clamp(18px, 2.4vw, 34px) / 1.3 "Microsoft JhengHei", "Noto Sans TC", sans-serif; letter-spacing: .08em; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.bg-show.pre .bg-show-title { opacity: 1; }
+.bg-show-sum { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: radial-gradient(circle, rgba(0, 0, 0, .55), rgba(0, 0, 0, .85)); color: #fff; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+.bg-show.sumon .bg-show-sum { display: flex; animation: bg-show-in .3s ease-out; }
+.bg-show-sum small { font-size: clamp(22px, 3.2vw, 46px); font-weight: 900; letter-spacing: .3em; color: #ffe066; }
+.bg-show-sum div { display: flex; gap: 2.5vw; }
+.bg-show-sum b { display: grid; place-items: center; width: clamp(90px, 14vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #141414; font: 900 clamp(44px, 8vmin, 110px) / 1 "Arial Black", sans-serif; box-shadow: 0 0 0 .12em #ffcc33, 0 0 40px rgba(255, 220, 80, .7); animation: bg-sum-pop .55s cubic-bezier(.2, 1.8, .4, 1) both; animation-delay: calc(var(--i) * .12s); }
+@keyframes bg-sum-pop { from { transform: scale(0) rotate(-40deg); } }

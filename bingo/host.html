@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>賓果連線｜教師大螢幕</title>
+<link rel="stylesheet" href="css/bg-host.css?v=bg1">
+<link rel="stylesheet" href="css/bg-show.css?v=bg1">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bh">
+<div id="app" class="bh-app">
+  <header class="bh-bar">
+    <div class="bh-brand"><b>賓果連線</b><span>房號 <b id="roomCode">----</b></span></div>
+    <div id="stateChip" class="bh-chip">連線中</div>
+    <div id="roundBox" class="bh-round"></div>
+    <div class="bh-actions">
+      <button id="startBtn" class="bh-btn go" type="button">▶ 開始遊戲</button>
+      <button id="endBtn" class="bh-btn stop hidden" type="button">■ 結束遊戲</button>
+      <button id="panelsBtn" class="bh-btn ghost" type="button" title="收合左右欄">⇔</button>
+      <button id="fsBtn" class="bh-btn ghost" type="button">⛶ 全螢幕</button>
+    </div>
+  </header>
+  <div id="fatal" class="bh-fatal hidden"></div>
+
+  <main class="bh-main">
+    <!-- 左：設定 -->
+    <aside id="setPanel" class="bh-panel bh-set">
+      <h2>遊戲設定</h2>
+      <div id="setForm" class="bh-form"></div>
+      <footer class="bh-setfoot"><div id="draftNote" class="bh-note"></div></footer>
+    </aside>
+
+    <!-- 中：QR Code／開獎看板／排行榜 -->
+    <section class="bh-center">
+      <div class="bh-tabs">
+        <label class="bh-qrtoggle"><input id="qrToggle" type="checkbox"> 顯示 QR Code</label>
+        <div class="bh-seg">
+          <button id="tabLive" class="on" type="button">開獎看板</button>
+          <button id="tabResult" type="button">排行榜</button>
+        </div>
+        <div id="phaseClock" class="bh-clock"></div>
+      </div>
+      <div class="bh-view">
+        <div id="live" class="bh-live">
+          <div id="phase" class="bh-phase"></div>
+          <div class="bh-livebody">
+            <div id="numBoard" class="bh-nums"></div>
+            <div class="bh-side">
+              <div class="bh-latest"><h3>最新開出</h3><div id="latest"></div></div>
+              <div class="bh-top"><h3>BINGO 榜</h3><div id="topList"></div></div>
+            </div>
+          </div>
+          <div id="banner" class="bh-banner"></div>
+        </div>
+        <div id="result" class="bh-result hidden"></div>
+        <div id="qrCover" class="bh-qr hidden">
+          <div class="bh-qrsize" role="group" aria-label="QR Code 大小">
+            <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
+          </div>
+          <div class="bh-qrhead">用平板掃描加入｜房號 <b id="qrRoom2">----</b></div>
+          <div class="bh-qrbox"><div id="qrcode"></div></div>
+          <div class="bh-qrtext">
+            <div class="t1">用平板掃描加入</div>
+            <div class="t2">選座號、<b>排好你的賓果表</b></div>
+            <div class="t3">房號 <b id="qrRoom">----</b></div>
+            <div id="joinUrl" class="t4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：已加入的學生（遊戲中依名次排列） -->
+    <aside id="rosterPanel" class="bh-panel bh-roster">
+      <h2>已加入 <b id="joinedN">0</b> 人<small>參加 <b id="activeN">0</b>｜表格排好 <b id="readyN">0</b></small></h2>
+      <div class="bh-rtools">
+        <button id="allOnBtn" class="bh-btn small" type="button">全部參加</button>
+        <button id="allOffBtn" class="bh-btn small ghost" type="button">全部取消</button>
+        <label class="bh-check"><input id="autoInc" type="checkbox"> 新加入自動參加</label>
+      </div>
+      <div id="roster" class="bh-rlist"></div>
+      <footer class="bh-rfoot"><button id="clearBtn" class="bh-btn small ghost danger" type="button">清除全部紀錄</button></footer>
+    </aside>
+  </main>
+</div>
+
+<!-- 數學實驗室的題庫（冊別、單元、玩法清單） -->
+<script src="../mathlab/vendor/katex/katex.min.js"></script>
+<script src="../mathlab/vendor/three/three.iife.min.js"></script>
+<script src="../mathlab/js/util.js?v=ml14"></script>
+<script src="../mathlab/js/theme.js?v=ml14"></script>
+<script src="../mathlab/js/settings.js?v=ml14"></script>
+<script src="../mathlab/js/audio.js?v=ml14"></script>
+<script src="../mathlab/js/input.js?v=ml14"></script>
+<script src="../mathlab/js/graph2d.js?v=ml14"></script>
+<script src="../mathlab/js/fx.js?v=ml14"></script>
+<script src="../mathlab/js/transition.js?v=ml14"></script>
+<script src="../mathlab/js/fx3d.js?v=ml14"></script>
+<script src="../mathlab/js/mascot.js?v=ml14"></script>
+<script src="../mathlab/js/zone.js?v=ml14"></script>
+<script src="../mathlab/js/bank.js?v=ml14"></script>
+<script src="../mathlab/js/gen-kit.js?v=ml14"></script>
+<script src="../mathlab/js/easy-kit.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l0-gate.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l1-bacteria.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l2-bomb.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l3-circuit.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l4-telescope.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l5-mirror.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l7-tune.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l8-graph.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l9-slice.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l10-order.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l11-point.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l12-tiles.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l14-mole.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l15-swipe.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l16-bingo.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l17-maze.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l18-estimate.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l19-shade.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l20-bins.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l21-spot.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l22-chain.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l23-shoot.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l24-gmatch.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l25-build.js?v=ml14"></script>
+<script src="../mathlab/js/levels/l26-balance.js?v=ml14"></script>
+<script src="../mathlab/js/banks/1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/gen-1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play-1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play2-1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/easy-1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/more-1A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/3A-u05-07.js?v=ml14"></script>
+<script src="../mathlab/js/banks/gen-3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play-3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play2-3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/easy-3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/more-3A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/3B.js?v=ml14"></script>
+<script src="../mathlab/js/banks/4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/gen-4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play-4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/play2-4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/easy-4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/more-4A.js?v=ml14"></script>
+<script src="../mathlab/js/banks/4B.js?v=ml14"></script>
+<script type="module" src="js/bg-host.js?v=bg1"></script>
+</body>
+</html>

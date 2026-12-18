@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>賓果連線｜開獎動畫檢視</title>
+<link rel="stylesheet" href="css/bg-show.css?v=bg1">
+<style>
+  body { margin: 0; background: #0b1424; color: #eaf3ff; font: 16px "Microsoft JhengHei", system-ui, sans-serif; }
+  header { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(11, 20, 36, .9); }
+  header b { font-size: 1.2rem; margin-right: 8px; }
+  button, select { font: inherit; border: 0; border-radius: 10px; padding: .4em .9em; background: #2b4a72; color: #fff; font-weight: 800; cursor: pointer; }
+  button.on { background: #ffd34d; color: #3a2a00; }
+  button:disabled { opacity: .35; cursor: default; }
+  .bg-show { top: 54px; }
+  #hint { color: #93acc9; font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <b>開獎動畫檢視</b>
+  <span id="list"></span>
+  <label>號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+  <label>表格 <select id="max"><option value="25">5×5</option><option value="49">7×7</option><option value="100">10×10</option></select></label>
+  <button id="again" type="button">↻ 重播</button>
+  <span id="hint">點一下畫面才會有聲音</span>
+</header>
+<script type="module">
+  import { ANIMS, DrawShow } from './js/bg-anims.js?v=bg1';
+  import { unlockAudio } from './js/bg-audio.js?v=bg1';
+  const show = new DrawShow(document.body);
+  let cur = new URLSearchParams(location.search).get('a') || 'slot';
+  const list = document.getElementById('list');
+  list.innerHTML = Object.entries(ANIMS).map(([id, a]) => `<button type="button" data-a="${id}" ${a.ready ? '' : 'disabled title="製作中"'}>${a.icon} ${a.name}</button>`).join(' ');
+  const play = () => {
+    const k = Number(document.getElementById('k').value), max = Number(document.getElementById('max').value);
+    const pool = Array.from({ length: max }, (_, i) => i + 1).sort(() => Math.random() - .5);
+    list.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === cur));
+    show.stop();
+    const key = 'p' + Date.now();
+    show.play({ key, id: cur, nums: pool.slice(0, k), max, startAt: Date.now() + 1200, now: () => Date.now(), title: `第 1 輪開獎｜${ANIMS[cur].name}`, onEnd: () => setTimeout(play, 1500) });
+  };
+  list.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { cur = b.dataset.a; play(); } });
+  document.getElementById('again').addEventListener('click', play);
+  document.getElementById('k').addEventListener('change', play);
+  document.getElementById('max').addEventListener('change', play);
+  window.addEventListener('pointerup', unlockAudio, { capture: true });
+  window.__show = show;
+  play();
+</script>
+</body>
+</html>
