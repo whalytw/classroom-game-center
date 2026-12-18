@@ -4,7 +4,8 @@
                答對（噴射等級提高）就照原版很快加速回去。逾時、用提示用到時間歸零都算答錯。
              ・題目難度：連對 3 題升一級（簡單→中等→困難），連錯 2 題降一級（原版是答錯一題就打回最簡單）。
              ・噴射五級：JET 4、5（原版最多 JET 3）。
-             ・加速秒數：該題剩餘秒數的 35～50%（每題隨機；原版是全部）。
+             ・加速秒數：前一半時間答對＝剩餘秒數的 30～50%，後一半時間答對＝40～70%（至少 1 秒）；每題隨機，原版是全部。
+             ・提示卡：刪掉兩個錯誤選項（最少留兩個選項）。
    TeamCart／TeamRace：分組競賽。每組一台礦車，組員每答一題就是一筆事件 { t(出發後幾秒), ok, b(加速秒數) }；
              每台平板與大螢幕都用同一份事件、同一個步長重算，算出來的組車位置一樣，不必再傳位置。 */
 import { QuizLane, shuffle } from '../engine/quiz-race.js?v=23';
@@ -15,7 +16,7 @@ const DROP_RATE = PENALTY_KMH / .5; // 0.5 秒掉完
 const RECOVER_RATE = 1.2;           // 答錯後回復的加速度（km/h 每秒）：慢慢回來，連錯才會越掉越多
 
 export const MAX_TIER = 5;                          // JET 1～5
-export const BOOST_MIN = .35, BOOST_MAX = .5;       // 答對：剩餘秒數的幾成變成加速
+export const BOOST_EARLY = [.3, .5], BOOST_LATE = [.4, .7], BOOST_FLOOR = 1;   // 答對：前一半時間拿剩餘秒數的 30～50%、後一半拿 40～70%（至少 1 秒）
 export const LEVEL_UP = 3, LEVEL_DOWN = 2;          // 連對幾題升級、連錯幾題降級
 export const LEVELS = ['簡單', '中等', '困難'];
 
@@ -96,20 +97,35 @@ export class RaceLane extends QuizLane {
     this.streak = [0, 0, 2, 3][this.grade];
     super.next();
     this.streak = streak;
+    this.asked = this.clock; this.trimmed = false;   // 出題時刻（判斷前一半、後一半時間）
     // 題庫有附「常見錯誤答案」（w）時，選項優先用它們，不夠再用正解加減 1～3
     const { answer, w } = this.question;
     if (w?.length) {
       const near = shuffle(this.options.filter(x => x !== answer)), wrong = shuffle(w.filter(x => x !== answer));
       this.options = shuffle([...new Set([answer, ...wrong.slice(0, this.level + 1), ...near])].slice(0, this.level + 3));
     }
+    if (this.trimNext) { this.trimNext = false; this.trim(); }
+  }
+  /* 提示卡：刪掉兩個錯誤選項（最少留兩個選項）；不在作答時就留給下一題 */
+  trim(n = 2) {
+    if (this.phase !== 'question' || this.trimmed) { this.trimNext = true; return false; }
+    const answer = this.question.answer, cut = Math.max(0, Math.min(n, this.options.length - 2));
+    const gone = shuffle(this.options.filter(x => x !== answer)).slice(0, cut);
+    this.options = this.options.filter(x => !gone.includes(x));
+    this.trimmed = true; this.revision++;
+    return true;
   }
   settle(choice) {
     const before = this.clock, r = super.settle(choice);
     if (!r) return r;
     if (r.ok) {
       recover(this);
-      if (r.bonus > 0) {   // 加速秒數：剩餘秒數的 35～50%
-        const b = Math.round(r.bonus * (BOOST_MIN + Math.random() * (BOOST_MAX - BOOST_MIN)) * 100) / 100;
+      if (r.bonus > 0) {   // 加速秒數：前一半時間答對 30～50%、後一半 40～70%（至少 1 秒）
+        const early = before - (this.asked ?? before) < this.limit / 2, [lo, hi] = early ? BOOST_EARLY : BOOST_LATE;
+        let b = r.bonus * (lo + Math.random() * (hi - lo));
+        if (!early) b = Math.max(BOOST_FLOOR, b);
+        b = Math.round(b * 100) / 100;
+        r.early = early;
         this.ends[this.ends.length - 1] -= r.bonus - b;
         if (this.ends.at(-1) <= Math.max(this.ends.at(-2) ?? before, before)) this.ends.pop();
         r.bonus = b; r.tier = this.boostTier;
@@ -133,8 +149,13 @@ const CHECKPOINT = 2;   // 每 2 秒存一次狀態，晚到的事件只要從�
 
 /* 道具：出手後多久打到對方（秒，飛行動畫的時間）、效果在畫面上持續多久 */
 export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightning: .8, magnet: .6, ghost: 1, slime: 1.2, eagle: 1.4, curse: 1 };
-export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6, eagle: 2.2, eaglemiss: 1.6, curse: 10 };
-export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime', 'eagle', 'curse'];
+export const CHARGE_SECS = 15;                             // 充電卡：自己隊加速秒數 +15 秒
+export const WARP_MIN = 80, WARP_MAX = 120;                // 蟲洞卡：往前傳送 80～120 公尺（第一名減半）
+export const DOUBLE_SECS = 20;                             // 雙倍卡：20 秒內全隊答對的加速秒數加倍
+export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6, eagle: 2.2, eaglemiss: 1.6, curse: 10,
+  charge: 2.2, warp: 2, hint: 1.6, lucky: 1.6, double: DOUBLE_SECS, reflect: 1.8 };
+export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime', 'eagle', 'curse', 'charge', 'warp', 'hint', 'double', 'lucky', 'mirror'];
+const SELF_ITEMS = ['star', 'shield', 'rewind', 'charge', 'warp', 'hint', 'double', 'lucky', 'mirror'];
 /* 抽卡：每答對幾題一張、手上最多幾張（平板發卡、老鷹找「誰手上有卡」共用） */
 export const ITEM_EVERY = 3, HAND_MAX = 2;
 /* 道具數值 */
@@ -142,7 +163,7 @@ export const SHIELD_SECS = 3;                              // 能量護盾：第
 export const CURSE_SECS = 10;                              // 降級卡：JET 等級降一級，持續 10 秒（加速秒數照樣消耗）
 export const MUSHROOM_KMH = 15, MUSHROOM_SECS = 3;          // 火箭蘑菇：目前速度再加 15 km/h，3 秒
 export const FREEZE_SECS = 5, FREEZE_DROP = 15;            // 冰凍光線：5 秒內每秒掉 15 km/h（最低 0）
-export const STEAL_MIN = .1, STEAL_MAX = .15, STEAL_KEEP = .5;   // 幽靈卡：偷走 10～15% 的加速秒數（隨機），偷到的只有一半加給自己隊
+export const STEAL_MIN = .1, STEAL_MAX = .2, KEEP_MIN = .3, KEEP_MAX = .5;   // 幽靈卡：偷走 10～20% 的加速秒數，偷到的 30～50% 加給自己隊（都隨機）
 export const SLIME_KMH = 5, SLIME_SECS = 1.5, SLIME_RANGE = 150, SLIME_GAP = 8;   // 黏黏卡
 /* 字串 → 0～1 的亂數產生器（每台機器算出一樣的黏液位置） */
 export function seeded(text) {
@@ -222,7 +243,12 @@ class TeamCart extends RaceLane {
       case 'shell': this.stopUntil = t + 2; this.resumeRate = 20; break;           // 翻車停 2 秒，再正常出發
       case 'freeze': this.freezeUntil = t + FREEZE_SECS; this.iceSpeed = this.driveSpeed; this.cloudUntil = 0; break;   // 變冰塊：每秒掉 15 km/h
       case 'ghosted': this.ends = cutBoost(this.ends, t, ev.s || 0); break;        // 被幽靈偷走加速秒數（先偷最高等級）
-      case 'steal': if (ev.s > .05) this.ends.push(Math.max(this.ends.at(-1) ?? t, t) + ev.s); break;
+      case 'steal': case 'charge': if (ev.s > .05) this.ends.push(Math.max(this.ends.at(-1) ?? t, t) + ev.s); break;   // 偷到的、充電的加速秒數
+      case 'warp': {   // 蟲洞：往前傳送（不會直接傳過終點）；跳過的黏液不算
+        const to = Math.min(this.distance + (ev.m || 0), (this.len || Infinity) - .5);
+        if (to > this.distance) { this.distance = to; this.slimes = this.slimes.filter(s => s.hit !== null || s.d > to); }
+        break;
+      }
       case 'slime': this.slimes.push(...slimeSpots(ev.seed, this.distance, this.len || Infinity).map(d => ({ d, at: t, hit: null, ignored: false }))); break;
       case 'lightning': this.capUntil = t + 6; break;                              // 6 秒最高 60 km/h
     }
@@ -317,10 +343,10 @@ export class TeamRace {
     const acts = [];
     for (const u of uses) {
       const self = kind => acts.push({ at: u.t, g: u.g, kind, use: u });
-      const hit = (to, kind) => { acts.push({ at: u.t + ITEM_DELAY[u.it], g: to, kind, use: u, attack: true }); this.flights.push({ it: u.it, from: u.g, to, launch: u.t, at: u.t + ITEM_DELAY[u.it] }); };
+      const hit = (to, kind) => { acts.push({ at: u.t + ITEM_DELAY[u.it], g: to, kind, use: u, attack: true, src: u.g }); this.flights.push({ it: u.it, from: u.g, to, launch: u.t, at: u.t + ITEM_DELAY[u.it] }); };
       const tg = [0, 1, 2].includes(u.tg) && u.tg !== u.g ? u.tg : null;
       if (u.it === 'mushroom') self('boost');
-      else if (u.it === 'star' || u.it === 'shield' || u.it === 'rewind') self(u.it);
+      else if (SELF_ITEMS.includes(u.it)) self(u.it);
       else if (u.it === 'magnet') { self('magnet'); if (tg !== null) hit(tg, 'pull'); }
       else if (u.it === 'lightning') [0, 1, 2].filter(x => x !== u.g).forEach(x => hit(x, 'lightning'));
       else if (u.it === 'ghost') { if (tg !== null) hit(tg, 'ghosted'); }
@@ -328,8 +354,10 @@ export class TeamRace {
       else if (tg !== null) hit(tg, u.it);
     }
     this.touches.forEach((list, g) => list.forEach(at => acts.push({ at, g, kind: 'touch', use: { id: '', g, it: 'shield' } })));
-    acts.sort((a, b) => a.at - b.at || (a.use.id < b.use.id ? -1 : a.use.id > b.use.id ? 1 : 0) || a.g - b.g);
-    const star = [0, 0, 0], guard = [0, 0, 0], shields = [[], [], []], impacts = [[], [], []];
+    const order = (a, b) => a.at - b.at || (a.use.id < b.use.id ? -1 : a.use.id > b.use.id ? 1 : 0) || a.g - b.g;
+    acts.sort(order);
+    const later = x => { const k = acts.findIndex(y => order(y, x) > 0); acts.splice(k < 0 ? acts.length : k, 0, x); };   // 反射回去的攻擊插回時間線
+    const star = [0, 0, 0], guard = [0, 0, 0], shields = [[], [], []], mirrors = [[], [], []], impacts = [[], [], []];
     const raise = (g, at) => {   // 護盾啟動：擋 3 秒、慢慢消失
       const sh = shields[g].shift();
       sh.until = at; guard[g] = at + SHIELD_SECS;
@@ -350,15 +378,25 @@ export class TeamRace {
     };
     for (const a of acts) {
       if (a.kind === 'touch') { if (guard[a.g] <= a.at && shields[a.g].length) raise(a.g, a.at); continue; }
-      const g = a.g, v = { kind: a.kind, at: a.at, until: a.at + (ITEM_SHOW[a.kind] || 1), from: a.use.g, it: a.use.it, uid: a.use.uid };
+      const g = a.g, src = a.src ?? a.use.g, v = { kind: a.kind, at: a.at, until: a.at + (ITEM_SHOW[a.kind] || 1), from: src, it: a.use.it, uid: a.use.uid };
+      if (a.back) v.back = true;   // 被反射鏡彈回來的
       if (a.kind === 'star') {
         star[g] = a.at + 8;
         for (const f of this.visual[g]) if ((f.kind === 'freeze' || f.kind === 'curse') && f.at <= a.at && f.until > a.at) f.until = a.at;   // 無敵星星解凍、解除降級
       }
       if (a.kind === 'shield') { v.until = Infinity; shields[g].push(v); this.visual[g].push(v); impacts[g].push({ id: 'x:' + a.use.id + ':' + g, t: a.at, kind: 'shield' }); continue; }
+      if (a.kind === 'mirror') { v.until = Infinity; mirrors[g].push(v); this.visual[g].push(v); continue; }   // 反射鏡：待命到被攻擊為止
       if (a.attack) {
         if (star[g] > a.at) { this.visual[g].push({ ...v, kind: 'blocked', until: a.at + 1.2 }); continue; }
-        if (a.kind !== 'lightning') {   // 護盾擋不住閃電，閃電也不會讓護盾啟動
+        if (a.kind !== 'lightning') {   // 護盾、反射鏡都擋不住閃電，閃電也不會讓它們啟動
+          if (guard[g] <= a.at && !a.back && mirrors[g].length) {   // 反射鏡：把攻擊彈回出手的那隊（彈回去的不會再被反射）
+            const m = mirrors[g].shift(), back = a.at + (ITEM_DELAY[a.use.it] || 1);
+            m.until = a.at;
+            this.visual[g].push({ ...v, kind: 'reflect', until: a.at + ITEM_SHOW.reflect, mirror: m.uid });
+            this.flights.push({ it: a.use.it, from: g, to: src, launch: a.at, at: back });
+            later({ at: back, g: src, kind: a.kind, use: a.use, attack: true, src: g, back: true });
+            continue;
+          }
           if (guard[g] <= a.at && shields[g].length) { raise(g, a.at); impacts[g].push({ id: 'x:' + a.use.id + ':guard', t: a.at, kind: 'guard' }); }
           if (guard[g] > a.at) { this.visual[g].push({ ...v, kind: 'pop', until: a.at + .8 }); continue; }
         }
@@ -373,15 +411,26 @@ export class TeamRace {
         continue;
       }
       const imp = { id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind };
-      if (a.kind === 'ghosted') {   // 偷走對方 10～15% 的加速秒數，其中一半加給自己這組
-        const victim = boostAt(g, a.at), thief = boostAt(a.use.g, a.at);
+      if (a.kind === 'ghosted') {   // 偷走對方 10～20% 的加速秒數，其中 30～50% 加給自己這組
+        const victim = boostAt(g, a.at), thief = boostAt(src, a.at);
         const part = STEAL_MIN + (STEAL_MAX - STEAL_MIN) * seeded(a.use.id + ':steal')();   // 每台機器算出同一個比例
-        const s = Math.round(boostLeft(victim.ends, a.at) * part * 100) / 100, kept = Math.round(s * STEAL_KEEP * 100) / 100;
+        const keep = KEEP_MIN + (KEEP_MAX - KEEP_MIN) * seeded(a.use.id + ':keep')();
+        const s = Math.round(boostLeft(victim.ends, a.at) * part * 100) / 100, kept = Math.round(s * keep * 100) / 100;
         victim.ends = cutBoost(victim.ends, a.at, s);
         if (kept > .05) thief.ends.push(Math.max(thief.ends.at(-1) ?? a.at, a.at) + kept);
         imp.s = v.s = s; imp.id += ':' + s;   // 偷到的秒數變了（有晚到的作答）就要重算
-        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal:' + kept, t: a.at, kind: 'steal', s: kept });
-        this.visual[a.use.g].push({ ...v, s: kept, kind: 'steal', until: a.at + ITEM_SHOW.steal });
+        impacts[src].push({ id: 'x:' + a.use.id + ':steal:' + kept, t: a.at, kind: 'steal', s: kept });
+        this.visual[src].push({ ...v, s: kept, kind: 'steal', until: a.at + ITEM_SHOW.steal });
+      }
+      if (a.kind === 'charge') {   // 充電：加速秒數 +15（幽靈卡也偷得到）
+        const m = boostAt(g, a.at);
+        m.ends.push(Math.max(m.ends.at(-1) ?? a.at, a.at) + CHARGE_SECS);
+        imp.s = v.s = CHARGE_SECS;
+      }
+      if (a.kind === 'warp') {   // 蟲洞：80～120 公尺；出手時是第一名（tg 記的是當時的第一名）只傳一半
+        const full = WARP_MIN + (WARP_MAX - WARP_MIN) * seeded(a.use.id + ':warp')();
+        imp.m = v.m = Math.round(full * (a.use.tg === g ? .5 : 1) * 10) / 10;
+        v.lead = a.use.tg === g;
       }
       if (a.kind === 'slime') imp.seed = a.use.id;
       impacts[g].push(imp);
@@ -390,6 +439,14 @@ export class TeamRace {
     return impacts;
   }
   /* raw：rrTeam/{room}/{rid} 的內容 { uid: { n: { g, t, ok, b } } } */
+  /* 雙倍卡：用了之後 20 秒內，這組答對的加速秒數加倍（換一個 id，晚到的雙倍卡也會從頭重算） */
+  doubled(uses, answers) {
+    const wins = [[], [], []];
+    for (const u of uses) if (u.it === 'double') wins[u.g].push(u.t);
+    return answers.map((list, g) => !wins[g].length ? list : list.map(e => e.ok && e.b > 0 && wins[g].some(w => e.t > w && e.t <= w + DOUBLE_SECS) ? { ...e, b: e.b * 2, id: e.id + '*2', x2: true } : e));
+  }
+  /* 第 g 組在 t 秒時是不是在雙倍時間內 */
+  doubling(g, t) { return this.uses.some(u => u.it === 'double' && u.g === g && t > u.t && t <= u.t + DOUBLE_SECS); }
   setRaw(raw) {
     const lists = [[], [], []], uses = [];
     for (const [uid, items] of Object.entries(raw || {})) for (const [n, e] of Object.entries(items || {})) {
@@ -405,7 +462,7 @@ export class TeamRace {
   /* 重排時間線；回頭重算的車如果有護盾碰撞紀錄被丟掉，就再排一次 */
   arrange() { for (let i = 0; i < 10; i++) if (!this.arrangeOnce()) return; }
   arrangeOnce() {
-    const { uses, lists: answers } = this.parsed, lists = answers.map(l => l.slice());
+    const { uses } = this.parsed, answers = this.doubled(uses, this.parsed.lists), lists = answers.map(l => l.slice());
     let dropped = false;
     this.visual = [[], [], []]; this.flights = [];
     this.resolve(uses, answers).forEach((list, g) => lists[g].push(...list));

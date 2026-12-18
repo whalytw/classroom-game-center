@@ -2,13 +2,13 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr18';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr18';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr18';
-import { ScreenFx } from './rr-fx.js?v=rr18';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr18';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr18';
-import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr18';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr19';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr19';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr19';
+import { ScreenFx } from './rr-fx.js?v=rr19';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr19';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr19';
+import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr19';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -17,14 +17,18 @@ const BASE = [[1, 40], [2, 34], [3, 0]];            // 每隊先答對三題：J
 /* 示範清單：events 是額外的事件 [隊伍, 第幾秒, 內容]；黃隊 = 使用的人、藍隊 = 被打到的人 */
 const DEMOS = {};
 for (const [id, I] of Object.entries(ITEMS)) {
-  const show = { mushroom: ITEM_SHOW.boost, star: ITEM_SHOW.star, shield: 3, rewind: 2.5, magnet: ITEM_SHOW.magnet, ghost: 2.4, eagle: 3.4, slime: 7 }[id] ?? ITEM_SHOW[id] ?? 3;
+  const show = { mushroom: ITEM_SHOW.boost, star: ITEM_SHOW.star, shield: 3, rewind: 2.5, magnet: ITEM_SHOW.magnet, ghost: 2.4, eagle: 3.4, slime: 7, warp: 3, double: 5, mirror: 7 }[id] ?? ITEM_SHOW[id] ?? 3;
   DEMOS[id] = { box: 'cards', icon: I.icon, name: I.name, colour: ITEM_STYLE[id][0], note: I.desc, secs: show + (ITEM_DELAY[id] || 0) + 2.2, self: I.aim === 'self',
     events: [...(id === 'rewind' ? [[0, USE - 1, { ok: false, b: 0 }]] : []), [0, USE, { it: id, tg: I.aim === 'self' ? undefined : 1, tu: id === 'eagle' ? 'p1' : undefined }]] };
 }
+DEMOS.mirror.events.push([1, USE + 1.6, { it: 'shell', tg: 0 }]);   // 藍隊丟龜殼過來，被彈回去
+DEMOS.mirror.note += '（示範：黃隊開反射鏡後，藍隊的龜殼被彈回藍隊）';
+DEMOS.double.events.push([0, USE + 1, { ok: true, b: 8 }], [0, USE + 2.5, { ok: true, b: 8 }]);
 const extra = (id, icon, name, colour, note, secs, events, more = {}) => { DEMOS[id] = { box: 'extra', icon, name, colour, note, secs, events, view: 'hit', ...more }; };
 extra('x-pop', '🛡️', '護盾擋下', '#35c8ff', '藍隊先放能量護盾，黃隊丟龜殼：第一次被攻擊時護盾啟動並擋下，3 秒內慢慢消失。', 6, [[1, USE - .6, { it: 'shield' }], [0, USE + .6, { it: 'shell', tg: 1 }]]);
 extra('x-blocked', '⭐', '無敵擋下', '#ffd21f', '藍隊在無敵星星的 8 秒內，黃隊的龜殼直接被彈開。', 5.5, [[1, USE - .6, { it: 'star' }], [0, USE + .6, { it: 'shell', tg: 1 }]]);
 extra('x-thaw', '🔥', '星星解凍', '#5fd8ff', '藍隊被冰凍後使用無敵星星，冰塊馬上碎開。', 7, [[0, USE - .6, { it: 'freeze', tg: 1 }], [1, USE + 2.6, { it: 'star' }]]);
+extra('x-reflect', '🪞', '幽靈被反射', '#5fc8ff', '藍隊開著反射鏡，黃隊的幽靈卡被彈回來，反而是黃隊被偷走加速秒數。', 7, [[1, USE - .6, { it: 'mirror' }], [0, USE + .6, { it: 'ghost', tg: 1 }]], { view: 'use' });
 extra('x-starslime', '🟢', '無敵壓黏液', '#4fd83a', '藍隊無敵時壓過黏液，完全不受影響。', 8, [[0, USE - .6, { it: 'slime', tg: 1 }], [1, USE + 1, { it: 'star' }]]);
 const FLAME = ['藍色火焰', '金黃火焰', '粉紅火焰', '紫紅色火焰', '五彩繽紛火焰'], FCOL = ['#278dff', '#e0a800', '#ff449f', '#c02dff', '#ffffff'];
 for (let n = 1; n <= 5; n++) DEMOS['jet' + n] = { box: 'jets', icon: '🚀', name: 'JET ' + n, colour: FCOL[n - 1], note: `${FLAME[n - 1]}，最高時速 ${DEFAULTS.caps[n - 1]} km/h。`, secs: 6, view: 'use', bare: true,
@@ -89,7 +93,7 @@ const once = key => !seen.has(key) && seen.add(key);
 function tablet(t) {
   const g = mine();
   for (const u of sim.uses) if (u.t <= t && u.g === g && once(u.id)) {
-    const I = ITEMS[u.it], T = u.tg != null ? TEAMS[u.tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null;
+    const I = ITEMS[u.it], T = I.aim !== 'self' && u.tg != null ? TEAMS[u.tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null;
     screenFx.itemCast({ ...I, id: u.it }, T); play(CAST_SFX[u.it] || 'item:throw');
   }
   for (let x = 0; x < 3; x++) for (const v of sim.visual[x]) {
@@ -101,12 +105,15 @@ function tablet(t) {
     } else if (us && v.kind === 'guard') { screenFx.flash('ok'); play('item:shield'); }
     else if (us && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); screenFx.show.play('blocked'); play('item:blocked'); }
     else if (us && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); screenFx.show.play('pop'); play('item:pop'); }
+    else if (us && v.kind === 'reflect') { screenFx.alert(`🪞 反射！${I.icon}${I.name}彈回${TEAMS[v.from].name}了`, 'ok'); screenFx.show.play('reflect'); screenFx.flash('ok'); play('item:reflect'); }
     else if (us && IMPACT[v.kind]) {
       const C = IMPACT[v.kind];
       screenFx.impact(v.kind, v); screenFx.flash(C.bad ? 'bad' : 'ok');
       if (!byUs || C.bad || v.kind === 'steal') play(C.sfx);
       if (C.shake) scene.lanes[g]?.fx?.shake(...C.shake);
-    } else if (byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${T.colour}">${T.name}</b>！`, true);
+      if (v.back) screenFx.feed(`🪞 被 <b style="color:${TEAMS[v.from].colour}">${TEAMS[v.from].name}</b> 的反射鏡彈回來了！`, false);
+    } else if (byUs && v.kind === 'reflect') { screenFx.feed(`🪞 <b style="color:${T.colour}">${T.name}</b> 用反射鏡把${I.icon}${I.name}彈回來了！`, false); screenFx.alert(`⚠ ${I.icon}${I.name}被反射回來了！`, 'warn'); play('item:reflect'); }
+    else if (byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}${v.back ? '反射' : ''}命中 <b style="color:${T.colour}">${T.name}</b>！`, true);
   }
   for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + s.at + s.d)) {
     if (s.ignored) { screenFx.alert(s.ignored === 'shield' ? '🛡️ 護盾擋住黏液！' : '⭐ 無敵！直接壓過黏液', 'ok'); play('item:blocked'); }
@@ -114,6 +121,7 @@ function tablet(t) {
   }
   const on = kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until);
   screenFx.ink(on('ink')); screenFx.starred(on('star')); screenFx.cursed(on('curse')); screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
+  screenFx.doubled(on('double')); screenFx.mirrored(on('mirror'));
 }
 /* ---------- 大螢幕：和 rr-host.js 的 hostItems 同一套 ---------- */
 function pop(g, html, cls, life) {
@@ -123,7 +131,7 @@ function pop(g, html, cls, life) {
 }
 function host(t) {
   for (const u of sim.uses) if (u.t <= t && once(u.id)) {
-    const I = ITEMS[u.it], to = u.tg != null ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
+    const I = ITEMS[u.it], to = I.aim !== 'self' && u.tg != null ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
     pop(u.g, `<i>${I.icon}</i><span>${u.g + 1} 號 ${I.name}${to}</span>`, 'use', 3200);
     if (I.aim !== 'self') play('item:throw');
   }
@@ -132,9 +140,9 @@ function host(t) {
     for (const v of sim.visual[g]) {
       if (v.at > t || !once(g + v.kind + v.at + v.uid) || !HIT_WORD[v.kind]) continue;
       if (v.kind === 'guard' && sim.visual[g].some(x => x.kind === 'pop' && x.at === v.at)) continue;
-      const [icon, word, snd] = HIT_WORD[v.kind];
-      pop(g, `<i>${icon}</i><b>${v.kind === 'eagle' ? '2 號的卡被叼走！' : word}</b>`, 'hit ' + v.kind, 1800);
-      bigShow.play(v.kind, { rect }); play(snd);
+      const [icon, word, snd] = HIT_WORD[v.kind], text = v.kind === 'eagle' ? '2 號的卡被叼走！' : v.kind === 'warp' ? `傳送 ${Math.round(v.m)} 公尺！` : word;
+      pop(g, `<i>${icon}</i><b>${v.back ? '反射回來！' : ''}${text}</b>`, 'hit ' + v.kind, 1800);
+      bigShow.play(v.kind, { rect, v }); play(snd);
     }
     for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + g + s.at + s.d)) {
       pop(g, s.ignored ? '<i>⭐</i><b>壓過去！</b>' : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);

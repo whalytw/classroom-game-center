@@ -323,3 +323,5 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-3d .fx-show { z-index: 1; }
 .rh-viewtags, .rh-itempops { z-index: 2; }
 .rh-toollink { display: inline-block; margin-top: 8px; padding: .5em 1em; border-radius: 12px; background: #6a3fd0; color: #fff; font-weight: 800; text-decoration: none; }
+/* 新卡（充電、蟲洞、雙倍、反射鏡）：綠色描邊 */
+.rh-itempop.hit.charge b, .rh-itempop.hit.warp b, .rh-itempop.hit.double b, .rh-itempop.hit.mirror b, .rh-itempop.hit.reflect b { -webkit-text-stroke: 2px #1d7a3a; }

@@ -1,9 +1,9 @@
 /* 礦車競速 — 分組競賽的道具卡
-   ITEMS：十四種道具的名稱、圖示、說明、目標；drawItem：依名次抽卡（落後的組比較容易抽到強的）；pickTarget：出手時決定打誰
+   ITEMS：二十種道具的名稱、圖示、說明、目標；drawItem：依名次抽卡（落後的組比較容易抽到強的；幸運草只抽幫自己隊的）；pickTarget：出手時決定打誰
    ItemFx：道具在 3D 場景裡的樣子（平板、大螢幕共用）。要畫什麼全部由 TeamRace 的 visual／flights 時間線決定，
            所以每台機器看到的一樣，重新整理也接得上。 */
 import * as THREE from 'three';
-import { Pool } from './rr-fx.js?v=rr18';
+import { Pool } from './rr-fx.js?v=rr19';
 
 export const ITEMS = {
   mushroom: { icon: '🍄', name: '火箭蘑菇', desc: '從目前速度再快 15 km/h，持續 3 秒', aim: 'self' },
@@ -19,7 +19,13 @@ export const ITEMS = {
   ghost: { icon: '👻', name: '幽靈卡', desc: '隨機偷走一隊 10～15% 的加速秒數（先偷最高 JET 等級的），其中一半變成自己隊的', aim: 'random' },
   slime: { icon: '🟢', name: '黏黏卡', desc: '隨機一隊前方 150 公尺掉下 5～8 灘黏液，壓到掉 5 km/h、纏住 1.5 秒', aim: 'random' },
   eagle: { icon: '🦅', name: '老鷹卡', desc: '老鷹飛到別隊某個人的畫面上，隨機叼走他的一張道具卡', aim: 'holder' },
-  curse: { icon: '😈', name: '降級卡', desc: '隨機詛咒一隊 10 秒：JET 等級降一級，加速秒數照樣消耗', aim: 'random' }
+  curse: { icon: '😈', name: '降級卡', desc: '隨機詛咒一隊 10 秒：JET 等級降一級，加速秒數照樣消耗', aim: 'random' },
+  charge: { icon: '🔋', name: '充電卡', desc: '自己隊的加速秒數立刻 +15 秒', aim: 'self' },
+  warp: { icon: '🌀', name: '蟲洞卡', desc: '整隊穿過蟲洞，往前傳送 80～120 公尺；出手時是第一名只傳一半', aim: 'self' },
+  hint: { icon: '💡', name: '提示卡', desc: '你的題目刪掉兩個錯誤選項（最少留兩個）；正在作答就刪這一題，不然留給下一題', aim: 'self' },
+  double: { icon: '🎁', name: '雙倍卡', desc: '接下來 20 秒內，全隊答對拿到的加速秒數加倍', aim: 'self' },
+  lucky: { icon: '🍀', name: '幸運草', desc: '你抽到的下一張卡，一定是「幫自己隊」的卡', aim: 'self' },
+  mirror: { icon: '🪞', name: '反射鏡', desc: '下一次被攻擊時，把攻擊彈回給出手的那隊；擋不住閃電，彈回去的不會再被反射', aim: 'self' }
 };
 /* 道具說明頁 */
 const AIM_TEXT = { self: '自己用', ahead: '打前一隊', behind: '打後一隊', others: '打其他兩隊', random: '隨機打一隊', holder: '隨機找一人' };
@@ -30,12 +36,14 @@ export function itemGuide() {
 }
 /* 抽卡機率（權重）：第一名多拿防守、陷害後面的卡；最後一名多拿衝刺、追趕的卡 */
 const WEIGHTS = {
-  first: { banana: 20, shield: 18, rewind: 11, slime: 12, curse: 8, eagle: 7, ink: 9, mushroom: 9, star: 7, freeze: 6, shell: 5 },
-  middle: { mushroom: 13, shell: 13, magnet: 11, freeze: 10, ink: 10, slime: 10, ghost: 9, eagle: 8, curse: 8, banana: 8, shield: 6, rewind: 6, star: 5, lightning: 2 },
-  last: { mushroom: 17, magnet: 15, ghost: 15, shell: 13, star: 11, curse: 10, freeze: 9, eagle: 7, lightning: 7, ink: 5, rewind: 4, shield: 4 }
+  first: { banana: 20, shield: 18, rewind: 11, slime: 12, curse: 8, eagle: 7, ink: 9, mushroom: 9, star: 7, freeze: 6, shell: 5, mirror: 12, charge: 7, hint: 8, double: 6, lucky: 4, warp: 3 },
+  middle: { mushroom: 13, shell: 13, magnet: 11, freeze: 10, ink: 10, slime: 10, ghost: 9, eagle: 8, curse: 8, banana: 8, shield: 6, rewind: 6, star: 5, lightning: 2, charge: 9, warp: 8, hint: 7, double: 7, mirror: 7, lucky: 5 },
+  last: { mushroom: 17, magnet: 15, ghost: 15, shell: 13, star: 11, curse: 10, freeze: 9, eagle: 7, lightning: 7, ink: 5, rewind: 4, shield: 4, warp: 13, charge: 11, double: 8, hint: 7, lucky: 5, mirror: 4 }
 };
-export function drawItem(rank, teams, random = Math.random) {
-  const w = rank <= 1 ? WEIGHTS.first : rank >= teams ? WEIGHTS.last : WEIGHTS.middle;
+/* good：幸運草發動中，只抽「幫自己隊」的卡（不會再抽到幸運草） */
+export function drawItem(rank, teams, random = Math.random, good = false) {
+  let w = rank <= 1 ? WEIGHTS.first : rank >= teams ? WEIGHTS.last : WEIGHTS.middle;
+  if (good) w = Object.fromEntries(Object.entries(w).filter(([k]) => ITEMS[k].aim === 'self' && k !== 'lucky'));
   const total = Object.values(w).reduce((a, b) => a + b, 0);
   let r = random() * total;
   for (const [k, v] of Object.entries(w)) { r -= v; if (r < 0) return k; }
@@ -73,6 +81,16 @@ const boltTexture = () => canvasTexture(128, 512, g => {
   const main = line(64, 0, 0, 17, 9); for (const i of [4, 8, 11]) line(...main[i], Math.random() < .5 ? -7 : 7, 4, 4);
 });
 const emojiTexture = ch => canvasTexture(128, 128, g => { g.font = '100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70); });
+const x2Texture = () => canvasTexture(128, 128, g => {   // 雙倍時間：車頂的 ×2
+  g.font = '900 78px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const l = g.createLinearGradient(0, 30, 0, 100); l.addColorStop(0, '#fff7c0'); l.addColorStop(1, '#ffa000');
+  g.lineWidth = 12; g.strokeStyle = '#3a2200'; g.strokeText('×2', 64, 68); g.shadowColor = '#ffb000'; g.shadowBlur = 16; g.fillStyle = l; g.fillText('×2', 64, 68);
+});
+const portalTexture = () => canvasTexture(256, 256, g => {   // 蟲洞：三條旋臂
+  g.translate(128, 128); g.lineCap = 'round'; g.shadowColor = '#7a3dff'; g.shadowBlur = 20;
+  for (let arm = 0; arm < 3; arm++) { g.beginPath(); for (let s = 0; s <= 60; s++) { const k = s / 60, a = arm * TAU / 3 + k * 5, r = 8 + k * 112; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.lineWidth = 16 - arm * 2; g.strokeStyle = ['#b45cff', '#56e0ff', '#ff6af0'][arm]; g.stroke(); }
+  const f = g.createRadialGradient(0, 0, 0, 0, 0, 64); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(-64, -64, 128, 128);
+});
 const glowTexture = () => canvasTexture(128, 128, g => { const f = g.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, '#fff'); f.addColorStop(.3, 'rgba(255,255,255,.65)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); });
 const circleTexture = () => canvasTexture(512, 512, g => {   // 降級卡：魔法陣
   g.translate(256, 256); g.strokeStyle = g.fillStyle = '#e0a0ff'; g.shadowColor = '#a012ff'; g.shadowBlur = 18; g.lineWidth = 7;
@@ -128,6 +146,8 @@ export class ItemFx {
       circle: new THREE.MeshBasicMaterial({ map: circleTexture(), side: THREE.DoubleSide, ...add }), clock: new THREE.MeshBasicMaterial({ map: clockTexture(), side: THREE.DoubleSide, ...add }),
       bolts: [0, 1, 2].map(() => spr(boltTexture(), { blending: THREE.AdditiveBlending })), glow: spr(glowTexture(), { blending: THREE.AdditiveBlending }),
       ghost: spr(emojiTexture('👻')), eagle: spr(emojiTexture('🦅')), curse: spr(emojiTexture('😈')), star: spr(emojiTexture('⭐')),
+      portal: new THREE.MeshBasicMaterial({ map: portalTexture(), side: THREE.DoubleSide, ...add }), badge: spr(null),
+      icons: { charge: emojiTexture('🔋'), hint: emojiTexture('💡'), lucky: emojiTexture('🍀'), warp: emojiTexture('🌀'), mirror: emojiTexture('🪞'), x2: x2Texture() },
       slime: new THREE.MeshStandardMaterial({ color: '#57e03c', emissive: '#2fae1c', emissiveIntensity: .6, roughness: .18, metalness: 0 })
     };
     this.slimes = [];   // 軌道上的黏液（共用一池）
@@ -216,7 +236,9 @@ export class ItemFx {
     k.ghosts = [0, 1, 2].map(i => s(own(this.mat.ghost.clone()), 3.4 - i * .7));
     k.stars = [0, 1, 2, 3, 4].map(() => s(this.mat.star, 1.1));
     k.eagle = s(own(this.mat.eagle.clone()), 6); k.curse = s(own(this.mat.curse.clone()), 2.6);
-    k.all = [k.shield, k.star, k.ice, ...k.flames, ...k.bolts, ...k.rings, k.circle, k.clock, k.flash, ...k.ghosts, ...k.stars, k.eagle, k.curse];
+    k.portal = m(this.geo.flat, own(this.mat.portal.clone()), 'ItemPortal'); k.portal.position.y = .3;
+    k.badge = s(own(this.mat.badge.clone()), 2);   // 頭上的小圖示（充電、提示、幸運草、蟲洞、×2、反射鏡）
+    k.all = [k.shield, k.star, k.ice, ...k.flames, ...k.bolts, ...k.rings, k.circle, k.clock, k.flash, ...k.ghosts, ...k.stars, k.eagle, k.curse, k.portal, k.badge];
     this.rigs.set(rig, k);
     return k;
   }
@@ -268,6 +290,7 @@ export class ItemFx {
     const shield = on('shield'), guard = on('guard'), pop = on('pop'), blocked = on('blocked'), star = on('star'), boost = on('boost'), freeze = on('freeze');
     const bolt = on('lightning'), shell = on('shell'), banana = on('banana'), pull = on('pull'), magnet = on('magnet'), rewind = on('rewind'), slime = on('slime'), ink = on('ink');
     const ghosted = on('ghosted'), steal = on('steal'), eagle = on('eagle') || on('eaglemiss'), curse = on('curse');
+    const charge = on('charge'), warp = on('warp'), hint = on('hint'), lucky = on('lucky'), double = on('double'), mirror = on('mirror'), reflect = on('reflect');
     const began = (kind, v) => { if (!v || k.last[kind] === v.at) return false; k.last[kind] = v.at; return t - v.at < .6; };
     const sh = k.shield.material.uniforms, st = k.star.material.uniforms;
     sh.uTime.value = st.uTime.value = t;
@@ -355,7 +378,25 @@ export class ItemFx {
     });
 
     /* 震波：地上往外擴的光圈；中間一團閃光 */
-    const waves = [[shell, '#ffb03b', 11], [bolt, '#bfe6ff', 12], [freeze, '#9fe9ff', 8], [boost, '#ff9f1a', 7], [star, '#ffe14d', 9], [pop, '#5fd8ff', 8], [blocked, '#ffd21f', 8], [curse, '#c04dff', 8], [banana, '#ffe14d', 6], [magnet, '#ff5d9a', 7], [pull, '#7fa0ff', 7], [rewind, '#7fb4ff', 8], [slime, '#7dff4d', 5], [steal, '#ffd34d', 5]]
+    // 新卡：出手瞬間噴光點、持續的光點、頭上的小圖示、蟲洞漩渦
+    for (const [kind, v, n, colours, speed, size, life, grav] of [['charge', charge, 60, ['#7dff4d', '#e8ff5a', '#ffffff'], 12, 1, 1, -3], ['warp', warp, 90, ['#9a6bff', '#7fe9ff', '#ffffff'], 16, 1.1, 1],
+      ['hint', hint, 30, ['#fff3a0', '#ffd84d'], 8, .8, .9], ['lucky', lucky, 40, ['#5be37d', '#ffe14d'], 9, .9, 1.1, -2], ['double', double, 60, ['#ffd21f', '#ff8be0', '#ffffff'], 12, 1, 1.2],
+      ['mirror', mirror, 40, ['#d8f3ff', '#7fd4ff'], 9, .9, .9], ['reflect', reflect, 80, ['#ffffff', '#9fe0ff', '#5fc8ff'], 17, 1.1, .9]]) if (began(kind, v)) this.spray(k, n, colours, speed, size, life, { g: grav });
+    if (warp && t - warp.at < 1.2) this.rate(k, 'warp', 90, dt, () => { const a = rnd(0, TAU), r = rnd(1.5, 3.5); pool.emit(Math.cos(a) * r, rnd(.2, 2.5), Math.sin(a) * r, -Math.sin(a) * 6 - Math.cos(a) * 3, rnd(-.5, 1), Math.cos(a) * 6 - Math.sin(a) * 3, rnd(.4, .8), rnd(.6, 1.2), .1, .6 + Math.random() * .4, .5, 1, 1, 0, .6); });
+    if (charge && t - charge.at < 1.4) this.rate(k, 'chg', 50, dt, () => pool.emit(rnd(-1.6, 1.6), rnd(0, .6), rnd(-2, 2), 0, rnd(4, 8), 0, rnd(.5, .9), rnd(.5, 1), .1, .5, 1, .3, 1, 0, .5));
+    if (double) this.rate(k, 'dbl', 10, dt, () => pool.emit(rnd(-1.6, 1.6), rnd(.5, 2.5), rnd(-2.2, 2.2), 0, rnd(1, 2.5), -rnd(1, 3), rnd(.6, 1), rnd(.4, .8), .1, 1, .8, .2, 1, 0, .4));
+    k.portal.visible = !!(warp && t - warp.at < 1.6);
+    if (k.portal.visible) { const p = (t - warp.at) / 1.6, s = 10 * Math.sin(Math.min(1, p) * Math.PI) + .01; k.portal.scale.set(s, 1, s); k.portal.rotation.y = -t * 6; }
+    const flick = [charge, hint, lucky, warp, reflect].filter(v => v && t - v.at < 1.6).sort((a, b) => b.at - a.at)[0];
+    const badge = flick ? (flick.kind === 'reflect' ? 'mirror' : flick.kind) : double ? 'x2' : mirror ? 'mirror' : null, bm = k.badge.material;
+    k.badge.visible = !!badge;
+    if (badge) {
+      if (bm.map !== this.mat.icons[badge]) { bm.map = this.mat.icons[badge]; bm.needsUpdate = true; }
+      if (flick) { const p = (t - flick.at) / 1.6; k.badge.position.set(0, 3.2 + p * 3, 0); k.badge.scale.setScalar(3.2 * smooth(0, .15, p) * (1 + .15 * Math.sin(t * 12)) + .01); bm.opacity = 1 - smooth(.75, 1, p); }
+      else if (badge === 'x2') { k.badge.position.set(2.7, 2.3 + Math.sin(t * 3) * .25, 0); k.badge.scale.setScalar(2.4 + .2 * Math.sin(t * 6)); bm.opacity = double.until - t < 3 ? .5 + .5 * Math.abs(Math.sin(t * 8)) : 1; }
+      else { const a = t * 1.6; k.badge.position.set(Math.cos(a) * 2.6, 2.2 + Math.sin(t * 2.3) * .3, Math.sin(a) * 3); k.badge.scale.setScalar(1.9); bm.opacity = .95; }
+    }
+    const waves = [[charge, '#7dff4d', 7], [warp, '#b45cff', 10], [double, '#ffd21f', 8], [reflect, '#bfe9ff', 10], [mirror, '#9fdcff', 6], [shell, '#ffb03b', 11], [bolt, '#bfe6ff', 12], [freeze, '#9fe9ff', 8], [boost, '#ff9f1a', 7], [star, '#ffe14d', 9], [pop, '#5fd8ff', 8], [blocked, '#ffd21f', 8], [curse, '#c04dff', 8], [banana, '#ffe14d', 6], [magnet, '#ff5d9a', 7], [pull, '#7fa0ff', 7], [rewind, '#7fb4ff', 8], [slime, '#7dff4d', 5], [steal, '#ffd34d', 5]]
       .filter(([v]) => v && t - v.at < 1.1).sort((a, b) => b[0].at - a[0].at);
     k.rings.forEach((r, i) => {
       const w = waves[i >> 1], p = w ? (t - w[0].at - (i & 1) * .16) / .75 : 1;

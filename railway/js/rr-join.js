@@ -2,17 +2,17 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr18';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr18';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr18';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr18';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr18';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr18';
+import { connect, isPermissionError } from './rr-net.js?v=rr19';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr19';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr19';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr19';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr19';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr19';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr18';
-import { GEM_INFO } from './rr-rift-play.js?v=rr18';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr18';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr18';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr19';
+import { GEM_INFO } from './rr-rift-play.js?v=rr19';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr19';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr19';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -313,23 +313,24 @@ function teamNews(r) {
   if (!sim || g === null || r !== race) return;
   const now = (net.now() - r.goAt) / 1000;
   for (const e of sim.events[g]) {
-    if (e.kind || r.team.seen.has(e.id)) continue;   // 道具效果另外處理
-    r.team.seen.add(e.id);
+    const id = e.x2 ? e.id.slice(0, -2) : e.id;   // 雙倍時間的作答換過 id
+    if (e.kind || r.team.seen.has(id)) continue;   // 道具效果另外處理
+    r.team.seen.add(id);
     if (e.uid === uid || now - e.t > 4) continue;
     const who = Number(pos[e.uid]?.seat) || '?';
-    if (e.ok) { scene.lanes[g]?.fx?.correct(0); screenFx.feed(`<b>${who} 號</b> 答對！加速 ${Math.round(e.b)} 秒`, true); sfx('sparkle'); }
+    if (e.ok) { scene.lanes[g]?.fx?.correct(0); screenFx.feed(`<b>${who} 號</b> 答對！加速 ${Math.round(e.b)} 秒${e.x2 ? '（🎁×2）' : ''}`, true); sfx('sparkle'); }
     else { scene.lanes[g]?.fx?.wrong(true); screenFx.feed(`<b>${who} 號</b> 答錯，減速`, false); }
   }
   for (const u of sim.uses) {
     if (r.team.seen.has(u.id)) continue;
     r.team.seen.add(u.id);
     if (u.uid === uid || now - u.t > 4) continue;
-    const I = ITEMS[u.it], who = Number(pos[u.uid]?.seat) || '?';
-    const to = u.tg != null && u.tg !== u.g ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
+    const I = ITEMS[u.it], who = Number(pos[u.uid]?.seat) || '?', aimed = I.aim !== 'self' && u.tg != null && u.tg !== u.g;   // 蟲洞的 tg 是當時的第一名，不是目標
+    const to = aimed ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
     if (u.g === g) screenFx.feed(`隊友 <b>${who} 號</b> 使用 ${I.icon} ${I.name}${to}`, true);
     else {
       screenFx.feed(`<b style="color:${TEAMS[u.g].colour}">${TEAMS[u.g].name}</b> ${who} 號使用 ${I.icon} ${I.name}${to}`, false);
-      if (u.tg === g || I.aim === 'others') { screenFx.alert(`⚠ ${TEAMS[u.g].name}的${I.icon}${I.name}朝你們來了！`, 'warn'); sfx('item:throw'); }
+      if ((aimed && u.tg === g) || I.aim === 'others') { screenFx.alert(`⚠ ${TEAMS[u.g].name}的${I.icon}${I.name}朝你們來了！`, 'warn'); sfx('item:throw'); }
     }
   }
 }
@@ -337,10 +338,10 @@ function teamNews(r) {
 const HAND = HAND_MAX;
 const itemsKey = rid => `cgcRailway.items.${room}.${rid}`;
 function loadItems(rid) {
-  try { const v = JSON.parse(localStorage.getItem(itemsKey(rid)) || 'null'); if (v && Array.isArray(v.hand)) return { got: Number(v.got) || 0, hand: v.hand.filter(k => ITEMS[k]).slice(0, HAND), lost: Array.isArray(v.lost) ? v.lost : [], rolling: [] }; } catch { /* 略過 */ }
-  return { got: 0, hand: [], lost: [], rolling: [] };   // lost：已經處理過的老鷹（重新整理後不會再叼一次）
+  try { const v = JSON.parse(localStorage.getItem(itemsKey(rid)) || 'null'); if (v && Array.isArray(v.hand)) return { got: Number(v.got) || 0, hand: v.hand.filter(k => ITEMS[k]).slice(0, HAND), lost: Array.isArray(v.lost) ? v.lost : [], lucky: !!v.lucky, rolling: [] }; } catch { /* 略過 */ }
+  return { got: 0, hand: [], lost: [], lucky: false, rolling: [] };   // lost：已經處理過的老鷹（重新整理後不會再叼一次）；lucky：幸運草發動中
 }
-function saveItems() { try { localStorage.setItem(itemsKey(race.rid), JSON.stringify({ got: race.items.got, hand: race.items.hand, lost: race.items.lost })); } catch { /* 略過 */ } }
+function saveItems() { try { localStorage.setItem(itemsKey(race.rid), JSON.stringify({ got: race.items.got, hand: race.items.hand, lost: race.items.lost, lucky: race.items.lucky })); } catch { /* 略過 */ } }
 const teamClock = () => race?.lane?.clock ?? Math.max(0, (net.now() - (race?.goAt || 0)) / 1000);
 function earnItems() {
   const it = race?.items, lane = race?.lane;
@@ -351,7 +352,8 @@ function earnItems() {
     it.got++;
     if (it.hand.length >= HAND) { toast('道具欄滿了！先用掉一張，下次才拿得到新的'); continue; }
     const list = teamEntries(net.now()), me = list.find(e => e.me);
-    const card = drawItem(me?.rank ?? 2, list.length);
+    const card = drawItem(me?.rank ?? 2, list.length, Math.random, it.lucky);   // 幸運草：這張一定是幫自己隊的卡
+    it.lucky = false;
     it.hand.push(card);
     rollSlot(it.hand.length - 1, card);
   }
@@ -403,7 +405,10 @@ function useItem(i) {
     tg = prey.g;
   }
   if ((I.aim === 'ahead' || I.aim === 'behind' || I.aim === 'random') && tg === null) { toast('現在沒有別的隊伍可以打'); return; }
+  if (card === 'warp') tg = teamEntries(net.now())[0]?.g ?? null;   // 蟲洞：記下當時的第一名（自己是第一名只傳一半）
   it.hand.splice(i, 1);
+  if (card === 'lucky') it.lucky = true;
+  if (card === 'hint') { lane.trim(); drawQuiz(true); }   // 提示卡：只影響自己的題目
   saveItems(); drawItems();
   const key = 'i' + Date.now().toString(36), ev = { g, t: Math.round(lane.clock * 1000) / 1000, it: card };
   if (tg !== null) ev.tg = tg;
@@ -411,10 +416,10 @@ function useItem(i) {
   race.team.seen.add(uid + '/' + key);
   net.set(`rrTeam/${room}/${race.rid}/${uid}/${key}`, ev).catch(e => {
     console.warn('道具使用失敗', e);
-    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v17' : '網路不穩，道具沒有放出去', 'bad');
-    if (race?.items && race.items.hand.length < HAND) { race.items.hand.push(card); saveItems(); drawItems(); }
+    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v18' : '網路不穩，道具沒有放出去', 'bad');
+    if (race?.items && race.items.hand.length < HAND) { if (card === 'lucky') race.items.lucky = false; race.items.hand.push(card); saveItems(); drawItems(); }
   });
-  screenFx.itemCast({ ...I, id: card }, tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
+  screenFx.itemCast({ ...I, id: card }, I.aim !== 'self' && tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
   progress?.bump('items');
   sfx(CAST_SFX[card] || 'item:throw');
 }
@@ -461,13 +466,17 @@ function itemImpacts() {
     else if (mine && v.kind === 'guard') { screenFx.flash('ok'); sfx('item:shield'); }
     else if (mine && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); screenFx.show.play('blocked'); sfx('item:blocked'); }
     else if (mine && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); screenFx.show.play('pop'); sfx('item:pop'); }
+    else if (mine && v.kind === 'reflect') { screenFx.alert(`🪞 反射！${I.icon}${I.name}彈回${TEAMS[v.from].name}了`, 'ok'); screenFx.show.play('reflect'); screenFx.flash('ok'); sfx('item:reflect'); }
     else if (mine && IMPACT[v.kind]) {   // 打到我們隊，或我們隊自己用的
       const C = IMPACT[v.kind];
+      if (C.own && v.uid !== uid) continue;   // 提示卡、幸運草只影響用的人
       screenFx.impact(v.kind, v); screenFx.flash(C.bad ? 'bad' : 'ok');
       if (v.uid !== uid || C.bad || v.kind === 'steal') sfx(C.sfx);   // 自己按的，出手時已經放過音效
       if (C.shake) scene.lanes[g]?.fx?.shake(...C.shake);
+      if (v.back) screenFx.feed(`🪞 被 <b style="color:${TEAMS[v.from].colour}">${TEAMS[v.from].name}</b> 的反射鏡彈回來了！`, false);
     }
-    else if (!mine && byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b>！`, true);
+    else if (!mine && byUs && v.kind === 'reflect') { screenFx.feed(`🪞 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> 用反射鏡把${I.icon}${I.name}彈回來了！`, false); screenFx.alert(`⚠ ${I.icon}${I.name}被反射回來了！`, 'warn'); sfx('item:reflect'); }
+    else if (!mine && byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}${v.back ? '反射' : ''}命中 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b>！`, true);
     else if (!mine && byUs && (v.kind === 'blocked' || v.kind === 'pop')) screenFx.feed(`<b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> 擋下了你們的${I.icon}${I.name}`, false);
   }
   // 壓到黏液
@@ -486,6 +495,7 @@ function itemImpacts() {
 function itemStates(on) {
   screenFx.ink(on('ink')); screenFx.starred(on('star')); screenFx.cursed(on('curse'));
   screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
+  screenFx.doubled(on('double')); screenFx.mirrored(on('mirror'));
 }
 
 const gradeKey = rid => `cgcRailway.grade.${room}.${rid}`;
@@ -871,6 +881,7 @@ function logAnswer(lane) {
   race.logN = n;
   try { localStorage.setItem(gradeKey(race.rid), JSON.stringify([lane.grade, lane.ups, lane.downs])); } catch { /* 略過 */ }
   if (r.levelled) { screenFx.grade(r.levelled, LEVELS[lane.grade - 1]); sfx(r.levelled > 0 ? 'levelup' : 'leveldown'); }
+  if (r.ok && r.bonus > 0 && race.team && teamSim()?.doubling(race.team.g, Math.round(lane.clock * 1000) / 1000)) { lane.feedback = '答對！加速 +' + r.bonus.toFixed(1) + ' 秒 🎁×2'; drawQuiz(true); }   // 雙倍時間
   rememberQuestion(lane.topic, q.level, q.prompt);
   const rec = { s: seat, q: q.prompt, a: q.answer, c: r.choice, ok: !!r.ok, lv: lane.level, u: lane.unit || '', h: !!lane.hinted };
   net.set(`rrLog/${room}/${uid}/${race.rid}/${n}`, rec).catch(e => console.warn('作答紀錄失敗', e));
@@ -933,7 +944,7 @@ function drawQuiz(force) {
   $('hintBtn').disabled = lane.hinted;
   if (asking) {
     $('qPrompt').textContent = lane.question.prompt;
-    $('qNote').textContent = lane.hinted ? '提示：' + lane.question.hint : '';
+    $('qNote').textContent = lane.hinted ? '提示：' + lane.question.hint : lane.trimmed ? '💡 提示卡刪掉了錯誤選項' : '';
     answerBtns.forEach((b, j) => { b.hidden = j >= lane.options.length; b.textContent = b.hidden ? '' : lane.options[j]; delete b.dataset.mark; b.disabled = false; });
     $('qAnswers').style.setProperty('--n', lane.options.length);
   } else if (fb) {

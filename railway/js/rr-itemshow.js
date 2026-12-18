@@ -6,7 +6,8 @@
 export const ITEM_STYLE = {
   mushroom: ['#ff7a1a', '#ffe27a'], star: ['#ffd21f', '#ff7be0'], magnet: ['#ff3d7f', '#7fa0ff'], shield: ['#35c8ff', '#c8f7ff'], rewind: ['#4d8dff', '#9ff0ff'],
   banana: ['#ffd93b', '#fff6b0'], shell: ['#ff3b30', '#ffc04d'], lightning: ['#ffe14d', '#bfe6ff'], ink: ['#7a3cc0', '#d9b8ff'], freeze: ['#5fd8ff', '#ffffff'],
-  ghost: ['#a67bff', '#eadfff'], slime: ['#4fd83a', '#dcff7a'], eagle: ['#ff9f3b', '#fff1d0'], curse: ['#a012ff', '#ff5df0']
+  ghost: ['#a67bff', '#eadfff'], slime: ['#4fd83a', '#dcff7a'], eagle: ['#ff9f3b', '#fff1d0'], curse: ['#a012ff', '#ff5df0'],
+  charge: ['#59e83a', '#efffa0'], warp: ['#7a3dff', '#7fe9ff'], hint: ['#ffc83d', '#fff6c2'], double: ['#ffb000', '#ff8be0'], lucky: ['#2fbf5a', '#e8ff9a'], mirror: ['#5fc8ff', '#f2fbff']
 };
 
 /* 字幕與音效：bad = 自己隊被打到；say 可以是函式（要帶秒數的） */
@@ -23,7 +24,13 @@ export const IMPACT = {
   boost: { say: '🍄 火箭衝刺！', sfx: 'item:boost', shake: [.12, .8] }, star: { say: '⭐ 無敵星星！', sfx: 'item:star' },
   shield: { say: '🛡️ 護盾待命，被攻擊時自動啟動', sfx: 'item:shield' }, rewind: { say: '⏪ 時光倒轉，速度恢復！', sfx: 'item:rewind' },
   magnet: { say: '🧲 磁力拖拉！', sfx: 'item:magnet' },
-  steal: { say: v => v.s > .05 ? `👻 搶到 ${v.s.toFixed(1)} 秒加速！` : '👻 對方沒有加速可偷', sfx: 'item:steal' }
+  steal: { say: v => v.s > .05 ? `👻 搶到 ${v.s.toFixed(1)} 秒加速！` : '👻 對方沒有加速可偷', sfx: 'item:steal' },
+  charge: { say: v => `🔋 充電完成！加速 +${Math.round(v.s || 15)} 秒`, sfx: 'item:charge', shake: [.12, .6] },
+  warp: { say: v => `🌀 穿過蟲洞，往前 ${Math.round(v.m || 0)} 公尺！${v.lead ? '（第一名只傳一半）' : ''}`, sfx: 'item:warp', shake: [.3, 1] },
+  hint: { say: '💡 提示卡：刪掉兩個錯誤選項', sfx: 'item:hint', own: true },
+  lucky: { say: '🍀 幸運草：下一張一定是幫自己隊的卡！', sfx: 'item:lucky', own: true },
+  double: { say: '🎁 雙倍時間！20 秒內全隊答對加速加倍', sfx: 'item:double', shake: [.12, .6] },
+  mirror: { say: '🪞 反射鏡待命：下一次攻擊會被彈回去', sfx: 'item:mirror' }
 };
 export const impactText = (kind, v = {}) => { const s = IMPACT[kind]?.say; return typeof s === 'function' ? s({ s: 0, ...v }) : s || ''; };
 
@@ -120,6 +127,15 @@ function frostBranches(x, y, a, len, depth, out, at = 0) {
 const burst = (S, n, o) => { for (let i = 0; i < n * S.fx.amount; i++) S.fx.add(typeof o === 'function' ? o(i) : o); };
 const around = (S, x, y, v0, v1, o) => () => { const a = rnd(0, TAU), v = rnd(v0, v1) * S.u; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, TAU), vr: rnd(-8, 8), ...o() }; };
 const flash = (g, R, colour, a) => { if (a > .01) { g.fillStyle = rgba(colour, a); g.fillRect(R.x, R.y, R.w, R.h); } };
+/* 大字（＋15、×2、反射！）：描邊＋漸層＋發光 */
+function bigText(g, text, x, y, size, c1, c2, alpha, rot = 0) {
+  if (alpha <= .01 || size < 1) return;
+  g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = clamp(alpha); g.translate(x, y); g.rotate(rot);
+  g.font = `900 ${size}px "Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const l = g.createLinearGradient(0, -size / 2, 0, size / 2); l.addColorStop(0, c2); l.addColorStop(1, c1);
+  g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = 'rgba(30,16,0,.85)'; g.strokeText(text, 0, 0);
+  g.shadowColor = c1; g.shadowBlur = size * .45; g.fillStyle = l; g.fillText(text, 0, 0); g.restore();
+}
 
 const SCENES = {
   /* 出牌：卡片後面的旋轉光芒、震波、彩光碎片（卡片本身是 HTML） */
@@ -349,7 +365,109 @@ const SCENES = {
   jet4: { dur: 1.2, init(S) { burst(S, 44, around(S, S.R.cx, S.R.cy + 12 * S.u, 60, 240, () => ({ life: rnd(.4, 1), s0: rnd(5, 12), s1: 1, sp: pick(['glow', 'twinkle']), c: pick(['#c800ff', '#ff7bff']), drag: 2 }))); },
     draw(g, t, p, S) { const { R, u } = S, a = 1 - clamp(t / 1.2); edge(g, R, '#b400ff', .8 * a, .45); for (const d of [0, .15]) ring(g, R.cx, R.cy + 10 * u, ease((t - d) / .7) * 120 * u, 3.4 * u, '#e066ff', t > d ? 1 - clamp((t - d) / .7) : 0); } },
   jet5: { dur: 1.7, init(S) { burst(S, 80, around(S, S.R.cx, S.R.cy + 12 * S.u, 60, 280, () => ({ life: rnd(.6, 1.4), s0: rnd(5, 14), s1: 1, sp: pick(['glow', 'twinkle', 'star']), c: pick(RAINBOW), drag: 1.8, g: 30 }))); },
-    draw(g, t, p, S) { const { R, u } = S, a = smooth(t / .08) * (1 - smooth((t - 1) / .7)); flash(g, R, '#ffffff', .5 * (1 - clamp(t / .18))); RAINBOW.forEach((c, i) => { rays(g, R.cx, R.cy + 8 * u, 130 * u, 5, t * 1.8 + i * TAU / 30, c, .5 * a, .17); ring(g, R.cx, R.cy + 8 * u, ease((t - i * .07) / .8) * 125 * u, 2.6 * u, c, t > i * .07 ? 1 - clamp((t - i * .07) / .8) : 0); }); } }
+    draw(g, t, p, S) { const { R, u } = S, a = smooth(t / .08) * (1 - smooth((t - 1) / .7)); flash(g, R, '#ffffff', .5 * (1 - clamp(t / .18))); RAINBOW.forEach((c, i) => { rays(g, R.cx, R.cy + 8 * u, 130 * u, 5, t * 1.8 + i * TAU / 30, c, .5 * a, .17); ring(g, R.cx, R.cy + 8 * u, ease((t - i * .07) / .8) * 125 * u, 2.6 * u, c, t > i * .07 ? 1 - clamp((t - i * .07) / .8) : 0); }); } },
+  /* 充電卡：電池一格一格充滿、綠色電弧、能量往上冒 */
+  charge: { dur: 2.2,
+    init(S) { burst(S, 50, around(S, S.R.cx, S.R.cy, 60, 230, () => ({ life: rnd(.5, 1.1), s0: rnd(4, 10), s1: 1, sp: pick(['glow', 'twinkle']), c: pick(['#7dff4d', '#e8ff5a', '#ffffff']), drag: 2 }))); },
+    draw(g, t, p, S, dt) {
+      const { R, u } = S, a = smooth(t / .12) * (1 - smooth((t - 1.6) / .6)), fill = ease((t - .25) / 1);
+      if (t < .25) flash(g, R, '#d8ff7a', .5 * (1 - t / .25));
+      edge(g, R, '#59e83a', .55 * a, .5);
+      blob(g, R.cx, R.cy, 60 * u, '#a8ff4d', .45 * a);
+      rays(g, R.cx, R.cy, 120 * u, 18, t * .7, '#c8ff5a', .35 * a, .3);
+      const w = 30 * u, h = 52 * u, x = R.cx - w / 2, y = R.cy - h / 2, cell = (h - 8 * u) / 5;
+      g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+      g.lineWidth = 3 * u; g.strokeStyle = '#f4ffe0'; g.shadowColor = '#7dff4d'; g.shadowBlur = 14 * u;
+      g.strokeRect(x, y, w, h); g.fillStyle = '#f4ffe0'; g.fillRect(R.cx - 7 * u, y - 5 * u, 14 * u, 5 * u);
+      for (let i = 0; i < 5; i++) { const k = clamp(fill * 5 - i); if (k <= 0) continue; g.globalAlpha = a * k; g.fillStyle = i < 1 ? '#ffe14d' : '#7dff4d'; g.fillRect(x + 4 * u, y + h - 4 * u - (i + 1) * cell + 1.5 * u, w - 8 * u, cell - 3 * u); }
+      g.restore();
+      bigText(g, '+' + Math.round(S.opt.v?.s || 15), R.cx + 44 * u, R.cy - 30 * u, 22 * u, '#5fe83a', '#ffffff', smooth((t - .9) / .2) * a, -.12);
+      if (Math.random() < dt * 14) S.arc = { p: boltPath(R.cx + rnd(-90, 90) * u, R.cy + rnd(-60, 60) * u, R.cx + rnd(-20, 20) * u, R.cy + rnd(-20, 20) * u, 8 * u, 10), t };
+      if (S.arc && t - S.arc.t < .1) bolt(g, S.arc.p, 1.6 * u, '#b8ff5a', a);
+      S.fx.rate(S, 'c', 70 * a, dt, () => ({ x: rnd(R.x, R.x + R.w), y: R.y + R.h + 4 * u, vx: rnd(-6, 6) * u, vy: -rnd(60, 140) * u, life: rnd(.6, 1.1), s0: rnd(3, 8), s1: 1, sp: pick(['glow', 'twinkle']), c: pick(['#7dff4d', '#e8ff5a']) }));
+    } },
+  /* 蟲洞卡：漩渦、往外飛的隧道環、跳躍瞬間一道白光 */
+  warp: { dur: 2,
+    draw(g, t, p, S, dt) {
+      const { R, u } = S, a = smooth(t / .15) * (1 - smooth((t - 1.4) / .6)), spin = t * 5 + t * t * 4;
+      edge(g, R, '#5a2dff', .7 * a, .4);
+      for (let i = 0; i < 7; i++) { const k = (t * 1.4 + i / 7) % 1; ring(g, R.cx, R.cy, k * k * 150 * u, (1 + k * 4) * u, i % 2 ? '#56e0ff' : '#b45cff', a * k * (1 - k) * 3.2, .75); }
+      g.save(); g.translate(R.cx, R.cy); g.lineCap = 'round'; g.lineWidth = 3.2 * u;
+      for (let arm = 0; arm < 4; arm++) {
+        g.beginPath();
+        for (let s = 0; s <= 30; s++) { const k = s / 30, an = spin + arm * TAU / 4 + k * 4.2, r = (6 + k * 75) * u; g.lineTo(Math.cos(an) * r, Math.sin(an) * r * .75); }
+        g.strokeStyle = rgba(arm % 2 ? '#7fe9ff' : '#d08bff', .8 * a); g.stroke();
+      }
+      g.restore();
+      blob(g, R.cx, R.cy, (24 + 10 * Math.sin(t * 16)) * u, '#ffffff', .85 * a);
+      if (t > .8 && t < 1.25) flash(g, R, '#efe6ff', .8 * (1 - Math.abs(t - .95) / .3));   // 跳！
+      S.fx.rate(S, 'w', 120 * a, dt, () => { const an = rnd(0, TAU), v = rnd(180, 340) * u; return { x: R.cx + Math.cos(an) * 10 * u, y: R.cy + Math.sin(an) * 8 * u, vx: Math.cos(an) * v, vy: Math.sin(an) * v * .75, rot: an + Math.PI / 2, life: .45, s0: 8, s1: 30, sp: 'bar', c: pick(['#9fe9ff', '#d6a8ff']) }; });
+      if (S.opt.v?.m) bigText(g, `+${Math.round(S.opt.v.m)} m`, R.cx, R.cy + 46 * u, 18 * u, '#9a6bff', '#ffffff', smooth((t - 1) / .2) * (1 - smooth((t - 1.6) / .4)), 0);
+    } },
+  /* 提示卡：燈泡亮起、兩個選項被打叉 */
+  hint: { dur: 1.6,
+    init(S) { burst(S, 30, around(S, S.R.cx, S.R.cy - 10 * S.u, 50, 180, () => ({ life: rnd(.5, 1), s0: rnd(4, 9), s1: 1, sp: 'twinkle', c: pick(['#fff3a0', '#ffd84d']), drag: 2 }))); },
+    draw(g, t, p, S) {
+      const { R, u } = S, a = smooth(t / .1) * (1 - smooth((t - 1.1) / .5)), y = R.cy - 12 * u;
+      blob(g, R.cx, y, 50 * u, '#fff1a0', .6 * a); rays(g, R.cx, y, 110 * u, 16, t * .6, '#ffe36b', .45 * a, .35);
+      S.fx.stamp(g, '💡', '', R.cx, y, (30 + 10 * ease(t / .3)) * u, Math.sin(t * 5) * .1, a);
+      for (const [i, d] of [[-1, .35], [1, .5]]) bigText(g, '✕', R.cx + i * 46 * u, y + 36 * u, (12 + 10 * ease((t - d) / .2)) * u, '#ff4d4d', '#ffd0d0', clamp((t - d) / .12) * a, 0);
+    } },
+  /* 幸運草：四片葉子的光、金色星星 */
+  lucky: { dur: 1.6,
+    init(S) { burst(S, 40, around(S, S.R.cx, S.R.cy, 50, 200, () => ({ life: rnd(.6, 1.2), s0: rnd(4, 10), s1: 1, sp: pick(['twinkle', 'star', 'glow']), c: pick(['#5be37d', '#ffe14d', '#b6ff9a']), drag: 2, g: 20 }))); },
+    draw(g, t, p, S) {
+      const { R, u } = S, a = smooth(t / .1) * (1 - smooth((t - 1.1) / .5));
+      blob(g, R.cx, R.cy, 55 * u, '#7dff9a', .5 * a); rays(g, R.cx, R.cy, 120 * u, 4, t * 2, '#9bff7a', .45 * a, .9); rays(g, R.cx, R.cy, 100 * u, 12, -t, '#ffe14d', .35 * a, .3);
+      ring(g, R.cx, R.cy, ease(t / .6) * 100 * u, 3 * u, '#c8ffb0', 1 - clamp(t / .6));
+      S.fx.stamp(g, '🍀', '', R.cx, R.cy, (14 + 26 * ease(t / .35)) * u, (1 - ease(t / .5)) * 6, a);
+    } },
+  /* 雙倍卡：禮物盒彈開、跳出 ×2 */
+  double: { dur: 1.9,
+    init(S) { burst(S, 56, around(S, S.R.cx, S.R.cy, 70, 260, () => ({ life: rnd(.6, 1.3), s0: rnd(4, 11), s1: 1, sp: pick(['star', 'twinkle', 'glow']), c: pick(['#ffd21f', '#ff6ad5', '#ffffff']), drag: 1.8, g: 50 }))); },
+    draw(g, t, p, S) {
+      const { R, u } = S, a = smooth(t / .08) * (1 - smooth((t - 1.35) / .55)), pop = ease((t - .15) / .35);
+      if (t < .2) flash(g, R, '#fff0b0', .6 * (1 - t / .2));
+      edge(g, R, '#ffb81f', .5 * a, .5);
+      rays(g, R.cx, R.cy, 130 * u, 20, t * .8, '#ffd84d', .4 * a, .3);
+      for (const d of [0, .2]) ring(g, R.cx, R.cy, ease((t - d) / .7) * 110 * u, 3 * u, '#ffe98a', t > d ? 1 - clamp((t - d) / .7) : 0);
+      S.fx.stamp(g, '🎁', '', R.cx, R.cy + 26 * u * pop, 34 * u * (1 - .3 * pop), Math.sin(t * 30) * .12 * (1 - pop), a * (1 - pop * .5));
+      bigText(g, '×2', R.cx, R.cy - 14 * u - 10 * u * pop, (12 + 34 * pop) * u, '#ff2d7a', '#ffe3f1', pop * a, Math.sin(t * 6) * .05);
+    } },
+  /* 反射鏡：鏡片從四周飛來圍成一圈、反光掃過 */
+  mirror: { dur: 1.7,
+    init(S) { S.panes = Array.from({ length: 10 }, (_, i) => ({ a: i * TAU / 10, d: i * .04 })); },
+    draw(g, t, p, S) {
+      const { R, u } = S, a = smooth(t / .1) * (1 - smooth((t - 1.2) / .5)), r = 48 * u;
+      blob(g, R.cx, R.cy, 60 * u, '#bfe8ff', .35 * a);
+      for (const k of S.panes) {
+        const b = ease((t - k.d) / .45), far = (1 - b) * 90 * u, an = k.a + t * .6, x = R.cx + Math.cos(an) * (r + far), y = R.cy + Math.sin(an) * (r + far) * .8;
+        if (b <= 0) continue;
+        g.save(); g.translate(x, y); g.rotate(an + Math.PI / 2); g.globalAlpha = clamp(b * a);
+        const l = g.createLinearGradient(-8 * u, -12 * u, 8 * u, 12 * u); l.addColorStop(0, '#ffffff'); l.addColorStop(.5, '#7fcfff'); l.addColorStop(1, '#e8f6ff');
+        g.fillStyle = l; g.beginPath(); g.moveTo(0, -13 * u); g.lineTo(8 * u, 0); g.lineTo(0, 13 * u); g.lineTo(-8 * u, 0); g.closePath(); g.fill(); g.restore();
+      }
+      const sweep = (t * 1.4) % 1.4 - .2, lg = g.createLinearGradient(R.x + R.w * sweep - 40 * u, R.y, R.x + R.w * sweep + 40 * u, R.y + R.h);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, `rgba(255,255,255,${.5 * a})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg; g.fillRect(R.x, R.y, R.w, R.h);
+      S.fx.stamp(g, '🪞', '', R.cx, R.cy, 30 * u * ease(t / .3), 0, a);
+    } },
+  /* 反射！鏡面被打中裂開、光束彈回去 */
+  reflect: { dur: 1.8,
+    init(S) { const { R, u } = S; S.x = R.cx; S.y = R.cy - 6 * u; burst(S, 50, around(S, S.x, S.y, 80, 280, () => ({ life: rnd(.4, 1), s0: rnd(4, 11), s1: 1, sp: pick(['shard', 'twinkle', 'glow']), c: pick(['#d8f3ff', '#7fd4ff', '#ffffff']), drag: 2.2 }))); },
+    draw(g, t, p, S, dt) {
+      const { R, u } = S, a = 1 - smooth((t - 1.1) / .7), s = 36 * u * (1 + .06 * Math.sin(t * 30) * (1 - clamp(t / .4)));
+      flash(g, R, '#e6f7ff', .65 * (1 - clamp(t / .18)));
+      edge(g, R, '#7fd4ff', .5 * a, .5);
+      g.save(); g.translate(S.x, S.y); g.globalAlpha = .9 * a; g.lineWidth = 2.4 * u; g.strokeStyle = '#e8f8ff'; g.shadowColor = '#7fd4ff'; g.shadowBlur = 16 * u;
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .7, 0); g.lineTo(0, s); g.lineTo(-s * .7, 0); g.closePath(); g.fillStyle = 'rgba(160,220,255,.18)'; g.fill(); g.stroke();
+      for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + .3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * s * .55, Math.sin(an) * s * .55); g.stroke(); }
+      g.restore();
+      for (const d of [0, .1, .22]) ring(g, S.x, S.y, ease((t - d) / .6) * 110 * u, 3 * u, '#bfe9ff', t > d ? 1 - clamp((t - d) / .6) : 0);
+      const k = ease((t - .15) / .6), by = S.y - k * R.h * .55;
+      if (t > .15 && t < 1) { S.fx.rate(S, 'r', 90, dt, () => ({ x: S.x + rnd(-6, 6) * u, y: by, vx: rnd(-20, 20) * u, vy: rnd(20, 60) * u, life: .45, s0: rnd(6, 12), s1: 1, sp: 'glow', c: pick(['#ffffff', '#9fe0ff']) })); blob(g, S.x, by, 22 * u, '#ffffff', 1 - k); }
+      bigText(g, '反射！', R.cx, R.cy + 40 * u, 17 * u, '#3fb8ff', '#ffffff', smooth((t - .1) / .2) * a, -.06);
+    } },
 };
 const RAINBOW = ['#ff4d6d', '#ff9f1a', '#ffe14d', '#5be37d', '#3fa9ff', '#c86bff'];
 function magnetField(g, t, S, dt, dir, a) {   // dir：1 = 往前衝（自己）、-1 = 被往後拖
@@ -371,7 +489,9 @@ const HOLDS = {
   freeze(g, t, S, dt, a) { const { R, u } = S; edge(g, R, '#a8ecff', .7 * a, .5); S.fx.rate(S, 'n', 8 * a, dt, () => ({ x: rnd(R.x, R.x + R.w), y: R.y - 2 * u, vx: rnd(-10, 10) * u, vy: rnd(18, 40) * u, vr: 1, life: 1.8, s0: rnd(3, 7), s1: 3, sp: '❄️', c: '' })); },
   curse(g, t, S, dt, a) { const { R, u } = S; edge(g, R, '#7a10d0', (.45 + .25 * Math.sin(t * 7)) * a, .45); S.fx.rate(S, 'p', 22 * a, dt, () => ({ x: rnd(R.x, R.x + R.w), y: R.y + R.h, vx: 0, vy: -rnd(22, 60) * u, life: .8, s0: rnd(5, 12), s1: 1, sp: 'glow', c: pick(['#a012ff', '#ff4df0']) })); },
   lightning(g, t, S, dt, a) { const { R, u } = S; edge(g, R, '#6fb8ff', .28 * a, .6); if (Math.random() < dt * 5) { const top = Math.random() < .5, x = rnd(R.x, R.x + R.w); S.arc = { t, p: top ? boltPath(x, R.y, x + rnd(-30, 30) * u, R.y + rnd(8, 22) * u, 5 * u, 7) : boltPath(x, R.y + R.h, x + rnd(-30, 30) * u, R.y + R.h - rnd(8, 22) * u, 5 * u, 7) }; } if (S.arc && t - S.arc.t < .14) bolt(g, S.arc.p, u, '#8fd0ff', a); },
-  boost(g, t, S, dt, a) { edge(g, S.R, '#ff6a1a', .35 * a, .6); }
+  boost(g, t, S, dt, a) { edge(g, S.R, '#ff6a1a', .35 * a, .6); },
+  double(g, t, S, dt, a) { const { R, u } = S; edge(g, R, '#ffc21f', (.26 + .12 * Math.sin(t * 6)) * a, .6); S.fx.rate(S, 'x', 5 * a, dt, () => ({ x: rnd(R.x, R.x + R.w), y: R.y + R.h, vx: 0, vy: -rnd(30, 60) * u, life: 1.4, s0: rnd(5, 8), s1: 3, sp: pick(['twinkle', 'star']), c: pick(['#ffd21f', '#fff3a0']) })); },
+  mirror(g, t, S, dt, a) { edge(g, S.R, '#a8e2ff', (.14 + .08 * Math.sin(t * 3)) * a, .72); }
 };
 
 /* ---------- 播放器 ---------- */
@@ -379,9 +499,10 @@ const HOLDS = {
 export const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
   ghosted: ['👻', '被偷走加速！', 'item:ghost'], steal: ['👻', '偷到加速！', null], slime: ['🟢', '黏液來了！', 'item:slime'],
   curse: ['😈', '降級！', 'item:curse'], eagle: ['🦅', '卡片被叼走！', 'item:snatch'], eaglemiss: ['🦅', '撲了個空', null], guard: ['🛡️', '護盾啟動！', 'item:shield'],
-  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾待命', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
+  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾待命', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null],
+  charge: ['🔋', '充電 +15 秒！', 'item:charge'], warp: ['🌀', '蟲洞傳送！', 'item:warp'], double: ['🎁', '雙倍時間！', 'item:double'], mirror: ['🪞', '反射鏡待命', 'item:mirror'], reflect: ['🪞', '反射！', 'item:reflect'] };
 /* 出手時的音效（沒列到的用 item:throw） */
-export const CAST_SFX = { mushroom: 'item:boost', star: 'item:star', shield: 'item:shield', rewind: 'item:rewind', magnet: 'item:magnet', lightning: 'item:zap', eagle: 'item:eagle', curse: 'item:curse' };
+export const CAST_SFX = { mushroom: 'item:boost', star: 'item:star', shield: 'item:shield', rewind: 'item:rewind', magnet: 'item:magnet', lightning: 'item:zap', eagle: 'item:eagle', curse: 'item:curse', charge: 'item:charge', warp: 'item:warp', hint: 'item:hint', double: 'item:double', lucky: 'item:lucky', mirror: 'item:mirror' };
 
 export class ItemShow {
   /* stage：要疊上去的容器；before：插在哪個元素後面（預設最上層） */

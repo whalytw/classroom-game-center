@@ -4,7 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
-import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr18';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr19';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;
@@ -322,8 +322,10 @@ export class ScreenFx {
     const text = impactText(kind, v), cut = text.indexOf(' ');
     this.alertEl.innerHTML = '';
     this.alert(text, I.bad ? 'bad' : 'ok', cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : null);
-    this.show.play(kind);
+    this.show.play(kind, { v });
   }
+  doubled(on) { if (this.dblOn !== on) { this.dblOn = on; this.stage.classList.toggle('rj-doubled', on); this.show.hold('double', on); } }   // 雙倍時間：金色邊框
+  mirrored(on) { if (this.mirOn !== on) { this.mirOn = on; this.show.hold('mirror', on); } }                                              // 反射鏡待命：淡淡的銀光
   ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
   starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); this.show.hold('star', on); } }
   cursed(on) { if (this.curseOn !== on) { this.curseOn = on; this.stage.classList.toggle('rj-cursed', on); this.show.hold('curse', on); } }
@@ -351,7 +353,7 @@ export class ScreenFx {
       { transform: pos(to[0], to[1] + 100, 1.3) + ' rotate(-25deg)' }], fly).onfinish = () => d.remove();
     setTimeout(() => d.remove(), 3000);
   }
-  reset() { this.castEl.className = 'rj-itemcast'; this.alertEl.className = 'rj-itemalert'; this.iceOn = false; this.shocked(false); this.rocket(false); this.show.clear(); this.bigEl.className = 'rj-bigword'; this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  reset() { this.castEl.className = 'rj-itemcast'; this.alertEl.className = 'rj-itemalert'; this.iceOn = false; this.doubled(false); this.mirrored(false); this.shocked(false); this.rocket(false); this.show.clear(); this.bigEl.className = 'rj-bigword'; this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {

@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr18';
+import { assetUrl } from './rr-scene.js?v=rr19';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -204,6 +204,20 @@ const ITEM_FX = {
   'item:snatch': t => { H(t, .22, .6, 'bandpass', 900, 4200, 1.4); boom(t + .06, .5, 55); crackle(t + .05, 8, .2, .25); wail(2300, 1300, t + .22, .5, .11, 30, 80, 'sawtooth'); for (let i = 0; i < 4; i++) H(t + .3 + i * .17, .15, .28, 'lowpass', 900, 200); },
   // 降級：低沉的詠唱、不和諧和弦往下墜、惡魔笑聲
   'item:curse': t => { boom(t, .75, 26); pad([110, 116.5, 164.8, 174.6], t, 2, .1, 1800, 220); T('sawtooth', 330, t, 1.3, .09, 62); wail(196, 98, t, 1.9, .2, 5, 9, 'sawtooth'); for (let i = 0; i < 6; i++) T('sawtooth', 210 - i * 14, t + 1 + i * .14, .1, .11, 120 - i * 6); for (let i = 0; i < 5; i++) bell(330 * Math.pow(.94, i), t + .2 + i * .22, .08, bus); },
+  // 充電：電流嗡嗡往上衝、充滿的叮
+  'item:charge': t => { T('sawtooth', 110, t, 1, .1, 880); T('square', 220, t, 1, .045, 1760); H(t, 1, .15, 'bandpass', 400, 4000, 4); crackle(t, 10, .9, .12); arp([0, 2, 4, 7], t + .8, .06, .2, .12, 'square', 1); pad([523, 659, 784, 1047], t + .95, .8, .07, 1500, 7000); shine(t + 1, 8, .04, 3000); },
+  // 蟲洞：被吸進漩渦、穿出去的一聲
+  'item:warp': t => { wail(200, 1600, t, 1, .12, 9, 60, 'sawtooth'); H(t, 1.1, .4, 'bandpass', 200, 3000, 2); T('sine', 80, t + .9, .5, .4, 30); boom(t + .95, .55, 40); H(t + .95, .4, .3, 'highpass', 6000, 1500); shine(t + 1, 10, .035, 2500, .03); },
+  // 提示：靈光一閃、刷刷刪掉兩個
+  'item:hint': t => { bell(NOTES[4] * 2, t, .2, bus); bell(NOTES[7] * 2, t + .12, .2, bus); T('triangle', 1319, t + .3, .4, .08); shine(t + .2, 5, .03, 3500); H(t + .4, .12, .2, 'bandpass', 3000, 800, 3); H(t + .56, .12, .2, 'bandpass', 3000, 800, 3); },
+  // 幸運草：清脆的大調琶音
+  'item:lucky': t => { arp([0, 2, 4, 7, 4, 7], t, .07, .25, .12, 'triangle', 2); pad([523, 659, 784], t + .3, .8, .06, 1500, 6000); shine(t + .2, 10, .035, 3200, .05); },
+  // 雙倍：禮物彈開＋號角
+  'item:double': t => { H(t, .1, .4, 'bandpass', 2000, 600, 2); boom(t + .05, .4, 60); arp([0, 4, 7, 7], t + .1, .09, .18, .13, 'square', 1); pad([523, 659, 784, 1047], t + .4, 1, .08, 1200, 7000); T('square', 1047, t + .45, .3, .07); T('square', 1568, t + .6, .4, .07); shine(t + .4, 12, .04, 2800); },
+  // 反射鏡：玻璃般的閃光
+  'item:mirror': t => { for (let i = 0; i < 6; i++) bell(2000 + i * 350, t + i * .05, .1, bus); T('sine', 1760, t, .9, .06, 1700); pad([880, 1320, 1760], t + .1, 1, .05, 3000, 8000); H(t, .5, .1, 'highpass', 8000, 4000); },
+  // 反射！鏡面被打得一聲脆響，攻擊咻地彈回去
+  'item:reflect': t => { T('square', 2400, t, .12, .1, 1200); bell(3100, t, .25, bus); bell(2300, t + .01, .2, bus); boom(t, .45, 80); crackle(t, 10, .25, .2); H(t + .1, .5, .35, 'bandpass', 600, 4500, 1.5); wail(500, 1800, t + .1, .5, .08, 12, 40); },
   // 題目難度升降、JET 4／5
   levelup: t => { arp([0, 2, 4, 7], t, .08, .22, .14, 'square', .5); pad([523, 659, 784, 1047], t + .3, .9, .07, 1200, 6500); shine(t + .32, 8, .04); boom(t + .3, .3, 70); },
   leveldown: t => { T('triangle', 523, t, .18, .13); T('triangle', 440, t + .15, .18, .12); T('triangle', 349, t + .3, .35, .13); },

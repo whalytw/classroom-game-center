@@ -1,17 +1,17 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr18';
-import { Ink } from './rr-ink.js?v=rr18';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr18';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr18';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr18';
-import { Confetti } from './rr-fx.js?v=rr18';
-import { Podium } from './rr-podium.js?v=rr18';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr18';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr18';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr18';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr18';
+import { connect, isPermissionError } from './rr-net.js?v=rr19';
+import { Ink } from './rr-ink.js?v=rr19';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr19';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr19';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr19';
+import { Confetti } from './rr-fx.js?v=rr19';
+import { Podium } from './rr-podium.js?v=rr19';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr19';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr19';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr19';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr19';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -550,7 +550,7 @@ function hostItems(sim, t) {
     itemSeen.add(u.id);
     if (t - u.t > 2) continue;
     const I = ITEMS[u.it], who = Number(pos[u.uid]?.seat) || '?';
-    const to = u.tg != null && u.tg !== u.g ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
+    const to = I.aim !== 'self' && u.tg != null && u.tg !== u.g ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';   // 蟲洞的 tg 是當時的第一名
     itemPop(u.g, `<i>${I.icon}</i><span>${who} 號 ${I.name}${to}</span>`, 'use', 3200);
     if (I.aim !== 'self') sfx('item:throw');
   }
@@ -562,9 +562,11 @@ function hostItems(sim, t) {
     if (v.kind === 'guard' && sim.visual[g].some(x => x.kind === 'pop' && x.at === v.at)) continue;   // 已經會跳「護盾擋下」
     let [icon, word, snd] = HIT_WORD[v.kind];
     if (v.kind === 'eagle') word = `${Number(pos[v.victim]?.seat) || '?'} 號的卡被叼走！`;
+    if (v.kind === 'warp') word = `傳送 ${Math.round(v.m)} 公尺！`;
+    if (v.back) word = '反射回來！' + word;
     itemPop(g, `<i>${icon}</i><b>${word}</b>`, 'hit ' + v.kind, 1800);
     const rect = rectFor(g);
-    if (rect) itemShow.play(v.kind, { rect });
+    if (rect) itemShow.play(v.kind, { rect, v });
     if (snd) sfx(snd);
   }
   for (let g = 0; g < 3; g++) for (const s of sim.carts[g]?.slimes || []) {   // 壓到黏液
