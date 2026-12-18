@@ -2,22 +2,23 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr17';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr17';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr17';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr17';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr17';
+import { connect, isPermissionError } from './rr-net.js?v=rr18';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr18';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr18';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr18';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr18';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr18';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX } from './rr-lane.js?v=rr17';
-import { GEM_INFO } from './rr-rift-play.js?v=rr17';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr17';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr17';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr18';
+import { GEM_INFO } from './rr-rift-play.js?v=rr18';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr18';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr18';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const token = params.get('t');
 const STEP = 1 / 60;               // 題目與速度的模擬步長（秒）
-const LEVELS = ['基礎', '進階', '挑戰'];
+
 
 let net, uid, pass, room, seat = null, books = null;
 let gs = null, S = null, active = false, lobby = null;
@@ -28,7 +29,7 @@ let unitsKey = '', units = null;
 let progress = null;   // 徽章（這台平板、這個座號）
 let screenFx = null, fxRift = null;   // 答題手感特效、目前所在的異次元
 let itemFx = null;                    // 分組競賽：道具在 3D 畫面裡的樣子
-/* 分組競賽：三組各一台礦車（車道 0、1、2 = 金、藍、紅隊），自己的車在自己組的車道 */
+/* 分組競賽：三組各一台礦車（車道 0、1、2 = 黃、藍、紅隊），自己的車在自己組的車道 */
 const teamMode = () => S?.mode === 'team';
 const myTeam = () => teamMode() && seat ? teamOf(S, seat) : null;
 const ML = () => myTeam() ?? 1;
@@ -134,6 +135,7 @@ async function enterGame() {
   $('meSeat').textContent = `${seat} 號`;
   scene = new RaceScene($('scene'), { views: [1], camera: localStorage.getItem('cgcRailway.cam') === 'chase' ? 'chase' : 'aerial', fx: [1], quality });
   screenFx = new ScreenFx($('scene').parentElement);
+  screenFx.onJet = tier => sfx('jet' + tier);
   itemFx = new ItemFx(scene);
   scene.afterPlace = () => { const on = race?.team && scene.mode === 'race'; itemFx.update(on ? teamSim() : null, on ? teamClock() : 0); };
   screenFx.level = scene.fxLevel;
@@ -389,7 +391,6 @@ function drawItems() {
   });
   bar.querySelector('.need').textContent = it.hand.length >= HAND ? '道具欄滿了' : `再答對 ${ITEM_EVERY - lane.correct % ITEM_EVERY} 題拿道具`;
 }
-const CAST_SFX = { mushroom: 'item:boost', star: 'item:star', shield: 'item:shield', rewind: 'item:rewind', magnet: 'item:magnet', lightning: 'item:zap', eagle: 'item:eagle', curse: 'item:curse' };
 function useItem(i) {
   const it = race?.items, lane = race?.lane, g = race?.team?.g;
   if (!it || !lane || g == null || it.rolling[i] || gs?.status !== 'racing' || lane.finished !== null) return;
@@ -410,10 +411,10 @@ function useItem(i) {
   race.team.seen.add(uid + '/' + key);
   net.set(`rrTeam/${room}/${race.rid}/${uid}/${key}`, ev).catch(e => {
     console.warn('道具使用失敗', e);
-    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v16' : '網路不穩，道具沒有放出去', 'bad');
+    toast(isPermissionError(e) ? '道具傳不出去：請老師確認 Firebase 規則已更新到 v17' : '網路不穩，道具沒有放出去', 'bad');
     if (race?.items && race.items.hand.length < HAND) { race.items.hand.push(card); saveItems(); drawItems(); }
   });
-  screenFx.itemCast(I, tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
+  screenFx.itemCast({ ...I, id: card }, tg !== null ? TEAMS[tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null);
   progress?.bump('items');
   sfx(CAST_SFX[card] || 'item:throw');
 }
@@ -423,16 +424,7 @@ $('itemBar').addEventListener('pointerdown', e => {
   e.preventDefault();
   useItem(Number(b.dataset.slot));
 });
-/* 道具打到人：依時間線放特效（重新整理後，已經過去的不再放） */
-const HIT = {
-  shell: ['🐢 被龜殼打中，翻車了！', 'item:hit'], banana: ['🍌 踩到香蕉皮，打滑！', 'item:banana'], freeze: ['🧊 變成冰塊了！用無敵星星可以解凍', 'item:freeze'],
-  pull: ['🧲 被磁力拉住了！', 'item:magnet'], lightning: ['⚡ 被閃電打中，變小了！', 'item:zap'], ink: ['🦑 被噴墨汁了！', 'item:ink'],
-  ghosted: [v => v.s > .05 ? `👻 幽靈偷走 ${v.s.toFixed(1)} 秒加速！` : '👻 幽靈來了，可是沒有加速可偷', 'item:ghost'], slime: ['🟢 前方掉下黏液，小心！', 'item:slime'],
-  curse: ['😈 被詛咒了！JET 降一級 10 秒，用無敵星星可以解除', 'item:curse']
-};
-const BOON = { boost: ['🍄 火箭衝刺！', 'item:boost'], star: ['⭐ 無敵星星！', 'item:star'], shield: ['🛡️ 護盾待命，被攻擊時自動啟動', 'item:shield'], rewind: ['⏪ 時光倒轉，速度恢復！', 'item:rewind'], magnet: ['🧲 磁力拖拉！', 'item:magnet'],
-  steal: [v => v.s > .05 ? `👻 偷到 ${v.s.toFixed(1)} 秒加速！` : '👻 對方沒有加速可偷', 'item:ghost'] };
-const say = (w, v) => typeof w === 'function' ? w(v) : w;
+/* 道具打到人：依時間線放特效（重新整理後，已經過去的不再放）。字幕、音效、畫面都在 rr-itemshow.js 的 IMPACT */
 const itemSeen = new Set();
 /* 老鷹飛到我的畫面上：隨機叼走一張卡 */
 function eagleGrab(v, fresh) {
@@ -445,13 +437,13 @@ function eagleGrab(v, fresh) {
   saveItems(); drawItems();
   if (!fresh) return;
   const I = ITEMS[card];
-  screenFx.eagle(I.icon, at);
+  screenFx.eagle(I.icon, at); screenFx.show.play('eagle');
   screenFx.alert(`🦅 老鷹叼走了你的${I.icon}${I.name}！`, 'bad');
   sfx('item:eagle'); setTimeout(() => sfx('item:snatch'), 850);
 }
 function itemImpacts() {
   const sim = race?.team && teamSim(), g = race?.team?.g;
-  if (!sim || g == null) { screenFx.ink(false); screenFx.starred(false); screenFx.cursed(false); return; }
+  if (!sim || g == null) { itemStates(() => false); return; }
   const t = teamClock();
   for (let x = 0; x < 3; x++) for (const v of sim.visual[x]) {
     if (v.at > t) continue;
@@ -467,13 +459,15 @@ function itemImpacts() {
       else if (byUs) { screenFx.feed(`🦅 老鷹叼走 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> ${who} 號的一張道具卡！`, true); sfx('item:snatch'); }
     } else if (v.kind === 'eaglemiss') { if (mine || byUs) screenFx.feed('🦅 老鷹撲了個空，沒有人有道具卡', mine); }
     else if (mine && v.kind === 'guard') { screenFx.flash('ok'); sfx('item:shield'); }
-    else if (mine && HIT[v.kind]) {
-      screenFx.alert(say(HIT[v.kind][0], v), 'bad'); screenFx.flash('bad'); sfx(HIT[v.kind][1]);
-      scene.lanes[g]?.fx?.shake(.25, v.kind === 'shell' ? 1 : .6);
-    } else if (mine && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); sfx('item:blocked'); }
-    else if (mine && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); sfx('item:pop'); }
-    else if (mine && BOON[v.kind] && (v.uid !== uid || v.kind === 'steal')) { screenFx.alert(say(BOON[v.kind][0], v), 'ok'); screenFx.flash('ok'); sfx(BOON[v.kind][1]); }
-    else if (!mine && byUs && HIT[v.kind]) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b>！`, true);
+    else if (mine && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); screenFx.show.play('blocked'); sfx('item:blocked'); }
+    else if (mine && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); screenFx.show.play('pop'); sfx('item:pop'); }
+    else if (mine && IMPACT[v.kind]) {   // 打到我們隊，或我們隊自己用的
+      const C = IMPACT[v.kind];
+      screenFx.impact(v.kind, v); screenFx.flash(C.bad ? 'bad' : 'ok');
+      if (v.uid !== uid || C.bad || v.kind === 'steal') sfx(C.sfx);   // 自己按的，出手時已經放過音效
+      if (C.shake) scene.lanes[g]?.fx?.shake(...C.shake);
+    }
+    else if (!mine && byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b>！`, true);
     else if (!mine && byUs && (v.kind === 'blocked' || v.kind === 'pop')) screenFx.feed(`<b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> 擋下了你們的${I.icon}${I.name}`, false);
   }
   // 壓到黏液
@@ -484,14 +478,17 @@ function itemImpacts() {
     itemSeen.add(key);
     if (t - s.hit > 1) continue;
     if (s.ignored) { screenFx.alert(s.ignored === 'shield' ? '🛡️ 護盾擋住黏液！' : '⭐ 無敵！直接壓過黏液', 'ok'); sfx('item:blocked'); }
-    else { screenFx.alert('🟢 黏液纏住車輪！-5 km/h', 'bad'); sfx('item:splat'); scene.lanes[g]?.fx?.shake(.15, .4); }
+    else { screenFx.alert('🟢 黏液纏住車輪！-5 km/h', 'bad'); screenFx.show.play('splat'); sfx('item:splat'); scene.lanes[g]?.fx?.shake(.15, .4); }
   }
-  const on = kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until);
-  screenFx.ink(on('ink'));
-  screenFx.starred(on('star'));
-  screenFx.cursed(on('curse'));
+  itemStates(kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until));
+}
+/* 持續中的狀態：墨漬、無敵的彩光、詛咒的紫光、結冰、觸電、火箭 */
+function itemStates(on) {
+  screenFx.ink(on('ink')); screenFx.starred(on('star')); screenFx.cursed(on('curse'));
+  screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
 }
 
+const gradeKey = rid => `cgcRailway.grade.${room}.${rid}`;
 /* 題庫備妥才建立 QuizLane（重新整理時從上次回報的位置接著跑） */
 function makeLane() {
   if (!race?.joined || race.lane || !units?.length) return;
@@ -503,6 +500,7 @@ function makeLane() {
     const t = Math.max(0, (net.now() - race.goAt) / 1000);
     lane.clock = t; lane.until = t + 3; lane.driveSpeed = lane.speed = 60;
     race.logN = lane.number;
+    try { const v = JSON.parse(localStorage.getItem(gradeKey(race.rid)) || 'null'); if ([1, 2, 3].includes(v?.[0])) [lane.grade, lane.ups, lane.downs] = v.map(Number); } catch { /* 略過 */ }   // 題目難度也接著
     if (r.fin != null) { lane.finished = Number(r.fin); lane.phase = 'finished'; lane.coastTime = 10; lane.speed = 0; race.finSent = true; }
   }
   if (!race.team && scene.world?.rift && riftFor(S, race.rid, uid)) setGems(lane, gemLayout(scene.raceLength));   // 異次元收集品
@@ -571,12 +569,12 @@ function frame(t) {
   updateLanes(realDt, now);
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; drawHud(now); drawQuiz(); drawItems(); }
-  if (race?.team) itemImpacts(); else { screenFx.ink(false); screenFx.starred(false); screenFx.cursed(false); }
+  if (race?.team) itemImpacts(); else itemStates(() => false);
   scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
   watchRift(racing);
   watchSprint(racing);
   watchGhost(racing, since);
-  screenFx.update(dt, racing && race.lane && race.lane.finished === null ? race.lane.boostTier : 0);
+  screenFx.update(dt, racing && race.lane && race.lane.finished === null ? myState().tier : 0);   // 分組時看組車的 JET
 }
 
 /* ---------- 答題手感 ---------- */
@@ -750,10 +748,12 @@ function rankMap(list, me) {
 
 /* ---------- 位置回報 ---------- */
 let sendQ = Promise.resolve(), sendFailed = false;
+let tierMax = 5;   // 規則還是舊版（JET 最多 3）時自動改報 3，位置才不會整筆被擋
 function enqueueSend(data) {
   const path = `rrPos/${room}/${uid}`;
   const body = Object.assign({ seat, ready: builtKey || '', drv: scene?.manifest ? Math.max(0, scene.manifest.drivers.indexOf(myDriver)) : 0, t: net.TS }, data);
-  sendQ = sendQ.then(() => net.update(path, body)).then(() => { sendFailed = false; }).catch(e => {
+  const push = () => net.update(path, body.tier > tierMax ? { ...body, tier: tierMax } : body);
+  sendQ = sendQ.then(push).catch(e => { if (!(isPermissionError(e) && body.tier > 3 && tierMax > 3)) throw e; tierMax = 3; return push(); }).then(() => { sendFailed = false; }).catch(e => {
     console.warn('位置回報失敗', e);
     if (!sendFailed) toast(isPermissionError(e) ? '無法把位置傳到大螢幕：請老師確認 Firebase 規則已更新到 v12' : '網路不穩，位置暫時傳不到大螢幕', 'bad');
     sendFailed = true;
@@ -859,7 +859,7 @@ function rememberQuestion(topic, level, prompt) {
   if (!topic || !prompt) return;
   const all = loadRecent(), k = topic + '/' + level, list = (all[k] || []).filter(p => p !== prompt);
   list.push(prompt);
-  all[k] = list.slice(-80);
+  all[k] = list.slice(-150);   // 題庫一級最多 160 題左右：記住最近 150 題，盡量不重複
   try { localStorage.setItem(recentKey(), JSON.stringify(all)); } catch { /* 略過 */ }
 }
 
@@ -869,6 +869,8 @@ function logAnswer(lane) {
   const n = lane.number;
   if (n <= race.logN) return;
   race.logN = n;
+  try { localStorage.setItem(gradeKey(race.rid), JSON.stringify([lane.grade, lane.ups, lane.downs])); } catch { /* 略過 */ }
+  if (r.levelled) { screenFx.grade(r.levelled, LEVELS[lane.grade - 1]); sfx(r.levelled > 0 ? 'levelup' : 'leveldown'); }
   rememberQuestion(lane.topic, q.level, q.prompt);
   const rec = { s: seat, q: q.prompt, a: q.answer, c: r.choice, ok: !!r.ok, lv: lane.level, u: lane.unit || '', h: !!lane.hinted };
   net.set(`rrLog/${room}/${uid}/${race.rid}/${n}`, rec).catch(e => console.warn('作答紀錄失敗', e));
@@ -921,7 +923,12 @@ function drawQuiz(force) {
   qRev = lane.revision;
   const asking = lane.phase === 'question', fb = lane.phase === 'feedback';
   $('quiz').dataset.phase = lane.phase + (fb ? (lane.result?.ok ? ' ok' : ' miss') : '');
-  $('qUnit').textContent = lane.number ? [`第 ${lane.number} 題`, LEVELS[lane.level - 1], lane.unit].filter(Boolean).join(" · ") : '出發後第 8 秒出第一題';
+  $('qUnit').textContent = lane.number ? [`第 ${lane.number} 題`, lane.unit].filter(Boolean).join(" · ") : '出發後第 8 秒出第一題';
+  const lv = $('qLevel'), shown = asking ? lane.level : lane.grade;
+  lv.classList.toggle('hidden', !lane.number);
+  lv.dataset.lv = shown;
+  lv.innerHTML = LEVELS[shown - 1] + (lane.grade < 3 && shown === lane.grade ? `<i>${'●'.repeat(lane.ups)}${'○'.repeat(LEVEL_UP - lane.ups)}</i>` : '');
+  lv.title = '連對 3 題升一級，連錯 2 題降一級';
   $('hintBtn').classList.toggle('hidden', !asking);
   $('hintBtn').disabled = lane.hinted;
   if (asking) {
@@ -939,7 +946,7 @@ function drawQuiz(force) {
     answerBtns.forEach(b => { b.hidden = true; });
   } else {
     $('qPrompt').textContent = '礦車出發中…準備作答！';
-    $('qNote').textContent = '答對越快，剩餘秒數變成噴射加速';
+    $('qNote').textContent = '答得越快加速越久！連對 3 題難度升級，連錯 2 題降級';
     answerBtns.forEach(b => { b.hidden = true; });
   }
 }
@@ -1017,6 +1024,18 @@ function openGuide() {
 $('guideBtn').addEventListener('click', openGuide);
 $('guideClose').addEventListener('click', () => $('guideView').classList.add('hidden'));
 
+/* 自己是哪一隊：畫面外框、賽道上方的隊旗、座號旁的大標籤、倒數時的大字 */
+function showTeam() {
+  const g = myTeam(), T = TEAMS[g], game = $('gameView');
+  game.classList.toggle('teamed', !!T);
+  for (const id of ['meTeam', 'teamFlag', 'cdTeam']) $(id).classList.toggle('hidden', !T);
+  if (!T) return;
+  game.style.setProperty('--team', T.colour); game.style.setProperty('--deep', T.deep);
+  $('meTeam').textContent = T.name; $('cdTeam').textContent = `你是${T.name}！`;
+  const n = teamSize(g), html = `${T.emoji} 你是<b>${T.name}</b><small>${n} 人</small>`;
+  if ($('teamFlag').innerHTML !== html) $('teamFlag').innerHTML = html;
+}
+
 /* ---------- 等待／結果區 ---------- */
 function render() {
   if (!S || !scene) return;
@@ -1029,9 +1048,7 @@ function render() {
   else if (gs.status === 'finished' || (race && race.ended)) { w.textContent = '比賽結束'; t.textContent = '請看大螢幕的頒獎台'; showResult = !!race?.joined; }
   else if (!active) { w.textContent = '等老師勾選你參加'; t.textContent = '準備好了，請看大螢幕'; }
   else { w.textContent = '等老師開始比賽'; t.textContent = `${teamMode() ? (myTeam() !== null ? `分組競賽・你是${TEAMS[myTeam()].name}・` : '分組競賽・等老師分組・') : ''}${ROUTES[S.route].split('・')[0]} ${S.length} 公里・每題 ${S.seconds} 秒`; }
-  const tm = $('meTeam'), g = myTeam();
-  tm.classList.toggle('hidden', g === null);
-  if (g !== null) { tm.textContent = TEAMS[g].name; tm.style.background = TEAMS[g].colour; }
+  showTeam();
   box.classList.toggle('hidden', !showResult);
   if (showResult) {
     const lane = race.lane, mine = pos[uid] || {};

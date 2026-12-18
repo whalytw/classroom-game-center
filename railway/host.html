@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr17">
+<link rel="stylesheet" href="css/rr-host.css?v=rr18">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr17"></script>
+<script type="module" src="js/rr-host.js?v=rr18"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -16,6 +16,7 @@
     <div id="stateChip" class="rh-chip">連線中</div>
     <div id="readyBox" class="rh-ready"></div>
     <div id="modeSeg" class="rh-mode" role="group" aria-label="比賽模式"><button type="button" data-mode="solo">🏁 個人賽</button><button type="button" data-mode="team">👥 分組競賽</button></div>
+    <button id="teamBtn" class="rh-btn teamset hidden" type="button" title="拖拉學生換隊、隨機分隊">✋ 手動分隊</button>
     <div class="rh-actions">
       <button id="startBtn" class="rh-btn go" type="button">▶ 開始比賽</button>
       <button id="endBtn" class="rh-btn stop hidden" type="button">■ 結束比賽</button>
@@ -86,6 +87,13 @@
     </aside>
   </main>
 </div>
+
+<!-- 手動分隊：比賽開始前，老師拖拉學生到三隊 -->
+<section id="teamView" class="rh-teamview hidden">
+  <div class="box">
+    <div id="teamBoardBig" class="rh-teams big"></div>
+  </div>
+</section>
 
 <!-- 錯題檢討：題目＋空白板書區＋畫筆（照數學實驗室） -->
 <section id="wq" class="rv hidden">

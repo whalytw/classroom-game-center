@@ -289,3 +289,48 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-gcard em { font-style: normal; font-weight: 800; font-size: .76rem; border-radius: 99px; padding: 1px 8px; margin-left: 6px; background: #7c2a24; color: #ffe0db; white-space: nowrap; }
 .rj-gcard.self em { background: #1c6b40; color: #d8ffe6; }
 .rj-gcard p { margin: 3px 0 0; font-size: .92rem; line-height: 1.4; color: #d4e3f5; }
+
+/* ---------- 我是哪一隊（分組競賽） ---------- */
+.rj-game.teamed .rj-stage::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 6px solid var(--team); }
+.rj-game.teamed .rj-panel { border-color: var(--team); border-width: 6px; background: linear-gradient(90deg, var(--deep), var(--panel) 45%); }
+.rj-teamflag { position: absolute; left: 12px; top: 62px; z-index: 3; pointer-events: none; display: flex; align-items: baseline; gap: 6px; padding: 6px 18px 6px 12px; border-radius: 14px; background: var(--team); color: #10131a; font-weight: 900; font-size: 1.1rem; border: 3px solid #fff; box-shadow: 0 4px 18px #0008; }
+.rj-teamflag b { font-size: 1.7rem; line-height: 1.1; }
+.rj-teamflag small { font-size: .85rem; opacity: .75; }
+.rj-me .who em.rj-team { color: #10131a; background: var(--team); font-size: 1.25rem; font-weight: 900; padding: 3px 14px; border: 2px solid #fff; border-radius: 10px; }
+.rj-count em { display: block; width: fit-content; margin: 0 auto 10px; font-style: normal; font-weight: 900; font-size: 3rem; line-height: 1.2; padding: 8px 34px; border-radius: 20px; color: #10131a; background: var(--team); border: 5px solid #fff; box-shadow: 0 0 50px var(--team); animation: rj-teamin .7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes rj-teamin { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- 題目難度 ---------- */
+.rj-qinfo .l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rj-level { font-style: normal; font-weight: 900; font-size: .95rem; padding: 3px 12px; border-radius: 999px; background: #2f9d5c; color: #fff; white-space: nowrap; }
+.rj-level[data-lv="2"] { background: #e08a00; }
+.rj-level[data-lv="3"] { background: #d6264f; }
+.rj-level i { font-style: normal; letter-spacing: 2px; margin-left: 8px; font-size: .8rem; }
+
+/* ---------- JET 4、5 ---------- */
+.rj-jet[data-tier="4"] { background: linear-gradient(90deg, #a012ff, #ff3df0); box-shadow: 0 0 28px #d23dffdd; }
+.rj-jet[data-tier="5"] { background: linear-gradient(90deg, #ff3d5a, #ff9f1a, #ffe14d, #3ccf7a, #3fa9ff, #c86bff, #ff3d5a); background-size: 300% 100%; color: #10131a; text-shadow: 0 0 6px #fff; box-shadow: 0 0 34px #fffc; animation: rj-pulse .6s ease-in-out infinite alternate, rj-slide 1.2s linear infinite; }
+@keyframes rj-slide { to { background-position: 300% 0; } }
+.rj-bigword { position: absolute; left: 0; right: 0; bottom: 12%; z-index: 4; text-align: center; pointer-events: none; opacity: 0; }
+.rj-bigword small { display: block; font-size: 1.3rem; font-weight: 900; color: #fff; text-shadow: 0 2px 8px #000, 0 0 3px #000; }
+.rj-bigword b { display: inline-block; font-size: 3.6rem; line-height: 1.15; font-weight: 900; font-style: italic; letter-spacing: .06em; color: #fff; -webkit-text-stroke: 2px #0b1424; paint-order: stroke fill; filter: drop-shadow(0 0 14px #ffd34d); }
+.rj-bigword.up b { color: #ffe14d; } .rj-bigword.down b { color: #9fd8ff; filter: none; font-size: 2.6rem; }
+.rj-bigword.jet4 b { color: #ff9bff; filter: drop-shadow(0 0 18px #d23dff); }
+.rj-bigword.jet5 b { font-size: 4.4rem; color: transparent; -webkit-text-stroke: 0; background: linear-gradient(90deg, #ff6d85, #ffb84d, #ffef7a, #7dffa8, #7fc8ff, #dc9bff); background-clip: text; -webkit-background-clip: text; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 16px #fff); }
+.rj-bigword.show { animation: rj-bigword 2s ease-out forwards; }
+@keyframes rj-bigword { 0% { opacity: 0; transform: scale(2.6); } 12% { opacity: 1; transform: scale(.92); } 20% { transform: scale(1); } 75% { opacity: 1; transform: scale(1.02); } 100% { opacity: 0; transform: translateY(-30px) scale(1.08); } }
+
+/* ---------- 道具卡：出手的卡片、打中的橫幅 ---------- */
+.rj-itemcast { perspective: 900px; }
+.rj-itemcast .c { position: relative; overflow: hidden; min-width: 210px; color: #fff; text-shadow: 0 2px 6px #0009; background: radial-gradient(circle at 50% 34%, var(--c2, #fff7d6), var(--c1, #ffd34d) 46%, color-mix(in srgb, var(--c1, #ffd34d) 35%, #0b1020)); box-shadow: 0 0 60px 8px var(--c1, #ffd34d), 0 14px 40px #000a, inset 0 0 0 3px color-mix(in srgb, var(--c1, #ffd34d) 60%, #fff); }
+.rj-itemcast .c::after { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, #ffffffd0 50%, transparent 58%); transform: translateX(-70%); }
+.rj-itemcast.show .c::after { animation: rj-sheen .7s .28s ease-out forwards; }
+@keyframes rj-sheen { to { transform: translateX(70%); } }
+.rj-itemcast i { font-size: 5.6rem; filter: drop-shadow(0 6px 12px #0008); }
+.rj-itemcast.show i { animation: rj-iconpop .6s .12s cubic-bezier(.2,1.8,.4,1) both; }
+@keyframes rj-iconpop { from { transform: scale(.2) rotate(-40deg); } to { transform: none; } }
+.rj-itemalert:has(i) { display: flex; align-items: center; gap: 14px; padding: 8px 30px 8px 20px; border-radius: 0; border-width: 3px 0; left: 0; right: 0; transform: none; justify-content: center; background: linear-gradient(90deg, transparent, rgba(8,14,30,.9) 18%, rgba(8,14,30,.9) 82%, transparent); border-image: linear-gradient(90deg, transparent, currentColor 25%, currentColor 75%, transparent) 1; font-size: clamp(1.2rem, 2.6vw, 1.9rem); text-shadow: 0 0 16px currentColor; white-space: normal; }
+.rj-itemalert i { font-style: normal; font-size: 1.9em; line-height: 1; text-shadow: none; }
+.rj-itemalert.show i { animation: rj-iconpop .5s cubic-bezier(.2,1.8,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .rj-bigword.show { animation-duration: 2.5s; } .rj-itemcast.show i, .rj-itemalert.show i, .rj-count em { animation: none; } }
+.rj-itemcast { top: 50%; }

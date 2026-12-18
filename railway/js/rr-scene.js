@@ -6,20 +6,21 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr17';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr18';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr17';
+import { RaceRift } from '../engine/rift-world.js?v=rr18';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr17';
-import { candyEnvironment } from './rr-candy.js?v=rr17';
-import { dinoEnvironment } from './rr-dino.js?v=rr17';
-import { skyEnvironment } from './rr-sky.js?v=rr17';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr17';
-import { CartFx } from './rr-fx.js?v=rr17';
-import { RiftPlay } from './rr-rift-play.js?v=rr17';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr17';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr18';
+import { candyEnvironment } from './rr-candy.js?v=rr18';
+import { dinoEnvironment } from './rr-dino.js?v=rr18';
+import { skyEnvironment } from './rr-sky.js?v=rr18';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr18';
+import { CartFx } from './rr-fx.js?v=rr18';
+import { RiftPlay } from './rr-rift-play.js?v=rr18';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr18';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr18';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -50,7 +51,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr17', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr18', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -242,6 +243,7 @@ export class RaceScene {
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.scene.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { x.needsUpdate = true; }); });
     }
+    addJetFlames(next);   // JET 4、5 的火焰
     // 每場比賽用同一個「場次亂數」：所有平板、大螢幕抽到的異次元、飛機表演都一樣
     const random = () => this.roundRandom();
     this.lanes = next.carts.map((rig, i) => {
@@ -412,7 +414,7 @@ export class RaceScene {
       if (Boolean(tier) !== Boolean(lane._tier)) rig.turbo.setEnabled(tier > 0, elapsed);
       lane._tier = tier;
       if (!lane.present) rig.turbo.root.visible = false;
-      else rig.turbo.update(elapsed, true);
+      else { rig.turbo.update(elapsed, true); tuneJetFlames(rig.turbo, tier, elapsed); }
     }
     const k = this.tagScale * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.8 : 1);
     lane.label.sprite.scale.set(5.2 * k, 2.08 * k, 1);

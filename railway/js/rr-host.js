@@ -1,16 +1,17 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr17';
-import { Ink } from './rr-ink.js?v=rr17';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr17';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr17';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr17';
-import { Confetti } from './rr-fx.js?v=rr17';
-import { Podium } from './rr-podium.js?v=rr17';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr17';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS } from './rr-common.js?v=rr17';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr17';
+import { connect, isPermissionError } from './rr-net.js?v=rr18';
+import { Ink } from './rr-ink.js?v=rr18';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr18';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr18';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr18';
+import { Confetti } from './rr-fx.js?v=rr18';
+import { Podium } from './rr-podium.js?v=rr18';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr18';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr18';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr18';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr18';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -19,7 +20,7 @@ let token = params.get('t');
 let net, uid, pass, room, joinToken, studentUrl, books;
 let gs = null, draft = null, players = {}, active = {}, pos = {}, logs = {};
 let view = 'live', showQR = true, hostOk = true, lastLobby = '';
-let scene = null, builtKey = null, building = null, itemFx = null;
+let scene = null, builtKey = null, building = null, itemFx = null, itemShow = null;
 let team = { rid: null, raw: {}, sim: null, unsub: null };   // 分組競賽：本場全班的作答事件與三台組車
 const teamMode = () => sanitize(gs?.settings, books).mode === 'team';
 window.addEventListener('pointerup', () => unlockAudio(), { capture: true });
@@ -257,8 +258,9 @@ function renderForm() {
       </div>
       <small class="rh-hint">平板跑不順就把物件數、可視距離、解析度調低。大螢幕至少用 2,000 物件、550 公尺。</small>`)}
     ${sec('jet', '噴射加速速度（km/h）', `
-      <div class="rh-caps">${[0, 1, 2].map(i => `<label>JET ${i + 1}<input type="number" min="61" max="120" data-cap="${i}" value="${d.caps[i]}"></label>`).join('')}</div>
-      <small class="rh-hint">平常 60 km/h。答對時剩餘秒數接成加速時間，累積一、二、三段分別是 JET 1、2、3。</small>`)}`;
+      <div class="rh-caps">${[0, 1, 2, 3, 4].map(i => `<label class="t${i + 1}">JET ${i + 1}<input type="number" min="61" max="${CAP_MAX}" data-cap="${i}" value="${d.caps[i]}"></label>`).join('')}</div>
+      <small class="rh-hint">平常 60 km/h。答對時，剩餘秒數的 35～50%（隨機）接成加速時間；同時累積幾段就是 JET 幾，最高 JET 5。</small>`)}
+    <a class="rh-toollink" href="items.html" target="_blank" rel="noopener">🎬 道具效果檢視工具</a>`;
   updateDraftNote();
 }
 const BIOME_DOT = { Forest: '#58816a', Hills: '#9eac71', Pastoral: '#d0b662', Desert: '#d4a879', Rural: '#a68162', Lakeside: '#6da7b4', Snow: '#c6dcdf', Volcano: '#897389' };
@@ -291,9 +293,9 @@ function onFormChange(e) {
     changed(true);
     return;
   } else if (t.dataset.cap != null) {
-    const caps = [0, 1, 2].map(i => Number(document.querySelector(`[data-cap="${i}"]`).value));
-    if (caps.every((x, i) => Number.isInteger(x) && x > (i ? caps[i - 1] : 60) && x <= 120)) draft.caps = caps;
-    else { alert('三級速度要一級比一級快，介於 61 到 120 km/h。'); renderForm(); return; }
+    const caps = [0, 1, 2, 3, 4].map(i => Number(document.querySelector(`[data-cap="${i}"]`).value));
+    if (caps.every((x, i) => Number.isInteger(x) && x > (i ? caps[i - 1] : 60) && x <= CAP_MAX)) draft.caps = caps;
+    else { alert(`五級速度要一級比一級快，介於 61 到 ${CAP_MAX} km/h。`); renderForm(); return; }
   }
   if (k === 'mode') { ensureTeams(true); renderTeams(); }
   changed(k === 'book' || k === 'route' || k === 'rift');
@@ -328,7 +330,7 @@ function updateDraftNote() {
 async function setupScene() {
   scene = new RaceScene($('scene'), { views: [0, 1, 2], camera: 'chase', tagScale: 0.8 });
   scene.onError = e => fatal(e.message);
-  itemFx = new ItemFx(scene);
+  itemFx = new ItemFx(scene); itemShow = new ItemShow($('scene').parentElement, $('scene'));
   scene.afterPlace = () => { const on = teamMode() && team.rid && team.t != null && scene.mode === 'race'; itemFx.update(on ? team.sim : null, team.t); };
   try { await scene.init(); scene.setResolution(1); } catch (e) { fatal('無法顯示 3D 畫面：' + (e?.message || e)); return; }
   ensureWorld();
@@ -344,7 +346,7 @@ async function setupScene() {
       scene.startRound(curRid()).catch(e => console.warn('異次元預備失敗', e)).finally(() => { roundPending = false; });
     }
     if (status() === 'setup' && scene.roundId) scene.endRound();
-    if (view === 'live' && !(showQR && qrSize === 'huge')) scene.frame(dt, since);
+    if (view === 'live' && !(showQR && qrSize === 'huge')) { scene.frame(dt, since); itemShow.update(dt); }
   };
   requestAnimationFrame(frame);
 }
@@ -497,7 +499,7 @@ function direct(lanes, leader) {
   $('viewTags').classList.toggle('closeup', dir.lane !== null);
 }
 
-/* 分組競賽：三格畫面固定是金、藍、紅隊 */
+/* 分組競賽：三格畫面固定是黃、藍、紅隊 */
 let teamDrvT = 0;
 function teamBroadcast() {
   const st = status(), list = teamEntries(), sim = team.sim;
@@ -531,10 +533,6 @@ function teamBroadcast() {
 }
 /* 道具：誰放了什麼（出現在放的那一組畫面底部）、打中誰（被打的那一組畫面中間跳字），大螢幕也放音效 */
 const itemSeen = new Set();
-const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
-  ghosted: ['👻', '被偷走加速！', 'item:ghost'], steal: ['👻', '偷到加速！', null], slime: ['🟢', '黏液來了！', 'item:slime'],
-  curse: ['😈', '降級！', 'item:curse'], eagle: ['🦅', '卡片被叼走！', 'item:snatch'], eaglemiss: ['🦅', '撲了個空', null], guard: ['🛡️', '護盾啟動！', 'item:shield'],
-  blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾待命', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null] };
 /* 第 i 條車道現在在畫面的哪一格（導播特寫時只有一格） */
 function rectFor(i) { const k = scene.views.findIndex(v => v.index === i); return k < 0 ? null : scene.viewRects()[k]; }
 function itemPop(g, html, cls, life) {
@@ -565,6 +563,8 @@ function hostItems(sim, t) {
     let [icon, word, snd] = HIT_WORD[v.kind];
     if (v.kind === 'eagle') word = `${Number(pos[v.victim]?.seat) || '?'} 號的卡被叼走！`;
     itemPop(g, `<i>${icon}</i><b>${word}</b>`, 'hit ' + v.kind, 1800);
+    const rect = rectFor(g);
+    if (rect) itemShow.play(v.kind, { rect });
     if (snd) sfx(snd);
   }
   for (let g = 0; g < 3; g++) for (const s of sim.carts[g]?.slimes || []) {   // 壓到黏液
@@ -573,7 +573,7 @@ function hostItems(sim, t) {
     itemSeen.add(key);
     if (t - s.hit > 1) continue;
     itemPop(g, s.ignored ? `<i>${s.ignored === 'shield' ? '🛡️' : '⭐'}</i><b>壓過去！</b>` : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
-    if (!s.ignored) sfx('item:splat');
+    if (!s.ignored) { sfx('item:splat'); const rect = rectFor(g); if (rect) itemShow.play('splat', { rect }); }
   }
 }
 function drawTeamTags(tags) {
@@ -764,7 +764,7 @@ function renderTeamResult() {
   if (html !== box.dataset.html) { box.dataset.html = html; box.innerHTML = html; }
 }
 
-/* ---------- 分組（QR Code 畫面）：拖拉學生換組、隨機分組 ---------- */
+/* ---------- 分隊（QR Code 畫面旁的看板，以及「手動分隊」大畫面）：拖拉學生換隊、隨機分隊 ---------- */
 /* 還沒分組的學生放到人最少的那組；回傳有沒有改 */
 function ensureTeams(force) {
   if (!draft || draft.mode !== 'team' || status() === 'racing') return false;
@@ -792,23 +792,38 @@ function setTeam(seatNo, g) {
   changed(false); renderTeams();
 }
 function renderTeams() {
-  const box = $('teamBoard'), on = draft?.mode === 'team';
+  const on = draft?.mode === 'team', lock = status() === 'racing';
   if (on !== renderTeams.on) { renderTeams.on = on; if (studentUrl) makeQR(); }
   $('qrCover').classList.toggle('team', on);
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === (draft?.mode || 'solo')); b.disabled = status() === 'racing'; });
   $('modeSeg').title = status() === 'racing' ? '比賽中不能換模式' : '';
-  box.classList.toggle('hidden', !on);
+  $('teamBoard').classList.toggle('hidden', !on);
+  $('teamBtn').classList.toggle('hidden', !on);
+  $('teamBtn').disabled = lock || !hostOk;
+  if (!on || lock) $('teamView').classList.add('hidden');
   if (!on) return;
-  const lock = status() === 'racing';
-  box.innerHTML = `<div class="rh-tbtop"><b>分組競賽</b><span>拖曳學生換組${lock ? '（比賽中不能換組）' : ''}</span><button type="button" class="rh-btn small" data-shuffle="1"${lock ? ' disabled' : ''}>🎲 隨機分組</button></div>
+  const head = { teamBoard: `<b>分組競賽</b><span>拖曳學生換隊${lock ? '（比賽中不能換隊）' : ''}</span>`,
+    teamBoardBig: '<b>✋ 手動分隊</b><span>先按「隨機分隊」大致分好，再用手指或滑鼠把座號拖到別隊。新加入的學生會自動排進人最少的那隊。</span>' };
+  for (const id of Object.keys(head)) $(id).innerHTML = `<div class="rh-tbtop">${head[id]}<button type="button" class="rh-btn${id === 'teamBoard' ? ' small' : ''}" data-shuffle="1"${lock ? ' disabled' : ''}>🎲 隨機分隊</button>${id === 'teamBoard' ? '' : '<button type="button" class="rh-btn go" data-teamdone="1">✓ 完成</button>'}</div>
     <div class="rh-tbcols">${[0, 1, 2].map(g => {
       const ms = playerList().filter(p => teamOf(draft, p.seat) === g);
-      return `<div class="rh-tb" data-team="${g}" style="--tc:${TEAMS[g].colour}"><h3>${TEAMS[g].name}<small>${ms.length} 人</small></h3><div class="chips">${ms.map(p => `<span class="chip" data-seat="${p.seat}">${p.seat}</span>`).join('') || '<em>拖學生到這裡</em>'}</div></div>`;
+      return `<div class="rh-tb" data-team="${g}" style="--tc:${TEAMS[g].colour}"><h3>${TEAMS[g].emoji} ${TEAMS[g].name}<small>${ms.length} 人</small></h3><div class="chips">${ms.map(p => `<span class="chip" data-seat="${p.seat}">${p.seat}</span>`).join('') || '<em>拖學生到這裡</em>'}</div></div>`;
     }).join('')}</div>`;
 }
-/* 觸控大螢幕也能拖：用 pointer 事件自己做拖曳（點一下則換到下一組） */
+/* 觸控大螢幕也能拖：用 pointer 事件自己做拖曳（點一下則換到下一隊） */
 function bindTeamDrag() {
-  const board = $('teamBoard');
+  dragBoard($('teamBoard')); dragBoard($('teamBoardBig'));
+  $('teamBtn').addEventListener('click', () => { renderTeams(); $('teamView').classList.remove('hidden'); });
+  $('teamView').addEventListener('click', e => { if (e.target.closest('[data-teamdone]') || e.target === $('teamView')) $('teamView').classList.add('hidden'); });
+  $('modeSeg').addEventListener('click', e => {   // 上方列的比賽模式切換（QR Code 放大時也看得到）
+    const b = e.target.closest('[data-mode]');
+    if (!b || status() === 'racing' || draft.mode === b.dataset.mode) return;
+    draft.mode = b.dataset.mode;
+    ensureTeams(true);
+    changed(true); renderTeams();
+  });
+}
+function dragBoard(board) {
   let drag = null;
   board.addEventListener('pointerdown', e => {
     const chip = e.target.closest('.chip');
@@ -842,13 +857,6 @@ function bindTeamDrag() {
   board.addEventListener('pointerup', end);
   board.addEventListener('pointercancel', end);
   board.addEventListener('click', e => { if (e.target.closest('[data-shuffle]')) shuffleTeams(); });
-  $('modeSeg').addEventListener('click', e => {   // 上方列的比賽模式切換（QR Code 放大時也看得到）
-    const b = e.target.closest('[data-mode]');
-    if (!b || status() === 'racing' || draft.mode === b.dataset.mode) return;
-    draft.mode = b.dataset.mode;
-    ensureTeams(true);
-    changed(true); renderTeams();
-  });
 }
 
 /* ---------- 中：錯題檢討（本場或全部） ---------- */

@@ -1,0 +1,188 @@
+/* 礦車競速 — 道具效果檢視工具（items.html）
+   不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
+   交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
+   網址可帶 ?card=shell&view=hit 直接開某一張。 */
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr18';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr18';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr18';
+import { ScreenFx } from './rr-fx.js?v=rr18';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr18';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr18';
+import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr18';
+
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
+const BASE = [[1, 40], [2, 34], [3, 0]];            // 每隊先答對三題：JET 2，而且手上有一張卡（老鷹才有東西叼）
+
+/* 示範清單：events 是額外的事件 [隊伍, 第幾秒, 內容]；黃隊 = 使用的人、藍隊 = 被打到的人 */
+const DEMOS = {};
+for (const [id, I] of Object.entries(ITEMS)) {
+  const show = { mushroom: ITEM_SHOW.boost, star: ITEM_SHOW.star, shield: 3, rewind: 2.5, magnet: ITEM_SHOW.magnet, ghost: 2.4, eagle: 3.4, slime: 7 }[id] ?? ITEM_SHOW[id] ?? 3;
+  DEMOS[id] = { box: 'cards', icon: I.icon, name: I.name, colour: ITEM_STYLE[id][0], note: I.desc, secs: show + (ITEM_DELAY[id] || 0) + 2.2, self: I.aim === 'self',
+    events: [...(id === 'rewind' ? [[0, USE - 1, { ok: false, b: 0 }]] : []), [0, USE, { it: id, tg: I.aim === 'self' ? undefined : 1, tu: id === 'eagle' ? 'p1' : undefined }]] };
+}
+const extra = (id, icon, name, colour, note, secs, events, more = {}) => { DEMOS[id] = { box: 'extra', icon, name, colour, note, secs, events, view: 'hit', ...more }; };
+extra('x-pop', '🛡️', '護盾擋下', '#35c8ff', '藍隊先放能量護盾，黃隊丟龜殼：第一次被攻擊時護盾啟動並擋下，3 秒內慢慢消失。', 6, [[1, USE - .6, { it: 'shield' }], [0, USE + .6, { it: 'shell', tg: 1 }]]);
+extra('x-blocked', '⭐', '無敵擋下', '#ffd21f', '藍隊在無敵星星的 8 秒內，黃隊的龜殼直接被彈開。', 5.5, [[1, USE - .6, { it: 'star' }], [0, USE + .6, { it: 'shell', tg: 1 }]]);
+extra('x-thaw', '🔥', '星星解凍', '#5fd8ff', '藍隊被冰凍後使用無敵星星，冰塊馬上碎開。', 7, [[0, USE - .6, { it: 'freeze', tg: 1 }], [1, USE + 2.6, { it: 'star' }]]);
+extra('x-starslime', '🟢', '無敵壓黏液', '#4fd83a', '藍隊無敵時壓過黏液，完全不受影響。', 8, [[0, USE - .6, { it: 'slime', tg: 1 }], [1, USE + 1, { it: 'star' }]]);
+const FLAME = ['藍色火焰', '金黃火焰', '粉紅火焰', '紫紅色火焰', '五彩繽紛火焰'], FCOL = ['#278dff', '#e0a800', '#ff449f', '#c02dff', '#ffffff'];
+for (let n = 1; n <= 5; n++) DEMOS['jet' + n] = { box: 'jets', icon: '🚀', name: 'JET ' + n, colour: FCOL[n - 1], note: `${FLAME[n - 1]}，最高時速 ${DEFAULTS.caps[n - 1]} km/h。`, secs: 6, view: 'use', bare: true,
+  events: Array.from({ length: n }, (_, i) => [0, USE - .4 + i * .25, { ok: true, b: 12 }]) };
+for (const [id, dir, name] of [['lvup', 1, '難度升級'], ['lvdown', -1, '難度降級']]) DEMOS[id] = { box: 'jets', icon: dir > 0 ? '⬆️' : '⬇️', name, colour: dir > 0 ? '#ffd21f' : '#5f9fd8', note: dir > 0 ? '連對 3 題：下一題升一級（簡單→中等→困難）。' : '連錯 2 題：下一題降一級。', secs: 3.4, view: 'use', events: [], level: dir };
+
+let view = ['use', 'hit', 'big'].includes(q.get('view')) ? q.get('view') : 'use', rate = 1, loop = false, sound = true;
+let cam = 'chase', cur = null, sim = null, clock = START, over = 0, gap = 0;
+let scene, itemFx, screenFx, bigShow;
+const seen = new Set(), play = name => { if (name && sound) sfx(name); };
+const mine = () => view === 'hit' ? 1 : 0;   // 現在看的是哪一隊的平板
+
+function buttons() {
+  for (const [id, D] of Object.entries(DEMOS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = id; b.style.setProperty('--c', D.colour);
+    b.innerHTML = `<i>${D.icon}</i><span>${D.name}</span>`;
+    b.onclick = () => { unlockAudio(); start(id, true); };
+    $(D.box).append(b);
+  }
+}
+function refresh() {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', Number(b.dataset.rate) === rate));
+  document.querySelectorAll('[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === cur));
+  $('loopBtn').classList.toggle('on', loop); $('soundBtn').textContent = sound ? '🔊 音效開' : '🔇 音效關';
+  $('camBtn').textContent = cam === 'chase' ? '🎥 跟車鏡頭' : '🎥 空拍鏡頭'; $('camBtn').disabled = view === 'big';
+}
+/* 換觀看角度：平板只看自己的車，大螢幕看三格 */
+function setView(v) {
+  view = v;
+  const big = v === 'big';
+  scene.cameraMode = big ? 'chase' : cam; scene.tagScale = big ? .8 : 1;
+  if (big) scene.setViews([0, 1, 2]); else scene.setFocus(mine());
+  scene.snapCameras();
+  $('slot').classList.toggle('hidden', v !== 'hit');
+  bigShow.clear(); bigShow.update(0); screenFx.reset(); screenFx.update(0, 0);   // 換畫面時把另一種畫面的特效擦掉
+  refresh();
+}
+function start(id, picked = false) {
+  const D = DEMOS[id];
+  if (!D || !sim0) return;
+  cur = id;
+  if (picked && D.view && view !== 'big') setView(D.view);   // 防守反應要看被打的人，噴射要看自己
+  const raw = { p0: {}, p1: {}, p2: {} }, base = D.bare ? [1, 2] : [0, 1, 2];
+  for (const g of base) BASE.forEach(([t, b], i) => { raw['p' + g]['a' + i] = { g, t, ok: true, b }; });
+  D.events.forEach(([g, t, e], i) => { const o = { g, t, ...e }; for (const k in o) if (o[k] === undefined) delete o[k]; raw['p' + g]['e' + i + '-' + Math.floor(Math.random() * 1e6)] = o; });
+  sim = new TeamRace(DEFAULTS.caps, scene.raceLength);
+  sim.setRaw(raw); sim.advance(START);
+  clock = START; gap = 0; over = START + D.secs; seen.clear();
+  itemFx.clear(); screenFx.reset(); screenFx.tier = D.bare ? 0 : 2; bigShow.clear(); $('pops').innerHTML = '';
+  $('slot').textContent = '🍄';
+  scene.snapCameras();
+  const who = view === 'big' ? '' : D.self || D.box === 'jets' ? '' : view === 'use' ? '（你是出手的黃隊，看命中的樣子請按「被打到的人」或「大螢幕三格」）' : '（你是藍隊）';
+  $('note').textContent = `${D.icon} ${D.name}：${D.note}${who}`;
+  refresh();
+}
+let sim0 = false;
+
+/* ---------- 平板畫面：和 rr-join.js 的 itemImpacts 同一套 ---------- */
+const once = key => !seen.has(key) && seen.add(key);
+function tablet(t) {
+  const g = mine();
+  for (const u of sim.uses) if (u.t <= t && u.g === g && once(u.id)) {
+    const I = ITEMS[u.it], T = u.tg != null ? TEAMS[u.tg] : I.aim === 'others' ? { name: '其他兩隊', colour: '#ffe14d' } : null;
+    screenFx.itemCast({ ...I, id: u.it }, T); play(CAST_SFX[u.it] || 'item:throw');
+  }
+  for (let x = 0; x < 3; x++) for (const v of sim.visual[x]) {
+    if (v.at > t || !once(x + v.kind + v.at + v.uid)) continue;
+    const us = x === g, byUs = v.from === g, I = ITEMS[v.it], T = TEAMS[x];
+    if (v.kind === 'eagle') {
+      if (us) { screenFx.eagle('🍄', $('slot').getBoundingClientRect()); screenFx.show.play('eagle'); screenFx.alert('🦅 老鷹叼走了你的🍄火箭蘑菇！', 'bad'); play('item:eagle'); setTimeout(() => { $('slot').textContent = ''; play('item:snatch'); }, 850 / rate); }
+      else if (byUs) { screenFx.feed(`🦅 老鷹叼走 <b style="color:${T.colour}">${T.name}</b> 的一張道具卡！`, true); play('item:snatch'); }
+    } else if (us && v.kind === 'guard') { screenFx.flash('ok'); play('item:shield'); }
+    else if (us && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); screenFx.show.play('blocked'); play('item:blocked'); }
+    else if (us && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); screenFx.show.play('pop'); play('item:pop'); }
+    else if (us && IMPACT[v.kind]) {
+      const C = IMPACT[v.kind];
+      screenFx.impact(v.kind, v); screenFx.flash(C.bad ? 'bad' : 'ok');
+      if (!byUs || C.bad || v.kind === 'steal') play(C.sfx);
+      if (C.shake) scene.lanes[g]?.fx?.shake(...C.shake);
+    } else if (byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}命中 <b style="color:${T.colour}">${T.name}</b>！`, true);
+  }
+  for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + s.at + s.d)) {
+    if (s.ignored) { screenFx.alert(s.ignored === 'shield' ? '🛡️ 護盾擋住黏液！' : '⭐ 無敵！直接壓過黏液', 'ok'); play('item:blocked'); }
+    else { screenFx.alert('🟢 黏液纏住車輪！-5 km/h', 'bad'); screenFx.show.play('splat'); play('item:splat'); scene.lanes[g]?.fx?.shake(.15, .4); }
+  }
+  const on = kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until);
+  screenFx.ink(on('ink')); screenFx.starred(on('star')); screenFx.cursed(on('curse')); screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
+}
+/* ---------- 大螢幕：和 rr-host.js 的 hostItems 同一套 ---------- */
+function pop(g, html, cls, life) {
+  const r = scene.viewRects()[g], d = document.createElement('div');
+  d.className = 'rh-itempop ' + cls; d.innerHTML = html; d.style.left = r.x + r.width / 2 + 'px';
+  $('pops').append(d); setTimeout(() => d.remove(), life / rate);
+}
+function host(t) {
+  for (const u of sim.uses) if (u.t <= t && once(u.id)) {
+    const I = ITEMS[u.it], to = u.tg != null ? ` → <b style="color:${TEAMS[u.tg].colour}">${TEAMS[u.tg].name}</b>` : I.aim === 'others' ? ' → 其他兩隊' : '';
+    pop(u.g, `<i>${I.icon}</i><span>${u.g + 1} 號 ${I.name}${to}</span>`, 'use', 3200);
+    if (I.aim !== 'self') play('item:throw');
+  }
+  for (let g = 0; g < 3; g++) {
+    const rect = scene.viewRects()[g];
+    for (const v of sim.visual[g]) {
+      if (v.at > t || !once(g + v.kind + v.at + v.uid) || !HIT_WORD[v.kind]) continue;
+      if (v.kind === 'guard' && sim.visual[g].some(x => x.kind === 'pop' && x.at === v.at)) continue;
+      const [icon, word, snd] = HIT_WORD[v.kind];
+      pop(g, `<i>${icon}</i><b>${v.kind === 'eagle' ? '2 號的卡被叼走！' : word}</b>`, 'hit ' + v.kind, 1800);
+      bigShow.play(v.kind, { rect }); play(snd);
+    }
+    for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + g + s.at + s.d)) {
+      pop(g, s.ignored ? '<i>⭐</i><b>壓過去！</b>' : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
+      if (!s.ignored) { play('item:splat'); bigShow.play('splat', { rect }); }
+    }
+  }
+}
+
+function tick(dt) {
+  if (!sim) return;
+  if (clock < over) clock += dt; else if (loop && (gap += dt) > .8) { const ids = Object.keys(DEMOS); start(ids[(ids.indexOf(cur) + 1) % ids.length]); return; }
+  else if (!loop) { clock += dt * .999; if (clock > over + 40) start(cur); }   // 播完繼續開，開太遠就回頭
+  sim.advance(clock);
+  const list = [0, 1, 2].map(g => sim.state(g, clock));
+  list.forEach((s, g) => scene.setLane(g, { present: true, distance: s.distance, speed: s.speed, tier: s.tier, finished: s.finished !== null, coast: s.coast, tag: view === 'big' ? null : { title: TEAMS[g].name, sub: Math.round(s.speed) + ' km/h', colour: TEAMS[g].colour } }));
+  const rects = scene.viewRects();
+  $('tags').innerHTML = scene.views.map((v, i) => { const s = list[v.index], T = TEAMS[v.index]; return `<div class="t" style="left:${rects[i].x}px;width:${rects[i].width}px;color:${T.colour}">${T.name}<small>${Math.round(s.speed)} km/h${s.tier ? ' · JET ' + s.tier : ''}</small></div>`; }).join('');
+  const D = DEMOS[cur];
+  if (D?.level && clock >= USE && once('level')) { screenFx.grade(D.level, LEVELS[D.level > 0 ? 1 : 0]); play(D.level > 0 ? 'levelup' : 'leveldown'); }
+  if (view === 'big') host(clock); else tablet(clock);
+  scene.frame(dt, clock);
+  if (view === 'big') bigShow.update(dt); else screenFx.update(dt, list[mine()].tier);
+  for (const a of document.getAnimations()) if (a.playbackRate !== rate) a.playbackRate = rate;
+}
+
+async function boot() {
+  buttons(); setVolume(.7);
+  scene = new RaceScene($('scene'), { views: [0], camera: cam, fx: [0], quality: 'mid' });
+  scene.onError = e => { $('cover').classList.remove('hidden'); $('cover').innerHTML = `<p>⚠ ${e.message}</p>`; };
+  screenFx = new ScreenFx($('stage')); screenFx.onJet = n => play('jet' + n);
+  bigShow = new ItemShow($('stage'), $('scene')); itemFx = new ItemFx(scene);
+  await scene.init(); scene.setResolution(1);
+  const m = scene.manifest, map = mapOf({ ...DEFAULTS, seed: 'ITEMS', length: 3, stations: 2, elevation: 25, rift: 0, mix: [{ biome: 'Pastoral', percent: 60 }, { biome: 'Hills', percent: 40 }], airshow: false });
+  await scene.build(map, [1, 2, 3].map(i => driverForSeat(m, i)), (p, text) => { $('cover').querySelector('small').textContent = `${Math.round(p * 100)}% ${text || ''}`; }, { density: 1000, view: 300 });
+  scene.mode = 'race'; scene.afterPlace = () => itemFx.update(sim, clock);
+  sim0 = true; $('cover').classList.add('hidden');
+  setView(view); start(DEMOS[q.get('card')] ? q.get('card') : 'mushroom');
+  let last = performance.now();
+  const frame = now => { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000) * rate; last = now; if (!document.hidden) tick(dt); };
+  requestAnimationFrame(frame);
+}
+$('viewSeg').onclick = e => { const b = e.target.closest('[data-view]'); if (b && sim0) { unlockAudio(); setView(b.dataset.view); start(cur); } };
+$('rateSeg').onclick = e => { const b = e.target.closest('[data-rate]'); if (b) { rate = Number(b.dataset.rate); refresh(); } };
+$('camBtn').onclick = () => { cam = cam === 'chase' ? 'aerial' : 'chase'; if (sim0) setView(view); };
+$('loopBtn').onclick = () => { unlockAudio(); loop = !loop; refresh(); };
+$('soundBtn').onclick = () => { unlockAudio(); sound = !sound; refresh(); };
+$('replayBtn').onclick = () => { unlockAudio(); start(cur); };
+addEventListener('keydown', e => { if (e.code === 'Space' && sim0) { e.preventDefault(); start(cur); } });
+/* 測試用：window.__iv */
+window.__iv = { DEMOS, start, setView, get sim() { return sim; }, get scene() { return scene; }, get clock() { return clock; }, get screenFx() { return screenFx; }, get itemFx() { return itemFx; }, get bigShow() { return bigShow; }, step(secs, dt = 1 / 30) { for (let s = 0; s < secs; s += dt) tick(dt); }, set rate(r) { rate = r; } };
+boot().catch(e => { console.error(e); $('cover').innerHTML = `<p>⚠ 無法顯示 3D 畫面</p><small>${e?.message || e}</small>`; });

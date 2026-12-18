@@ -2,7 +2,7 @@
 
 /* 教師在大螢幕設定、透過 gameState/{room}/settings 發給每台平板 */
 export const DEFAULTS = {
-  book: 'h1', units: ['number'], seconds: 40, caps: [75, 90, 100],
+  book: 'h1', units: ['number'], seconds: 40, caps: [75, 90, 100, 105, 110],
   route: 'loop', length: 10, stations: 3, elevation: 75, rift: 50,
   themes: [],                     // 異次元主題：空的 = 隨機（所有已完成的主題）；否則只從勾選的主題抽
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
@@ -13,8 +13,9 @@ export const DEFAULTS = {
   mode: 'solo',                   // solo = 個人賽；team = 分組競賽（三組各一台礦車）
   teams: {}                       // 分組競賽：{ s座號: 0|1|2 }（鍵加 s，避免 Firebase 把數字鍵當陣列）
 };
-/* 分組競賽的三組，對應三台礦車（金橡木、蔚藍湖、紅銅） */
-export const TEAMS = [{ name: '金隊', colour: '#ffc233' }, { name: '藍隊', colour: '#3fa9ff' }, { name: '紅隊', colour: '#ff5d6c' }];
+export const CAP_MAX = 130;   // 噴射速度上限（km/h）
+/* 分組競賽的三組，對應三台礦車（金橡木、蔚藍湖、紅銅）。emoji：隊伍標誌；deep：深一點的底色 */
+export const TEAMS = [{ name: '黃隊', colour: '#ffd21f', deep: '#6b5000', emoji: '🟡' }, { name: '藍隊', colour: '#3fa9ff', deep: '#0b4a8a', emoji: '🔵' }, { name: '紅隊', colour: '#ff5d6c', deep: '#8a1424', emoji: '🔴' }];
 export const teamOf = (s, seat) => { const g = s?.teams?.['s' + seat]; return g === 0 || g === 1 || g === 2 ? g : null; };
 /* 背景音樂（原版的配樂，音檔在 math-railway-race 網站） */
 export const MUSIC = { 'racing-game-menu': 'Racing Game Menu', 'super-wreck-roadway': 'Super Wreck Roadway', 'hyper-ultra-racing': 'Hyper Ultra-Racing',
@@ -61,7 +62,7 @@ export function sanitize(raw, books) {
     book: v => typeof v === 'string' && (!books || books.some(b => b.id === v)),
     units: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
     seconds: v => SECONDS.includes(v),
-    caps: v => Array.isArray(v) && v.length === 3 && v.every((x, i) => Number.isInteger(x) && x > (i ? v[i - 1] : 60) && x <= 120),
+    caps: v => Array.isArray(v) && v.length === 5 && v.every((x, i) => Number.isInteger(x) && x > (i ? v[i - 1] : 60) && x <= CAP_MAX),
     route: v => Object.hasOwn(ROUTES, v),
     length: v => LENGTHS.includes(v),
     stations: v => STATIONS.includes(v),
@@ -87,6 +88,7 @@ export function sanitize(raw, books) {
     let v = raw[k];
     if (v === undefined || v === null) continue;
     if (k === 'units' || k === 'caps') v = arr(v);
+    if (k === 'caps' && v.length === 3) v = [...v, v[2] + 5, v[2] + 10];   // 舊設定只有三級：補上 JET 4、5
     if (k === 'themes') v = [...new Set(arr(v).filter(t => READY_THEMES.includes(t)))];
     if (k === 'mix') v = cleanMix(v);
     if (k === 'teams' && v && typeof v === 'object') v = Object.fromEntries(Object.entries(v).filter(([key, g]) => /^s\d{1,2}$/.test(key) && [0, 1, 2].includes(g)));
@@ -127,7 +129,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr17`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr18`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

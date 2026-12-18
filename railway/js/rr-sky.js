@@ -6,7 +6,7 @@
    - 巨型標誌物：建在大浮島上的天空城堡，軌道從城牆中間穿過，塔頂旗子飄揚
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, pathSpan, farFromPaths, ringWall, doorways, Escorts } from './rr-rift-kit.js?v=rr17';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, pathSpan, farFromPaths, ringWall, doorways, Escorts } from './rr-rift-kit.js?v=rr18';
 
 /* 每場換一種天色 */
 const SKIES = [

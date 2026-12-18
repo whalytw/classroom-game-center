@@ -302,3 +302,24 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-podium.p3d .pl span { font-size: 1.15rem; }
 .rh-podium.p3d .pl small { color: var(--dim); }
 .rh-podium.p3d .pl.r1 { border-color: var(--gold); box-shadow: 0 0 18px #ffd34d66; }
+
+/* ---------- JET 4、5 ---------- */
+.rh-viewtags .jet.t4 { background: linear-gradient(90deg, #a012ff, #ff3df0); box-shadow: 0 0 16px #d23dff; }
+.rh-viewtags .jet.t5 { background: linear-gradient(90deg, #ff3d5a, #ff9f1a, #ffe14d, #3ccf7a, #3fa9ff, #c86bff, #ff3d5a); background-size: 300% 100%; color: #10131a; box-shadow: 0 0 18px #fff; animation: rh-slide 1.2s linear infinite; }
+@keyframes rh-slide { to { background-position: 300% 0; } }
+.rh-caps { flex-wrap: wrap; }
+.rh-caps input { width: 62px; }
+.rh-caps .t4 { color: #f08bff; } .rh-caps .t5 { color: #ffd34d; }
+
+/* ---------- 手動分隊 ---------- */
+.rh-btn.teamset { background: #6a3fd0; }
+.rh-teamview { position: fixed; inset: 0; z-index: 70; background: #050b16e6; display: grid; place-items: center; padding: 24px; }
+.rh-teamview.hidden { display: none; }
+.rh-teamview .box { width: min(1500px, 96vw); height: min(860px, 92vh); display: flex; background: #0f1c31; border: 3px solid var(--line); border-radius: 24px; padding: 20px 24px; }
+.rh-teams.big .rh-tbtop b { font-size: 2rem; }
+.rh-teams.big .rh-tb { border-width: 5px; padding: 14px 16px; }
+.rh-teams.big .rh-tb h3 { font-size: 2.2rem; }
+.rh-teams.big .chip { min-width: 78px; height: 72px; font-size: 2rem; }
+.rh-3d .fx-show { z-index: 1; }
+.rh-viewtags, .rh-itempops { z-index: 2; }
+.rh-toollink { display: inline-block; margin-top: 8px; padding: .5em 1em; border-radius: 12px; background: #6a3fd0; color: #fff; font-weight: 800; text-decoration: none; }

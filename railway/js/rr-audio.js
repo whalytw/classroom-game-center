@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr17';
+import { assetUrl } from './rr-scene.js?v=rr18';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -114,27 +114,6 @@ export function sfx(name, n = 0) {
     /* 道具卡 */
     case 'sprint': [0, 2, 4, 7].forEach((s, i) => tone('square', NOTES[Math.min(7, s)] / 2, t + i * .1, .16, .09)); tone('sawtooth', NOTES[7] / 2, t + .4, .6, .08); break;
     case 'fanfare': [[0, 0], [4, .15], [7, .3], [7, .45], [5, .6], [7, .75]].forEach(([s, d]) => { tone('triangle', NOTES[Math.min(7, s)], t + d, .25, .14); tone('square', NOTES[Math.min(7, s)] / 2, t + d, .2, .04); }); break;
-    case 'item:roll': for (let i = 0; i < 8; i++) tone('square', 600 + (i % 4) * 180, t + i * .07, .05, .05); break;
-    case 'item:get': [0, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .07, .14)); break;
-    case 'item:throw': hiss(t, .35, .3, 'bandpass', 900, 2600, 2); break;
-    case 'item:hit': tone('square', 160, t, .35, .18, master, 50); hiss(t, .4, .4, 'lowpass', 1600, 300); break;
-    case 'item:boost': hiss(t, 1.2, .45, 'bandpass', 400, 3000, 1.2); tone('sawtooth', 110, t, 1, .08, master, 440); break;
-    case 'item:star': for (let i = 0; i < 12; i++) tone('triangle', NOTES[(i * 2) % 8] * 2, t + i * .06, .08, .07); break;
-    case 'item:shield': tone('sine', 300, t, .6, .14, master, 900); tone('sine', 450, t + .05, .6, .08, master, 1350); break;
-    case 'item:pop': hiss(t, .18, .5, 'highpass', 2000, 2000); tone('sine', 900, t, .12, .1, master, 300); break;
-    case 'item:rewind': tone('sawtooth', 900, t, .7, .07, master, 180); tone('sawtooth', 600, t + .1, .6, .05, master, 120); break;
-    case 'item:magnet': tone('sine', 70, t, 1.1, .3, master, 140); tone('square', 140, t, 1, .04, master, 280); break;
-    case 'item:banana': tone('sine', 700, t, .3, .14, master, 200); tone('sine', 500, t + .25, .35, .12, master, 1200); break;
-    case 'item:zap': hiss(t, .6, .6, 'highpass', 3000, 800); tone('square', 80, t, .5, .2, master, 40); break;
-    case 'item:freeze': for (let i = 0; i < 6; i++) bell(2400 + Math.random() * 1600, t + i * .05, .06); hiss(t, .6, .25, 'highpass', 6000, 3000); break;
-    case 'item:ink': hiss(t, .5, .5, 'lowpass', 500, 150); tone('sine', 200, t, .3, .15, master, 90); break;
-    case 'item:ghost': tone('sine', 520, t, 1, .09, master, 260); tone('sine', 780, t + .05, .9, .05, master, 390); hiss(t, .9, .12, 'bandpass', 1200, 500, 3); break;
-    case 'item:slime': tone('sine', 140, t, .35, .2, master, 60); hiss(t + .05, .3, .3, 'lowpass', 900, 200); break;
-    case 'item:splat': tone('sine', 220, t, .18, .16, master, 70); hiss(t, .16, .22, 'lowpass', 700, 150); break;
-    case 'item:eagle': tone('sawtooth', 1900, t, .55, .07, master, 1100); tone('triangle', 2100, t + .02, .5, .08, master, 1250); hiss(t, .5, .14, 'highpass', 2500, 1800); break;
-    case 'item:snatch': hiss(t, .25, .4, 'bandpass', 700, 2400, 1.5); tone('sawtooth', 1700, t + .1, .4, .07, master, 1000); break;
-    case 'item:curse': tone('sawtooth', 220, t, 1.1, .1, master, 82); tone('sawtooth', 233, t + .02, 1.1, .08, master, 87); tone('sine', 110, t, 1.2, .2, master, 41); break;
-    case 'item:blocked': bell(NOTES[7] * 2, t, .16); bell(NOTES[4] * 2, t + .08, .12); break;
     /* 異次元收集品：一排越吸越高 */
     case 'gem': { const k = n % 5; bell(NOTES[Math.min(7, 2 + k)] * 2, t, .1); tone('triangle', NOTES[Math.min(7, 2 + k)] * 2, t, .09, .05); break; }
     /* 主題大事件 */
@@ -145,8 +124,93 @@ export function sfx(name, n = 0) {
     case 'event:space': hiss(t, 1.6, .45, 'bandpass', 2400, 300, 2); tone('sine', 1800, t, 1.4, .06, master, 200); hiss(t + 1.6, 1.6, .35, 'bandpass', 2400, 300, 2); break;
     case 'badge': [0, 2, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .09, .12)); tone('triangle', NOTES[7], t + .4, .6, .1); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
+    default: if (ITEM_SFX[name]) ITEM_SFX[name](t);   // 道具卡、升級：見下面
   }
 }
+
+/* ---------- 道具卡音效：好幾層疊起來（低頻重擊＋噪音＋旋律），再加一點殘響，經過壓縮器才不會爆音 ---------- */
+let bus = null;
+function itemBus() {
+  if (bus) return bus;
+  bus = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor(), conv = ctx.createConvolver(), wet = ctx.createGain();
+  comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .22;
+  const n = Math.floor(ctx.sampleRate * 1.5), ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 殘響：越來越小聲的雜訊
+  for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  conv.buffer = ir; wet.gain.value = .26;
+  bus.connect(comp); bus.connect(conv); conv.connect(wet); wet.connect(comp); comp.connect(master);
+  return bus;
+}
+const T = (type, f, t, dur, peak, glide = null) => tone(type, f, t, dur, peak, bus, glide);
+const H = (t, dur, peak, type, f0, f1 = f0, q = 1) => hiss(t, dur, peak, type, f0, f1, q, bus);
+/* 厚實的和弦：每個音兩個稍微走音的鋸齒波，濾波器慢慢打開或關上 */
+function pad(freqs, t, dur, peak, f0 = 600, f1 = 4200) {
+  const f = ctx.createBiquadFilter(), g = ctx.createGain(), all = [];
+  f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur * .6);
+  env(g, t, Math.min(.06, dur / 4), peak, dur);
+  for (const fr of freqs) for (const det of [-7, 7]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + .15); all.push(o); }
+  f.connect(g); g.connect(bus);
+  all[0].onended = () => { all.forEach(o => o.disconnect()); f.disconnect(); g.disconnect(); };
+}
+/* 重擊：低頻往下掉＋爆裂聲 */
+function boom(t, peak = .7, low = 34) { T('sine', 170, t, .75, peak, low); T('triangle', 95, t, .4, peak * .5, 40); H(t, .16, peak * .7, 'lowpass', 4200, 500); H(t + .02, .7, peak * .28, 'lowpass', 900, 120); }
+const shine = (t, n, peak, base = 2200, gap = .04) => { for (let i = 0; i < n; i++) bell(base * (1 + Math.random() * 1.1), t + i * gap + Math.random() * .02, peak, bus); };
+const arp = (notes, t, gap, dur, peak, type = 'triangle', mul = 1) => notes.forEach((k, i) => T(type, NOTES[k] * mul, t + i * gap, dur, peak));
+/* 帶顫音的怪聲（幽靈、詛咒） */
+function wail(f0, f1, t, dur, peak, rate = 6, depth = 18, type = 'sine') {
+  const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); l.frequency.value = rate; lg.gain.value = depth;
+  l.connect(lg); lg.connect(o.frequency); env(g, t, dur * .25, peak, dur * .8); o.connect(g); g.connect(bus);
+  o.start(t); l.start(t); o.stop(t + dur * 1.1 + .1); l.stop(t + dur * 1.1 + .1);
+  o.onended = () => [o, l, lg, g].forEach(x => x.disconnect());
+}
+const crackle = (t, n, span, peak) => { for (let i = 0; i < n; i++) H(t + Math.random() * span, .03 + Math.random() * .05, peak * (.4 + Math.random() * .6), 'highpass', 3000 + Math.random() * 4000); };
+
+const ITEM_FX = {
+  'item:roll': t => { for (let i = 0; i < 14; i++) T('square', 520 + (i % 5) * 150 + i * 22, t + i * .072, .045, .05); H(t, 1, .07, 'bandpass', 600, 3200, 2); },
+  'item:get': t => { pad([523, 659, 784], t, .7, .07, 1200, 6000); [0, 4, 7].forEach((k, i) => bell(NOTES[k] * 2, t + i * .07, .16, bus)); shine(t + .2, 6, .035, 3000); },
+  'item:cast': t => { H(t, .28, .35, 'bandpass', 400, 3600, 1.5); boom(t + .12, .4, 50); pad([392, 587, 784], t + .12, .6, .07); shine(t + .16, 7, .04); },
+  'item:throw': t => { H(t, .28, .35, 'bandpass', 400, 3600, 1.5); boom(t + .12, .35, 50); shine(t + .14, 5, .035); H(t + .6, .5, .42, 'bandpass', 2800, 500, 1.6); T('sawtooth', 900, t + .6, .45, .05, 180); },
+  // 追蹤龜殼：大爆炸＋碎片落地
+  'item:hit': t => { boom(t, 1, 28); H(t, .9, .55, 'lowpass', 2600, 160); T('sawtooth', 220, t, .5, .16, 45); crackle(t + .12, 14, .7, .22); T('square', 1200, t + .02, .12, .06, 300); for (let i = 0; i < 4; i++) T('triangle', 420 - i * 60, t + .5 + i * .13, .09, .09, 200); },
+  // 火箭蘑菇：點火、引擎咆哮、往上衝的音
+  'item:boost': t => { boom(t, .65, 46); H(t, 2.4, .5, 'bandpass', 280, 3400, .9); T('sawtooth', 70, t, 2, .16, 330); T('sawtooth', 71.5, t, 2, .14, 336); arp([0, 2, 4, 5, 7], t + .08, .07, .16, .09, 'square', .5); pad([262, 392, 523], t + .1, 1.6, .06, 500, 5200); },
+  // 無敵星星：英雄式號角＋閃亮琶音
+  'item:star': t => { boom(t, .45, 60); pad([523, 659, 784, 1047], t, 1.5, .075, 900, 7000); arp([0, 2, 4, 7, 4, 7], t, .09, .2, .13, 'square', .5); for (let i = 0; i < 18; i++) T('triangle', NOTES[(i * 2 + (i >> 3)) % 8] * 2, t + .1 + i * .065, .1, .06); shine(t + .3, 14, .035, 2600, .07); },
+  // 能量護盾：充能上升、能量罩合上
+  'item:shield': t => { T('sine', 180, t, .6, .2, 900); T('sine', 270, t + .03, .6, .13, 1350); H(t, .6, .16, 'bandpass', 800, 5200, 3); boom(t + .55, .4, 70); pad([440, 660, 880], t + .55, .9, .07, 1800, 5000); shine(t + .58, 7, .04, 2800); },
+  'item:pop': t => { boom(t, .5, 60); T('sine', 1400, t, .4, .16, 420); T('sine', 2100, t, .3, .1, 640); shine(t + .03, 10, .05, 3000, .03); H(t, .3, .3, 'highpass', 3500, 6000); },
+  'item:blocked': t => { bell(NOTES[7] * 2, t, .2, bus); bell(NOTES[4] * 2, t + .06, .16, bus); T('square', 2400, t, .1, .06, 1800); boom(t, .35, 70); shine(t + .08, 8, .04); },
+  // 時光倒轉：倒帶、滴答越來越快、回到原點的鐘聲
+  'item:rewind': t => { T('sawtooth', 1500, t, 1.1, .07, 130); T('sawtooth', 1120, t + .04, 1.05, .06, 100); H(t, 1.2, .2, 'bandpass', 4200, 300, 3); for (let i = 0, d = 0; i < 12; i++) { T('square', i % 2 ? 1900 : 1500, t + d, .03, .07); d += .15 * Math.pow(.86, i); } boom(t + 1.35, .45, 55); bell(523, t + 1.35, .24, bus); bell(784, t + 1.4, .16, bus); shine(t + 1.4, 7, .035); },
+  // 磁力：電磁嗡嗡聲越來越強
+  'item:magnet': t => { wail(62, 150, t, 1.7, .4, 17, 12, 'sawtooth'); wail(124, 300, t, 1.7, .16, 23, 20, 'square'); T('sine', 45, t, 1.6, .4, 92); crackle(t, 18, 1.5, .13); H(t, 1.5, .18, 'bandpass', 300, 2200, 4); boom(t + 1.4, .4, 50); },
+  // 香蕉皮：滑稽的滑音＋頭暈的小鳥
+  'item:banana': t => { T('sine', 480, t, .22, .2, 1500); T('sine', 1500, t + .2, .7, .2, 190); T('triangle', 1480, t + .22, .68, .1, 185); H(t + .18, .5, .28, 'bandpass', 2400, 600, 5); boom(t + .88, .45, 48); for (let i = 0; i < 6; i++) T('sine', 2100 + (i % 2) * 420, t + 1.05 + i * .11, .07, .07, 2600); },
+  // 閃電：劈啪、兩聲雷、隆隆尾音
+  'item:zap': t => { for (const d of [0, .42]) { H(t + d, .5, .95, 'highpass', 1800, 500); T('square', 1500, t + d, .16, .12, 60); T('sawtooth', 2600, t + d, .1, .08, 120); boom(t + d + .03, .9, 26); } crackle(t, 26, 1.1, .26); H(t + .5, 2, .4, 'lowpass', 380, 60); T('sawtooth', 100, t + .9, .7, .06, 96); },
+  // 冰凍：冷風、結晶音、凍結的「喀」
+  'item:freeze': t => { H(t, 1.1, .34, 'highpass', 7000, 2600); H(t, 1.3, .2, 'bandpass', 2600, 700, 4); for (let i = 0; i < 16; i++) bell(1900 + i * 120 + Math.random() * 600, t + .05 + i * .045, .05, bus); pad([880, 1108, 1319], t + .1, 1.3, .035, 5000, 1200); crackle(t + .5, 12, .4, .25); boom(t + .75, .5, 60); T('square', 190, t + .75, .1, .12, 90); },
+  // 墨魚汁：咕嚕、噗滋、黏稠地流下來
+  'item:ink': t => { boom(t, .55, 42); H(t, .5, .6, 'lowpass', 1500, 180); T('sine', 330, t, .3, .24, 80); for (let i = 0; i < 7; i++) T('sine', 170 + Math.random() * 120, t + .3 + i * .12, .1, .13, 90 + Math.random() * 280); H(t + .3, 1.1, .22, 'lowpass', 420, 140); },
+  // 幽靈：飄忽的哭聲、倒吸氣
+  'item:ghost': t => { wail(720, 300, t, 1.6, .17, 6, 34); wail(905, 380, t + .08, 1.5, .11, 5.4, 40); wail(1220, 500, t + .25, 1.3, .06, 7, 50); H(t, 1.5, .22, 'bandpass', 500, 2600, 5); pad([220, 261.6, 311], t, 1.5, .05, 900, 300); for (let i = 0; i < 8; i++) bell(1900 - i * 150, t + .5 + i * .07, .035, bus); },
+  'item:steal': t => { H(t, .5, .25, 'bandpass', 600, 3800, 3); for (let i = 0; i < 9; i++) bell(NOTES[Math.min(7, i)] * 2, t + .12 + i * .05, .09, bus); pad([523, 659, 784], t + .5, .7, .06, 1600, 6000); wail(520, 880, t, .7, .07, 8, 24); },
+  // 黏液：一坨一坨掉下來
+  'item:slime': t => { for (let i = 0; i < 6; i++) { const d = i * .13 + Math.random() * .04; T('sine', 260 + Math.random() * 120, t + d, .2, .26, 55); H(t + d, .16, .36, 'lowpass', 1300, 220); } for (let i = 0; i < 6; i++) T('sine', 300 + Math.random() * 300, t + .7 + i * .11, .08, .09, 700 + Math.random() * 500); boom(t, .4, 45); },
+  'item:splat': t => { T('sine', 320, t, .22, .3, 60); H(t, .2, .5, 'lowpass', 1500, 180); T('sine', 180, t + .1, .25, .14, 420); H(t + .12, .3, .18, 'bandpass', 900, 300, 4); },
+  // 老鷹：長嘯、拍翅膀
+  'item:eagle': t => { for (const [d, p] of [[0, 1], [.48, .7]]) { wail(2500, 1250, t + d, .62, .13 * p, 30, 90, 'sawtooth'); wail(2560, 1290, t + d, .6, .12 * p, 27, 70); } for (let i = 0; i < 5; i++) H(t + .1 + i * .19, .16, .34, 'lowpass', 900, 200); H(t, .9, .22, 'bandpass', 500, 3200, 1.6); },
+  'item:snatch': t => { H(t, .22, .6, 'bandpass', 900, 4200, 1.4); boom(t + .06, .5, 55); crackle(t + .05, 8, .2, .25); wail(2300, 1300, t + .22, .5, .11, 30, 80, 'sawtooth'); for (let i = 0; i < 4; i++) H(t + .3 + i * .17, .15, .28, 'lowpass', 900, 200); },
+  // 降級：低沉的詠唱、不和諧和弦往下墜、惡魔笑聲
+  'item:curse': t => { boom(t, .75, 26); pad([110, 116.5, 164.8, 174.6], t, 2, .1, 1800, 220); T('sawtooth', 330, t, 1.3, .09, 62); wail(196, 98, t, 1.9, .2, 5, 9, 'sawtooth'); for (let i = 0; i < 6; i++) T('sawtooth', 210 - i * 14, t + 1 + i * .14, .1, .11, 120 - i * 6); for (let i = 0; i < 5; i++) bell(330 * Math.pow(.94, i), t + .2 + i * .22, .08, bus); },
+  // 題目難度升降、JET 4／5
+  levelup: t => { arp([0, 2, 4, 7], t, .08, .22, .14, 'square', .5); pad([523, 659, 784, 1047], t + .3, .9, .07, 1200, 6500); shine(t + .32, 8, .04); boom(t + .3, .3, 70); },
+  leveldown: t => { T('triangle', 523, t, .18, .13); T('triangle', 440, t + .15, .18, .12); T('triangle', 349, t + .3, .35, .13); },
+  jet4: t => { H(t, 1.1, .45, 'bandpass', 300, 4200, 1); boom(t, .6, 42); T('sawtooth', 120, t, .9, .12, 620); pad([330, 494, 659], t + .08, 1, .07, 700, 6000); },
+  jet5: t => { H(t, 1.5, .5, 'bandpass', 300, 5200, 1); boom(t, .8, 34); T('sawtooth', 130, t, 1.1, .12, 880); pad([523, 659, 784, 1047], t + .1, 1.6, .08, 800, 8000); arp([0, 2, 4, 5, 7, 5, 7], t + .08, .075, .18, .11, 'square', .5); shine(t + .3, 16, .04, 2600, .06); }
+};
+const ITEM_SFX = Object.fromEntries(Object.entries(ITEM_FX).map(([k, f]) => [k, t => { itemBus(); f(t); }]));
 
 /* 異次元環境音：進去時淡入，出來時淡出 */
 let amb = null;

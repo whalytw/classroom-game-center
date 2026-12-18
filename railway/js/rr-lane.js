@@ -1,14 +1,23 @@
 /* 礦車競速 — 速度規則（教室版加的部分）
-   RaceLane：原版 QuizLane 再加「答錯懲罰」：0.5 秒內掉 10 km/h，再慢慢回到該 JET 等級的速度；
-             連錯會一直往下掉，最低 0 km/h。答對（噴射等級提高）就照原版很快加速回去。逾時、用提示用到時間歸零都算答錯。
+   RaceLane：原版 QuizLane 再加
+             ・答錯懲罰：0.5 秒內掉 10 km/h，再慢慢回到該 JET 等級的速度；連錯會一直往下掉，最低 0 km/h。
+               答對（噴射等級提高）就照原版很快加速回去。逾時、用提示用到時間歸零都算答錯。
+             ・題目難度：連對 3 題升一級（簡單→中等→困難），連錯 2 題降一級（原版是答錯一題就打回最簡單）。
+             ・噴射五級：JET 4、5（原版最多 JET 3）。
+             ・加速秒數：該題剩餘秒數的 35～50%（每題隨機；原版是全部）。
    TeamCart／TeamRace：分組競賽。每組一台礦車，組員每答一題就是一筆事件 { t(出發後幾秒), ok, b(加速秒數) }；
              每台平板與大螢幕都用同一份事件、同一個步長重算，算出來的組車位置一樣，不必再傳位置。 */
-import { QuizLane } from '../engine/quiz-race.js?v=23';
+import { QuizLane, shuffle } from '../engine/quiz-race.js?v=23';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 
 export const PENALTY_KMH = 10;      // 答錯一次掉多少
 const DROP_RATE = PENALTY_KMH / .5; // 0.5 秒掉完
 const RECOVER_RATE = 1.2;           // 答錯後回復的加速度（km/h 每秒）：慢慢回來，連錯才會越掉越多
+
+export const MAX_TIER = 5;                          // JET 1～5
+export const BOOST_MIN = .35, BOOST_MAX = .5;       // 答對：剩餘秒數的幾成變成加速
+export const LEVEL_UP = 3, LEVEL_DOWN = 2;          // 連對幾題升級、連錯幾題降級
+export const LEVELS = ['簡單', '中等', '困難'];
 
 function penalise(lane) { lane.dropLeft = (lane.dropLeft || 0) + PENALTY_KMH; lane.slow = true; }
 /* 答對（或火箭蘑菇）：結束「慢慢回復」，用一般的加速度衝回該 JET 等級的速度（已經是 JET 3 時答對也一樣） */
@@ -51,18 +60,68 @@ function drive(lane, dt, length, tick) {
     lane.driveSpeed = Math.max(0, lane.driveSpeed - d);
     lane.speed = lane.driveSpeed + lane.cloudBonus;
   }
-  const tier = lane.tier;
+  const tier = lane.tier, all = lane.caps;
   if (lane.slow) lane.rate = lane.dropLeft > 0 ? 0 : RECOVER_RATE;
+  // JET 4、5：引擎只認得三級，這裡把它的第三級換成目前等級的速度
+  const jet = Math.min(MAX_TIER, lane.ends.filter(e => e > lane.clock + 1e-8).length), up = jet > 3 && jet > lane.jet;
+  if (jet > 3) lane.caps = [all[0], all[1], all[jet - 1]];
+  if (up) lane.rate = Math.max(0, all[jet - 1] - lane.driveSpeed) / 1.5;
+  lane.jet = jet;
   tick(dt, length);
-  if (lane.tier > tier) lane.slow = false;   // 答對升級：原版的快速加速接手
+  lane.caps = all;
+  if (lane.tier > tier || up) lane.slow = false;   // 答對升級：原版的快速加速接手
   pickGems(lane);
 }
 
 export class RaceLane extends QuizLane {
+  constructor(...args) {
+    super(...args);
+    // 原版照題庫檔案的順序出題（同一題型常常連著好幾題）；這裡先洗牌，沒看過的題目仍排在前面
+    const recent = args[4] || {};
+    this.decks.forEach((levels, i) => levels.forEach((deck, l) => {
+      const seen = new Set(recent[this.units[i].topic + '/' + (l + 1)] ?? []);
+      deck.cards = [...shuffle(deck.pool.filter(q => !seen.has(q.prompt))), ...shuffle(deck.pool.filter(q => seen.has(q.prompt)))];
+    }));
+    this.jet = 0;
+    this.grade = 1; this.ups = 0; this.downs = 0;   // 題目難度 1～3、目前連對幾題、連錯幾題
+  }
+  get boostTier() {
+    if (this.finished !== null) return 0;
+    const first = this.ends.findIndex(end => end > this.clock + 1e-8);
+    return first < 0 ? 0 : Math.min(MAX_TIER, this.ends.length - first);
+  }
+  /* 出題：引擎用「連對幾題」決定難度，這裡換成自己的難度再還原 */
+  next() {
+    const streak = this.streak;
+    this.streak = [0, 0, 2, 3][this.grade];
+    super.next();
+    this.streak = streak;
+    // 題庫有附「常見錯誤答案」（w）時，選項優先用它們，不夠再用正解加減 1～3
+    const { answer, w } = this.question;
+    if (w?.length) {
+      const near = shuffle(this.options.filter(x => x !== answer)), wrong = shuffle(w.filter(x => x !== answer));
+      this.options = shuffle([...new Set([answer, ...wrong.slice(0, this.level + 1), ...near])].slice(0, this.level + 3));
+    }
+  }
   settle(choice) {
-    const r = super.settle(choice);
-    if (r && !r.ok) { penalise(this); this.wrongs = (this.wrongs || 0) + 1; }   // 逾時、提示用光也算（徽章「全對」用）
-    else if (r?.ok) recover(this);
+    const before = this.clock, r = super.settle(choice);
+    if (!r) return r;
+    if (r.ok) {
+      recover(this);
+      if (r.bonus > 0) {   // 加速秒數：剩餘秒數的 35～50%
+        const b = Math.round(r.bonus * (BOOST_MIN + Math.random() * (BOOST_MAX - BOOST_MIN)) * 100) / 100;
+        this.ends[this.ends.length - 1] -= r.bonus - b;
+        if (this.ends.at(-1) <= Math.max(this.ends.at(-2) ?? before, before)) this.ends.pop();
+        r.bonus = b; r.tier = this.boostTier;
+        this.feedback = '答對！加速 +' + b.toFixed(1) + ' 秒';
+      }
+      this.downs = 0;
+      if (++this.ups >= LEVEL_UP) { this.ups = 0; if (this.grade < 3) { this.grade++; r.levelled = 1; } }
+    } else {
+      penalise(this); this.wrongs = (this.wrongs || 0) + 1;   // 逾時、提示用光也算（徽章「全對」用）
+      this.ups = 0;
+      if (++this.downs >= LEVEL_DOWN) { this.downs = 0; if (this.grade > 1) { this.grade--; r.levelled = -1; } }
+    }
     return r;
   }
   tick(dt, length) { drive(this, dt, length, (a, b) => super.tick(a, b)); }
@@ -83,7 +142,7 @@ export const SHIELD_SECS = 3;                              // 能量護盾：第
 export const CURSE_SECS = 10;                              // 降級卡：JET 等級降一級，持續 10 秒（加速秒數照樣消耗）
 export const MUSHROOM_KMH = 15, MUSHROOM_SECS = 3;          // 火箭蘑菇：目前速度再加 15 km/h，3 秒
 export const FREEZE_SECS = 5, FREEZE_DROP = 15;            // 冰凍光線：5 秒內每秒掉 15 km/h（最低 0）
-export const STEAL_PART = .1;                              // 幽靈卡：偷走 10% 的加速秒數
+export const STEAL_MIN = .1, STEAL_MAX = .15, STEAL_KEEP = .5;   // 幽靈卡：偷走 10～15% 的加速秒數（隨機），偷到的只有一半加給自己隊
 export const SLIME_KMH = 5, SLIME_SECS = 1.5, SLIME_RANGE = 150, SLIME_GAP = 8;   // 黏黏卡
 /* 字串 → 0～1 的亂數產生器（每台機器算出一樣的黏液位置） */
 export function seeded(text) {
@@ -178,7 +237,7 @@ class TeamCart extends RaceLane {
     } else if (this.resume) { this.resume = false; this.rate = this.resumeRate; }
     if (this.cursed && t0 >= this.curseUntil) { this.cursed = false; if (!this.slow) this.rate = Math.max(this.rate, 12); }   // 詛咒結束：加速回原本的等級
     const caps = this.caps;
-    if (this.cursed) this.caps = [60, caps[0], caps[1]];   // 降級：JET 3 只剩 JET 2 的速度…JET 1 等於沒有噴射
+    if (this.cursed) this.caps = [60, ...caps.slice(0, -1)];   // 降級：JET 3 只剩 JET 2 的速度…JET 1 等於沒有噴射
     super.tick(dt, length);
     this.caps = caps;
     if (stopped) { this.driveSpeed = 0; this.speed = 0; }
@@ -314,14 +373,15 @@ export class TeamRace {
         continue;
       }
       const imp = { id: 'x:' + a.use.id + ':' + g, t: a.at, kind: a.kind };
-      if (a.kind === 'ghosted') {   // 偷走對方 10% 的加速秒數，偷到的加給自己這組
+      if (a.kind === 'ghosted') {   // 偷走對方 10～15% 的加速秒數，其中一半加給自己這組
         const victim = boostAt(g, a.at), thief = boostAt(a.use.g, a.at);
-        const s = Math.round(boostLeft(victim.ends, a.at) * STEAL_PART * 100) / 100;
+        const part = STEAL_MIN + (STEAL_MAX - STEAL_MIN) * seeded(a.use.id + ':steal')();   // 每台機器算出同一個比例
+        const s = Math.round(boostLeft(victim.ends, a.at) * part * 100) / 100, kept = Math.round(s * STEAL_KEEP * 100) / 100;
         victim.ends = cutBoost(victim.ends, a.at, s);
-        if (s > .05) thief.ends.push(Math.max(thief.ends.at(-1) ?? a.at, a.at) + s);
+        if (kept > .05) thief.ends.push(Math.max(thief.ends.at(-1) ?? a.at, a.at) + kept);
         imp.s = v.s = s; imp.id += ':' + s;   // 偷到的秒數變了（有晚到的作答）就要重算
-        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal:' + s, t: a.at, kind: 'steal', s });
-        this.visual[a.use.g].push({ ...v, kind: 'steal', until: a.at + ITEM_SHOW.steal });
+        impacts[a.use.g].push({ id: 'x:' + a.use.id + ':steal:' + kept, t: a.at, kind: 'steal', s: kept });
+        this.visual[a.use.g].push({ ...v, s: kept, kind: 'steal', until: a.at + ITEM_SHOW.steal });
       }
       if (a.kind === 'slime') imp.seed = a.use.id;
       impacts[g].push(imp);

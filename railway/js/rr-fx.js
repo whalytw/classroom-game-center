@@ -4,6 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr18';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;
@@ -11,7 +12,7 @@ const GLOW = `varying vec4 vColor; void main() { float r = length(gl_PointCoord 
 const SMOKE = `varying vec4 vColor; void main() { float r = length(gl_PointCoord - .5); if (r > .5) discard; gl_FragColor = vec4(vColor.rgb, vColor.a * smoothstep(.5, .12, r)); }`;
 
 /* 一組粒子（固定上限，死掉的用最後一顆補位） */
-class Pool {
+export class Pool {
   constructor(n, additive) {
     this.n = n; this.count = 0;
     this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
@@ -119,6 +120,12 @@ export class CartFx {
     const rate = (key, perSecond, fn) => { acc[key] += perSecond * L * dt; while (acc[key] >= 1) { acc[key]--; fn(); } };
     const live = !s.finished;
     // 火花：答對後一陣，噴射中也零星有
+    // JET 4、5：車尾多一道紫紅／五彩的光尾
+    if (live && s.tier >= 4) rate('trail', s.tier === 5 ? 95 : 60, () => {
+      let c = [.85, .1, 1];
+      if (s.tier === 5) { const h = ((this.hue = (this.hue || 0) + .013) % 1) * 6, f = n => Math.max(0, Math.min(1, Math.abs((h + n) % 6 - 3) - 1)); c = [f(0), f(4), f(2)]; }
+      this.glow.emit(rnd(-1.5, 1.5), rnd(.4, 1.5), a.rear + .4, rnd(-.5, .5), rnd(-.2, .8), -sp * .3 - rnd(3, 7), rnd(.5, .95), rnd(.7, 1.2), .1, c[0], c[1], c[2], .85, 0, .8);
+    });
     const sparkRate = live ? (this.spark > 0 ? 140 * Math.min(1, this.spark) : 0) + (s.tier ? 10 * s.tier : 0) : 0;
     if (sparkRate) rate('spark', sparkRate, () => {
       const w = a.list[Math.floor(Math.random() * a.list.length)];
@@ -195,6 +202,7 @@ export class ScreenFx {
     let after = stage.querySelector('canvas');   // 疊在 3D 畫面上、名次等文字底下
     const el = (cls, tag = 'div') => { const e = document.createElement(tag); e.className = cls; after.after(e); after = e; return e; };
     this.canvas = el('rj-fxlines', 'canvas');
+    this.show = new ItemShow(stage, after); after = this.show.canvas;   // 道具大特效
     this.flashEl = el('rj-fxflash');
     this.combo = el('rj-fxcombo');
     this.card = el('rj-fxcard');
@@ -204,11 +212,26 @@ export class ScreenFx {
     this.castEl = el('rj-itemcast');
     this.alertEl = el('rj-itemalert');
     this.gemEl = el('rj-gems');
+    this.bigEl = el('rj-bigword');
     this.stage = stage;
     this.ctx = this.canvas.getContext('2d');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.level = 1; this.power = 0; this.kick = 0; this.drawn = false;
+    this._level = 1; this.power = 0; this.kick = 0; this.drawn = false;
     this.lines = Array.from({ length: 70 }, () => this.newLine(Math.random()));
+  }
+  get level() { return this._level; }
+  set level(v) { if (typeof v === 'number') { this._level = v; this.show.level = v; } }
+  /* 題目難度升降、JET 4／5：中間偏下的大字 */
+  bigWord(html, cls) {
+    const e = this.bigEl;
+    e.innerHTML = html;
+    e.className = 'rj-bigword'; void e.offsetWidth;
+    e.className = 'rj-bigword show ' + cls;
+  }
+  grade(dir, name) { this.bigWord(`<small>${dir > 0 ? '連對 3 題！題目難度升級' : '題目難度降一級，穩住！'}</small><b>${dir > 0 ? '⬆' : '⬇'} ${name}</b>`, dir > 0 ? 'up' : 'down'); }
+  jetUp(tier) {
+    this.show.play('jet' + tier);
+    this.bigWord(`<small>${tier === 5 ? '五彩噴射・最高速！' : '紫焰噴射！'}</small><b>JET ${tier}</b>`, 'jet' + tier);
   }
   newLine(r = 0) { return { a: Math.random() * Math.PI * 2, r: .25 + r * .9, len: rnd(.08, .22), w: rnd(1, 3), v: rnd(.9, 1.6) }; }
 
@@ -277,21 +300,36 @@ export class ScreenFx {
   }
   /* 道具卡：放出去時卡片翻到畫面中間，再飛走 */
   itemCast(item, target) {
-    const e = this.castEl;
+    const e = this.castEl, style = ITEM_STYLE[item.id] || ['#ffd34d', '#fff7d6'];
+    e.style.setProperty('--c1', style[0]); e.style.setProperty('--c2', style[1]);
+    this.show.play('cast', { style, shift: -.06 });
     e.innerHTML = `<div class="c"><i>${item.icon}</i><b>${item.name}</b>${target ? `<small>→ <em style="color:${target.colour}">${target.name}</em></small>` : '<small>發動！</small>'}</div>`;
     e.className = 'rj-itemcast'; void e.offsetWidth;
     e.className = 'rj-itemcast show' + (target ? ' throw' : '');
   }
   /* 被道具打到／擋下來：上方跳出橫幅 */
-  alert(text, kind) {
+  alert(text, kind, parts = null) {
     const e = this.alertEl;
-    e.textContent = text;
+    if (parts) { e.innerHTML = '<i></i><span></span>'; e.firstChild.textContent = parts[0]; e.lastChild.textContent = parts[1]; }
+    else e.textContent = text;
     e.className = 'rj-itemalert'; void e.offsetWidth;
     e.className = 'rj-itemalert show ' + kind;
   }
+  /* 道具打到（或自己用）：字幕＋全畫面特效。音效與鏡頭震動由頁面放 */
+  impact(kind, v) {
+    const I = IMPACT[kind];
+    if (!I) return;
+    const text = impactText(kind, v), cut = text.indexOf(' ');
+    this.alertEl.innerHTML = '';
+    this.alert(text, I.bad ? 'bad' : 'ok', cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : null);
+    this.show.play(kind);
+  }
   ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
-  starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); } }
-  cursed(on) { if (this.curseOn !== on) { this.curseOn = on; this.stage.classList.toggle('rj-cursed', on); } }
+  starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); this.show.hold('star', on); } }
+  cursed(on) { if (this.curseOn !== on) { this.curseOn = on; this.stage.classList.toggle('rj-cursed', on); this.show.hold('curse', on); } }
+  frozen(on) { if (this.iceOn !== on) { if (this.iceOn) this.show.play('shatter'); this.iceOn = on; this.show.hold('freeze', on); } }
+  shocked(on) { if (this.zapOn !== on) { this.zapOn = on; this.show.hold('lightning', on); } }
+  rocket(on) { if (this.rocketOn !== on) { this.rocketOn = on; this.show.hold('boost', on); } }
   /* 老鷹俯衝下來，抓住 slot（畫面座標）的卡片，再往上飛走 */
   eagle(icon, slot) {
     const box = this.stage.getBoundingClientRect(), x = slot.left + slot.width / 2 - box.left, y = slot.top + slot.height / 2 - box.top;
@@ -313,10 +351,13 @@ export class ScreenFx {
       { transform: pos(to[0], to[1] + 100, 1.3) + ' rotate(-25deg)' }], fly).onfinish = () => d.remove();
     setTimeout(() => d.remove(), 3000);
   }
-  reset() { this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  reset() { this.castEl.className = 'rj-itemcast'; this.alertEl.className = 'rj-itemalert'; this.iceOn = false; this.shocked(false); this.rocket(false); this.show.clear(); this.bigEl.className = 'rj-bigword'; this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {
+    this.show.update(dt);
+    if (tier > (this.tier || 0) && tier >= 4) { this.jetUp(tier); this.onJet?.(tier); }
+    this.tier = tier; this.hue = ((this.hue || 0) + dt * 260) % 360;
     const want = this.reduced ? 0 : (tier ? .3 + .22 * tier : 0) + this.kick * .6;
     this.power += (want - this.power) * Math.min(1, dt * 4);
     this.kick = Math.max(0, this.kick - dt * 1.4);
@@ -335,7 +376,8 @@ export class ScreenFx {
       if (l.r > 1.2) this.lines[i] = this.newLine();
       if (i >= n || l.r < .35) continue;
       const x = Math.cos(l.a), y = Math.sin(l.a), r0 = l.r * R, r1 = (l.r + l.len * (1 + this.power)) * R;
-      g.strokeStyle = `rgba(255,255,255,${(Math.min(1, (l.r - .35) * 3) * this.power * .55).toFixed(3)})`;
+      const al = Math.min(1, (l.r - .35) * 3) * this.power * .55;
+      g.strokeStyle = tier === 5 ? `hsla(${(this.hue + i * 31) % 360},100%,72%,${Math.min(1, al * 1.2).toFixed(3)})` : tier === 4 && i % 2 ? `rgba(236,130,255,${al.toFixed(3)})` : `rgba(255,255,255,${al.toFixed(3)})`;
       g.lineWidth = l.w * q * 2;
       g.beginPath(); g.moveTo(cx + x * r0, cy + y * r0); g.lineTo(cx + x * r1, cy + y * r1); g.stroke();
     }

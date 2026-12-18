@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>礦車競速｜道具效果檢視工具</title>
+<link rel="stylesheet" href="css/rr-join.css?v=rr18">
+<link rel="stylesheet" href="css/rr-items.css?v=rr18">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="js/rr-item-viewer.js?v=rr18"></script>
+</head>
+<body class="iv">
+<header class="iv-bar">
+  <b>🎬 道具效果檢視工具</b>
+  <div class="iv-seg" id="viewSeg"><button data-view="use">🙋 使用的人（平板）</button><button data-view="hit">🎯 被打到的人（平板）</button><button data-view="big">🖥️ 大螢幕三格</button></div>
+  <div class="iv-seg" id="rateSeg"><button data-rate="1">原速</button><button data-rate="0.5">0.5 倍</button><button data-rate="0.25">0.25 倍</button></div>
+  <button id="camBtn">🎥 換鏡頭</button>
+  <button id="loopBtn">🔁 連續播放</button>
+  <button id="soundBtn">🔊 音效開</button>
+  <button id="replayBtn" class="go">↻ 重播</button>
+</header>
+<main class="iv-main">
+  <div class="iv-stage rj-stage" id="stage"><canvas id="scene"></canvas><div id="tags" class="iv-tags"></div><div id="pops" class="iv-pops"></div><div id="slot" class="iv-slot rj-slot">🍄</div>
+    <div id="cover" class="iv-cover"><p>正在鋪設示範賽道…</p><small></small></div></div>
+  <aside class="iv-side">
+    <h2>道具卡</h2><div id="cards" class="iv-cards"></div>
+    <h2>防守反應</h2><div id="extra" class="iv-cards"></div>
+    <h2>噴射火焰、題目難度</h2><div id="jets" class="iv-cards"></div>
+  </aside>
+</main>
+<footer class="iv-foot" id="note">點一張卡片，看它的動畫與音效。</footer>
+</body>
+</html>

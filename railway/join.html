@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr17">
+<link rel="stylesheet" href="css/rr-join.css?v=rr18">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr17"></script>
+<script type="module" src="js/rr-join.js?v=rr18"></script>
 </head>
 <body class="rj">
 
@@ -35,6 +35,7 @@
 <section id="gameView" class="rj-game hidden">
   <div class="rj-stage">
     <canvas id="scene" aria-label="三條軌道的 3D 賽道"></canvas>
+    <div id="teamFlag" class="rj-teamflag hidden"></div>
     <div class="rj-hud">
       <div id="rankChip" class="rj-rank hidden"><b id="rankNo">-</b><small id="rankOf">/ -</small><span>名</span></div>
       <div id="gaps" class="rj-gaps"></div>
@@ -54,7 +55,7 @@
       <p>「高」會開啟光影（樹木、礦車的影子），比較耗電；畫面卡卡的就選「低」；「自動」會在卡頓時自己調低解析度。</p>
       <small id="qualFps"></small>
     </div>
-    <div id="countdown" class="rj-count hidden"><small>準備出發</small><b>3</b></div>
+    <div id="countdown" class="rj-count hidden"><em id="cdTeam" class="hidden"></em><small>準備出發</small><b>3</b></div>
     <div id="loading" class="rj-loading hidden"><div><p id="loadTitle">正在鋪設軌道…</p><div class="bar"><i id="loadBar"></i></div><small id="loadText"></small></div></div>
   </div>
 
@@ -69,7 +70,7 @@
       <button id="fsBtn" class="rj-tool" type="button" title="全螢幕">⛶</button>
     </header>
     <div id="quiz" class="rj-quiz hidden">
-      <div class="rj-qinfo"><span id="qUnit"></span><b id="qClock"></b></div>
+      <div class="rj-qinfo"><span class="l"><em id="qLevel" class="rj-level hidden"></em><span id="qUnit"></span></span><b id="qClock"></b></div>
       <p id="qPrompt" class="rj-prompt" aria-live="polite"></p>
       <div id="qAnswers" class="rj-answers"></div>
       <div class="rj-hintrow"><button id="hintBtn" class="rj-btn small ghost" type="button">提示 −10 秒</button><span id="qNote"></span></div>

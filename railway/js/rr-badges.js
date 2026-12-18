@@ -5,7 +5,7 @@ export const BADGES = [
   { id: 'first', icon: '🏁', name: '初次完賽', desc: '完成第一場比賽' },
   { id: 'races10', icon: '🎖️', name: '老司機', desc: '完成 10 場比賽', goal: 10, count: p => p.races },
   { id: 'win', icon: '🥇', name: '衝線冠軍', desc: '在一場比賽拿到第一名（至少兩人或兩隊）' },
-  { id: 'jet3', icon: '🚀', name: 'JET 3', desc: '第一次衝到最高的 JET 3' },
+  { id: 'jet3', icon: '🚀', name: 'JET 3', desc: '第一次衝到 JET 3' },
   { id: 'streak10', icon: '🔥', name: '連對十題', desc: '一場比賽裡連續答對 10 題' },
   { id: 'perfect', icon: '💯', name: '全對完賽', desc: '答對至少 8 題、一題都沒錯，而且跑完全程' },
   { id: 'ghost', icon: '👻', name: '超越自己', desc: '同樣長度的賽道，比上一場更快到終點' },
