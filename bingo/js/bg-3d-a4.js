@@ -1,0 +1,715 @@
+/* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
+import { THREE } from './bg-3d.js?v=bg1';
+import {
+  clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
+  canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
+  shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
+} from './bg-3d-kit.js?v=bg1';
+
+const TAU = Math.PI * 2;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
+function shot(keys, t0, t1, p0, l0, p1, l1, fov0 = 40, fov1 = fov0, e = 'inOut') {
+  const lt = keys.length ? keys[keys.length - 1].t : -1e9;
+  t0 = Math.max(t0, lt); if (t1 <= t0 + 0.05) return;
+  keys.push({ t: t0, p: p0, l: l0, fov: fov0, cut: keys.length > 0 });
+  keys.push({ t: t1, p: p1, l: l1, fov: fov1, e });
+}
+const rigOf = keys => ({ rig: track(keys), cuts: keys.filter(q => q.cut).map(q => q.t) });
+const shadowAll = g => g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+const lead = (times, k, want) => (k > 1 ? Math.min(want, times[1] - times[0] - 0.05) : want);
+const peak = (t, times, a, b) => Math.max(0, ...times.map(h => bell(seg(t, h + a, h + b))));
+
+/* 卡通人物：原點在腳底、面向 +z */
+function human(o = {}) {
+  const g = new THREE.Group();
+  const skin = mat(o.skin || '#f3c9a2', { r: 0.55 }), suit = mat(o.suit || '#ffffff', { r: 0.5, cc: 0.2 }), pants = mat(o.pants || o.suit || '#30343c', { r: 0.6 });
+  const legs = [-1, 1].map(s => { const l = group(g, s * 0.12, 0.62, 0); mesh(capsule(0.09, 0.42, 6, 12), pants, 0, -0.3, 0, l); mesh(sphere(0.1, 14, 10), mat(o.shoe || '#22252c', { r: 0.4 }), 0, -0.58, 0.05, l).scale.set(1, 0.6, 1.4); return l; });
+  const torso = group(g, 0, 0.62, 0);
+  mesh(capsule(0.25, 0.42, 8, 18), suit, 0, 0.42, 0, torso);
+  const head = group(torso, 0, 1.02, 0);
+  mesh(sphere(0.23, 28, 20), skin, 0, 0, 0, head);
+  mesh(sphere(0.045, 12, 8), mat('#e8a888', { r: 0.6 }), 0, -0.02, 0.22, head);
+  const ey = eyes(head, { r: 0.05, gap: 0.085, y: 0.05, z: 0.19 });
+  const arms = [-1, 1].map(s => { const a = group(torso, s * 0.32, 0.72, 0); mesh(capsule(0.075, 0.42, 6, 12), suit, 0, -0.27, 0, a); mesh(sphere(0.08, 12, 10), skin, 0, -0.55, 0, a); a.rotation.z = s * 0.12; return a; });
+  return { g, torso, head, arms, legs, ey, skin, suit };
+}
+
+/* ======================================================================
+   16. 披薩師傅：窯烤披薩店 → 師傅把麵皮甩上天旋轉 → 落在木盤上變成寫著號碼的披薩 → 最後一片糊在師傅臉上
+   ====================================================================== */
+function pizzaTex(n) {
+  return canvasTex(512, 512, (g, w) => {
+    const c = w / 2;
+    g.fillStyle = '#d99a4a'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+    g.fillStyle = '#c0302a'; g.beginPath(); g.arc(c, c, c * 0.84, 0, 7); g.fill();
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,${210 + Math.random() * 30},${90 + Math.random() * 50},.9)`; g.beginPath(); g.ellipse(c + (Math.random() - 0.5) * c * 1.3, c + (Math.random() - 0.5) * c * 1.3, 20 + Math.random() * 40, 15 + Math.random() * 30, Math.random() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = c * 0.62; g.fillStyle = '#9a1a1a'; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 26, 0, 7); g.fill(); g.fillStyle = 'rgba(255,200,180,.3)'; g.beginPath(); g.arc(c + Math.cos(a) * r - 6, c + Math.sin(a) * r - 6, 8, 0, 7); g.fill(); }
+    for (let i = 0; i < 14; i++) { g.fillStyle = '#2f8a2f'; g.beginPath(); g.ellipse(c + (Math.random() - 0.5) * c * 1.2, c + (Math.random() - 0.5) * c * 1.2, 10, 5, Math.random() * 3, 0, 7); g.fill(); }
+    g.font = `900 ${n > 99 ? 170 : 220}px ${NUM_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 22; g.strokeStyle = '#fff6d8'; g.strokeText(String(n), c, c + 10); g.fillStyle = '#7a1010'; g.fillText(String(n), c, c + 10);
+  });
+}
+function pizza(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'pizza'), last = times[k - 1];
+  const S = new THREE.Scene();
+  S.background = new THREE.Color('#2a1a12'); S.fog = new THREE.Fog('#2a1a12', 9, 22);
+  const tiles = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f2ead8' : '#b0302a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(5, 5);
+  const fl = mesh(new THREE.PlaneGeometry(16, 16), mat('#ffffff', { map: tiles, r: 0.3, cc: 0.8 }), 0, 0, 0, S); fl.rotation.x = -Math.PI / 2;
+  const brick = canvasTex(512, 512, (g, w) => { g.fillStyle = '#6a3424'; g.fillRect(0, 0, w, w); for (let r = 0; r < 16; r++) for (let c = 0; c < 8; c++) { g.fillStyle = `hsl(${12 + Math.random() * 10}, 55%, ${34 + Math.random() * 12}%)`; g.fillRect(c * 64 + (r % 2) * 32 + 3, r * 32 + 3, 58, 26); } });
+  brick.wrapS = brick.wrapT = THREE.RepeatWrapping; brick.repeat.set(4, 2);
+  mesh(new THREE.PlaneGeometry(14, 6), mat('#ffffff', { map: brick, r: 0.8 }), 0, 3, -3, S, false);
+  lights(S, { key: '#ffe2c0', keyI: 1.6, keyPos: [3, 7, 5], rim: '#ff9a50', rimI: 1.0, hemiSky: '#ffd8b0', hemiGround: '#3a2010', hemiI: 0.5, size: 5 });
+  S.userData.envI = 0.45;
+  // 窯
+  const oven = group(S, 3.2, 0, -2.2);
+  mesh(rbox(2.6, 1.0, 2.0, 0.08), mat('#8a8a8a', { r: 0.8 }), 0, 0.5, 0, oven);
+  const dome = mesh(new THREE.SphereGeometry(1.2, 32, 16, 0, TAU, 0, Math.PI / 2), mat('#ffffff', { map: brick, r: 0.8 }), 0, 1.0, 0, oven);
+  mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), glow('#ff8a2a', 2.2), 0, 1.0, 1.19, oven, false);
+  const ovenL = new THREE.PointLight('#ff8a3a', 8, 7, 1.5); ovenL.position.set(3.2, 1.5, -0.6); S.add(ovenL);
+  const flames = new Particles(600, { shape: 'glow', gravity: [0, 1.2, 0], drag: 0.8, fadeOut: 0.4 });
+  for (let i = 0; i < 600; i++) flames.add([3.2 + R.range(-0.4, 0.4), 1.05, -1.2 + R.range(-0.2, 0.1)], [R.range(-0.1, 0.1), R.range(0.3, 0.8), R.range(0, 0.15)], -1 + i * (dur + 1) / 600, R.range(0.5, 0.9), R.range(0.08, 0.18), R.pick(['#ff6a1a', '#ffb03a', '#ffe07a']), 2.2);
+  flames.done(); S.add(flames.points);
+  // 檯面
+  const CY = 1.0, counterZ = 0.55;
+  const wood = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#b07a4a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(90,50,20,${Math.random() * 0.3})`; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.lineTo(w, y + Math.random() * 6 - 3); g.stroke(); } });
+  mesh(rbox(6.4, 0.1, 1.1, 0.03), mat('#ffffff', { map: wood, r: 0.4, cc: 0.6 }), 0, CY - 0.05, counterZ, S);
+  mesh(rbox(6.2, CY - 0.1, 1.0, 0.03), mat('#3a6a4a', { r: 0.5, cc: 0.5 }), 0, (CY - 0.1) / 2, counterZ, S);
+  for (let i = 0; i < 6; i++) mesh(rbox(0.8, 0.12, 0.05, 0.02), mat('#f2ead8'), -2.6 + i * 1.04, CY * 0.55, counterZ + 0.51, S);
+  // 師傅
+  const chef = human({ suit: '#ffffff', pants: '#3a3a44' }); chef.g.position.set(0, 0, -0.55); S.add(chef.g);
+  const toque = group(chef.head, 0, 0.2, 0); mesh(cyl(0.21, 0.21, 0.22, 24), mat('#ffffff', { r: 0.7 }), 0, 0.08, 0, toque); const puff = mesh(sphere(0.3, 24, 16), mat('#ffffff', { r: 0.8, sheen: '#fff' }), 0, 0.3, 0, toque); puff.scale.set(1, 0.7, 1);
+  for (const s of [-1, 1]) { const m = mesh(capsule(0.03, 0.12, 4, 8), mat('#3a2010', { r: 0.6 }), s * 0.07, -0.08, 0.21, chef.head); m.rotation.z = s * 1.2; }
+  mesh(rbox(0.48, 0.6, 0.05, 0.02), mat('#d02a2a', { r: 0.6 }), 0, 0.72, 0.25, chef.torso);
+  const scarf = mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 20), mat('#2a8a3a', { r: 0.6 }), 0, 0.88, 0, chef.torso); scarf.rotation.x = Math.PI / 2;
+  shadowAll(chef.g);
+  // 麵皮與披薩
+  const slotX = i => (i - (k - 1) / 2) * Math.min(1.15, 5.4 / k);
+  const doughM = mat('#f2dcae', { r: 0.8, sheen: '#fff' });
+  const items = nums.map((n, i) => {
+    const d = mesh(cyl(0.42, 0.42, 0.04, 40), doughM, 0, 0, 0, S);
+    const p = group(S); mesh(cyl(0.48, 0.48, 0.03, 40), mat('#b0844e', { r: 0.6 }), 0, 0, 0, p);
+    const top = mesh(new THREE.CircleGeometry(0.45, 48), mat('#ffffff', { map: pizzaTex(n), r: 0.55, cc: 0.3 }), 0, 0.058, 0, p); top.rotation.x = -Math.PI / 2;
+    mesh(cyl(0.45, 0.43, 0.05, 48, true), mat('#d99a4a', { r: 0.6 }), 0, 0.03, 0, p);
+    const crust = mesh(new THREE.TorusGeometry(0.44, 0.035, 10, 48), mat('#d99a4a', { r: 0.6 }), 0, 0.058, 0, p); crust.rotation.x = Math.PI / 2;
+    p.position.set(slotX(i), CY + 0.02, counterZ + 0.05);
+    const pl = mesh(cyl(0.55, 0.55, 0.02, 40), mat('#ffffff', { r: 0.2, cc: 1 }), slotX(i), CY + 0.01, counterZ + 0.05, S);
+    return { d, p, x: slotX(i), T0: times[i] };
+  });
+  const face = mesh(cyl(0.42, 0.42, 0.04, 40), doughM, 0, 0, 0, S);
+  const flour = new Particles(1600, { shape: 'smoke', add: false, drag: 2, grow: 2, opacity: 0.35 });
+  const sp = new Particles(800, { shape: 'star', gravity: [0, -2, 0], drag: 1.3 });
+  const steam = new Particles(400, { shape: 'smoke', add: false, drag: 0.5, grow: 3, gravity: [0, 0.4, 0], opacity: 0.15 });
+  items.forEach(it => {
+    flour.burst({ t: it.T0 - 1.45, n: 60, at: [0, 2.0, -0.1], r: 0.2, speed: [0.3, 1.2], life: [0.6, 1.2], size: [0.1, 0.25], colors: ['#fff8ea'], k: 1, R });
+    flour.burst({ t: it.T0 - 0.05, n: 40, at: [it.x, CY + 0.1, counterZ + 0.05], r: 0.4, flatY: 0.1, dir: [0, 0.3, 0], cone: 1.5, speed: [0.8, 1.8], life: [0.4, 0.8], size: [0.08, 0.16], colors: ['#fff8ea'], k: 1, R });
+    sp.burst({ t: it.T0, n: 90, at: [it.x, CY + 0.3, counterZ + 0.05], r: 0.3, speed: [1, 3], life: [0.5, 1.1], size: [0.03, 0.08], colors: ['#fff1a8', '#ffffff', '#ff8a5a'], k: 3, R });
+    for (let j = 0; j < 40; j++) steam.add([it.x + R.range(-0.3, 0.3), CY + 0.1, counterZ + R.range(-0.25, 0.3)], [0, R.range(0.2, 0.4), 0], it.T0 + 0.2 + R() * (dur - it.T0), R.range(1.5, 2.5), R.range(0.15, 0.3), '#ffffff', 1);
+  });
+  const splatT = last + 1.05;
+  flour.burst({ t: splatT, n: 70, at: [0, 1.64, -0.2], r: 0.2, speed: [0.8, 2.0], life: [0.5, 1.0], size: [0.08, 0.18], colors: ['#fff8ea'], k: 1, R });
+  flour.done(); sp.done(); steam.done(); S.add(flour.points, sp.points, steam.points);
+  const bravo = label('Mamma mia!', { w: 1024, h: 260, bg: '#ffffff', border: '#d02a2a', bw: 16, radius: 130, fg: '#2a8a3a', size: 140, width: 1.6, emit: 1.05 }); S.add(bravo);
+  const toss = (it, t) => { // 回傳 [位置, 是否在空中]
+    const a = it.T0 - 1.45, b = it.T0 - 0.05, u = seg(t, a, b);
+    return V3(lerp(0, it.x, u), lerp(2.05, CY + 0.06, u) + 4 * 2.0 * u * (1 - u) + (1 - u) * 0, lerp(-0.1, counterZ + 0.05, u));
+  };
+  const cam = cam0(), keys = [];
+  const L = lead(times, k, 1.6);
+  shot(keys, 0, 2.0, [-3.2, 2.0, 5.5], [0.5, 1.5, -0.8], [-1.4, 1.8, 4.2], [0, 1.6, -0.5], 40, 38, 'out');
+  const f0 = times[0] - L;
+  if (f0 - 2.0 > 0.6) shot(keys, 2.0, f0, [0.8, 2.0, 1.8], [0, 1.9, -0.55], [0.6, 2.0, 1.5], [0, 1.95, -0.55], 36, 34);
+  items.forEach((it, i) => {
+    const T0 = it.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.25;
+    shot(keys, T0 - L, T0 - 0.45, [0, 1.3, 2.6], [0, 2.4, -0.3], [it.x * 0.4, 1.6, 3.2], [it.x * 0.5, 3.2, 0], 44, 48, 'out');
+    shot(keys, T0 - 0.45, nx, [it.x, CY + 1.25, counterZ + 1.35], [it.x, CY + 0.1, counterZ], [it.x + 0.1, CY + 1.05, counterZ + 1.15], [it.x, CY, counterZ], 40, 38, 'out');
+  });
+  shot(keys, last + 0.25, dur + 0.5, [0.2, 1.9, 2.6], [0, 2.0, -0.5], [0.1, 1.75, 1.7], [0, 1.68, -0.5], 40, 34, 'inOut');
+  const { rig, cuts } = rigOf(keys);
+  return {
+    scene: S, camera: cam,
+    update(t, H) {
+      rig(cam, t, { shake: H.shake, hand: 0.025 });
+      // 甩麵皮：手臂舉起
+      const up = Math.max(peak(t, times, -1.75, -1.3), bell(seg(t, last + 0.0, last + 0.5)));
+      chef.arms.forEach((a, j) => { a.rotation.x = -2.6 * up - 0.4 * peak(t, times, -2.1, -1.7); a.rotation.z = (j ? 1 : -1) * (0.12 + 0.3 * up); });
+      chef.torso.rotation.x = -0.1 * up;
+      items.forEach(it => {
+        const a = it.T0 - 1.75, b = it.T0 - 0.05;
+        it.d.visible = t >= a && t < b + 0.02; it.p.visible = t >= b;
+        if (it.d.visible) {
+          if (t < it.T0 - 1.45) { it.d.position.set(0, 1.7 + 0.35 * seg(t, a, it.T0 - 1.45), 0); it.d.rotation.set(0, t * 8, 0); }
+          else { it.d.position.copy(toss(it, t)); it.d.rotation.set(0.35 * Math.sin(t * 3), t * 18, 0.25 * Math.cos(t * 4)); }
+          it.d.scale.set(1 + 0.25 * seg(t, it.T0 - 1.45, it.T0 - 0.8), 1, 1 + 0.25 * seg(t, it.T0 - 1.45, it.T0 - 0.8));
+        }
+        const land = seg(t, b, b + 0.3);
+        it.p.scale.set(1 + 0.15 * bell(land), 1 - 0.4 * bell(land), 1 + 0.15 * bell(land));
+      });
+      // 最後一片：往上甩，掉在師傅臉上
+      const fa = last + 0.25, fb = splatT;
+      face.visible = t >= fa;
+      if (t < fb) { const u = seg(t, fa, fb); face.position.set(0.0, lerp(2.05, 1.64, u) + 3.2 * 4 * u * (1 - u), lerp(-0.1, -0.29, u)); face.rotation.set(lerp(0, Math.PI / 2, ease.in(u)), t * 14 * (1 - u), 0); face.scale.set(1.1, 1, 1.1); }
+      else { const d = seg(t, fb, fb + 1.2); face.position.set(0, 1.64 - 0.08 * d, -0.55 + 0.26); face.rotation.set(Math.PI / 2, 0, 0); face.scale.set(1.15 + 0.08 * bell(seg(t, fb, fb + 0.25)), 1, 1.25 + 0.25 * d); }
+      chef.head.rotation.x = -0.25 * bell(seg(t, fb, fb + 0.4));
+      const bu = ease.outBack(seg(t, fb + 0.3, fb + 0.6), 2.4);
+      bravo.visible = t > fb + 0.3; bravo.position.set(0.75, 2.25, -0.2); bravo.scale.setScalar(Math.max(0.01, bu)); bravo.quaternion.copy(cam.quaternion);
+      ovenL.intensity = 7 + 2 * Math.sin(t * 13) + 1.5 * Math.sin(t * 7.3);
+      flames.update(t); flour.update(t); sp.update(t); steam.update(t);
+      const cf = cutFx(t, cuts);
+      return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.0, vignette: 0.6, sat: 1.12, tint: [1.04, 1.0, 0.94] };
+    }
+  };
+}
+
+/* ======================================================================
+   17. 外星飛碟：月夜農場 → 飛碟用牽引光束把號碼球一顆顆放下 → 最後順手把乳牛吸走（哞～）
+   ====================================================================== */
+function makeCow() {
+  const g = new THREE.Group();
+  const spots = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 30 + Math.random() * 40, 20 + Math.random() * 30, Math.random() * 3, 0, 7); c.fill(); } });
+  const hide = mat('#ffffff', { map: spots, r: 0.7 }), pink = mat('#ffb0b8', { r: 0.6 });
+  mesh(rbox(1.2, 0.62, 0.62, 0.22), hide, 0, 0.85, 0, g);
+  const head = group(g, 0.72, 1.1, 0);
+  mesh(rbox(0.42, 0.4, 0.38, 0.14), hide, 0, 0, 0, head);
+  mesh(rbox(0.2, 0.24, 0.34, 0.08), pink, 0.22, -0.08, 0, head);
+  for (const s of [-1, 1]) { mesh(new THREE.ConeGeometry(0.04, 0.16, 8), mat('#f2e6c8'), 0, 0.26, s * 0.14, head); mesh(sphere(0.07, 10, 8), hide, -0.05, 0.12, s * 0.24, head).scale.set(0.6, 0.4, 1.2); }
+  const ey = group(head, 0.2, 0.08, 0); ey.rotation.y = Math.PI / 2; eyes(ey, { r: 0.05, gap: 0.1, z: 0.02 });
+  const legs = [[0.42, 0.2], [0.42, -0.2], [-0.42, 0.2], [-0.42, -0.2]].map(([x, z]) => { const l = group(g, x, 0.6, z); mesh(cyl(0.07, 0.07, 0.55, 12), hide, 0, -0.28, 0, l); mesh(cyl(0.075, 0.075, 0.08, 12), mat('#2a2a2a'), 0, -0.56, 0, l); return l; });
+  mesh(sphere(0.12, 14, 10), pink, -0.05, 0.52, 0, g).scale.set(1.2, 0.6, 1);
+  shadowAll(g);
+  return { g, head, legs };
+}
+function ufo(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'ufo'), last = times[k - 1];
+  const S = new THREE.Scene();
+  sky(S, { top: '#030616', mid: '#0c1a3a', bot: '#2a3a5a', sun: [-0.5, 0.35, -0.8], sunCol: '#000000' });
+  stars(S, 1500, R);
+  S.fog = new THREE.Fog('#0c1a30', 18, 70);
+  ground(S, '#1e3a1e', { rough: 0.95, r: 80 });
+  lights(S, { key: '#9ab8ff', keyI: 0.9, keyPos: [-8, 12, -6], rim: '#6a8aff', rimI: 0.8, hemiSky: '#3a4a8a', hemiGround: '#0a140a', hemiI: 0.45, size: 9 });
+  S.userData.envI = 0.3;
+  const moon = mesh(sphere(3, 32, 20), glow('#fff6d8', 1.6, { fog: false }), -26, 22, -70, S, false); const mh = halo('#cfe0ff', 24, 0.6); mh.position.copy(moon.position); S.add(mh);
+  // 穀倉、圍籬、乾草
+  const barn = group(S, -6.5, 0, -6), red = mat('#a8221e', { r: 0.7 }), white = mat('#f2eee6', { r: 0.6 });
+  mesh(rbox(4, 3, 3.5, 0.05), red, 0, 1.5, 0, barn);
+  const roofS = new THREE.Shape(); roofS.moveTo(-2.3, 0); roofS.lineTo(0, 1.8); roofS.lineTo(2.3, 0); roofS.lineTo(-2.3, 0);
+  const roof = mesh(new THREE.ExtrudeGeometry(roofS, { depth: 3.9, bevelEnabled: false }), mat('#4a2a20', { r: 0.8 }), 0, 3, -1.95, barn);
+  mesh(rbox(1.6, 2, 0.06, 0.02), white, 0, 1.0, 1.78, barn);
+  for (const s of [-1, 1]) { const x = mesh(rbox(0.1, 2.4, 0.04, 0.02), white, 0, 1.0, 1.82, barn); x.rotation.z = s * 0.68; }
+  const winL = mesh(new THREE.PlaneGeometry(0.7, 0.6), glow('#ffc870', 1.8), 1.2, 2.3, 1.79, barn, false);
+  const fence = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), mat('#8a6a4a', { r: 0.9 }), 40), m4 = new THREE.Matrix4();
+  for (let i = 0; i < 40; i++) fence.setMatrixAt(i, m4.makeTranslation(-12 + i * 0.6, 0.45, -3.2));
+  S.add(fence);
+  mesh(rbox(24, 0.08, 0.06, 0.02), mat('#8a6a4a', { r: 0.9 }), 0, 0.75, -3.2, S); mesh(rbox(24, 0.08, 0.06, 0.02), mat('#8a6a4a', { r: 0.9 }), 0, 0.4, -3.2, S);
+  for (const [x, z] of [[4, -5], [5.4, -4.6], [6.5, -6.5], [-3, -8]]) { const h = mesh(cyl(0.6, 0.6, 1.0, 24), mat('#d8b04a', { r: 0.95 }), x, 0.6, z, S); h.rotation.z = Math.PI / 2; }
+  const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.4, 4), mat('#2f5a2a', { r: 0.9 }), 400);
+  for (let i = 0; i < 400; i++) grass.setMatrixAt(i, m4.compose(V3(R.range(-10, 10), 0.18, R.range(-2.5, 6)), new THREE.Quaternion().setFromEuler(new THREE.Euler(R.range(-0.3, 0.3), 0, R.range(-0.3, 0.3))), V3(1, R.range(0.6, 1.4), 1)));
+  S.add(grass);
+  // 螢火蟲
+  const flies = new Particles(80, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
+  for (let i = 0; i < 80; i++) flies.add([R.range(-8, 8), R.range(0.3, 2), R.range(-4, 3)], [R.range(-0.1, 0.1), R.range(-0.03, 0.03), R.range(-0.1, 0.1)], -1, 99, R.range(0.04, 0.08), '#d8ff7a', 2);
+  flies.done(); S.add(flies.points);
+  // 乳牛
+  const cows = [[3.2, 0.6, -0.8], [-2.8, -1.4, 0.4], [5.5, -2.0, 2.6]].map(([x, z, ry]) => { const c = makeCow(); c.g.position.set(x, 0, z); c.g.rotation.y = ry; S.add(c.g); return c; });
+  const star = cows[0];
+  // 飛碟
+  const U = group(S), hull = metal('#c8d0dc', 0.2);
+  mesh(lathe([[0.01, -0.25], [0.9, -0.2], [1.75, 0.02], [1.8, 0.1], [1.6, 0.22], [0.8, 0.38], [0.01, 0.4]], 64), hull, 0, 0, 0, U);
+  mesh(new THREE.TorusGeometry(1.78, 0.05, 10, 64), metal('#8a94a8', 0.25), 0, 0.08, 0, U).rotation.x = Math.PI / 2;
+  const dome = mesh(new THREE.SphereGeometry(0.75, 32, 16, 0, TAU, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#9ff2ff', roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false }), 0, 0.36, 0, U, false);
+  const alien = group(U, 0, 0.42, 0); mesh(sphere(0.3, 24, 16), mat('#7aff8a', { r: 0.35, cc: 0.8 }), 0, 0.2, 0, alien).scale.set(1, 1.2, 1); mesh(capsule(0.15, 0.2, 6, 10), mat('#7aff8a', { r: 0.4 }), 0, -0.1, 0, alien);
+  for (const s of [-1, 1]) { const e = mesh(sphere(0.1, 16, 12), mat('#050505', { r: 0.05, cc: 1 }), s * 0.12, 0.24, 0.24, alien); e.scale.set(1, 1.4, 0.6); e.rotation.z = s * 0.4; const an = mesh(cyl(0.012, 0.012, 0.25, 6), mat('#7aff8a'), s * 0.12, 0.6, 0, alien); an.rotation.z = -s * 0.3; mesh(sphere(0.045, 10, 8), glow('#ffef5a', 3), s * 0.17, 0.72, 0, alien, false); }
+  const bulbs = Array.from({ length: 16 }, (_, i) => mesh(sphere(0.07, 10, 8), glow('#ffffff', 3), Math.cos(i / 16 * TAU) * 1.55, 0.05, Math.sin(i / 16 * TAU) * 1.55, U, false));
+  const under = mesh(new THREE.CircleGeometry(0.6, 32), glow('#6affd0', 2), 0, -0.26, 0, U, false); under.rotation.x = Math.PI / 2;
+  const uL = new THREE.PointLight('#6affd0', 0, 12, 1.4); uL.position.set(0, -1, 0); U.add(uL);
+  shadowAll(U);
+  const beam = beamCone('#6affd0', 0.55, 1.5, 1, 0.9); S.add(beam);
+  const beamDust = new Particles(1200, { shape: 'glow', drag: 0, fadeIn: 0.2, fadeOut: 0.6 });
+  S.add(beamDust.points);
+  // 號碼球
+  const slotX = i => (i - (k - 1) / 2) * Math.min(1.3, 6 / k);
+  const balls = nums.map((n, i) => { const b = ball(n, 0.32); S.add(b); const ring = shockRing('#6affd0', 1.6); ring.rotation.x = -Math.PI / 2; ring.position.set(slotX(i), 0.04, 1.6); S.add(ring); return { b, ring, x: slotX(i), T0: times[i] }; });
+  const UFOY = 5.6;
+  const uPos = t => {
+    let x = -14, y = 9, z = -6;
+    const arr = u2 => { x = lerp(-14, slotX(0), u2); y = lerp(9, UFOY, u2); z = lerp(-6, 1.6, u2); };
+    arr(ease.out(seg(t, 0.3, 2.2)));
+    balls.forEach((o, i) => { const a = o.T0 - 1.35, b2 = o.T0 - 1.0; if (t > a && i > 0) x = lerp(slotX(i - 1), o.x, ease.inOut(seg(t, a, b2))); });
+    if (t > last + 0.2) { const u2 = ease.inOut(seg(t, last + 0.2, last + 0.55)); x = lerp(slotX(k - 1), star.g.position.x, u2); z = lerp(1.6, star.g.position.z, u2); }
+    if (t > dur - 0.6) { const u2 = ease.in(seg(t, dur - 0.6, dur - 0.1)); x += u2 * 30; y += u2 * 12; }
+    return V3(x, y + 0.12 * Math.sin(t * 2.1), z);
+  };
+  balls.forEach(o => { for (let j = 0; j < 160; j++) beamDust.add([o.x + R.range(-0.4, 0.4), R.range(0, 1.2), 1.6 + R.range(-0.4, 0.4)], [0, R.range(1.5, 3), 0], o.T0 - 1.0 + R() * 1.2, R.range(0.6, 1.2), R.range(0.03, 0.07), '#bfffe8', 2); });
+  for (let j = 0; j < 300; j++) beamDust.add([star.g.position.x + R.range(-0.6, 0.6), R.range(0, 1.2), star.g.position.z + R.range(-0.6, 0.6)], [0, R.range(1.5, 3), 0], last + 0.6 + R() * 1.4, R.range(0.6, 1.2), R.range(0.03, 0.07), '#bfffe8', 2);
+  beamDust.done();
+  const sp = new Particles(600, { shape: 'star', gravity: [0, -2, 0], drag: 1.3 });
+  balls.forEach(o => sp.burst({ t: o.T0, n: 90, at: [o.x, 0.4, 1.6], r: 0.3, speed: [1, 3], life: [0.5, 1.1], size: [0.03, 0.08], colors: ['#bfffe8', '#ffffff', '#fff1a8'], k: 3, R }));
+  sp.done(); S.add(sp.points);
+  const moo = label('哞～！', { w: 512, h: 256, bg: '#ffffff', border: '#1a1a1a', bw: 14, radius: 120, fg: '#1a1a1a', font: ZH_FONT, size: 140, width: 1.1, emit: 1.05 }); S.add(moo);
+  const cam = cam0(), keys = [];
+  const L = lead(times, k, 1.5);
+  shot(keys, 0, 2.4, [6, 1.0, 9], [-4, 5, -4], [3.5, 1.4, 7.5], [0, 4, 0], 44, 46, 'out');
+  const f0 = times[0] - L;
+  if (f0 - 2.4 > 0.6) shot(keys, 2.4, f0, [slotX(0) - 1.2, 3.6, 3.6], [slotX(0), 5.4, 1.6], [slotX(0) - 0.9, 3.4, 4.2], [slotX(0), 5.6, 1.6], 42, 40);
+  balls.forEach((o, i) => {
+    const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.45;
+    shot(keys, T0 - L, T0 - 0.45, [o.x + 2.6, 1.0, 5.6], [o.x, 3.0, 1.6], [o.x + 2.1, 0.8, 5.2], [o.x, 2.0, 1.6], 42, 42);
+    shot(keys, T0 - 0.45, nx, [o.x + 0.25, 0.75, 3.4], [o.x, 0.5, 1.6], [o.x + 0.4, 0.9, 3.8], [o.x, 0.6, 1.6], 38, 40, 'out');
+  });
+  shot(keys, last + 0.45, dur + 0.5, [star.g.position.x - 1.5, 0.9, 5.0], [star.g.position.x, 1.6, -0.8], [star.g.position.x - 2.4, 0.6, 7.0], [star.g.position.x, 4.0, -0.8], 42, 50);
+  const { rig, cuts } = rigOf(keys);
+  return {
+    scene: S, camera: cam,
+    update(t, H) {
+      rig(cam, t, { shake: H.shake, hand: 0.03 });
+      const p = uPos(t); U.position.copy(p); U.rotation.set(0.06 * Math.sin(t * 1.3), t * 0.6, 0.06 * Math.cos(t * 1.1));
+      alien.rotation.y = -t * 0.6 + 0.6 * Math.sin(t * 0.8);
+      bulbs.forEach((b, i) => { const c = new THREE.Color().setHSL((i / 16 + t * 0.4) % 1, 1, 0.6); b.material.color.copy(c).multiplyScalar(3); });
+      // 光束：每顆球前 1 秒打開
+      let on = 0; balls.forEach(o => { on = Math.max(on, smooth(seg(t, o.T0 - 1.05, o.T0 - 0.9)) * (1 - smooth(seg(t, o.T0 + 0.1, o.T0 + 0.4)))); });
+      const cowBeam = smooth(seg(t, last + 0.55, last + 0.7)) * (1 - smooth(seg(t, dur - 0.9, dur - 0.7)));
+      on = Math.max(on, cowBeam);
+      beam.visible = on > 0.01; beam.material.uniforms.o.value = on * (0.8 + 0.2 * Math.sin(t * 20));
+      const h = p.y - 0.25; beam.scale.set(1, h, 1); beam.position.set(p.x, h / 2, p.z);
+      under.material.color.setRGB(0.42, 1, 0.82).multiplyScalar(1 + 3 * on); uL.intensity = 18 * on;
+      balls.forEach(o => {
+        const a = o.T0 - 1.0, vis = t >= a;
+        o.b.visible = vis; if (!vis) return;
+        const u = seg(t, a, o.T0), y = lerp(UFOY - 0.4, 0.33, ease.inOut(u));
+        o.b.position.set(o.x + 0.05 * Math.sin(t * 5) * (1 - u), y + (u >= 1 ? 0.02 * Math.sin(t * 3 + o.x) : 0), 1.6);
+        o.b.rotation.set(0, t * (u < 1 ? 4 : 0.6), 0.2 * Math.sin(t * 3) * (1 - u));
+        o.ring.userData.anim(t, o.T0, 2.4, 0.6);
+      });
+      // 乳牛被吸走
+      const lift = seg(t, last + 0.7, dur - 0.8);
+      star.g.position.y = lerp(0, UFOY - 1.2, ease.in(lift));
+      star.g.rotation.set(1.4 * lift * Math.sin(t * 2), 0.6 + lift * 5, 0.8 * lift);
+      star.legs.forEach((l, i) => { l.rotation.z = lift > 0 ? 0.6 * Math.sin(t * 18 + i * 1.7) : 0; });
+      star.g.scale.setScalar(1 - 0.6 * seg(t, dur - 1.2, dur - 0.8)); star.g.visible = t < dur - 0.8;
+      star.head.rotation.z = 0.3 * bell(seg(t, last + 0.85, last + 1.5));
+      cows.slice(1).forEach((c, i) => { c.head.rotation.y = 0.3 * Math.sin(t * 0.7 + i * 2); c.head.rotation.z = -0.25 + 0.1 * Math.sin(t * 1.3 + i); });
+      const mu = ease.outBack(seg(t, last + 0.9, last + 1.2), 2.4);
+      moo.visible = t > last + 0.9 && t < dur - 0.7; moo.position.copy(star.g.position).add(V3(0.6, 1.9, 0.4)); moo.scale.setScalar(Math.max(0.01, mu)); moo.quaternion.copy(cam.quaternion);
+      winL.material.color.setRGB(1, 0.78, 0.44).multiplyScalar(1.6 + 0.2 * Math.sin(t * 5));
+      beamDust.update(t); sp.update(t); flies.update(t);
+      const cf = cutFx(t, cuts);
+      return { flash: cf.flash, zoom: cf.zoom, bloom: 1.2, exposure: 1.05, vignette: 0.65, sat: 1.1, tint: [0.94, 1.0, 1.06] };
+    }
+  };
+}
+
+/* ======================================================================
+   18. 跳水選手：室內泳池 → 選手跳板起跳、空翻入水 → 動物評審舉牌亮號碼 → 最後腹部著水大水花
+   ====================================================================== */
+const POOLW = `uniform float uT;
+float ph(vec2 p){ return .03*sin(p.x*1.7 + uT*1.9) + .025*sin(p.y*2.3 - uT*1.4) + .015*sin((p.x+p.y)*4.1 + uT*2.7); }
+vec3 pn(vec2 p){ float e = .05; return normalize(vec3(-(ph(p+vec2(e,0.))-ph(p-vec2(e,0.)))/(2.*e), -(ph(p+vec2(0.,e))-ph(p-vec2(0.,e)))/(2.*e), 1.)); }
+`;
+function makeJudge(kind, n) {
+  const C = { bear: ['#8a5a3a', '#c89a6a'], panda: ['#ffffff', '#1a1a1a'], frog: ['#5ac85a', '#2f8a2f'], cat: ['#f2994a', '#fff1dc'], bunny: ['#f2f2f8', '#ffb0c8'] }[kind];
+  const g = new THREE.Group(), m1 = mat(C[0], { r: 0.6, sheen: '#fff' }), m2 = mat(C[1], { r: 0.6 });
+  mesh(sphere(0.32, 24, 16), m1, 0, 0.35, 0, g).scale.set(1, 1.1, 0.9);
+  const head = group(g, 0, 0.85, 0); mesh(sphere(0.28, 24, 16), m1, 0, 0, 0, head);
+  if (kind === 'bear' || kind === 'panda') for (const s of [-1, 1]) mesh(sphere(0.09, 12, 8), m2, s * 0.2, 0.2, 0, head);
+  if (kind === 'panda') for (const s of [-1, 1]) mesh(sphere(0.07, 12, 8), m2, s * 0.09, 0.05, 0.22, head).scale.set(1, 1.3, 0.5);
+  if (kind === 'cat') for (const s of [-1, 1]) { const e = mesh(new THREE.ConeGeometry(0.09, 0.16, 4), m1, s * 0.15, 0.24, 0, head); e.rotation.z = -s * 0.25; }
+  if (kind === 'bunny') for (const s of [-1, 1]) { const e = mesh(capsule(0.05, 0.3, 6, 10), m1, s * 0.09, 0.38, 0, head); e.rotation.z = -s * 0.15; }
+  if (kind === 'frog') for (const s of [-1, 1]) mesh(sphere(0.1, 14, 10), m1, s * 0.13, 0.2, 0.08, head);
+  mesh(sphere(0.12, 14, 10), m2, 0, -0.07, 0.2, head).scale.set(1.2, 0.8, 0.8);
+  eyes(head, { r: 0.05, gap: 0.1, y: kind === 'frog' ? 0.22 : 0.06, z: kind === 'frog' ? 0.15 : 0.22 });
+  const arm = group(g, 0.3, 0.5, 0.05); mesh(capsule(0.06, 0.28, 6, 10), m1, 0, 0.18, 0, arm);
+  const card = label(String(n), { w: 512, h: 400, bg: '#ffffff', border: '#1a4ac8', bw: 20, radius: 30, fg: '#1a2a6a', size: 260, width: 0.55, lit: true });
+  card.position.set(0, 0.45, 0.04); arm.add(card);
+  const stick = mesh(cyl(0.015, 0.015, 0.3, 6), mat('#8a6a4a'), 0, 0.25, 0, arm);
+  shadowAll(g);
+  return { g, head, arm, card };
+}
+function dive(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dive'), last = times[k - 1];
+  const S = new THREE.Scene();
+  S.background = new THREE.Color('#0c1a2a'); S.fog = new THREE.Fog('#0c1a2a', 22, 50);
+  lights(S, { key: '#ffffff', keyI: 2.0, keyPos: [3, 14, 6], rim: '#9ad0ff', rimI: 1.0, hemiSky: '#cfe8ff', hemiGround: '#2a4a5a', hemiI: 0.8, size: 12 });
+  S.userData.envI = 0.7;
+  const tiles = canvasTex(512, 512, (g, w) => { g.fillStyle = '#e8f4fa'; g.fillRect(0, 0, w, w); g.strokeStyle = '#b8d0dc'; g.lineWidth = 3; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * w / 16, 0); g.lineTo(i * w / 16, w); g.stroke(); g.beginPath(); g.moveTo(0, i * w / 16); g.lineTo(w, i * w / 16); g.stroke(); } });
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(8, 8);
+  const deck = mat('#ffffff', { map: tiles, r: 0.3, cc: 0.6 });
+  // 池子：x -9~9、z -5~3，水面 y=0，池底 y=-2
+  for (const [x, z, w, d] of [[0, -8, 30, 6], [0, 6.5, 30, 7], [-12, -1, 6, 8], [12, -1, 6, 8]]) { const p = mesh(new THREE.PlaneGeometry(w, d), deck, x, 0.15, z, S); p.rotation.x = -Math.PI / 2; }
+  const poolTile = canvasTex(512, 512, (g, w) => { g.fillStyle = '#3ab0e0'; g.fillRect(0, 0, w, w); g.strokeStyle = '#2a90c0'; g.lineWidth = 2; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * w / 16, 0); g.lineTo(i * w / 16, w); g.stroke(); g.beginPath(); g.moveTo(0, i * w / 16); g.lineTo(w, i * w / 16); g.stroke(); } g.fillStyle = '#1a3a7a'; for (let i = 0; i < 4; i++) g.fillRect(0, (i + 0.5) * w / 4 - 6, w, 12); });
+  poolTile.wrapS = poolTile.wrapT = THREE.RepeatWrapping; poolTile.repeat.set(3, 1.3);
+  const bottom = mesh(new THREE.PlaneGeometry(18, 8), mat('#ffffff', { map: poolTile, r: 0.4 }), 0, -2, -1, S, false); bottom.rotation.x = -Math.PI / 2;
+  for (const [x, z, w, ry] of [[0, -5, 18, 0], [0, 3, 18, Math.PI], [-9, -1, 8, Math.PI / 2], [9, -1, 8, -Math.PI / 2]]) { const wl = mesh(new THREE.PlaneGeometry(w, 2.15), mat('#3ab0e0', { r: 0.4 }), x, -0.93, z, S, false); wl.rotation.y = ry; }
+  const U = { value: 0 };
+  const wm = new THREE.MeshPhysicalMaterial({ color: '#3ac0f0', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, envMapIntensity: 1.3, depthWrite: false });
+  wm.onBeforeCompile = sh => { sh.uniforms.uT = U; sh.vertexShader = POOLW + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = pn(position.xy);').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, ph(position.xy));'); };
+  const water = mesh(new THREE.PlaneGeometry(18, 8, 120, 60), wm, 0, 0, -1, S, false); water.rotation.x = -Math.PI / 2; water.renderOrder = 3;
+  // 水道線
+  for (let i = 0; i < 3; i++) { const ln = new THREE.InstancedMesh(sphere(0.06, 8, 6), mat(i % 2 ? '#ff3a3a' : '#ffffff', { r: 0.3, cc: 1 }), 60), m4 = new THREE.Matrix4(); for (let j = 0; j < 60; j++) ln.setMatrixAt(j, m4.makeTranslation(-9 + j * 0.3, 0.02, -3.2 + i * 2)); S.add(ln); }
+  // 跳板
+  const BX = -8.4, board = group(S, BX, 0, -1);
+  mesh(rbox(0.8, 3.0, 0.8, 0.05), mat('#d8d8e0', { r: 0.5 }), -1.2, 1.5, 0, board);
+  const plank = group(board, -1.2, 3.05, 0); mesh(rbox(3.2, 0.08, 0.55, 0.03), mat('#2a6ad0', { r: 0.4, cc: 1 }), 1.6, 0, 0, plank);
+  for (const s of [-1, 1]) mesh(cyl(0.03, 0.03, 1.1, 8), metal('#c8ccd4'), -0.9, 3.6, s * 0.4, board);
+  // 看台
+  const crowdN = 260, crowd = new THREE.InstancedMesh(capsule(0.2, 0.32, 4, 8), mat('#ffffff', { r: 0.7 }), crowdN), cdat = [], m4 = new THREE.Matrix4();
+  for (let r = 0; r < 5; r++) mesh(rbox(26, 0.5, 1.0, 0.05), mat(r % 2 ? '#3a4a6a' : '#4a5a7a', { r: 0.7 }), 0, 0.4 + r * 0.55, -9 - r * 1.0, S);
+  for (let i = 0; i < crowdN; i++) { const r = i % 5; cdat.push({ x: R.range(-12, 12), y: 0.95 + r * 0.55, z: -9 - r * 1.0, ph: R() * TAU }); crowd.setColorAt(i, new THREE.Color().setHSL(R(), 0.6, 0.55)); }
+  S.add(crowd);
+  // 大螢幕、燈
+  const screen = label('DIVING  CUP', { w: 1024, h: 300, bg: '#0a1a3a', border: '#3ac0f0', bw: 14, fg: '#ffffff', glow: '#3ac0f0', width: 6, emit: 1.3, radius: 30 }); screen.position.set(0, 7.2, -13); S.add(screen);
+  for (let i = 0; i < 6; i++) { const l = mesh(sphere(0.25, 12, 8), glow('#fff6e0', 3), -10 + i * 4, 10, -6, S, false); }
+  // 評審席
+  const kinds = ['bear', 'panda', 'frog', 'cat', 'bunny'];
+  const judges = nums.map((n, i) => { const j = makeJudge(kinds[i % 5], n); const x = 2.0 + (i - (k - 1) / 2) * 1.0; j.g.position.set(x, 0.62, 4.4); j.g.rotation.y = Math.PI; S.add(j.g); return { ...j, x, T0: times[i] }; });
+  mesh(rbox(Math.max(2, k * 1.0 + 0.4), 0.6, 0.6, 0.05), mat('#1a3a7a', { r: 0.5, cc: 0.6 }), 2.0, 0.45, 4.0, S);
+  // 選手
+  const D = human({ suit: '#e8263a', pants: '#e8263a', skin: '#f0c098' }); D.legs.forEach(l => l.children[0].material = D.skin); S.add(D.g);
+  const cap = mesh(new THREE.SphereGeometry(0.235, 24, 12, 0, TAU, 0, Math.PI / 2), mat('#ffd34d', { r: 0.3, cc: 1 }), 0, 0.02, 0, D.head);
+  shadowAll(D.g);
+  const pivot = group(S); pivot.rotation.order = 'ZYX'; pivot.add(D.g); D.g.position.set(0, -1.0, 0);
+  const tipX = BX - 1.2 + 3.1;
+  // 每跳的入水點與時間
+  const jumps = nums.map((n, i) => ({ T0: times[i], ex: tipX + 2.2 + (i % 2) * 0.6, ez: -1 + (i % 3 - 1) * 0.5, flips: 2 + (i % 2) * 0.5, twist: i % 3 === 2 ? 1 : 0 }));
+  jumps.push({ T0: last + 2.0, ex: tipX + 2.6, ez: -1, flips: 0, twist: 0, belly: true });
+  const splash = new Particles(5000, { shape: 'glow', gravity: [0, -9.8, 0], drag: 0.4, fadeOut: 0.6 });
+  const foam = new Particles(1200, { shape: 'smoke', add: false, drag: 1.5, grow: 2.5, opacity: 0.6 });
+  jumps.forEach(j => {
+    const te = j.belly ? last + 1.4 : j.T0 - 0.6, big = j.belly ? 3 : 1;
+    splash.burst({ t: te, n: 500 * big, at: [j.ex, 0.05, j.ez], r: 0.2 * big, dir: [0, 1, 0], cone: j.belly ? 0.9 : 0.25, speed: [3, j.belly ? 8 : 9], life: [0.7, 1.5], size: [0.05, 0.13], colors: ['#ffffff', '#d8f4ff', '#a8e4ff'], k: 1.2, R });
+    splash.burst({ t: te + 0.05, n: 300 * big, at: [j.ex, 0.05, j.ez], r: 0.4 * big, flatY: 0.1, dir: [0, 1, 0], cone: 1.2, speed: [1.5, 3.5], life: [0.5, 1.0], size: [0.04, 0.1], colors: ['#ffffff', '#d8f4ff'], k: 1.2, R });
+    foam.burst({ t: te + 0.1, n: 120 * big, at: [j.ex, 0.08, j.ez], r: 0.6 * big, flatY: 0.05, speed: [0.2, 0.8], life: [1.2, 2.0], size: [0.3, 0.6], colors: ['#ffffff'], k: 1, R });
+  });
+  splash.done(); foam.done(); S.add(splash.points, foam.points);
+  const rings = jumps.map(j => { const r = shockRing('#ffffff', 1.2); r.rotation.x = -Math.PI / 2; r.position.set(j.ex, 0.06, j.ez); S.add(r); return r; });
+  const conf = new Confetti(300); conf.burst({ t: last + 0.05, n: 300, at: [2, 4, 3.5], dir: [0, 1, 0], cone: 0.8, speed: [3, 6], R }); conf.done(); S.add(conf.mesh);
+  const ouch = label('啪！', { w: 512, h: 256, fg: '#ffffff', stroke: '#e8263a', sw: 26, font: ZH_FONT, size: 190, width: 1.6, emit: 1.2 }); S.add(ouch);
+  const bellyT = last + 1.4;
+  const cam = cam0(), keys = [];
+  const L = lead(times, k, 1.9);
+  shot(keys, 0, 2.0, [6, 3.5, 9], [-4, 2.5, -1], [3, 2.5, 7], [-5, 3.2, -1], 42, 40, 'out');
+  const f0 = times[0] - L;
+  if (f0 - 2.0 > 0.6) shot(keys, 2.0, f0, [-3.2, 3.7, 1.6], [-4.4, 3.7, -1], [-3.0, 3.8, 1.3], [-4.4, 3.8, -1], 34, 32);
+  jumps.slice(0, k).forEach((j, i) => {
+    const T0 = j.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.4;
+    shot(keys, T0 - L, T0 - 0.62, [j.ex + 2.4, 2.4, 5.2], [j.ex - 0.8, 3.2, -1], [j.ex + 2.2, 1.0, 5.0], [j.ex, 0.6, -1], 40, 40, 'lin');
+    shot(keys, T0 - 0.62, T0 - 0.08, [j.ex + 1.2, 0.5, 3.0], [j.ex, 0.8, j.ez], [j.ex + 1.4, 0.6, 3.4], [j.ex, 1.4, j.ez], 44, 46, 'out');
+    shot(keys, T0 - 0.08, nx, [judges[i].x, 1.6, 2.0], [judges[i].x, 1.6, 4.4], [judges[i].x, 1.6, 2.5], [judges[i].x, 1.55, 4.4], 38, 38, 'out');
+  });
+  shot(keys, last + 0.4, bellyT - 0.15, [tipX + 3.2, 2.8, 4.6], [tipX + 1.0, 3.6, -1], [tipX + 3.8, 1.8, 5.2], [tipX + 2.4, 1.4, -1], 42, 44, 'lin');
+  shot(keys, bellyT - 0.15, dur + 0.5, [tipX + 4.6, 0.7, 4.0], [tipX + 2.6, 0.6, -1], [tipX + 5.4, 1.0, 5.2], [tipX + 2.6, 0.9, -1], 46, 50, 'out');
+  const { rig, cuts } = rigOf(keys);
+  return {
+    scene: S, camera: cam,
+    update(t, H) {
+      rig(cam, t, { shake: H.shake + 0.2 * bell(seg(t, bellyT, bellyT + 0.4)), hand: 0.03 });
+      U.value = t;
+      // 選手：找目前這一跳
+      D.g.visible = true;
+      let j = jumps.find(q => t < (q.belly ? bellyT + 0.6 : q.T0 - 0.35)) || jumps[jumps.length - 1];
+      const te = j.belly ? bellyT : j.T0 - 0.6, ts = j.belly ? last + 0.6 : j.T0 - 1.5, tp = ts - 0.5;
+      const flex = j.belly ? 0 : 0;
+      plank.rotation.z = -0.12 * bell(seg(t, tp, ts)) * (t < ts + 0.2 ? 1 : 0);
+      if (t < ts) {
+        // 站在板端、蹬兩下
+        const bob = Math.abs(Math.sin(seg(t, tp, ts) * Math.PI * 2)) * 0.25 * (t > tp ? 1 : 0);
+        pivot.position.set(tipX, 3.1 + 1.0 + bob, -1); pivot.rotation.set(0, Math.PI / 2, 0); D.g.rotation.set(0, 0, 0);
+        D.arms.forEach(a => { a.rotation.x = -2.8 * seg(t, tp, ts); });
+        D.legs.forEach(l => { l.rotation.x = 0; });
+      } else {
+        const u = seg(t, ts, te), peakH = j.belly ? 3.2 : 2.4;
+        const y0 = 4.1, y1 = 0.2, x = lerp(tipX, j.ex, u), z = lerp(-1, j.ez, u);
+        const y = lerp(y0, y1, u) + 4 * peakH * u * (1 - u);
+        const sink = Math.max(0, t - te);
+        pivot.position.set(x, t < te ? y : y1 - sink * 2.5, z);
+        if (j.belly) { pivot.rotation.set(0, Math.PI / 2, -lerp(0, Math.PI / 2, ease.inOut(u))); D.arms.forEach(a => { a.rotation.x = -2.6 + 1.2 * Math.sin(t * 20); }); D.legs.forEach((l, i) => { l.rotation.x = 0.6 * Math.sin(t * 16 + i * 3); }); }
+        else {
+          const tuck = bell(seg(u, 0.12, 0.8));
+          pivot.rotation.set(0, Math.PI / 2 + j.twist * TAU * smooth(seg(u, 0.2, 0.8)), -(j.flips * TAU * ease.inOut(seg(u, 0.05, 0.92)) + Math.PI * smooth(seg(u, 0.85, 1))) * 1);
+          D.legs.forEach(l => { l.rotation.x = -1.9 * tuck; });
+          D.arms.forEach(a => { a.rotation.x = lerp(-2.9, -1.0, tuck); });
+        }
+        D.g.visible = sink < 0.4;
+      }
+      if (t > bellyT + 0.6) D.g.visible = false;
+      jumps.forEach((q, i) => rings[i].userData.anim(t, q.belly ? bellyT : q.T0 - 0.6, 3 * (q.belly ? 2 : 1), 1.0));
+      judges.forEach(jd => {
+        const u = ease.outBack(seg(t, jd.T0, jd.T0 + 0.35), 2);
+        jd.arm.rotation.z = lerp(0.3, -0.2, u); jd.arm.rotation.x = lerp(0.9, 0, u);
+        jd.card.visible = t >= jd.T0 - 0.2;
+        jd.head.rotation.z = 0.15 * Math.sin(t * 3 + jd.x) * u;
+        jd.g.position.y = 0.62 + 0.08 * Math.abs(Math.sin(t * 8)) * bell(seg(t, jd.T0, jd.T0 + 0.8));
+        // 腹部著水時評審全部遮眼（手臂上舉）
+        if (t > bellyT) { jd.head.rotation.x = 0.4 * smooth(seg(t, bellyT, bellyT + 0.3)); }
+      });
+      const hype = Math.max(peak(t, times, 0, 1.2), t > last ? 1 : 0);
+      cdat.forEach((c, i) => crowd.setMatrixAt(i, m4.makeTranslation(c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.15 * hype, c.z)));
+      crowd.instanceMatrix.needsUpdate = true;
+      const ou = ease.outBack(seg(t, bellyT + 0.05, bellyT + 0.35), 2.6);
+      ouch.visible = t > bellyT + 0.05; ouch.position.set(tipX + 2.6, 1.9, -0.6); ouch.scale.setScalar(Math.max(0.01, ou)); ouch.quaternion.copy(cam.quaternion);
+      splash.update(t); foam.update(t); conf.update(t);
+      const cf = cutFx(t, cuts);
+      return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.0, vignette: 0.55, sat: 1.1 };
+    }
+  };
+}
+
+/* ======================================================================
+   19. 章魚舉牌：海底光影、珊瑚、魚群 → 章魚用觸手翻牌亮號碼 → 最後噴墨逃走
+   ====================================================================== */
+const CAUST = `uniform float uT; varying vec3 vWP;
+float caust(vec2 p){ p *= 1.1; float c = 0.; for (int i = 0; i < 3; i++) { p += vec2(sin(p.y * 1.7 + uT * .9 + float(i)), cos(p.x * 1.3 - uT * .7 + float(i) * 2.)); c += pow(abs(sin(p.x + p.y)), 10.) * .55; } return c; }
+`;
+function octopus(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'octo'), last = times[k - 1];
+  const S = new THREE.Scene();
+  S.background = new THREE.Color('#05324a'); S.fog = new THREE.FogExp2('#0a4a66', 0.075);
+  lights(S, { key: '#bfefff', keyI: 2.0, keyPos: [2, 12, 3], rim: '#3ad8ff', rimI: 1.0, hemiSky: '#6ad8ff', hemiGround: '#0a2a3a', hemiI: 0.8, size: 7 });
+  S.userData.envI = 0.5;
+  const U = { value: 0 };
+  const sand = canvasTex(512, 512, (g, w) => { g.fillStyle = '#d8c494'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${150 + Math.random() * 80},${130 + Math.random() * 60},90,.2)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });
+  sand.wrapS = sand.wrapT = THREE.RepeatWrapping; sand.repeat.set(10, 10);
+  const sm = new THREE.MeshStandardMaterial({ map: sand, roughness: 0.95 });
+  sm.onBeforeCompile = sh => {
+    sh.uniforms.uT = U;
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = CAUST + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.55, .9, 1.) * caust(vWP.xz * .8) * .9;');
+  };
+  const floor = mesh(new THREE.CircleGeometry(40, 64), sm, 0, 0, 0, S); floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
+  // 光柱
+  const shafts = Array.from({ length: 6 }, (_, i) => { const b = beamCone('#bff4ff', 0.3, 1.6, 14, 0.18); b.position.set(-6 + i * 2.6, 7, -3 - (i % 2) * 2); b.rotation.z = 0.25; S.add(b); return b; });
+  // 珊瑚、海草、岩石
+  const coralCols = ['#ff6a8a', '#ffb347', '#b48aff', '#ff8ad8', '#5ad8c8'];
+  for (let i = 0; i < 26; i++) {
+    const a = R() * TAU, r = R.range(3.2, 10), x = Math.cos(a) * r, z = Math.sin(a) * r - 2; if (z > 1.5 && Math.abs(x) < 4) continue;
+    const c = R.pick(coralCols), g = group(S, x, 0, z);
+    if (i % 3 === 0) for (let j = 0; j < 5; j++) { const br = mesh(capsule(0.08, R.range(0.5, 1.1), 4, 8), mat(c, { r: 0.6 }), R.range(-0.2, 0.2), 0.5, R.range(-0.2, 0.2), g); br.rotation.set(R.range(-0.6, 0.6), 0, R.range(-0.6, 0.6)); }
+    else if (i % 3 === 1) { const b = mesh(sphere(R.range(0.4, 0.8), 20, 14), mat(c, { r: 0.8, flat: true }), 0, 0.2, 0, g); b.scale.y = 0.7; }
+    else mesh(new THREE.ConeGeometry(R.range(0.3, 0.5), R.range(0.8, 1.6), 7), mat(c, { r: 0.7 }), 0, 0.5, 0, g);
+  }
+  for (let i = 0; i < 8; i++) { const r = mesh(new THREE.DodecahedronGeometry(R.range(0.6, 1.4)), mat('#5a6a70', { r: 0.9, flat: true }), R.range(-10, 10), 0.2, R.range(-12, -4), S); r.scale.y = 0.6; }
+  const weeds = Array.from({ length: 12 }, (_, i) => { const x = (i < 6 ? -1 : 1) * R.range(3, 7), z = R.range(-6, 1), segs = []; let parent = group(S, x, 0, z); for (let j = 0; j < 8; j++) { const s2 = group(parent, 0, j ? 0.35 : 0, 0); mesh(capsule(0.05, 0.3, 4, 6), mat('#2f9a5a', { r: 0.7 }), 0, 0.17, 0, s2, false); segs.push(s2); parent = s2; } return { segs, ph: R() * 6 }; });
+  // 魚群
+  const fishN = 40, fishGeo = new THREE.ConeGeometry(0.07, 0.3, 6); fishGeo.rotateZ(-Math.PI / 2);
+  const fish = new THREE.InstancedMesh(fishGeo, mat('#ffffff', { r: 0.3, cc: 1, m: 0.3 }), fishN), fdat = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < fishN; i++) { fdat.push({ r: R.range(5, 7), y: R.range(2.5, 4.5), ph: R() * TAU, sp: R.range(0.25, 0.32) }); fish.setColorAt(i, new THREE.Color(R.pick(['#ffd34d', '#4ad0ff', '#ff8a5a']))); }
+  S.add(fish);
+  const bubbles = new Particles(800, { shape: 'glow', fadeIn: 0.05, fadeOut: 0.85, drag: 0 });
+  for (let i = 0; i < 800; i++) bubbles.add([R.range(-8, 8), R.range(0, 1), R.range(-8, 2)], [R.range(-0.05, 0.05), R.range(0.6, 1.2), 0], -8 + R() * (dur + 8), R.range(6, 9), R.range(0.03, 0.08), '#dff8ff', 1.2);
+  const plank = new Particles(400, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
+  for (let i = 0; i < 400; i++) plank.add([R.range(-8, 8), R.range(0, 7), R.range(-8, 4)], [R.range(-0.05, 0.05), R.range(-0.03, 0.03), R.range(-0.05, 0.05)], -1, 99, R.range(0.01, 0.03), '#bff4ff', 1.5);
+  bubbles.done(); plank.done(); S.add(bubbles.points, plank.points);
+  // 章魚
+  const O = group(S, 0, 0, 0), skin = mat('#b04ad0', { r: 0.35, cc: 0.8, sheen: '#ff9af0' });
+  const head = group(O, 0, 2.0, -0.4);
+  mesh(sphere(1.0, 40, 30), skin, 0, 0.3, 0, head).scale.set(1, 1.15, 0.95);
+  for (let i = 0; i < 10; i++) { const s2 = mesh(sphere(R.range(0.06, 0.12), 10, 8), mat('#ffd0f8', { r: 0.5 }), 0, 0, 0, head, false); const a = R.range(-1.2, 1.2), b = R.range(0.2, 1.3); s2.position.set(Math.sin(a) * Math.sin(b) * 0.98, 0.3 + Math.cos(b) * 1.12, Math.cos(a) * Math.sin(b) * 0.93); }
+  const eG = group(head, 0, 0.1, 0.78); eyes(eG, { r: 0.2, gap: 0.33 });
+  const lids = [-1, 1].map(s => { const l = mesh(new THREE.SphereGeometry(0.215, 20, 10, 0, TAU, 0, Math.PI / 2), skin, s * 0.33, 0.1, 0.78, head); l.rotation.x = -0.4; return l; });
+  const mouth = mesh(new THREE.TorusGeometry(0.12, 0.04, 8, 20), mat('#6a1a7a'), 0, -0.35, 0.88, head);
+  for (const s of [-1, 1]) mesh(sphere(0.12, 12, 8), mat('#ff8ac8', { r: 0.6, t: 0.7 }), s * 0.55, -0.2, 0.72, head, false).scale.set(1, 0.6, 0.3);
+  // 觸手：8 條 × 14 節，用 InstancedMesh 畫
+  const NT = 8, NS = 14, tent = new THREE.InstancedMesh(sphere(1, 16, 12), skin, NT * NS); tent.castShadow = true; O.add(tent);
+  const signs = nums.map((n, i) => {
+    const g = group(O), front = label('?', { w: 512, h: 512, bg: ['#fff6d8', '#ffe0a0'], border: '#7a3a9a', bw: 24, radius: 60, fg: '#7a3a9a', size: 340, width: 0.9, lit: true });
+    const back = label(String(n), { w: 512, h: 512, bg: ['#ffffff', '#e8f8ff'], border: '#1a6ac8', bw: 24, radius: 60, fg: '#1a3a7a', size: n > 99 ? 230 : 300, width: 0.9, lit: true });
+    back.rotation.y = Math.PI; back.position.z = -0.01; g.add(front, back);
+    mesh(cyl(0.025, 0.025, 0.6, 8), mat('#8a6a4a'), 0, -0.7, 0, g);
+    return { g, x: (i - (k - 1) / 2) * Math.min(1.35, 6.4 / k), y: 3.4 + (i % 2) * 0.25, T0: times[i] };
+  });
+  const tentFor = signs.map((s, i) => (k === 1 ? 2 : [4, 3, 2, 1, 0][Math.round(i * 4 / (k - 1))]));
+  const ink = new Particles(1400, { shape: 'smoke', add: false, drag: 1.4, grow: 4, opacity: 0.95, fadeOut: 0.75 });
+  const inkT = last + 0.9;
+  ink.burst({ t: inkT, n: 1400, at: [0, 1.6, 0.4], r: 0.5, dir: [0, 0.1, 1], cone: 1.0, speed: [2, 9], life: [1.4, 2.4], size: [0.5, 1.3], colors: ['#1a0a2a', '#2a0a3a', '#0a0a18'], k: 1, R });
+  ink.done(); S.add(ink.points);
+  const sp = new Particles(700, { shape: 'star', gravity: [0, 0.3, 0], drag: 1.3 });
+  signs.forEach(s => sp.burst({ t: s.T0, n: 90, at: [s.x, s.y, 0.8], r: 0.4, speed: [0.8, 2.5], life: [0.5, 1.2], size: [0.03, 0.08], colors: ['#ffffff', '#bff4ff', '#fff1a8'], k: 3, R }));
+  sp.done(); S.add(sp.points);
+  const tmp = new THREE.Vector3(), sc = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3();
+  const cam = cam0(), keys = [];
+  const L = lead(times, k, 1.2);
+  shot(keys, 0, 2.4, [-5, 1.0, 9], [0, 2.4, -1], [-1.5, 1.8, 7.4], [0, 2.4, 0], 44, 42, 'out');
+  const f0 = times[0] - L;
+  if (f0 - 2.4 > 0.6) shot(keys, 2.4, f0, [1.4, 2.4, 3.2], [0, 2.4, -0.2], [1.0, 2.6, 2.8], [0, 2.5, -0.2], 38, 36);
+  signs.forEach((s, i) => {
+    const T0 = s.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.5;
+    shot(keys, T0 - L, T0 - 0.3, [s.x * 0.5 + 1.6, s.y - 0.6, 4.6], [s.x, s.y - 0.2, 0.6], [s.x * 0.6 + 0.9, s.y - 0.4, 3.6], [s.x, s.y - 0.1, 0.6], 40, 38);
+    shot(keys, T0 - 0.3, nx, [s.x, s.y + 0.1, 3.1], [s.x, s.y, 0.8], [s.x * 0.9, s.y + 0.15, 2.8], [s.x, s.y, 0.8], 38, 38, 'out');
+  });
+  shot(keys, last + 0.5, dur + 0.5, [0, 2.6, 6.4], [0, 2.6, 0], [0, 2.4, 4.8], [0, 2.2, 0], 44, 42, 'in');
+  const { rig, cuts } = rigOf(keys);
+  return {
+    scene: S, camera: cam,
+    update(t, H) {
+      rig(cam, t, { shake: H.shake, hand: 0.04 });
+      U.value = t;
+      const flee = ease.in(seg(t, inkT + 0.1, inkT + 1.2));
+      O.position.set(0, 0.15 * Math.sin(t * 1.2) + flee * 9, -flee * 6);
+      head.rotation.set(0.06 * Math.sin(t * 0.9), 0.1 * Math.sin(t * 0.5), 0.05 * Math.sin(t * 1.3));
+      head.scale.set(1 - 0.08 * bell(seg(t, inkT - 0.25, inkT + 0.1)), 1 + 0.1 * bell(seg(t, inkT - 0.25, inkT + 0.1)), 1);
+      const blink = (t % 3.1) < 0.12 ? 1 : 0;
+      lids.forEach(l => { l.rotation.x = blink ? 0.6 : -0.9; });
+      mouth.scale.set(1, 1 + 0.6 * bell(seg(t, inkT - 0.2, inkT + 0.2)), 1);
+      // 觸手
+      let id = 0;
+      for (let ti = 0; ti < NT; ti++) {
+        const a = ti / NT * TAU + 0.2, si = tentFor.indexOf(ti);
+        P0.set(Math.cos(a) * 0.55, 1.35, -0.4 + Math.sin(a) * 0.5);
+        if (si >= 0 && t > 0.6) {
+          const sg = signs[si], up = smooth(seg(t, 1.0 + si * 0.25, 2.2 + si * 0.25));
+          P2.set(lerp(Math.cos(a) * 2.6, sg.x, up), lerp(0.15, sg.y - 1.05, up), lerp(-0.4 + Math.sin(a) * 2.4, 0.75, up));
+          P1.set((P0.x + P2.x) / 2 + Math.cos(a) * 0.8, lerp(0.3, (P0.y + P2.y) / 2 - 0.3, up), (P0.z + P2.z) / 2 + 0.4);
+          sg.g.position.copy(P2).add(V3(0, 0.98, 0.02));
+          const fl = ease.outBack(seg(t, sg.T0 - 0.1, sg.T0 + 0.25), 1.6);
+          sg.g.rotation.set(0.05 * Math.sin(t * 2 + si), Math.PI * fl + 0.12 * Math.sin(t * 1.5 + si), 0.06 * Math.sin(t * 1.7 + si));
+          sg.g.visible = flee < 0.6;
+          sg.g.scale.setScalar(Math.max(0.01, up));
+        } else {
+          P2.set(Math.cos(a) * 2.6 + 0.2 * Math.sin(t * 1.4 + ti), 0.12 + 0.1 * Math.max(0, Math.sin(t * 2 + ti)), -0.4 + Math.sin(a) * 2.2);
+          P1.set(Math.cos(a) * 1.4, 0.45 + 0.15 * Math.sin(t * 1.8 + ti * 2), -0.4 + Math.sin(a) * 1.3);
+        }
+        if (flee > 0) { P2.lerp(V3(P0.x * 1.2, P0.y - 1.6, P0.z * 1.2), flee); P1.lerp(V3(P0.x, P0.y - 0.8, P0.z), flee); }
+        for (let j = 0; j < NS; j++) {
+          const u = j / (NS - 1), w = 0.2 * Math.sin(t * 3 + ti + u * 6) * u;
+          tmp.set((1 - u) * (1 - u) * P0.x + 2 * (1 - u) * u * P1.x + u * u * P2.x + w, (1 - u) * (1 - u) * P0.y + 2 * (1 - u) * u * P1.y + u * u * P2.y, (1 - u) * (1 - u) * P0.z + 2 * (1 - u) * u * P1.z + u * u * P2.z + w * 0.5);
+          const r = lerp(0.24, 0.06, u);
+          tent.setMatrixAt(id++, m4.compose(tmp, q.identity(), sc.set(r, r, r)));
+        }
+      }
+      tent.instanceMatrix.needsUpdate = true;
+      weeds.forEach(w => w.segs.forEach((s2, j) => { s2.rotation.z = 0.12 * Math.sin(t * 1.3 + w.ph + j * 0.5); s2.rotation.x = 0.08 * Math.sin(t * 1.1 + w.ph * 2 + j * 0.4); }));
+      fdat.forEach((f, i) => { const a = f.ph + t * f.sp * (1 + flee * 4), x = Math.cos(a) * f.r, z = -2 + Math.sin(a) * f.r * 0.6; m4.compose(tmp.set(x, f.y + 0.2 * Math.sin(t * 2 + i), z), q.setFromEuler(new THREE.Euler(0, -a - Math.PI / 2 + 0.25 * Math.sin(t * 9 + i), 0)), sc.set(1, 1, 1)); fish.setMatrixAt(i, m4); });
+      fish.instanceMatrix.needsUpdate = true;
+      shafts.forEach((b, i) => { b.material.uniforms.o.value = 0.6 + 0.4 * Math.sin(t * 0.7 + i * 1.3); });
+      bubbles.update(t); plank.update(t); ink.update(t); sp.update(t);
+      const dark = smooth(seg(t, inkT + 0.15, inkT + 0.6)) * (1 - 0.6 * smooth(seg(t, inkT + 1.2, dur)));
+      const cf = cutFx(t, cuts);
+      return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.05 - 0.5 * dark, vignette: 0.7 + 0.4 * dark, sat: 1.1, tint: [0.92, 1.0, 1.06] };
+    }
+  };
+}
+
+/* ======================================================================
+   20. 武俠劍客：黃昏竹林 → 劍客瞬步、拔劍一閃 → 木樁斷開、卷軸展開寫號碼 → 收劍，自己的斗笠被劈成兩半
+   ====================================================================== */
+function sword(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'sword'), last = times[k - 1];
+  const S = new THREE.Scene();
+  sky(S, { top: '#2a1a4a', mid: '#d86a4a', bot: '#ffcf7a', sun: [0.2, 0.06, -1], sunCol: '#ffb060' });
+  S.fog = new THREE.Fog('#c86a4a', 8, 34);
+  const moss = canvasTex(512, 512, (g, w) => { g.fillStyle = '#4a5a2a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${60 + Math.random() * 60},${80 + Math.random() * 60},${30 + Math.random() * 20},.3)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });
+  moss.wrapS = moss.wrapT = THREE.RepeatWrapping; moss.repeat.set(12, 12);
+  ground(S, '#fff', { mat: mat('#ffffff', { map: moss, r: 0.95, cc: 0 }), r: 50 });
+  lights(S, { key: '#ffb880', keyI: 2.4, keyPos: [3, 5, -8], rim: '#ffcf8a', rimI: 1.4, hemiSky: '#ffb090', hemiGround: '#2a2a14', hemiI: 0.6, size: 7 });
+  S.userData.envI = 0.4;
+  // 竹林
+  const bambooTex = canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#4a7a2a'); gr.addColorStop(0.5, '#8ab04a'); gr.addColorStop(1, '#3a6a22'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(30,50,10,.7)'; for (let y = 40; y < h; y += 110) g.fillRect(0, y, w, 6); });
+  const bm = mat('#ffffff', { map: bambooTex, r: 0.5, cc: 0.4 });
+  const NB = 140, bamboo = new THREE.InstancedMesh(cyl(0.1, 0.12, 12, 10), bm, NB), m4 = new THREE.Matrix4(), bdat = [];
+  for (let i = 0; i < NB; i++) { let x = R.range(-16, 16), z = R.range(-18, 6); if (z > -3.2 && Math.abs(x) < 6) z -= 6; bdat.push({ x, z, s: R.range(0.7, 1.3), ph: R() * 6, lean: R.range(-0.06, 0.06) }); }
+  S.add(bamboo);
+  const leafPts = new Particles(700, { shape: 'glow', add: false, gravity: [0, -0.4, 0], drag: 0.6, fadeIn: 0.1, fadeOut: 0.8, opacity: 0.9 });
+  for (let i = 0; i < 700; i++) leafPts.add([R.range(-9, 9), R.range(4, 8), R.range(-10, 4)], [R.range(-0.4, 0.4), R.range(-0.8, -0.3), R.range(-0.2, 0.2)], -6 + R() * (dur + 6), R.range(5, 8), R.range(0.05, 0.1), R.pick(['#6a9a3a', '#a8b84a', '#d8a84a']), 1);
+  const mist = new Particles(160, { shape: 'smoke', add: false, drag: 0, grow: 0.5, opacity: 0.25, fadeIn: 0.2, fadeOut: 0.7 });
+  for (let i = 0; i < 160; i++) mist.add([R.range(-12, 12), R.range(0.1, 0.8), R.range(-12, 2)], [R.range(0.05, 0.2), 0, 0], -8 + R() * (dur + 8), R.range(8, 12), R.range(1.5, 3), '#ffd8c0', 1);
+  leafPts.done(); mist.done(); S.add(leafPts.points, mist.points);
+  // 木樁＋卷軸
+  const slotX = i => (i - (k - 1) / 2) * Math.min(1.7, 7 / k);
+  const woodM = mat('#a8784a', { r: 0.7 }), postM = mat('#5a3a22', { r: 0.8 });
+  const posts = nums.map((n, i) => {
+    const x = slotX(i), g = group(S, x, 0, 0);
+    mesh(cyl(0.12, 0.14, 1.3, 12), postM, 0, 0.65, 0, g);
+    const lower = mesh(rbox(0.9, 0.55, 0.12, 0.03), woodM, 0, 1.55, 0, g);
+    const upper = group(g, 0, 1.83, 0); mesh(rbox(0.9, 0.55, 0.12, 0.03), woodM, 0, 0.27, 0, upper);
+    // 卷軸：掛在竹竿上，從上往下展開
+    const sc = group(g, 0, 3.35, -0.25);
+    mesh(cyl(0.035, 0.035, 1.25, 10), mat('#3a2010', { r: 0.4 }), 0, 0, 0, sc).rotation.z = Math.PI / 2;
+    const paperTex = canvasTex(512, 900, (c, w, h) => { c.fillStyle = '#f6ecd0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a8501a'; c.lineWidth = 16; c.strokeRect(24, 24, w - 48, h - 48); c.fillStyle = '#1a1010'; c.font = `900 ${n > 99 ? 250 : 330}px "Kaiti TC", "BiauKai", "DFKai-SB", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), w / 2, h * 0.45); c.fillStyle = '#c81a1a'; c.fillRect(w / 2 - 60, h - 210, 120, 120); c.fillStyle = '#ffe0d0'; c.font = `900 70px ${ZH_FONT}`; c.fillText('中', w / 2, h - 148); });
+    const paper = mesh(new THREE.PlaneGeometry(1.0, 1.75), mat('#ffffff', { map: paperTex, r: 0.8, side: THREE.DoubleSide }), 0, -0.9, 0, sc, false);
+    const rod = mesh(cyl(0.04, 0.04, 1.15, 10), mat('#3a2010', { r: 0.4 }), 0, -0.02, 0, sc); rod.rotation.z = Math.PI / 2;
+    return { g, upper, sc, paper, rod, paperTex, x, T0: times[i] };
+  });
+  // 劍客
+  const P = human({ suit: '#2a3a5a', pants: '#1a2236', skin: '#e8b890' }); S.add(P.g);
+  const robe = mesh(new THREE.ConeGeometry(0.42, 0.85, 20, 1, true), mat('#2a3a5a', { r: 0.6, side: THREE.DoubleSide }), 0, 0.48, 0, P.g);
+  const belt = mesh(cyl(0.27, 0.27, 0.08, 20), mat('#b8302a', { r: 0.5 }), 0, 0.95, 0, P.g);
+  const hatG = group(P.head, 0, 0.2, 0), hatM = mat('#d8b46a', { r: 0.8, side: THREE.DoubleSide });
+  const halves = [0, 1].map(s => { const h = group(hatG); mesh(new THREE.ConeGeometry(0.55, 0.32, 24, 1, true, s * Math.PI, Math.PI), hatM, 0, 0, 0, h); return h; });
+  const swordG = group(P.arms[0], 0, -0.58, 0.02);
+  const blade = mesh(rbox(0.03, 0.95, 0.07, 0.01), metal('#eef2f8', 0.1), 0, -0.62, 0, swordG);
+  mesh(rbox(0.16, 0.03, 0.12, 0.01), metal('#d8a84a', 0.25), 0, -0.12, 0, swordG);
+  mesh(cyl(0.025, 0.025, 0.2, 8), mat('#3a1a10'), 0, 0.0, 0, swordG);
+  shadowAll(P.g);
+  // 刀光
+  const arcTex = canvasTex(256, 32, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const arcs = posts.map(() => { const m = mesh(new THREE.RingGeometry(0.75, 0.95, 48, 1, 0, Math.PI * 0.9), new THREE.MeshBasicMaterial({ map: arcTex, color: new THREE.Color('#bfe8ff').multiplyScalar(3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, 0, 0, S, false); m.renderOrder = 6; return m; });
+  const sparks = new Particles(1200, { shape: 'spark', gravity: [0, -4, 0], drag: 1.5 });
+  const chips = new Particles(600, { shape: 'glow', add: false, gravity: [0, -6, 0], drag: 0.8, opacity: 1 });
+  posts.forEach(p => {
+    sparks.burst({ t: p.T0 - 0.2, n: 120, at: [p.x, 1.83, 0.1], r: 0.3, flatY: 0.2, dir: [1, 0.3, 0.3], cone: 1.0, speed: [2, 6], life: [0.3, 0.7], size: [0.03, 0.06], colors: ['#ffffff', '#bfe8ff', '#ffe0a0'], k: 3, R });
+    chips.burst({ t: p.T0 - 0.2, n: 60, at: [p.x, 1.83, 0.05], r: 0.35, flatY: 0.1, speed: [1, 3], life: [0.6, 1.0], size: [0.03, 0.06], colors: ['#c8985a', '#8a5a2a'], k: 1, R });
+  });
+  const hatT = last + 1.05;
+  sparks.burst({ t: hatT, n: 120, at: [0, 2.3, 0], r: 0.3, speed: [1.5, 4], life: [0.3, 0.6], size: [0.03, 0.06], colors: ['#ffffff', '#bfe8ff'], k: 3, R });
+  sparks.done(); chips.done(); S.add(sparks.points, chips.points);
+  const pose = (t) => { // 位置：每次瞬步到木樁前
+    let x = -4.5, z = 0.4;
+    posts.forEach((p, i) => { const a = p.T0 - 1.0, b = p.T0 - 0.5; if (t > a) { const u = ease.inOut(seg(t, a, b)); x = lerp(i ? posts[i - 1].x - 1.05 : -4.5, p.x - 1.05, u); } });
+    if (t > last + 0.4) { const u = ease.inOut(seg(t, last + 0.4, last + 0.8)); x = lerp(posts[k - 1].x - 1.05, 0, u); z = lerp(0.4, 2.0, u); }
+    return [x, z];
+  };
+  const cam = cam0(), keys = [];
+  const L = lead(times, k, 1.15);
+  shot(keys, 0, 2.2, [-6, 1.2, 8], [0, 1.8, -2], [-3.2, 1.4, 6], [-1, 1.6, 0], 40, 38, 'out');
+  const f0 = times[0] - L;
+  if (f0 - 2.2 > 0.6) shot(keys, 2.2, f0, [-3.2, 1.8, 1.6], [-4.5, 1.75, 0.4], [-3.4, 1.8, 1.4], [-4.5, 1.8, 0.4], 32, 28);
+  posts.forEach((p, i) => {
+    const T0 = p.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.4;
+    shot(keys, T0 - L, T0 - 0.25, [p.x - 2.6, 0.5, 3.2], [p.x - 0.4, 1.4, 0.6], [p.x - 1.6, 0.6, 3.0], [p.x, 1.5, 0.4], 42, 44, 'lin');
+    shot(keys, T0 - 0.25, nx, [p.x + 0.4, 2.1, 3.4], [p.x, 2.4, -0.2], [p.x + 0.25, 2.3, 3.0], [p.x, 2.55, -0.25], 40, 38, 'out');
+  });
+  shot(keys, last + 0.4, hatT + 0.1, [0.6, 1.5, 4.6], [0, 1.4, 2.0], [0.3, 1.75, 3.9], [0, 1.75, 2.0], 36, 32, 'inOut');
+  shot(keys, hatT + 0.1, dur + 0.5, [0.2, 1.8, 3.9], [0, 1.6, 2.0], [0.2, 1.7, 4.2], [0, 1.5, 2.0], 32, 36);
+  const { rig, cuts } = rigOf(keys);
+  return {
+    scene: S, camera: cam,
+    update(t, H) {
+      rig(cam, t, { shake: H.shake, hand: 0.03 });
+      bdat.forEach((b, i) => { const sw = 0.025 * Math.sin(t * 0.8 + b.ph) + b.lean; bamboo.setMatrixAt(i, m4.compose(V3(b.x, 6 * b.s, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(sw * 0.5, 0, sw)), V3(b.s, b.s, b.s))); });
+      bamboo.instanceMatrix.needsUpdate = true;
+      const [x, z] = pose(t), dash = Math.max(0, ...posts.map(p => bell(seg(t, p.T0 - 1.0, p.T0 - 0.5))));
+      P.g.position.set(x, 0, z); P.g.rotation.y = t > last + 0.5 ? lerp(Math.PI / 2, 0, smooth(seg(t, last + 0.5, last + 0.8))) : Math.PI / 2;
+      P.torso.rotation.x = 0.35 * dash;
+      // 揮劍：舉高 → 斜劈
+      const sl = posts.map(p => ({ up: smooth(seg(t, p.T0 - 0.6, p.T0 - 0.3)), cut: ease.out(seg(t, p.T0 - 0.28, p.T0 - 0.14)), rec: smooth(seg(t, p.T0 + 0.1, p.T0 + 0.6)) }));
+      let ax = -0.3, az = 0.1;
+      sl.forEach(s => { if (s.up > 0 && s.rec < 1) { ax = lerp(-0.3, -2.9, s.up); ax = lerp(ax, -0.6, s.cut); az = lerp(0.1, 0.9, s.cut); ax = lerp(ax, -0.3, s.rec); az = lerp(az, 0.1, s.rec); } });
+      const hs = smooth(seg(t, hatT - 0.35, hatT - 0.1)) * (1 - smooth(seg(t, hatT + 0.1, hatT + 0.4)));
+      ax = lerp(ax, -3.1, hs);
+      P.arms[0].rotation.set(ax, 0, -az); P.arms[1].rotation.set(-0.4 * dash, 0, 0.3);
+      swordG.visible = !(t > hatT + 0.45);
+      posts.forEach((p, i) => {
+        const T0 = p.T0, cu = seg(t, T0 - 0.15, T0 + 0.9);
+        p.upper.position.set(0.55 * ease.in(cu), 1.83 - 1.3 * ease.in(cu) * (cu > 0 ? 1 : 0), 0.15 * cu); p.upper.rotation.z = -1.4 * ease.in(cu);
+        p.upper.visible = cu < 0.98;
+        const un = ease.out(seg(t, T0 - 0.02, T0 + 0.45));
+        p.paper.scale.y = Math.max(0.01, un); p.paper.position.y = -0.9 * un - 0.02;
+        p.rod.position.y = -1.78 * un - 0.02;
+        p.sc.rotation.z = 0.03 * Math.sin(t * 1.5 + i);
+        const a = arcs[i], ar = seg(t, T0 - 0.24, T0 + 0.15);
+        a.visible = ar > 0 && ar < 1; a.position.set(p.x - 0.2, 1.85, 0.25); a.rotation.set(0, 0, -0.5 + ar * 0.4); a.material.opacity = 1 - ar;
+        a.scale.setScalar(0.9 + 0.3 * ar);
+      });
+      // 斗笠被切半
+      const hc = seg(t, hatT + 0.2, hatT + 0.95);
+      halves.forEach((h, j) => { const s = j ? 1 : -1; h.position.set(s * 0.45 * ease.in(hc), -1.6 * ease.in(hc), 0); h.rotation.set(0, 0, s * 1.3 * ease.in(hc)); });
+      P.ey.forEach(e => { e.e.scale.y = t > hatT + 0.3 && t < hatT + 0.45 ? 0.15 : 1; e.e.scale.x = e.e.scale.z = 1 + 0.25 * smooth(seg(t, hatT + 0.5, hatT + 0.8)); });
+      sparks.update(t); chips.update(t); leafPts.update(t); mist.update(t);
+      const cf = cutFx(t, cuts);
+      const flashCut = 0.22 * peak(t, times, -0.24, -0.08);
+      return { flash: cf.flash + flashCut, zoom: Math.max(cf.zoom, 0.12 * dash), bloom: 0.9, exposure: 1.0, vignette: 0.7, sat: 1.12, tint: [1.06, 0.98, 0.92], ca: 0.008 * dash };
+    }
+  };
+}
+
+export const SCENES = { pizza, ufo, dive, octopus, sword };

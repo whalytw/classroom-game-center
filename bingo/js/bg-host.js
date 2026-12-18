@@ -280,10 +280,11 @@ function renderBoard(extra = []) {
   if (key === boardKey) return;
   boardKey = key;
   const el = $('numBoard');
-  el.style.setProperty('--cols', n <= 6 ? n * 2 : n);
+  const cols = n <= 6 ? n * 2 : n;
+  el.style.setProperty('--cols', cols); el.style.setProperty('--rows', Math.ceil(max / cols));
   let h = '';
   for (let v = 1; v <= max; v++) h += `<b class="${showNow.has(v) ? 'on' : ''}${lastNums.includes(v) ? ' new' : ''}">${v}</b>`;
-  el.innerHTML = h;
+  el.innerHTML = '<div class="g">' + h + '</div>';
   $('latest').innerHTML = lastNums.length ? lastNums.map(v => `<b>${v}</b>`).join('') : '<span class="dim">還沒開獎</span>';
   $('latest').parentElement.querySelector('h3').textContent = r && status() === 'playing' ? `最新開出（已開 ${showNow.size}／${max}）` : `已開出 ${showNow.size}／${max}`;
 }

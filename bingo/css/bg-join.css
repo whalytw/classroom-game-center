@@ -115,3 +115,41 @@ body.swap .bj-boardwrap { order: 2; }
 .bj-bingo-s { margin-top: 2vh; font-size: clamp(24px, 4.5vh, 44px); font-weight: 900; color: #fff; text-shadow: 0 4px 12px #000; }
 @keyframes bj-bingo { from { transform: scale(0) rotate(-30deg); } }
 @keyframes bj-wobble { to { transform: rotate(-4deg) scale(1.06); } }
+
+/* ---------- 手機 ---------- */
+/* 直式：表格在上（佔滿寬度），側欄在下可捲動 */
+@media (orientation: portrait) and (max-width: 820px) {
+  .bj-game, body.swap .bj-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 8px; gap: 8px; }
+  body.swap .bj-boardwrap { order: 0; }
+  #board { width: min(100%, 58vh); height: min(calc(100vw - 16px), 58vh); }
+  .bj-side { overflow-y: auto; }
+  #tray { flex: none; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
+  #tray .bg-chip { font-size: 1.1rem; border-radius: 9px; }
+  .bj-styles > div { grid-template-columns: repeat(4, 1fr); }
+}
+/* 橫式矮螢幕（手機橫拿）：表格貼齊高度，側欄用剩下的寬度，內容可上下捲動 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bj-game { grid-template-columns: calc(100vh - 12px) minmax(0, 1fr); padding: 6px; gap: 8px; }
+  body.swap .bj-game { grid-template-columns: minmax(0, 1fr) calc(100vh - 12px); }
+  #board { width: calc(100vh - 12px); height: calc(100vh - 12px); }
+  .bj-side { overflow-y: auto; gap: 6px; padding-right: 2px; }
+  .bj-me { padding: 4px 8px; }
+  .bj-me > b { font-size: 1.2rem; }
+  .bj-icon { width: 32px; height: 32px; }
+  .bj-cardx { padding: 8px 10px; border-radius: 12px; }
+  .bj-cardx h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .bj-cardx p { font-size: .85rem; margin: 2px 0; line-height: 1.4; }
+  .bj-btn { padding: .4em .8em; font-size: .9rem; }
+  .bj-btn.go { font-size: 1rem; }
+  .bj-count { font-size: 3rem; }
+  .bj-timer { font-size: 2.2rem; }
+  .bj-wishes b span, .bj-wishes b { font-size: .8rem; }
+  .bj-drawn b { width: 46px; height: 46px; font-size: 1.3rem; }
+  #tray { flex: none; min-height: 0; padding: 6px; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+  #tray .bg-chip { font-size: 1rem; border-radius: 8px; }
+  .bj-styles { padding: 6px; }
+  .bj-styles h3 { font-size: .8rem; margin: 0 0 4px; }
+  .bj-styles > div { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .bj-styles button { font-size: .6rem; padding: 2px 0; }
+  .bj-styles button i { font-size: 1.1rem; }
+}

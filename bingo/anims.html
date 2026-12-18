@@ -2,6 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜開獎動畫檢視</title>
 <link rel="stylesheet" href="css/bg-show.css?v=bg1">
@@ -56,6 +57,7 @@
   <button id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
   <button id="sheet" type="button" title="一次看 8 個畫格">🎞 分鏡</button>
   <button id="mute" type="button">🔊</button>
+  <button id="dim" type="button" title="切換 3D／舊版 2D 動畫">3D</button>
   <span class="sp"></span>
   <span id="hint">← → 換動畫｜點一下畫面才有聲音</span>
 </header>
@@ -81,8 +83,8 @@
   const stage = $('stage'), frames = $('frames'), list = $('list');
   const show = new DrawShow(stage);
   let cur = ids.includes(Q.get('a')) ? Q.get('a') : ids[0], auto = false, muted = false, timer = 0;
-  if (Q.get('k')) $('k').value = Q.get('k');
-  if (Q.get('max')) $('max').value = Q.get('max');
+  if (Q.get('k')) { $('k').value = Q.get('k'); if (!$('k').value) $('k').value = '3'; }
+  if (Q.get('max')) { $('max').value = Q.get('max'); if (!$('max').value) $('max').value = '49'; }
   if (Q.get('nums')) $('nums').value = Q.get('nums');
   const K = () => Number($('k').value), MAX = () => Number($('max').value);
 
@@ -113,21 +115,29 @@
   const step = d => { cur = ids[(ids.indexOf(cur) + d + ids.length) % ids.length]; play(); };
 
   /* 分鏡：整支動畫平均切 8 格（或 ?at=秒數,秒數 指定時間看大圖） */
-  const drawSheet = () => {
+  let sheetSeq = 0;
+  const drawSheet = async () => {
     renderList(); syncURL();
     show.stop();
+    const seq = ++sheetSeq, p3d = await show.ensure3d();
+    if (seq !== sheetSeq) return;
     const k = K(), max = MAX(), nums = pickNums(k, max, true), A = ANIMS[cur], D = A.dur(k);
     const at = Q.get('at');
     frames.style.gridTemplateColumns = at ? '1fr' : '';
     const times = at ? at.split(',').map(Number) : Array.from({ length: 8 }, (_, i) => (D * i) / 7);
     frames.innerHTML = '';
+    if (p3d) p3d.start(cur, nums, max, 'sheet');
     for (const t of times) {
       const f = document.createElement('figure'), cv = document.createElement('canvas'), sc = at ? 1 : 0.5;
       cv.width = 1600 * sc; cv.height = 900 * sc;
       const c = cv.getContext('2d'); c.scale(sc, sc);
-      try { A.draw(c, t, nums, { max, seed: 'sheet' }); } catch (e) { console.error(e); }
+      try {
+        if (p3d) { p3d.frame(t, 1600 * sc, 900 * sc); c.drawImage(p3d.engine.canvas, 0, 0, 1600, 900); }
+        else A.legacy.draw(c, Math.min(t, A.legacy.dur(k)), nums, { max, seed: 'sheet' });
+      } catch (e) { console.error(e); }
       f.innerHTML = `<figcaption>${A.icon} ${A.name}　t = ${t.toFixed(1)} 秒　號碼 ${nums.join('、')}</figcaption>`; f.prepend(cv); frames.appendChild(f);
     }
+    if (p3d) p3d.end();
   };
   const toggleSheet = on => {
     frames.classList.toggle('on', on); $('sheet').classList.toggle('on', on);
@@ -147,6 +157,9 @@
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === ' ') { e.preventDefault(); play(); }
   });
+  const is2d = (() => { try { return localStorage.getItem('cgcBingo.anim2d') === '1'; } catch { return false; } })();
+  $('dim').textContent = is2d ? '2D 舊版' : '3D';
+  $('dim').addEventListener('click', () => { try { localStorage.setItem('cgcBingo.anim2d', is2d ? '0' : '1'); } catch { /* 略過 */ } location.reload(); });
   window.addEventListener('pointerup', unlockAudio, { capture: true });
   window.__show = show;
   if (Q.get('sheet')) toggleSheet(true); else play();

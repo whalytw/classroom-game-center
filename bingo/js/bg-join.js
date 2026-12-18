@@ -520,11 +520,15 @@ function pickStyle(id) {
   writeBoard(false);
   render();
 }
+let lastRandom = 0;
 function onTool(e) {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
-  if (act === 'random' && !locked()) { cells = fillRandom(cells, N()); board.setCells(cells); writeBoard(false); sfx('roll'); render(); board.grid.classList.remove('shuffle'); void board.grid.offsetWidth; board.grid.classList.add('shuffle'); }
+  if (act === 'random' && !locked()) {
+    if (Date.now() - lastRandom < 500) return;
+    lastRandom = Date.now(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 500);
+    cells = fillRandom([], N()); board.setCells(cells); writeBoard(false); sfx('roll'); render(); board.grid.classList.remove('shuffle'); void board.grid.offsetWidth; board.grid.classList.add('shuffle'); }
   if (act === 'clear' && !locked()) { if (!cells.some(Boolean) || confirm('確定把表格全部清空？')) { cells = Array(N() * N()).fill(0); board.setCells(cells); writeBoard(false); render(); } }
   if (act === 'confirm') confirmWishes(false);
 }

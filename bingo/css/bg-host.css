@@ -82,10 +82,11 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-phase.pick { background: linear-gradient(90deg, rgba(255, 111, 177, .25), rgba(255, 255, 255, .04)); }
 .bh-phase.quiz { background: linear-gradient(90deg, rgba(60, 207, 122, .25), rgba(255, 255, 255, .04)); }
 .bh-phase.draw { background: linear-gradient(90deg, rgba(255, 211, 77, .3), rgba(255, 255, 255, .04)); }
-.bh-livebody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; }
+.bh-livebody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 28%, 300px); gap: 12px; }
 /* 號碼看板：1～N² 全部列出，開出的亮起來 */
-.bh-nums { --cols: 10; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: .5vmin; align-content: center; min-height: 0; container-type: size; }
-.bh-nums b { display: grid; place-items: center; aspect-ratio: 1; max-height: calc((100cqh - 9 * .5vmin) / 10); margin: auto; width: 100%; border-radius: 22%; background: #15243f; color: #4a6188; font: 900 clamp(14px, 2.6vmin, 40px) / 1 "Arial Black", sans-serif; border: 2px solid #22375c; transition: background .4s, color .4s; }
+.bh-nums { min-width: 0; min-height: 0; overflow: hidden; container-type: size; display: grid; place-items: center; }
+.bh-nums .g { --gap: .6vmin; --cell: min(calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows))); display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell); gap: var(--gap); }
+.bh-nums b { display: grid; place-items: center; min-width: 0; overflow: hidden; border-radius: 22%; background: #15243f; color: #4a6188; font: 900 calc(var(--cell) * .42) / 1 "Arial Black", sans-serif; border: 2px solid #22375c; transition: background .4s, color .4s; }
 .bh-nums b.on { background: linear-gradient(#ffe27a, #ffb52e); color: #3a2200; border-color: #fff3c0; box-shadow: 0 0 12px rgba(255, 200, 60, .45); }
 .bh-nums b.new { animation: bh-new 1.1s ease-out 2; background: linear-gradient(#ff8ac4, #ff4f9a); color: #fff; border-color: #fff; }
 @keyframes bh-new { 30% { transform: scale(1.3); box-shadow: 0 0 30px #ff6fb1; } }
@@ -94,7 +95,7 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-latest, .bh-top { background: rgba(255, 255, 255, .05); border-radius: 14px; padding: 10px 12px; }
 .bh-top { flex: 1; min-height: 0; overflow: auto; }
 #latest { display: flex; flex-wrap: wrap; gap: 8px; }
-#latest b { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #141414; font: 900 1.9rem/1 "Arial Black", sans-serif; box-shadow: 0 0 0 4px #ffcc33; }
+#latest b { display: grid; place-items: center; width: clamp(44px, 4.2vw, 64px); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #141414; font: 900 clamp(1.2rem, 2vw, 1.9rem)/1 "Arial Black", sans-serif; box-shadow: 0 0 0 4px #ffcc33; }
 .bh-top .row { display: flex; align-items: center; gap: 6px; padding: 5px 4px; border-bottom: 1px solid rgba(255, 255, 255, .06); font-weight: 700; }
 .bh-top .row b { font-size: 1.3rem; color: var(--gold); }
 .bh-top .row span { margin-left: auto; color: var(--dim); font-size: .9rem; }

@@ -1,0 +1,87 @@
+/* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
+   每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
+   這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg1';
+import { Hud, PX, hitFx, seg } from './bg-3d-kit.js?v=bg1';
+import { META } from './bg-anim-meta.js?v=bg1';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg1';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg1';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg1';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg1';
+
+export const SCENES = Object.assign({}, A1, A2, A3, A4);
+
+export class Player3D {
+  constructor(canvas) {
+    this.engine = new Engine(canvas);
+    this.inst = null; this.hud = null;
+  }
+  has(id) { return !!SCENES[id]; }
+  start(id, nums, max, seed) {
+    this.end();
+    const M = META[id], k = nums.length, times = M.times(k), dur = M.dur(k);
+    const build = SCENES[id] || SCENES.slot;
+    const X = { nums, max, seed: String(seed), times, dur, k, env: this.engine.env, mobile: this.engine.mobile };
+    const inst = build(X);
+    if (!inst.scene.environment) inst.scene.environment = this.engine.env;
+    if (inst.scene.userData.envI === undefined) inst.scene.environmentIntensity = 0.6; else inst.scene.environmentIntensity = inst.scene.userData.envI;
+    this.hud = new Hud(nums, times, this.engine.env, inst.hud || {});
+    this.inst = inst; this.times = times; this.dur = dur;
+    // 預熱：開獎前有 1.6 秒空檔（DRAW_LEAD），趁這時把所有物件（含之後才出現的）的著色器編好、貼圖先上傳，
+    // 避免動畫進行到一半第一次出現某物件時卡頓
+    this.prewarm(inst.scene, inst.camera); this.prewarm(this.hud.scene, this.hud.camera);
+    // 實際渲染幾個關鍵時刻（每個開獎瞬間、結尾），讓真正用到的著色器變體都先編好
+    const c = this.engine.canvas, w = c.clientWidth || 640, h = c.clientHeight || 360;
+    this.warming = true;
+    this.showAll = true; try { this.frame(times[0] + 0.75, w, h); } catch { /* 略過 */ } this.showAll = false;
+    [0.8, times[0] + 0.3, ...times.map(x => x + 0.75), times[k - 1] + 1.3, dur - 0.4].forEach(t => { try { this.frame(t, w, h); } catch { /* 略過 */ } });
+    this.warming = false; this.engine.lastT = 0;
+  }
+  prewarm(scene, camera) {
+    const R = this.engine.renderer, hidden = [], texs = new Set();
+    scene.traverse(o => {
+      if (!o.visible) { hidden.push(o); o.visible = true; }
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      ms.forEach(m => {
+        for (const key in m) { const v = m[key]; if (v && v.isTexture) texs.add(v); }
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) texs.add(u.value);
+      });
+    });
+    try { R.compile(scene, camera); } catch { /* 略過 */ }
+    texs.forEach(t => { try { R.initTexture(t); } catch { /* 略過 */ } });
+    hidden.forEach(o => { o.visible = false; });
+  }
+  frame(t, cssW, cssH) {
+    const E = this.engine, I = this.inst;
+    if (!I) return;
+    if (!this.warming) E.adapt(performance.now());
+    E.resize(cssW, cssH);
+    const H = hitFx(t, this.times, I.hitOpts || {});
+    const fx = I.update(t, H) || {};
+    E.fitCamera(I.camera);
+    PX.value = E.h / (2 * Math.tan(THREE.MathUtils.degToRad(I.camera.fov) / 2));
+    E.fitCamera(this.hud.camera);
+    this.hud.px.value = E.h / (2 * Math.tan(THREE.MathUtils.degToRad(this.hud.camera.fov) / 2));
+    this.hud.update(t);
+    const f = Object.assign({}, fx);
+    f.flash = Math.max(fx.flash || 0, H.flash);
+    f.ca = (fx.ca ?? 0.0025) + H.ca;
+    f.bloom = (fx.bloom ?? 0.9) + H.bloomAdd * 0.5;
+    f.fade = Math.max(fx.fade || 0, 1 - seg(t, 0, 0.5));
+    f.bars = Math.max(fx.bars || 0, 0.11 * (1 - seg(t, 1.4, 2.4)));
+    if (this.showAll) {
+      // 預熱用：全部物件都顯示、不做視錐剔除，畫一次就把所有實際用到的著色器編好
+      const back = [];
+      for (const sc of [I.scene, this.hud.scene]) sc.traverse(o => { back.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      E.render(I.scene, I.camera, f, this.hud, t);
+      back.forEach(([o, v, c]) => { o.visible = v; o.frustumCulled = c; });
+      return;
+    }
+    E.render(I.scene, I.camera, f, this.hud, t);
+  }
+  end() {
+    if (this.inst) { try { disposeScene(this.inst.scene); this.inst.dispose?.(); } catch { /* 略過 */ } }
+    if (this.hud) { try { disposeScene(this.hud.scene); } catch { /* 略過 */ } }
+    this.inst = null; this.hud = null;
+  }
+}

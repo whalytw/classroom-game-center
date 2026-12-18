@@ -3,7 +3,8 @@
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
 import { seeded } from './bg-common.js?v=bg1';
-import { sfx } from './bg-audio.js?v=bg1';
+import { sfx, music, stopMusic } from './bg-audio.js?v=bg1';
+import { META } from './bg-anim-meta.js?v=bg1';
 import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg1';
 import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg1';
 import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg1';
@@ -525,38 +526,72 @@ function drawHen(c, x, y, o) {
   c.restore();
 }
 
-/* ---------- 其他 16 支：設定頁顯示「製作中」 ---------- */
-export const ANIMS = {
+/* ======================================================================
+   20 支開獎動畫：時間表與配樂在 bg-anim-meta.js；畫面優先用 3D 版（bg-3d-*.js，第一次需要時才載入 three.js），
+   裝置不支援 WebGL、載入失敗或網址加 ?anim2d=1 時，改用上面的 2D 版（舊版保留當備援）。
+   ====================================================================== */
+const LEGACY = {
   slot, balls, bull, hen,
   gacha, stick, dice, scratch,
   rocket, firework, whale, dinoegg,
   magic, claw, cat, pizza,
   ufo, dive, octopus, sword
 };
+export const ANIMS = {};
+for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
 export const READY_ANIMS = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
-export const animDur = (id, k) => Math.round((ANIMS[id]?.ready ? ANIMS[id] : slot).dur(k) * 1000);
+export const animDur = (id, k) => Math.round((ANIMS[id] || ANIMS.slot).dur(k) * 1000);
 export function pickAnim(list, rnd = Math.random, avoid) {
   let pool = (list && list.length ? list : READY_ANIMS).filter(id => ANIMS[id]?.ready);
   if (!pool.length) pool = READY_ANIMS;
   if (pool.length > 1 && avoid) pool = pool.filter(id => id !== avoid);
   return pool[Math.floor(rnd() * pool.length)];
 }
+/* 2D 備援：舊動畫照自己的節奏播，播完停在最後一格，直到 3D 時間表的結尾 */
+const draw2d = (A, c, t, nums, ctx) => { const L = A.legacy; L.draw(c, Math.min(t, L.dur(nums.length)), nums, ctx); };
 
-/* ---------- 播放器：全螢幕變暗 → 動畫 → 「本輪開出」字卡 → 淡出 ---------- */
+/* ---------- 3D 播放器載入 ---------- */
+const want2d = () => { try { return /[?&]anim2d=1/.test(location.search) || localStorage.getItem('cgcBingo.anim2d') === '1'; } catch { return false; } };
+let p3dPromise = null;
+export function load3d() {
+  if (want2d()) return Promise.resolve(null);
+  if (!p3dPromise) {
+    const c = document.createElement('canvas');
+    const ok = !!(c.getContext('webgl2'));
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg1').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+  }
+  return p3dPromise;
+}
+
+/* ---------- 播放器：全螢幕 → 動畫 → 「本輪開出」字卡 → 淡出 ---------- */
 export class DrawShow {
   constructor(parent = document.body) {
     const el = this.el = document.createElement('div');
     el.className = 'bg-show hidden';
-    el.innerHTML = '<canvas></canvas><div class="bg-show-title"></div><div class="bg-show-sum"></div>';
+    el.innerHTML = '<canvas class="c2d"></canvas><canvas class="c3d"></canvas><div class="bg-show-cap"><i></i><span><b></b><small></small></span></div><div class="bg-show-title"></div><div class="bg-show-sum"></div><div class="bg-show-load">開獎動畫載入中…</div>';
     parent.appendChild(el);
-    this.canvas = el.querySelector('canvas');
+    this.canvas = el.querySelector('.c2d');
+    this.gl = el.querySelector('.c3d');
+    this.cap = el.querySelector('.bg-show-cap');
     this.title = el.querySelector('.bg-show-title');
     this.sum = el.querySelector('.bg-show-sum');
     this.cur = null;
     this.raf = 0;
+    this.p3d = null;      // Player3D（載入後才有）
+    this.mode3d = !want2d();
     window.addEventListener('resize', () => this.resize());
+    // 頁面閒下來後先在背景載入 3D（第一輪開獎時就不用等）
+    setTimeout(() => this.ensure3d(), 1200);
   }
   get playing() { return !!this.cur; }
+  ensure3d() {
+    if (!this.mode3d) return Promise.resolve(null);
+    return load3d().then(mod => {
+      if (!mod) { this.mode3d = false; return null; }
+      if (!this.p3d) { try { this.p3d = new mod.Player3D(this.gl); } catch (e) { console.warn('WebGL 初始化失敗，改用 2D', e); this.mode3d = false; } }
+      return this.p3d;
+    });
+  }
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), r = this.el.getBoundingClientRect();
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
@@ -564,43 +599,69 @@ export class DrawShow {
   /* key：同一輪只播一次；startAt：動畫第 0 秒的時間（伺服器時間，毫秒）；now：取得伺服器時間的函式 */
   play({ key, id, nums, max, startAt, now, title, onEnd }) {
     if (this.cur && this.cur.key === key) return;
-    const A = ANIMS[id]?.ready ? ANIMS[id] : slot, k = nums.length;
+    this.endInst();
+    const A = ANIMS[id] || ANIMS.slot, k = nums.length;
     const dur = A.dur(k);
-    const cues = A.cues(k).sort((a, b) => a[0] - b[0]);
-    this.cur = { key, A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, lastT: null, onEnd, seed: key, summed: false };
-    this.el.classList.remove('hidden', 'out', 'sumon');
+    const cues = A.cues(k);
+    const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false };
+    this.el.classList.remove('hidden', 'out', 'sumon', 'capon', 'is3d', 'loading');
     this.sum.innerHTML = '';
     this.title.innerHTML = title || '';
+    this.cap.querySelector('i').textContent = A.icon;
+    this.cap.querySelector('b').textContent = A.name;
+    this.cap.querySelector('small').textContent = `本輪開出 ${k} 個號碼`;
     this.resize();
+    // 3D：已載入就馬上建場景；還在載入就先等（最多 4 秒，超過這輪改用 2D）
+    if (this.mode3d) {
+      S.wait = performance.now();
+      this.ensure3d().then(p => {
+        if (this.cur !== S || !p) return;
+        try { p.start(S.id, S.nums, S.max, S.seed); S.inst = true; this.el.classList.add('is3d'); } catch (e) { console.error('3D 場景建立失敗', e); S.inst = false; S.wait = 0; }
+      });
+    }
     cancelAnimationFrame(this.raf);
     const loop = () => { if (!this.cur) return; this.frame(); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
   }
+  endInst() { if (this.p3d) this.p3d.end(); }
   stop() {
     cancelAnimationFrame(this.raf);
     this.cur = null;
+    this.endInst();
+    stopMusic();
     this.el.classList.add('hidden');
   }
   frame() {
-    const S = this.cur, t = (S.now() - S.startAt) / 1000;
-    const c = this.canvas.getContext('2d'), cw = this.canvas.width, ch = this.canvas.height;
-    const s = Math.min(cw / W, ch / H), ox = (cw - W * s) / 2, oy = (ch - H * s) / 2;
-    const tt = clamp(t, 0, S.dur);
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch);
-    c.setTransform(s, 0, 0, s, ox, oy);
-    c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-    try { S.A.draw(c, tt, S.nums, { max: S.max, seed: S.seed }); } catch (e) { console.error(e); }
-    c.restore();
+    const S = this.cur, t = (S.now() - S.startAt) / 1000, tt = clamp(t, 0, S.dur);
+    const waiting = this.mode3d && !S.inst && S.wait && performance.now() - S.wait < 4000;
+    this.el.classList.toggle('loading', waiting && t > 0);
+    if (S.inst && this.p3d) {
+      const r = this.el.getBoundingClientRect();
+      try { this.p3d.frame(tt, r.width, r.height); } catch (e) { console.error(e); S.inst = false; S.wait = 0; this.el.classList.remove('is3d'); }
+    } else if (!waiting) {
+      if (S.wait) { S.wait = 0; this.el.classList.remove('is3d'); }
+      const c = this.canvas.getContext('2d'), cw = this.canvas.width, ch = this.canvas.height;
+      const s = Math.min(cw / W, ch / H), ox = (cw - W * s) / 2, oy = (ch - H * s) / 2;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch);
+      c.setTransform(s, 0, 0, s, ox, oy);
+      c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
+      try { draw2d(S.A, c, tt, S.nums, { max: S.max, seed: S.seed }); } catch (e) { console.error(e); }
+      c.restore();
+    }
     this.el.classList.toggle('pre', t < 0);
+    this.el.classList.toggle('capon', t > 0.35 && t < 3.0);
+    // 配樂：開始播（或中途加入）時排一次
+    if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length), t); }
     // 音效：只播「剛經過」的提示點（中途加入時不會一次全部響）
     while (S.ci < S.cues.length && S.cues[S.ci][0] <= t) {
-      if (t - S.cues[S.ci][0] < 0.3) sfx(S.cues[S.ci][1]);
+      const c = S.cues[S.ci];
+      if (t - c[0] < 0.3) sfx(c[1], ...c.slice(2));
       S.ci++;
     }
     if (t >= S.dur && !S.summed) {
       S.summed = true;
-      this.sum.innerHTML = `<small>本輪開出</small><div>${S.nums.map((n, i) => `<b style="--i:${i}">${n}</b>`).join('')}</div>`;
+      this.sum.innerHTML = `<small>本輪開出</small><div>${S.nums.map((n, i) => `<b style="--i:${i};--c:${ballColorCss(n)}">${n}</b>`).join('')}</div>`;
       this.el.classList.add('sumon');
     }
     if (t >= S.dur + SUMMARY_MS / 1000) {
@@ -608,8 +669,17 @@ export class DrawShow {
       this.el.classList.add('out');
       cancelAnimationFrame(this.raf);
       this.cur = null;
-      setTimeout(() => { if (!this.cur) this.el.classList.add('hidden'); }, 450);
+      setTimeout(() => { if (!this.cur) { this.el.classList.add('hidden'); this.endInst(); } }, 450);
       if (done) done();
     }
   }
+  /* 檢視頁的分鏡：在指定秒數算一張圖，畫到 ctx（3D 版要先 play 過、場景已建好） */
+  snapshot(t, ctx, w, h) {
+    if (!this.p3d || !this.cur?.inst) return false;
+    this.p3d.frame(t, w, h);
+    ctx.drawImage(this.gl, 0, 0, w, h);
+    return true;
+  }
 }
+const BCOL = ['#ffc21a', '#2f86ff', '#ff4040', '#8f9aa6', '#22c063', '#ff7a1f', '#a55cff', '#ff4fa8', '#13c2c2', '#5b6cff'];
+const ballColorCss = n => BCOL[Math.floor((n - 1) / 10) % BCOL.length];
