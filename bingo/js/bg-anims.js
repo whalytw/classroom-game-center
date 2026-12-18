@@ -4,107 +4,10 @@
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
 import { seeded } from './bg-common.js?v=bg1';
 import { sfx } from './bg-audio.js?v=bg1';
-
-export const SUMMARY_MS = 1900;   // 動畫結束後「本輪開出」字卡停留多久
-const W = 1600, H = 900;
-
-/* ---------- 小工具 ---------- */
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const lerp = (a, b, k) => a + (b - a) * k;
-const seg = (t, a, b) => clamp((t - a) / (b - a));
-const outCubic = k => 1 - Math.pow(1 - k, 3);
-const inQuad = k => k * k;
-const outBack = (k, s = 1.8) => 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
-const outBounce = k => {
-  const n = 7.5625, d = 2.75;
-  if (k < 1 / d) return n * k * k;
-  if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75;
-  if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375;
-  return n * (k -= 2.625 / d) * k + 0.984375;
-};
-const spread = (k, a, b) => (k === 1 ? [(a + b) / 2 + 0.6] : Array.from({ length: k }, (_, i) => a + i * (b - a) / (k - 1)));
-const hashN = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const FONT = '"Arial Black", "Microsoft JhengHei", sans-serif';
-const COMIC = 'Impact, "Arial Black", "Microsoft JhengHei", sans-serif';
-
-function txt(c, s, x, y, size, o = {}) {
-  c.save();
-  c.translate(x, y);
-  if (o.rot) c.rotate(o.rot);
-  if (o.scale != null) c.scale(o.scale, o.scale);
-  c.font = `${o.weight || 900} ${size}px ${o.font || FONT}`;
-  c.textAlign = o.align || 'center';
-  c.textBaseline = 'middle';
-  c.lineJoin = 'round';
-  if (o.stroke) { c.lineWidth = o.lw || size * 0.16; c.strokeStyle = o.stroke; c.strokeText(s, 0, 0); }
-  c.fillStyle = o.fill || '#fff';
-  c.fillText(s, 0, 0);
-  c.restore();
-}
-function poly(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
-function ellipse(c, x, y, rx, ry, rot = 0) { c.beginPath(); c.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot, 0, Math.PI * 2); }
-function ink(c, fill, lw = 6, stroke = '#141414') { if (fill) { c.fillStyle = fill; c.fill(); } if (lw) { c.lineWidth = lw; c.strokeStyle = stroke; c.lineJoin = 'round'; c.stroke(); } }
-function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
-/* 爆炸星（漫畫對話框） */
-function burst(c, x, y, r1, r2, n, fill, rot = 0, lw = 7) {
-  const pts = [];
-  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? r2 : r1 * (0.85 + 0.3 * hashN(i, n)); pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
-  poly(c, pts); ink(c, fill, lw);
-}
-/* 號碼球：彩色外圈、白色圓心、大號碼 */
-function ball(c, x, y, r, n, col, o = {}) {
-  c.save();
-  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-  g.addColorStop(0, '#fff'); g.addColorStop(0.25, col); g.addColorStop(1, shade(col, -0.45));
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
-  if (o.lw !== 0) { c.lineWidth = o.lw || Math.max(2, r * 0.06); c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(); }
-  if (n != null) {
-    c.beginPath(); c.arc(x, y, r * 0.62, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
-    const s = String(n);
-    txt(c, s, x, y + r * 0.04, r * (s.length >= 3 ? 0.52 : 0.72), { fill: '#141414' });
-  }
-  c.restore();
-}
-function shade(hex, k) {
-  const v = parseInt(hex.slice(1), 16), f = x => clamp(Math.round(k < 0 ? x * (1 + k) : x + (255 - x) * k), 0, 255);
-  return '#' + [f(v >> 16), f((v >> 8) & 255), f(v & 255)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-function halftone(c, x0, y0, w, h, col, step, rmax, fade) {
-  c.fillStyle = col;
-  for (let y = y0; y < y0 + h; y += step) for (let x = x0 + ((y / step) % 2) * step / 2; x < x0 + w; x += step) {
-    const r = rmax * (fade ? clamp(fade(x, y)) : 1);
-    if (r > 0.4) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
-  }
-}
-function speedLines(c, cx, cy, r0, r1, n, seed, alpha, col = '#141414') {
-  c.save(); c.globalAlpha = alpha; c.fillStyle = col;
-  for (let i = 0; i < n; i++) {
-    const a = hashN(i, seed) * Math.PI * 2, w = 0.006 + hashN(seed, i) * 0.012;
-    c.beginPath();
-    c.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-    c.lineTo(cx + Math.cos(a - w) * r0, cy + Math.sin(a - w) * r0);
-    c.lineTo(cx + Math.cos(a + w) * r0, cy + Math.sin(a + w) * r0);
-    c.fill();
-  }
-  c.restore();
-}
-function puff(c, x, y, r, col, alpha) {
-  c.save(); c.globalAlpha = alpha; c.fillStyle = col;
-  [[0, 0, 1], [-0.7, 0.2, 0.7], [0.7, 0.15, 0.75], [0.2, -0.5, 0.65]].forEach(([dx, dy, s]) => { c.beginPath(); c.arc(x + dx * r, y + dy * r, r * s, 0, Math.PI * 2); c.fill(); });
-  c.restore();
-}
-/* 號碼牌（白底圓形、粗黑框）：用在鬥牛、下蛋這些「東西上寫號碼」的場景 */
-function tag(c, x, y, r, n, k, col = '#ffe600') {
-  const s = outBack(k);
-  if (s <= 0) return;
-  c.save(); c.translate(x, y); c.scale(s, s);
-  burst(c, 0, 0, r * 1.25, r * 1.02, 12, col, 0.2, 6);
-  c.beginPath(); c.arc(0, 0, r * 0.86, 0, Math.PI * 2); ink(c, '#fff', 6);
-  const str = String(n);
-  txt(c, str, 0, 2, r * (str.length >= 3 ? 0.72 : 0.98), { fill: '#141414', font: FONT });
-  c.restore();
-}
-const PALETTE = ['#ff4d4d', '#ffb020', '#ffe23a', '#4cd964', '#33b5ff', '#8a6bff', '#ff5fb8', '#22d3c5'];
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg1';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg1';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg1';
+export { SUMMARY_MS };
 
 /* ======================================================================
    1. 拉霸老虎機：拉桿 → 滾輪狂轉 → 一個一個「喀」停下，最後一輪慢動作 → JACKPOT
@@ -623,13 +526,12 @@ function drawHen(c, x, y, o) {
 }
 
 /* ---------- 其他 16 支：設定頁顯示「製作中」 ---------- */
-const soon = (name, icon) => ({ name, icon, ready: false });
 export const ANIMS = {
   slot, balls, bull, hen,
-  gacha: soon('扭蛋機', '🥚'), stick: soon('廟宇籤筒', '🎋'), dice: soon('十面骰子', '🎲'), scratch: soon('刮刮樂', '🪙'),
-  rocket: soon('火箭升空', '🚀'), firework: soon('夏日煙火', '🎆'), whale: soon('鯨魚噴水', '🐋'), dinoegg: soon('恐龍蛋孵化', '🦖'),
-  magic: soon('魔術帽', '🎩'), claw: soon('抓娃娃機', '🧸'), cat: soon('貓咪推杯子', '🐱'), pizza: soon('披薩師傅', '🍕'),
-  ufo: soon('外星飛碟', '🛸'), dive: soon('跳水選手', '🤿'), octopus: soon('章魚舉牌', '🐙'), sword: soon('武俠劍客', '🗡️')
+  gacha, stick, dice, scratch,
+  rocket, firework, whale, dinoegg,
+  magic, claw, cat, pizza,
+  ufo, dive, octopus, sword
 };
 export const READY_ANIMS = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
 export const animDur = (id, k) => Math.round((ANIMS[id]?.ready ? ANIMS[id] : slot).dur(k) * 1000);

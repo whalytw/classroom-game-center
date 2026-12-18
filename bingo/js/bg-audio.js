@@ -70,7 +70,24 @@ const SFX = {
   bingo: () => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone('sawtooth', f, f, 0.2, 0.12, i * 0.11)); },
   wish: () => tone('sine', 880, 1320, 0.08, 0.15),
   go: () => { tone('square', 660, 660, 0.12, 0.15); tone('square', 990, 990, 0.3, 0.15, 0.14); },
-  count: () => tone('sine', 880, 880, 0.1, 0.2)
+  count: () => tone('sine', 880, 880, 0.1, 0.2),
+  /* 第三階段動畫用 */
+  rattle: () => { for (let i = 0; i < 9; i++) noise(0.04, 0.18, 2200 + (i % 3) * 500, 3, i * 0.06); },
+  crank: () => { for (let i = 0; i < 4; i++) { noise(0.05, 0.3, 900, 4, i * 0.12); tone('square', 220, 160, 0.05, 0.08, i * 0.12); } },
+  crack: () => { noise(0.08, 0.45, 3500, 1.5); noise(0.05, 0.3, 1800, 2, 0.06); },
+  boom: () => { tone('sine', 140, 35, 0.8, 0.5); noise(1.1, 0.45, 600, 0.6, 0, 'lowpass', 120); },
+  splash: () => { noise(0.6, 0.45, 1400, 0.5, 0, 'bandpass', 500); tone('sine', 300, 80, 0.2, 0.2); },
+  meow: () => { tone('sawtooth', 520, 820, 0.18, 0.08); tone('sawtooth', 820, 420, 0.35, 0.08, 0.17); },
+  laser: () => tone('square', 1800, 200, 0.35, 0.1),
+  slash: () => { noise(0.18, 0.4, 5000, 0.6, 0, 'highpass'); tone('sine', 2600, 1200, 0.15, 0.08); },
+  scratch: () => { for (let i = 0; i < 5; i++) noise(0.07, 0.25, 4000, 1, i * 0.09, 'highpass'); },
+  rocket: () => noise(2.2, 0.4, 200, 0.5, 0, 'lowpass', 900),
+  beep: () => tone('sine', 1200, 1200, 0.12, 0.18),
+  shatter: () => { for (let i = 0; i < 7; i++) tone('triangle', 2400 + i * 350, 1800, 0.07, 0.09, i * 0.035); noise(0.25, 0.3, 4500, 1); },
+  sparkle: () => { for (let i = 0; i < 6; i++) tone('sine', 1800 + i * 260, 2400 + i * 260, 0.08, 0.07, i * 0.05); },
+  whistle: () => tone('sine', 600, 1800, 0.9, 0.08),
+  clap: () => { for (let i = 0; i < 6; i++) noise(0.05, 0.3, 1500, 1, i * 0.11 + (i % 2) * 0.03); },
+  splat: () => { noise(0.18, 0.5, 700, 0.7, 0, 'lowpass'); tone('sine', 180, 60, 0.15, 0.3); }
 };
 export function sfx(name) {
   if (!ac || !vol || !SFX[name]) return;

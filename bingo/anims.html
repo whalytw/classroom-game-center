@@ -6,47 +6,134 @@
 <title>賓果連線｜開獎動畫檢視</title>
 <link rel="stylesheet" href="css/bg-show.css?v=bg1">
 <style>
-  body { margin: 0; background: #0b1424; color: #eaf3ff; font: 16px "Microsoft JhengHei", system-ui, sans-serif; }
-  header { position: fixed; z-index: 1000; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(11, 20, 36, .9); }
-  header b { font-size: 1.2rem; margin-right: 8px; }
-  button, select { font: inherit; border: 0; border-radius: 10px; padding: .4em .9em; background: #2b4a72; color: #fff; font-weight: 800; cursor: pointer; }
+  :root { --side: 270px; --top: 58px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1424; color: #eaf3ff; font: 16px "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; overflow: hidden; }
+  button, select, input { font: inherit; border: 0; border-radius: 10px; padding: .4em .8em; background: #2b4a72; color: #fff; font-weight: 800; }
+  button { cursor: pointer; }
   button.on { background: #ffd34d; color: #3a2a00; }
-  button:disabled { opacity: .35; cursor: default; }
-  .bg-show { top: 54px; }
-  #hint { color: #93acc9; font-size: .9rem; }
+  input[type=text] { width: 9em; background: #13243d; border: 2px solid #2b4a72; font-weight: 700; }
+  header { position: fixed; left: 0; right: 0; top: 0; height: var(--top); display: flex; gap: 10px; align-items: center; padding: 0 14px; background: #0f1d33; border-bottom: 1px solid #1f3352; z-index: 10; }
+  header h1 { font-size: 1.2rem; margin: 0 8px 0 0; white-space: nowrap; }
+  header label { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .95rem; color: #b9cce6; }
+  header .sp { flex: 1; }
+  #hint { color: #7f98b8; font-size: .85rem; white-space: nowrap; }
+  aside { position: fixed; left: 0; top: var(--top); bottom: 0; width: var(--side); overflow-y: auto; padding: 10px; background: #0d192c; border-right: 1px solid #1f3352; z-index: 5; }
+  aside button { display: flex; width: 100%; align-items: center; gap: 10px; margin-bottom: 6px; padding: .55em .8em; background: #16294a; text-align: left; }
+  aside button .ic { font-size: 1.4rem; width: 1.6em; text-align: center; }
+  aside button .nm { flex: 1; }
+  aside button small { color: #8fb0d8; font-weight: 600; }
+  aside button.on small { color: #6a5200; }
+  aside .no { color: #7f98b8; font-weight: 600; font-size: .8rem; width: 1.6em; }
+  #stage { position: fixed; left: var(--side); top: var(--top); right: 0; bottom: 0; background: #000; }
+  #stage .bg-show { position: absolute; }
+  #idle { position: absolute; inset: 0; display: grid; place-items: center; color: #7f98b8; font-size: 1.3rem; }
+  #frames { position: absolute; inset: 0; z-index: 950; overflow: auto; background: #0b1424; display: none; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px; align-content: start; }
+  #frames.on { display: grid; }
+  #frames figure { margin: 0; } #frames canvas { width: 100%; display: block; border-radius: 6px; } #frames figcaption { font-size: .85rem; color: #93acc9; padding: 2px 4px; }
+  @media (max-width: 900px) {
+    :root { --side: 0px; --top: 104px; }
+    header { height: auto; flex-wrap: wrap; padding: 8px; }
+    aside { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 64px; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px; }
+    aside button { width: auto; flex: none; margin: 0; } aside button small, aside .no { display: none; }
+    #stage { bottom: 64px; }
+    #hint { display: none; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <b>開獎動畫檢視</b>
-  <span id="list"></span>
+  <h1>🎬 開獎動畫檢視</h1>
   <label>號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-  <label>表格 <select id="max"><option value="25">5×5</option><option value="49">7×7</option><option value="100">10×10</option></select></label>
-  <button id="again" type="button">↻ 重播</button>
-  <span id="hint">點一下畫面才會有聲音</span>
+  <label>表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
+  <label>號碼 <input id="nums" type="text" placeholder="隨機（可填 7,18,100）"></label>
+  <button id="again" type="button" title="空白鍵">↻ 重播</button>
+  <button id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
+  <button id="sheet" type="button" title="一次看 8 個畫格">🎞 分鏡</button>
+  <button id="mute" type="button">🔊</button>
+  <span class="sp"></span>
+  <span id="hint">← → 換動畫｜點一下畫面才有聲音</span>
 </header>
+<aside id="list"></aside>
+<main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div></main>
 <script type="module">
   import { ANIMS, DrawShow } from './js/bg-anims.js?v=bg1';
-  import { unlockAudio } from './js/bg-audio.js?v=bg1';
-  const show = new DrawShow(document.body);
-  let cur = new URLSearchParams(location.search).get('a') || 'slot';
-  const list = document.getElementById('list');
-  list.innerHTML = Object.entries(ANIMS).map(([id, a]) => `<button type="button" data-a="${id}" ${a.ready ? '' : 'disabled title="製作中"'}>${a.icon} ${a.name}</button>`).join(' ');
-  const play = () => {
-    const k = Number(document.getElementById('k').value), max = Number(document.getElementById('max').value);
-    const pool = Array.from({ length: max }, (_, i) => i + 1).sort(() => Math.random() - .5);
-    list.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === cur));
-    show.stop();
-    const key = 'p' + Date.now();
-    show.play({ key, id: cur, nums: pool.slice(0, k), max, startAt: Date.now() + 1200, now: () => Date.now(), title: `第 1 輪開獎｜${ANIMS[cur].name}`, onEnd: () => setTimeout(play, 1500) });
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg1';
+  const $ = id => document.getElementById(id);
+  const Q = new URLSearchParams(location.search);
+  const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
+  const stage = $('stage'), frames = $('frames'), list = $('list');
+  const show = new DrawShow(stage);
+  let cur = ids.includes(Q.get('a')) ? Q.get('a') : ids[0], auto = false, muted = false, timer = 0;
+  if (Q.get('k')) $('k').value = Q.get('k');
+  if (Q.get('max')) $('max').value = Q.get('max');
+  if (Q.get('nums')) $('nums').value = Q.get('nums');
+  const K = () => Number($('k').value), MAX = () => Number($('max').value);
+
+  const renderList = () => {
+    list.innerHTML = ids.map((id, i) => { const a = ANIMS[id]; return `<button type="button" data-a="${id}" class="${id === cur ? 'on' : ''}"><span class="no">${i + 1}</span><span class="ic">${a.icon}</span><span class="nm">${a.name}</span><small>${a.dur(K()).toFixed(1)} 秒</small></button>`; }).join('');
+    list.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
+  /* 這次要開的號碼：自訂欄有填就用它（超過上限的略過），不夠的補上（播放＝隨機；分鏡＝固定，10×10 時含 100 檢查三位數） */
+  const pickNums = (k, max, forSheet) => {
+    const typed = $('nums').value.split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= max);
+    const out = [...new Set(typed)].slice(0, k);
+    const pool = Array.from({ length: max }, (_, i) => i + 1).filter(n => !out.includes(n)).sort(() => Math.random() - .5);
+    const fixed = [max >= 100 ? 100 : 7, 18, 23, 4, 12].filter(n => n <= max);
+    while (out.length < k) { const f = forSheet && fixed.find(n => !out.includes(n)); out.push(f || pool.find(n => !out.includes(n))); }
+    return out;
+  };
+  const syncURL = () => { const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); history.replaceState(null, '', u); };
+  const play = () => {
+    clearTimeout(timer);
+    if (frames.classList.contains('on')) { drawSheet(); return; }
+    renderList(); syncURL();
+    $('idle').style.display = 'none';
+    show.stop();
+    const k = K(), max = MAX(), nums = pickNums(k, max);
+    show.play({ key: 'p' + Date.now(), id: cur, nums, max, startAt: Date.now() + 1200, now: () => Date.now(), title: `第 1 輪開獎｜${ANIMS[cur].name}`,
+      onEnd: () => { timer = setTimeout(() => { if (auto) step(1); else play(); }, 1500); } });
+  };
+  const step = d => { cur = ids[(ids.indexOf(cur) + d + ids.length) % ids.length]; play(); };
+
+  /* 分鏡：整支動畫平均切 8 格（或 ?at=秒數,秒數 指定時間看大圖） */
+  const drawSheet = () => {
+    renderList(); syncURL();
+    show.stop();
+    const k = K(), max = MAX(), nums = pickNums(k, max, true), A = ANIMS[cur], D = A.dur(k);
+    const at = Q.get('at');
+    frames.style.gridTemplateColumns = at ? '1fr' : '';
+    const times = at ? at.split(',').map(Number) : Array.from({ length: 8 }, (_, i) => (D * i) / 7);
+    frames.innerHTML = '';
+    for (const t of times) {
+      const f = document.createElement('figure'), cv = document.createElement('canvas'), sc = at ? 1 : 0.5;
+      cv.width = 1600 * sc; cv.height = 900 * sc;
+      const c = cv.getContext('2d'); c.scale(sc, sc);
+      try { A.draw(c, t, nums, { max, seed: 'sheet' }); } catch (e) { console.error(e); }
+      f.innerHTML = `<figcaption>${A.icon} ${A.name}　t = ${t.toFixed(1)} 秒　號碼 ${nums.join('、')}</figcaption>`; f.prepend(cv); frames.appendChild(f);
+    }
+  };
+  const toggleSheet = on => {
+    frames.classList.toggle('on', on); $('sheet').classList.toggle('on', on);
+    if (on) { clearTimeout(timer); drawSheet(); } else play();
+  };
+
   list.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { cur = b.dataset.a; play(); } });
-  document.getElementById('again').addEventListener('click', play);
-  document.getElementById('k').addEventListener('change', play);
-  document.getElementById('max').addEventListener('change', play);
+  $('again').addEventListener('click', play);
+  ['k', 'max'].forEach(id => $(id).addEventListener('change', play));
+  $('nums').addEventListener('change', play);
+  $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); $('auto').textContent = auto ? '⏸ 連播中' : '▶ 連播全部'; if (auto && frames.classList.contains('on')) toggleSheet(false); });
+  $('sheet').addEventListener('click', () => toggleSheet(!frames.classList.contains('on')));
+  $('mute').addEventListener('click', () => { muted = !muted; setVolume(muted ? 0 : 0.6); $('mute').textContent = muted ? '🔇' : '🔊'; });
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+    else if (e.key === ' ') { e.preventDefault(); play(); }
+  });
   window.addEventListener('pointerup', unlockAudio, { capture: true });
   window.__show = show;
-  play();
+  if (Q.get('sheet')) toggleSheet(true); else play();
 </script>
 </body>
 </html>
