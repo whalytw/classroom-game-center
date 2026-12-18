@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>賓果連線｜美術風格檢視</title>
+<link rel="stylesheet" href="css/bg-board.css?v=bg1">
+<style>
+  body { margin: 0; background: #0b1424; color: #eaf3ff; font: 16px "Microsoft JhengHei", system-ui, sans-serif; }
+  header { position: sticky; z-index: 10; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(11, 20, 36, .95); }
+  header b { font-size: 1.2rem; margin-right: 8px; }
+  button, select { font: inherit; border: 0; border-radius: 10px; padding: .4em .9em; background: #2b4a72; color: #fff; font-weight: 800; cursor: pointer; }
+  #hint { color: #93acc9; font-size: .9rem; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w, 300px), 1fr)); gap: 22px; padding: 16px; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-weight: 800; }
+  .bd { width: 100%; aspect-ratio: 1; }
+  body.one main { --w: 640px; }
+</style>
+</head>
+<body>
+<header>
+  <b>美術風格檢視</b>
+  <label>表格 <select id="n"><option value="5">5×5</option><option value="7">7×7</option><option value="10">10×10</option></select></label>
+  <label>狀態 <select id="mode"><option value="play">遊戲中（圈號、連線、希望號碼）</option><option value="edit">排號中（有空格）</option></select></label>
+  <label>只看 <select id="only"><option value="">全部</option></select></label>
+  <button id="again" type="button">↻ 重播圈號與連線</button>
+  <span id="hint">網址加 ?s=風格代號 只看一種（例如 ?s=ink）</span>
+</header>
+<main id="wall"></main>
+<script type="module">
+  import { STYLES, Board } from './js/bg-board.js?v=bg1';
+  import { completed, fillRandom, seeded } from './js/bg-common.js?v=bg1';
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  $('only').innerHTML += Object.entries(STYLES).map(([id, s]) => `<option value="${id}">${s.icon} ${s.name}</option>`).join('');
+  if (q.get('s')) $('only').value = q.get('s');
+  if (q.get('n')) $('n').value = q.get('n');
+  let boards = [];
+  function build() {
+    const n = Number($('n').value), only = $('only').value, edit = $('mode').value === 'edit';
+    document.body.classList.toggle('one', !!only);
+    boards.forEach(b => b.ro.disconnect());
+    $('wall').innerHTML = '';
+    // 同一張表格給每種風格：第一列＋主對角線開出，再多開幾個
+    const rnd = seeded('styles' + n);
+    const cells = fillRandom(Array(n * n).fill(0), n, rnd);
+    const marked = new Set();
+    for (let i = 0; i < n; i++) { marked.add(cells[i]); marked.add(cells[i * n + i]); }
+    for (let i = 0; i < n; i++) if (rnd() < .3) marked.add(cells[Math.floor(rnd() * n * n)]);
+    const wishes = cells.filter(v => !marked.has(v)).slice(0, 3);
+    const editCells = cells.map((v, i) => (i * 7) % 5 === 0 ? 0 : v);
+    boards = Object.entries(STYLES).filter(([id]) => !only || id === only).map(([id, s]) => {
+      const fig = document.createElement('figure');
+      fig.innerHTML = `<figcaption>${s.icon} ${s.name} <small style="color:#93acc9">${id}</small></figcaption><div class="bd"></div>`;
+      $('wall').appendChild(fig);
+      const b = new Board(fig.querySelector('.bd'), { style: id, n });
+      if (edit) { b.setMode('edit'); b.setCells(editCells); return b; }
+      b.setMode('view');
+      b.setCells(cells);
+      b.setWishes(wishes);
+      b.marked = marked;
+      replay(b, marked);
+      return b;
+    });
+  }
+  function replay(b, marked) {
+    const n = b.n, fresh = [...marked].slice(-3);
+    const before = new Set([...marked].filter(v => !fresh.includes(v)));
+    b.clearLines();
+    b.setMarked(before);
+    b.setLines(completed(b.cells, n, before), false);
+    setTimeout(() => { b.setMarked(marked, fresh); b.setLines(completed(b.cells, n, marked), true); }, 600);
+  }
+  $('again').onclick = () => boards.forEach(b => b.marked.size && replay(b, new Set(b.marked)));
+  ['n', 'mode', 'only'].forEach(id => $(id).onchange = build);
+  build();
+</script>
+</body>
+</html>

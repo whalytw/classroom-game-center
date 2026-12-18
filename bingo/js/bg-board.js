@@ -3,24 +3,24 @@
    美術風格只換 CSS（css/bg-board.css 的 .sty-xxx），圈號、連線、待機動畫也寫在 CSS 裡。 */
 import { linesOf } from './bg-common.js?v=bg1';
 
-/* 16 種美術風格：ready = 已完成；其他的在選單顯示「製作中」 */
+/* 16 種美術風格：ready = 已完成（沒有 ready 的在選單顯示「製作中」） */
 export const STYLES = {
   paper: { name: '紙本筆記', icon: '📒', ready: true },
   neon: { name: '霓虹燈管', icon: '💡', ready: true },
   candy: { name: '糖果甜點', icon: '🍬', ready: true },
   comic: { name: '美式漫畫', icon: '💥', ready: true },
-  chalk: { name: '黑板粉筆', icon: '🖍️' },
-  pixel: { name: '像素街機', icon: '👾' },
-  ocean: { name: '深海泡泡', icon: '🫧' },
-  space: { name: '星空宇宙', icon: '🪐' },
-  forest: { name: '森林木牌', icon: '🌳' },
-  ink: { name: '水墨印章', icon: '🖌️' },
-  brick: { name: '積木', icon: '🧱' },
-  steam: { name: '蒸汽齒輪', icon: '⚙️' },
-  ice: { name: '冰雪結晶', icon: '❄️' },
-  fossil: { name: '恐龍化石', icon: '🦕' },
-  sport: { name: '運動球場', icon: '⚽' },
-  clear: { name: '高對比清晰', icon: '🔳' }
+  chalk: { name: '黑板粉筆', icon: '🖍️', ready: true },
+  pixel: { name: '像素街機', icon: '👾', ready: true },
+  ocean: { name: '深海泡泡', icon: '🫧', ready: true },
+  space: { name: '星空宇宙', icon: '🪐', ready: true },
+  forest: { name: '森林木牌', icon: '🌳', ready: true },
+  ink: { name: '水墨印章', icon: '🖌️', ready: true },
+  brick: { name: '積木', icon: '🧱', ready: true },
+  steam: { name: '蒸汽齒輪', icon: '⚙️', ready: true },
+  ice: { name: '冰雪結晶', icon: '❄️', ready: true },
+  fossil: { name: '恐龍化石', icon: '🦕', ready: true },
+  sport: { name: '運動球場', icon: '⚽', ready: true },
+  clear: { name: '高對比清晰', icon: '🔳', ready: true }
 };
 export const READY_STYLES = Object.keys(STYLES).filter(k => STYLES[k].ready);
 const CIRCLED = ['①', '②', '③', '④', '⑤'];
