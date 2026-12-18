@@ -17,7 +17,12 @@
   header h1 { font-size: 1.2rem; margin: 0 8px 0 0; white-space: nowrap; }
   header label { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .95rem; color: #b9cce6; }
   header .sp { flex: 1; }
-  #hint { color: #7f98b8; font-size: .85rem; white-space: nowrap; }
+  header > * { flex: none; }
+  header { overflow-x: auto; scrollbar-width: none; }
+  header button { white-space: nowrap; }
+  header .sp { flex: 1 1 0; min-width: 0; }
+  #hint { color: #7f98b8; font-size: .85rem; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1280px) { #hint { display: none; } header h1 { font-size: 1.05rem; } input[type=text] { width: 7.5em; } }
   aside { position: fixed; left: 0; top: var(--top); bottom: 0; width: var(--side); overflow-y: auto; padding: 10px; background: #0d192c; border-right: 1px solid #1f3352; z-index: 5; }
   aside button { display: flex; width: 100%; align-items: center; gap: 10px; margin-bottom: 6px; padding: .55em .8em; background: #16294a; text-align: left; }
   aside button .ic { font-size: 1.4rem; width: 1.6em; text-align: center; }
@@ -56,6 +61,17 @@
 </header>
 <aside id="list"></aside>
 <main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div></main>
+<script>
+  /* 直接點兩下開檔（file://）時，瀏覽器會擋掉 JS 模組，整頁不會動：改顯示說明與網址 */
+  if (!/^https?:$/.test(location.protocol)) {
+    const page = 'anims.html';
+    const url = 'https://whalytw.github.io/classroom-game-center/bingo/' + page + location.search;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b1424;color:#eaf3ff;font:18px "Microsoft JhengHei",sans-serif;text-align:center;padding:24px';
+    box.innerHTML = '<div style="max-width:640px;line-height:1.7"><div style="font-size:3rem">🔒</div><h2 style="margin:.3em 0">這頁要用網址開啟</h2><p>直接點兩下 HTML 檔案（網址列是 <b>G:/…</b> 或 <b>file://</b>）時，瀏覽器會擋掉遊戲程式，所以整頁沒有反應。</p><p><a href="' + url + '" style="display:inline-block;margin-top:8px;padding:.6em 1.2em;border-radius:12px;background:#ffd34d;color:#3a2a00;font-weight:900;text-decoration:none">開啟線上版 ▶</a></p><p style="color:#7f98b8;font-size:.9rem">在本機改程式時，請用本機伺服器開（例如 http://localhost:8765/bingo/' + page + '）。</p></div>';
+    document.body.appendChild(box);
+  }
+</script>
 <script type="module">
   import { ANIMS, DrawShow } from './js/bg-anims.js?v=bg1';
   import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg1';

@@ -28,6 +28,17 @@
   <span id="hint">網址加 ?s=風格代號 只看一種（例如 ?s=ink）</span>
 </header>
 <main id="wall"></main>
+<script>
+  /* 直接點兩下開檔（file://）時，瀏覽器會擋掉 JS 模組，整頁不會動：改顯示說明與網址 */
+  if (!/^https?:$/.test(location.protocol)) {
+    const page = 'styles.html';
+    const url = 'https://whalytw.github.io/classroom-game-center/bingo/' + page + location.search;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b1424;color:#eaf3ff;font:18px "Microsoft JhengHei",sans-serif;text-align:center;padding:24px';
+    box.innerHTML = '<div style="max-width:640px;line-height:1.7"><div style="font-size:3rem">🔒</div><h2 style="margin:.3em 0">這頁要用網址開啟</h2><p>直接點兩下 HTML 檔案（網址列是 <b>G:/…</b> 或 <b>file://</b>）時，瀏覽器會擋掉遊戲程式，所以整頁沒有反應。</p><p><a href="' + url + '" style="display:inline-block;margin-top:8px;padding:.6em 1.2em;border-radius:12px;background:#ffd34d;color:#3a2a00;font-weight:900;text-decoration:none">開啟線上版 ▶</a></p><p style="color:#7f98b8;font-size:.9rem">在本機改程式時，請用本機伺服器開（例如 http://localhost:8765/bingo/' + page + '）。</p></div>';
+    document.body.appendChild(box);
+  }
+</script>
 <script type="module">
   import { STYLES, Board } from './js/bg-board.js?v=bg1';
   import { completed, fillRandom, seeded } from './js/bg-common.js?v=bg1';
