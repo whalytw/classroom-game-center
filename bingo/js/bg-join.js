@@ -2,15 +2,15 @@
    流程：掃 QR Code → 選座號 → 排好賓果表、選美術風格 → 老師開始後表格與風格鎖定 →
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
-import { connect, isPermissionError } from './bg-net.js?v=bg7';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg7';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg7';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg7';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg7';
-import { WaitPets } from './bg-pets.js?v=bg7';
-import { QuizPanel } from './bg-quiz.js?v=bg7';
-import { deckFor } from './bg-bank.js?v=bg7';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg7';
+import { connect, isPermissionError } from './bg-net.js?v=bg8';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg8';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg8';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg8';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg8';
+import { WaitPets } from './bg-pets.js?v=bg8';
+import { QuizPanel } from './bg-quiz.js?v=bg8';
+import { deckFor } from './bg-bank.js?v=bg8';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg8';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -21,7 +21,7 @@ let gs = null, S = null, active = false, lobby = null;
 let board = null, cells = [], style = 'paper', boardGid = '', writeT = 0;
 let wishes = [], wishRound = '', confirmed = '';
 const zone = new QuizPanel(document.body);   // 作答畫面
-let quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, diffNow = '', diffGid = '';
+let quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, quizTr = {}, diffNow = '', diffGid = '';
 let revealed = '', lastLines = 0, wasDone = false, mineSrv = {};
 const show = new DrawShow(document.body);
 const pets = new WaitPets(document.body);   // 等其他同學時的小動物
@@ -272,6 +272,7 @@ function restoreMine() {
   if (!m) return;
   if (m.a && !myAns[key]) myAns[key] = m.a;
   if (typeof m.r === 'string' && m.r.length > (quizRes[key] || '').length) quizRes[key] = m.r;
+  if (!quizTr[key] && typeof m.tr === 'string') { try { const t = JSON.parse(m.tr); if (Array.isArray(t)) quizTr[key] = t; } catch { /* 舊紀錄不是題目明細 */ } }
   if (m.c && confirmed !== key) confirmed = key;
   if (m.w && wishRound === key && !wishes.length) wishes = strToNums(m.w);
   if (m.w && wishRound !== key) { wishRound = key; wishes = strToNums(m.w); }
@@ -354,6 +355,12 @@ function recordResult(key, a, R, rest) {
   if (R) quizQ[key] = ((quizQ[key] ? quizQ[key] + '／' : '') + `${R.unit}｜${R.prompt}`).slice(0, 300);
   const data = { s: seat, r: res };
   if (quizQ[key]) data.q = quizQ[key];
+  // 題目明細（教師的錯題檢討用）：[題目, 正解, 學生選的（逾時 null）, 單元]，寫在 tr（規則 v19 已允許 3000 字）
+  if (R?.prompt) {
+    const list = quizTr[key] = (quizTr[key] || []).concat([[R.prompt.slice(0, 200), R.answer, a === 't' ? null : (R.choice ?? null), (R.unit || '').slice(0, 40)]]);
+    const tr = JSON.stringify(list);
+    if (tr.length <= 3000) data.tr = tr;
+  }
   net.update(ansPath(), data).catch(e => console.warn('作答寫入失敗', e));
   if (res.length >= S.qn) finishQuiz(key);
   render();

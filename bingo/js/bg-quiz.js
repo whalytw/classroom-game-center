@@ -6,9 +6,9 @@
      o.onEach(結果, 題目, rest)  每題回報一次：o 答對、x 答錯、t 逾時；rest＝剩下的題目都算這個結果
      o.onClose()     這輪答完或被結束
    forceEnd()：時間到（大螢幕要開獎了）：作答中的題目算逾時，馬上關閉。 */
-import { sfx } from './bg-audio.js?v=bg7';
-import { fmtNum } from './bg-bank.js?v=bg7';
-import { OK_POINTS, WRONG_POINTS, esc } from './bg-common.js?v=bg7';
+import { sfx } from './bg-audio.js?v=bg8';
+import { fmtNum } from './bg-bank.js?v=bg8';
+import { OK_POINTS, WRONG_POINTS, esc } from './bg-common.js?v=bg8';
 
 const FB_OK = 1800, FB_BAD = 3200;   // 看結果（答錯要看正解與提示，久一點）
 
@@ -92,6 +92,7 @@ export class QuizPanel {
     if (!ok && q.hint && !this.hinted) { this.$('.bq-hint').textContent = '💡 ' + q.hint; this.$('.bq-hint').classList.add('on'); }
     sfx(ok ? 'ding' : 'bonk');
     if (ok) setTimeout(() => sfx('sparkle'), 120);
+    q.choice = choice;
     this.o.onEach(a, q);
     clearTimeout(this.fbT);
     this.fbT = setTimeout(() => this.nextQ(), ok ? FB_OK : FB_BAD);

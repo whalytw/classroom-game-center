@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜開獎動畫檢視</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg7">
+<link rel="stylesheet" href="css/bg-show.css?v=bg8">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -82,8 +82,8 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg7';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg7';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg8';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg8';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);

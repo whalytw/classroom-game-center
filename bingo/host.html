@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜教師大螢幕</title>
-<link rel="stylesheet" href="css/bg-host.css?v=bg7">
-<link rel="stylesheet" href="css/bg-show.css?v=bg7">
+<link rel="stylesheet" href="css/bg-host.css?v=bg8">
+<link rel="stylesheet" href="css/bg-show.css?v=bg8">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bh">
@@ -39,6 +39,7 @@
         <div class="bh-seg">
           <button id="tabLive" class="on" type="button">開獎看板</button>
           <button id="tabResult" type="button">排行榜</button>
+          <button id="tabWrong" type="button">錯題檢討</button>
         </div>
         <div id="phaseClock" class="bh-clock"></div>
       </div>
@@ -55,6 +56,7 @@
           <div id="banner" class="bh-banner"></div>
         </div>
         <div id="result" class="bh-result hidden"></div>
+        <div id="wrong" class="bh-wrong hidden"></div>
         <div id="qrCover" class="bh-qr hidden">
           <div class="bh-qrsize" role="group" aria-label="QR Code 大小">
             <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
@@ -85,6 +87,37 @@
   </main>
 </div>
 
-<script type="module" src="js/bg-host.js?v=bg7"></script>
+<!-- 錯題檢討：題目＋空白板書區＋畫筆（照搬礦車競速） -->
+<section id="wq" class="bv hidden">
+  <header class="bv-top">
+    <div id="wqMeta" class="bv-title"></div>
+    <div class="bv-nav">
+      <button id="wqPrev" class="bh-btn" type="button">◀ 上一題</button>
+      <button id="wqNext" class="bh-btn" type="button">下一題 ▶</button>
+      <button id="wqClose" class="bh-btn ghost" type="button">✕ 回到列表</button>
+    </div>
+  </header>
+  <div class="bv-body">
+    <div class="bv-q">
+      <p id="wqPrompt" class="prompt"></p>
+      <div id="wqChoices" class="choices"></div>
+    </div>
+    <div class="bv-blank"><span>空白板書區</span></div>
+    <canvas id="wqInk" class="bv-ink"></canvas>
+  </div>
+  <footer class="bv-tools">
+    <div id="wqColors" class="bv-colors"></div>
+    <label class="bv-size"><span id="wqDot" class="bv-dot"></span><input id="wqWidth" type="range" min="2" max="36" value="6"></label>
+    <button id="wqEraser" class="bh-btn" type="button">橡皮擦</button>
+    <button id="wqUndo" class="bh-btn" type="button">↶ 復原</button>
+    <button id="wqRedo" class="bh-btn" type="button">↷ 重作</button>
+    <button id="wqClear" class="bh-btn ghost" type="button">全部清除</button>
+    <button id="wqSwap" class="bh-btn" type="button" title="題目區與手寫區左右互換">⇄ 左右互換</button>
+    <span class="bv-gap"></span>
+    <button id="wqShow" class="bh-btn go" type="button">顯示正解</button>
+  </footer>
+</section>
+
+<script type="module" src="js/bg-host.js?v=bg8"></script>
 </body>
 </html>

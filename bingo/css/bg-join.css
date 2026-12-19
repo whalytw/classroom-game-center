@@ -39,8 +39,8 @@ body.bj.quiz .bj-game { visibility: hidden; }
 .bj-game { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 36vw); gap: 1.6vh; padding: 1.6vh; }
 body.swap .bj-game { grid-template-columns: minmax(300px, 36vw) minmax(0, 1fr); }
 body.swap .bj-boardwrap { order: 2; }
-.bj-boardwrap { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
-#board { width: min(100%, calc(100vh - 3.2vh)); height: min(100%, calc(100vh - 3.2vh)); }
+.bj-boardwrap { position: relative; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }   /* 欄列寫明 minmax(0, 1fr)，#board 的 100% 才是這一格（隱含欄會被內容撐開，4:3 平板會蓋到右側）*/
+#board { width: min(100%, calc(100vh - 3.2vh)); height: auto; max-height: 100%; }
 #board .bb-grid.shuffle .bb-cell { animation: bj-shuffle .5s ease-out both; animation-delay: calc(var(--d) * .12); }
 @keyframes bj-shuffle { from { transform: rotateY(90deg) scale(.6); opacity: 0; } }
 .bj-boardfx { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; z-index: 5; }

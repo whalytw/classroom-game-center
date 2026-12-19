@@ -2,7 +2,7 @@
    流程：畫面變暗＋「頒獎典禮」片名 → 頒獎台升起 → 第 3、2、1 名依序揭曉（每次都有煙火）→
          彩帶雨＋滿天煙火 → 其餘有名次的同學一起登場 → 淡出（大螢幕接排行榜）。
    時間全部由 startAt（伺服器時間）算出，中途加入的平板會從對應的地方接著播。 */
-import { sfx, music, stopMusic } from './bg-audio.js?v=bg7';
+import { sfx, music, stopMusic } from './bg-audio.js?v=bg8';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -30,7 +30,7 @@ export class AwardShow {
     const el = this.el = document.createElement('div');
     el.className = 'bg-award hidden';
     el.innerHTML = `<div class="aw-rays"></div><canvas class="aw-fw"></canvas>
-      <div class="aw-title"><small>GAME OVER</small><b>頒獎典禮</b></div>
+      <div class="aw-title"><b>頒獎典禮</b></div>
       <div class="aw-stage"></div>
       <div class="aw-more"><h3>🎊 恭喜以上同學 🎊</h3><div class="aw-chips"></div></div>
       <div class="aw-none"><b>遊戲結束</b><span>這一局還沒有人完成連線，下一局加油！</span></div>

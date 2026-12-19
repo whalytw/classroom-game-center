@@ -54,7 +54,6 @@
 .bg-award.on .aw-title { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .bg-award.rise .aw-title { top: 9%; transform: translate(-50%, -50%) scale(.55); }
 .bg-award.more .aw-title { opacity: 0; }
-.aw-title small { font: 900 clamp(16px, 3vmin, 34px) "Arial Black", sans-serif; letter-spacing: .5em; color: #ffcf5a; }
 .aw-title b { font-size: clamp(56px, 13vmin, 170px); font-weight: 900; letter-spacing: .16em; line-height: 1.1; background: linear-gradient(180deg, #fffbe0 0%, #ffd34d 45%, #e08a12 70%, #fff1b0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 0 #6b2c00) drop-shadow(0 0 30px rgba(255, 200, 60, .6)); }
 /* 頒獎台 */
 .aw-stage { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 1.2vw; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.4, 0, .2, 1); }

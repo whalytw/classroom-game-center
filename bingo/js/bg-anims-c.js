@@ -1,6 +1,6 @@
 /* 賓果連線 — 開獎動畫（第三階段 之二）：魔術帽、抓娃娃機、貓咪推杯子、披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客
    介面和 bg-anims.js 相同：{ name, icon, ready, dur(k), cues(k), draw(c, t, nums, ctx) }；畫面只由經過的秒數 t 決定。 */
-import { W, H, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, speedLines, puff, tag, PALETTE, rowX, bell, numText } from './bg-draw.js?v=bg7';
+import { W, H, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, speedLines, puff, tag, PALETTE, rowX, bell, numText } from './bg-draw.js?v=bg8';
 
 const TAIL = 2.6;
 const endCues = (k, last) => [[last + 1.2, 'fanfare']];

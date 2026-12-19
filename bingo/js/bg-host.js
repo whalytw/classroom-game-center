@@ -5,14 +5,15 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg7';
+import { connect, isPermissionError } from './bg-net.js?v=bg8';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg7';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg7';
-import { STYLES } from './bg-board.js?v=bg7';
-import { loadBooks } from './bg-bank.js?v=bg7';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg7';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg7';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg8';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg8';
+import { STYLES } from './bg-board.js?v=bg8';
+import { loadBooks } from './bg-bank.js?v=bg8';
+import { Ink } from './bg-ink.js?v=bg8';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg8';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg8';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -65,7 +66,7 @@ async function boot() {
     net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
     net.on(`bgBoard/${room}`, v => { boards = v || {}; renderRoster(); },
       e => fatal(isPermissionError(e) ? '讀不到學生的賓果表：請到 Firebase 發布 firebase-rules-v19.json（含 bgBoard、bgAns）。' : '讀取賓果表失敗：' + (e?.message || e)));
-    net.on(`bgAns/${room}`, v => { answers = v || {}; renderRoster(); renderPhase(); }, e => console.warn('讀取作答失敗', e));
+    net.on(`bgAns/${room}`, v => { answers = v || {}; renderRoster(); renderPhase(); if (view === 'wrong') renderWrong(); }, e => console.warn('讀取作答失敗', e));
     net.on(`hostPasses/${token}`, v => {
       hostOk = !!v && v.status === 'active' && Date.now() < v.expiresAt;
       if (!hostOk) fatal('教師控制連結已關閉或到期。');
@@ -387,8 +388,9 @@ function renderResult() {
   const rest = list.filter(e => e.fin == null);
   if (!list.length) { box.innerHTML = '<div class="bh-empty">還沒有成績。按「開始遊戲」開始第一局。</div>'; return; }
   const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r);
+  const nWrong = status() === 'finished' ? wrongEntries('game').length : 0;
   box.innerHTML = `
-    <h2>${status() === 'finished' ? '🏆 最終排行榜' : '目前排行'}<small>${s.size}×${s.size}｜${s.lines} 條連線完成｜前 ${s.top} 名</small></h2>
+    <h2>${status() === 'finished' ? '🏆 最終排行榜' : '目前排行'}<small>${s.size}×${s.size}｜${s.lines} 條連線完成｜前 ${s.top} 名</small>${nWrong ? `<button type="button" class="bh-btn small bh-towrong" data-towrong>📝 錯題檢討（${nWrong} 題）</button>` : ''}</h2>
     <div class="bh-podium">${fin.slice(0, 3).map(e => `<div class="pl r${e.rank}"><i>${medal(e.rank)}</i><b>${e.seat}</b><small>號</small><span>第 ${e.fin} 輪完成｜答題 ${e.pts} 分</span></div>`).join('') || '<div class="dim">還沒有人完成</div>'}</div>
     <table class="bh-table"><thead><tr><th>名次</th><th>座號</th><th>連線</th><th>完成輪</th><th>答題總分</th></tr></thead><tbody>
     ${fin.concat(rest).map(e => `<tr class="${e.fin != null ? 'fin' : ''}"><td>${e.rank ? medal(e.rank) : '—'}</td><td><b>${e.seat}</b> 號</td><td>${e.lines} 條</td><td>${e.fin ?? '—'}</td><td>${e.pts}</td></tr>`).join('')}
@@ -617,10 +619,129 @@ function makeQR() {
 }
 function setQRSize(s) { qrSize = s; try { localStorage.setItem('cgcBingo.qrSize', s); } catch { /* 略過 */ } makeQR(); }
 function setQR(on) { showQR = on; $('qrToggle').checked = on; $('qrCover').classList.toggle('hidden', !on); }
+/* ---------- 中：錯題檢討（照搬礦車競速：這一場或全部紀錄；點一題放大、手寫講解） ----------
+   資料：bgAns/{room}/{uid}/{gid}/{輪}.tr＝JSON [[題目, 正解, 學生選的（逾時 null）, 單元], …] */
+let wrongScope = 'game', wrongList = [], wqIndex = 0;
+function reviewGid() { return gs?.gid || ''; }   // 「準備下一局」不會清 gid，下一局開始才換
+function wrongEntries(scope = wrongScope) {
+  const map = new Map(), g = reviewGid();
+  for (const byGame of Object.values(answers || {})) for (const [gameId, rounds] of Object.entries(byGame || {})) {
+    if (scope === 'game' && gameId !== g) continue;
+    for (const rec of Object.values(rounds || {})) {
+      if (!rec || typeof rec.tr !== 'string' || rec.tr[0] !== '[') continue;
+      let list;
+      try { list = JSON.parse(rec.tr); } catch { continue; }
+      if (!Array.isArray(list)) continue;
+      for (const it of list) {
+        if (!Array.isArray(it) || typeof it[0] !== 'string') continue;
+        const [q, a, c, u] = it;
+        let E = map.get(q);
+        if (!E) { E = { q, a, u: u || '', seen: 0, wrong: 0, timeout: 0, picks: new Map(), seats: [] }; map.set(q, E); }
+        E.seen++;
+        if (c === a) continue;
+        E.wrong++;
+        if (c == null) E.timeout++;
+        else E.picks.set(String(c), (E.picks.get(String(c)) || 0) + 1);
+        if (rec.s && !E.seats.includes(rec.s)) E.seats.push(rec.s);
+      }
+    }
+  }
+  return [...map.values()].filter(E => E.wrong).sort((a, b) => b.wrong - a.wrong || b.wrong / b.seen - a.wrong / a.seen || b.seen - a.seen);
+}
+const pct = E => Math.round(E.wrong / E.seen * 100);
+const fmt = v => String(v ?? '').replace(/^-/, '−');
+function renderWrong() {
+  if (!$('wq').classList.contains('hidden')) return;   // 正在講解某一題：列表先不動，回到列表時再更新
+  wrongList = wrongEntries();
+  const box = $('wrong');
+  const head = `<div class="bh-whead"><div class="bh-seg small"><button type="button" data-scope="game" class="${wrongScope === 'game' ? 'on' : ''}">這一場</button><button type="button" data-scope="all" class="${wrongScope === 'all' ? 'on' : ''}">全部紀錄</button></div><span>依答錯人次排序・點一題放大到全班一起看，可以手寫講解</span></div>`;
+  if (!wrongList.length) { box.innerHTML = head + `<div class="bh-wempty">目前沒有答錯的題目 🎉<br><small>${wrongScope === 'game' && !reviewGid() ? '還沒開始遊戲。' : '學生答錯的題目會依答錯人次列在這裡。'}</small></div>`; return; }
+  const max = wrongList[0].wrong;
+  box.innerHTML = head + wrongList.slice(0, 40).map((E, i) => `
+    <button type="button" class="bh-witem" data-w="${i}">
+      <span class="rk">${i + 1}</span>
+      <span class="wbody"><em>${esc(E.u)}</em><span class="wq">${esc(E.q)}</span></span>
+      <span class="wcnt"><b>${E.wrong}</b><small>人次答錯（${pct(E)}%）<br>共作答 ${E.seen}</small><i style="width:${Math.round(E.wrong / max * 100)}%"></i></span>
+    </button>`).join('');
+}
+/* 畫筆：每一題各自保留板書（重新整理會清掉） */
+let ink = null;
+const inkPages = new Map();
+const INK_COLOURS = [['#ffffff', '白'], ['#ff4d5e', '紅'], ['#ffc233', '黃'], ['#3ddc84', '綠'], ['#3fa9ff', '藍']];
+function setupInk() {
+  ink = new Ink($('wqInk'));
+  ink.color = INK_COLOURS[1][0];
+  $('wqColors').innerHTML = INK_COLOURS.map(([c, n]) => `<button type="button" class="bv-color" data-c="${c}" style="--c:${c}" title="${n}">${n}</button>`).join('');
+  $('wqColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { ink.color = b.dataset.c; ink.mode = 'pen'; syncInk(); } });
+  ink.onChange = syncInk;
+  $('wqWidth').addEventListener('input', e => { ink.width = Number(e.target.value); syncInk(); });
+  $('wqEraser').addEventListener('click', () => { ink.mode = ink.mode === 'eraser' ? 'pen' : 'eraser'; syncInk(); });
+  $('wqUndo').addEventListener('click', () => ink.undo());
+  $('wqRedo').addEventListener('click', () => ink.redo());
+  $('wqClear').addEventListener('click', () => ink.clear());
+  // 題目區與手寫區左右互換：已寫的筆跡跟著所在的區域一起移過去
+  const KEY = 'cgcBingo.reviewSwap';
+  let swapped = false;
+  try { swapped = localStorage.getItem(KEY) === '1'; } catch { /* 略過 */ }
+  $('wq').querySelector('.bv-body').classList.toggle('swap', swapped);
+  $('wqSwap').addEventListener('click', () => {
+    swapped = !swapped;
+    $('wq').querySelector('.bv-body').classList.toggle('swap', swapped);
+    try { localStorage.setItem(KEY, swapped ? '1' : '0'); } catch { /* 略過 */ }
+    const shift = s => { if (s.pts?.length) { const d = s.pts[0][0] < 0.5 ? 0.5 : -0.5; s.pts.forEach(p => { p[0] += d; }); } };
+    for (const pg of inkPages.values()) { pg.strokes.forEach(shift); pg.redo.forEach(shift); }
+    ink.redraw();
+  });
+  $('wrong').addEventListener('click', e => {
+    const s = e.target.closest('[data-scope]'); if (s) { wrongScope = s.dataset.scope; renderWrong(); return; }
+    const w = e.target.closest('[data-w]'); if (w) openWq(Number(w.dataset.w));
+  });
+  $('wqShow').addEventListener('click', () => { $('wqChoices').querySelector('.ans')?.classList.remove('hidden'); $('wqShow').disabled = true; });
+  $('wqPrev').addEventListener('click', () => openWq(wqIndex - 1));
+  $('wqNext').addEventListener('click', () => openWq(wqIndex + 1));
+  $('wqClose').addEventListener('click', () => { $('wq').classList.add('hidden'); renderWrong(); });
+  document.addEventListener('keydown', e => {
+    if ($('wq').classList.contains('hidden')) return;
+    if (e.key === 'Escape') $('wqClose').click();
+    else if (e.key === 'ArrowLeft') openWq(wqIndex - 1);
+    else if (e.key === 'ArrowRight') openWq(wqIndex + 1);
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) ink.redo(); else ink.undo(); }
+  });
+}
+function syncInk() {
+  $('wqColors').querySelectorAll('.bv-color').forEach(b => b.classList.toggle('on', ink.mode === 'pen' && b.dataset.c === ink.color));
+  $('wqEraser').classList.toggle('on', ink.mode === 'eraser');
+  const d = $('wqDot'), w = Math.max(4, ink.width * 1.3);
+  d.style.width = d.style.height = w + 'px';
+  d.style.background = ink.mode === 'eraser' ? 'transparent' : ink.color;
+  d.style.borderColor = ink.mode === 'eraser' ? '#fff' : ink.color;
+  $('wqUndo').disabled = !ink.page.strokes.length;
+  $('wqRedo').disabled = !ink.page.redo.length;
+  $('wqClear').disabled = !ink.visible().length;
+}
+function openWq(i) {
+  if (!wrongList.length) return;
+  wqIndex = (i + wrongList.length) % wrongList.length;
+  const E = wrongList[wqIndex];
+  $('wqMeta').innerHTML = `<span class="bv-rank">${wqIndex + 1}</span><span class="bv-unit">${esc(E.u)}</span><span class="bv-cnt">答錯 <b>${E.wrong}</b> 人次（${pct(E)}%，逾時 ${E.timeout}）・共作答 ${E.seen}・座號 ${E.seats.sort((a, b) => a - b).join('、') || '—'}</span>`;
+  $('wqPrev').disabled = $('wqNext').disabled = wrongList.length < 2;
+  $('wqShow').disabled = false;
+  $('wqPrompt').textContent = E.q;
+  const picks = [...E.picks.entries()].sort((a, b) => b[1] - a[1]);
+  $('wqChoices').innerHTML = (picks.length ? '<small>大家選的錯誤答案</small>' : '') + picks.map(([c, n]) => `<span class="pick">${esc(fmt(c))}<b>${n} 人次</b></span>`).join('') + `<span class="ans hidden">正解 <b>${esc(fmt(E.a))}</b></span>`;
+  const wasHidden = $('wq').classList.contains('hidden');
+  $('wq').classList.remove('hidden');   // 讀 getBoundingClientRect 會馬上排版，不必等下一格畫面
+  if (!inkPages.has(E.q)) inkPages.set(E.q, { strokes: [], redo: [] });
+  const page = inkPages.get(E.q);
+  if (wasHidden) ink.resize();
+  ink.setPage(page); syncInk();
+}
+
 function setView(v) {
   view = v;
-  for (const [tab, id] of [['tabLive', 'live'], ['tabResult', 'result']]) { $(tab).classList.toggle('on', v === id); $(id).classList.toggle('hidden', v !== id); }
+  for (const [tab, id] of [['tabLive', 'live'], ['tabResult', 'result'], ['tabWrong', 'wrong']]) { $(tab).classList.toggle('on', v === id); $(id).classList.toggle('hidden', v !== id); }
   if (v === 'result') renderResult();
+  if (v === 'wrong') renderWrong();
 }
 
 function bindUI() {
@@ -636,6 +757,9 @@ function bindUI() {
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabLive').addEventListener('click', () => setView('live'));
   $('tabResult').addEventListener('click', () => setView('result'));
+  $('tabWrong').addEventListener('click', () => setView('wrong'));
+  $('result').addEventListener('click', e => { if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } });
+  setupInk();
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').addEventListener('click', () => setAll(true));
