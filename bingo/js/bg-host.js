@@ -6,9 +6,9 @@
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
 import { connect, isPermissionError } from './bg-net.js?v=bg1';
-import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, DRAW_LEAD, DRAW_HOLD,
-  sanitize, pointsOf, okPoints, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg1';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow } from './bg-anims.js?v=bg1';
+import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg1';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg1';
 import { STYLES } from './bg-board.js?v=bg1';
 import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg1';
 
@@ -129,11 +129,11 @@ function participants() {
 }
 const ansOf = (u, n) => answers?.[u]?.[curGid()]?.[n] || null;
 function pointsTotal() {
-  const out = {}, gid = curGid(), per = S().per;
+  const out = {}, gid = curGid();
   for (const [u, byG] of Object.entries(answers || {})) {
     const rs = byG?.[gid];
     if (!rs) continue;
-    out[u] = Object.values(rs).reduce((a, r) => a + pointsOf(r?.a, per), 0);
+    out[u] = Object.values(rs).reduce((a, r) => a + roundPoints(r), 0);
   }
   return out;
 }
@@ -200,19 +200,30 @@ async function step(fn) {
 }
 async function toQuiz(r) {
   const s = S(), now = net.now();
-  await net.update(`gameState/${room}/round`, { ph: 'quiz', t0: now + QUIZ_LEAD, t1: now + QUIZ_LEAD + s.seconds * 1000 });
+  // 每人連續作答 qn 題：每題 seconds 秒，加上每題的轉場與看正解時間
+  await net.update(`gameState/${room}/round`, { ph: 'quiz', t0: now + QUIZ_LEAD, t1: now + QUIZ_LEAD + s.qn * (s.seconds * 1000 + QUIZ_GAP) });
 }
 async function toDraw(r) {
   const s = S(), n = s.size, drawn = new Set(drawnList());
   const pool = [];
   for (let v = 1; v <= n * n; v++) if (!drawn.has(v)) pool.push(v);
-  const entries = participants().map(p => { const a = ansOf(p.uid, r.n); return { id: p.uid, score: pointsOf(a?.a, s.per), wishes: strToNums(a?.w) }; });
+  const entries = participants().map(p => { const a = ansOf(p.uid, r.n); return { id: p.uid, score: roundPoints(a), wishes: strToNums(a?.w) }; });
   const k = Math.min(s.per, pool.length);
-  const res = drawNumbers(entries, pool, k);
+  // 虛擬玩家：不在名單裡，只在抽號時佔一份權重；抽中它就開一個沒有人希望的號碼
+  const res = drawNumbers(entries, pool, k, Math.random, botPoints(s));
   const anim = pickAnim(s.anims, Math.random, gs.lastAnim);
+  const { av, ac } = pickVariant(anim, gs.lastVar);
   const now = net.now(), t0 = now + DRAW_LEAD;
   lastHow = res.how;
-  await net.update(`gameState/${room}`, { lastAnim: anim, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k) + DRAW_HOLD, nums: numsToStr(res.nums), anim }) });
+  await net.update(`gameState/${room}`, { lastAnim: anim, lastVar: `${anim}.${av}.${ac}`, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k) + DRAW_HOLD, nums: numsToStr(res.nums), anim, av, ac, hf: Math.floor(Math.random() * HUD_FX_N) }) });
+}
+/* 每支動畫 3 種演出 × 3 種運鏡：隨機挑一組，避免和上一輪完全相同 */
+function pickVariant(anim, last) {
+  for (let i = 0; i < 8; i++) {
+    const av = Math.floor(Math.random() * VARIANTS), ac = Math.floor(Math.random() * VARIANTS);
+    if (`${anim}.${av}.${ac}` !== last) return { av, ac };
+  }
+  return { av: 0, ac: 0 };
 }
 async function finishRound(r) {
   const s = S(), nums = strToNums(r.nums);
@@ -240,7 +251,7 @@ function playDraw() {
   if (!nums.length) return;
   const key = `${curGid()}:${r.n}`;
   if (net.now() > r.t1) return;
-  show.play({ key, id: r.anim, nums, max: S().size ** 2, startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`,
+  show.play({ key, id: r.anim, av: r.av, ac: r.ac, hf: r.hf, nums, max: S().size ** 2, startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`,
     onEnd: () => announce(r, nums) });
 }
 /* 動畫結束：看板上亮起新號碼；有人新達標就在看板上方報名字 */
@@ -297,11 +308,12 @@ function renderPhase() {
   const people = participants();
   const picked = people.filter(p => ansOf(p.uid, r.n)?.c === true).length;
   const answered = people.filter(p => ansOf(p.uid, r.n)?.a).length;
-  const okN = people.filter(p => ansOf(p.uid, r.n)?.a === 'ok').length;
+  const okQ = people.reduce((a, p) => a + ((ansOf(p.uid, r.n)?.r || '').match(/o/g) || []).length, 0);
+  const allQ = people.reduce((a, p) => a + (ansOf(p.uid, r.n)?.r || '').length, 0);
   const text = {
     pick: `<b>第 ${r.n} 輪｜選希望號碼</b><span>在表格上點選 ${s.per} 個最希望開出的號碼　已確定 <i>${picked}</i>／${people.length}</span>`,
-    quiz: `<b>第 ${r.n} 輪｜作答中</b><span>答對 ${okPoints(s.per)} 分、答錯 ${WRONG_POINTS} 分，得分越高越容易開出自己想要的號碼　已作答 <i>${answered}</i>／${people.length}</span>`,
-    draw: `<b>第 ${r.n} 輪｜開獎</b><span>本輪 ${answered} 人作答、${okN} 人答對</span>`,
+    quiz: `<b>第 ${r.n} 輪｜作答中</b><span>每人 ${s.qn} 題，每題答對 ${OK_POINTS} 分、答錯 ${WRONG_POINTS} 分，得分越高越容易開出自己想要的號碼　已答完 <i>${answered}</i>／${people.length}</span>`,
+    draw: `<b>第 ${r.n} 輪｜開獎</b><span>本輪共作答 ${allQ} 題、答對 ${okQ} 題</span>`,
     done: `<b>第 ${r.n} 輪</b>`
   }[r.ph] || '';
   el.innerHTML = text;
@@ -357,10 +369,12 @@ function renderForm() {
       <div class="bh-f"><label>完成條件</label><select data-k="lines">${LINE_OPTS.map(n => opt(n, `${n} 條連線`, d.lines)).join('')}</select></div>
       <div class="bh-f"><label>結束條件</label><select data-k="top">${TOP_OPTS.map(n => opt(n, `前 ${n} 名完成`, d.top)).join('')}</select></div>
       <div class="bh-f"><label>每輪開出</label><select data-k="per">${PER_OPTS.map(n => opt(n, `${n} 個號碼`, d.per)).join('')}</select></div>
+      <div class="bh-f"><label>每輪題數</label><select data-k="qn">${QN_OPTS.map(n => opt(n, `每人 ${n} 題`, d.qn)).join('')}</select></div>
+      <div class="bh-f"><label>虛擬玩家</label><select data-k="bot">${Object.entries(BOT_LABEL).map(([k, v]) => opt(k, v, d.bot)).join('')}</select></div>
       <div class="bh-f"><label>每題秒數</label><select data-k="seconds">${SECONDS.map(n => opt(n, `${n} 秒`, d.seconds)).join('')}</select></div>
       <div class="bh-f"><label>選號時間</label><select data-k="pick">${PICK_OPTS.map(n => opt(n, `${n} 秒`, d.pick)).join('')}</select></div>
     </div>
-    <div class="bh-hint">答對 <b>${okPoints(d.per)}</b> 分、答錯 <b>${WRONG_POINTS}</b> 分、沒作答 0 分；每輪依得分比例決定開出誰希望的號碼。</div>
+    <div class="bh-hint">每題答對 <b>${OK_POINTS}</b> 分、答錯 <b>${WRONG_POINTS}</b> 分、逾時 0 分；答對下一題升一級難度、答錯降一級（從「題庫」設定的難度開始）。每輪依得分比例決定開出誰希望的號碼。${d.bot === 'off' ? '' : `虛擬玩家（${BOT_LABEL[d.bot]}，不列入排行）抽中時，會開出沒有人選的號碼。`}</div>
     ${sec('bank', '題庫（沿用數學實驗室）', `
       <div class="bh-grid2">
         <div class="bh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, esc(b.label), d.book)).join('')}</select></div>
@@ -389,19 +403,20 @@ function updateEstimate() {
   const d = sanitize(draft, BOOKS, READY_ANIMS), el = $('estimate');
   if (!el) return;
   const rounds = estimateRounds(d);
-  const per = d.pick + d.seconds * 0.8 + 12 + DRAW_HOLD / 1000 + (QUIZ_LEAD + DRAW_LEAD) / 1000 + 2;
+  const anim = READY_ANIMS.reduce((a, id) => a + animDur(id, d.per), 0) / READY_ANIMS.length / 1000;
+  const per = d.pick + d.qn * (d.seconds * 0.7 + QUIZ_GAP / 1000) + anim + DRAW_HOLD / 1000 + (QUIZ_LEAD + DRAW_LEAD) / 1000 + 2;
   el.innerHTML = `預估約 <b>${rounds}</b> 輪、<b>${Math.round(rounds * per / 60)}</b> 分鐘<small>（每輪約 ${Math.round(per)} 秒；答對的人多時會比較快）</small>`;
 }
 function onFormChange(e) {
   const t = e.target;
   if (t.dataset.k) {
     let v = t.value;
-    if (['size', 'lines', 'top', 'per', 'seconds', 'pick', 'classSize'].includes(t.dataset.k)) v = Number(v);
+    if (['size', 'lines', 'top', 'per', 'qn', 'seconds', 'pick', 'classSize'].includes(t.dataset.k)) v = Number(v);
     if (t.dataset.k === 'volume') v = Number(v);
     draft[t.dataset.k] = v;
     if (t.dataset.k === 'book') draft.units = [];
     draft = sanitize(draft, BOOKS, READY_ANIMS);
-    changed(['book', 'per', 'size'].includes(t.dataset.k));
+    changed(['book', 'per', 'size', 'bot'].includes(t.dataset.k));
     return;
   }
   if (t.dataset.unit) {
@@ -499,7 +514,7 @@ function renderRoster() {
       stx = boardDone(p.uid) ? `<span class="ok">排好了 ${STYLES[b.sty]?.icon || ''}</span>` : `<span class="wait">排號中 ${filled}／${s.size * s.size}</span>`;
     } else if (e) {
       const a = r ? ansOf(p.uid, r.n) : null;
-      const mark = st !== 'playing' || !r ? '' : r.ph === 'pick' ? (a?.c ? '<i class="ok">✓</i>' : '<i class="wait">…</i>') : r.ph === 'quiz' ? (a?.a === 'ok' ? '<i class="ok">○</i>' : a?.a ? '<i class="bad">✕</i>' : '<i class="wait">✎</i>') : (a?.a === 'ok' ? '<i class="ok">○</i>' : a?.a === 'x' ? '<i class="bad">✕</i>' : '');
+      const mark = st !== 'playing' || !r ? '' : r.ph === 'pick' ? (a?.c ? '<i class="ok">✓</i>' : '<i class="wait">…</i>') : r.ph === 'quiz' ? marks(a) + (a?.a ? '' : '<i class="wait">✎</i>') : marks(a);
       stx = `<span class="live">${e.lines} 條</span>${mark}`;
       bar = `<i class="bar" style="width:${Math.min(100, e.lines / s.lines * 100).toFixed(1)}%"></i>`;
     } else stx = '<span class="off">下一局</span>';
@@ -513,6 +528,11 @@ function renderRoster() {
     </div>`;
   }).join('');
   renderTop(stand);
+}
+/* 這一輪每題的對錯：○ 答對、✕ 答錯、⌛ 逾時 */
+function marks(a) {
+  const r = typeof a?.r === 'string' ? a.r : a?.a ? (a.a === 'ok' ? 'o' : a.a) : '';
+  return [...r].map(c => c === 'o' ? '<i class="ok">○</i>' : c === 'x' ? '<i class="bad">✕</i>' : '<i class="wait">⌛</i>').join('');
 }
 function renderTop(stand) {
   const el = $('topList');

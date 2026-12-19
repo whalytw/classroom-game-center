@@ -2,7 +2,7 @@
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
 import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg1';
-import { Hud, PX, hitFx, seg } from './bg-3d-kit.js?v=bg1';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg1';
 import { META } from './bg-anim-meta.js?v=bg1';
 import { preloadModels } from './bg-3d-models.js?v=bg1';
 import { SCENES as A1 } from './bg-3d-a1.js?v=bg1';
@@ -19,15 +19,19 @@ export class Player3D {
     this.models = preloadModels();   // 動物模型在背景載入；還沒好時場景自動改用程式產生的動物
   }
   has(id) { return !!SCENES[id]; }
-  start(id, nums, max, seed) {
+  /* o：{ v 演出變化 0～2, c 運鏡 0～2, hf 前景號碼球特效 0～9 } */
+  start(id, nums, max, seed, o = {}) {
     this.end();
     const M = META[id], k = nums.length, times = M.times(k), dur = M.dur(k);
     const build = SCENES[id] || SCENES.slot;
-    const X = { nums, max, seed: String(seed), times, dur, k, env: this.engine.env, mobile: this.engine.mobile };
-    const inst = build(X);
+    const v = Math.min(2, Math.max(0, o.v | 0)), cs = Math.min(2, Math.max(0, o.c | 0));
+    const X = { nums, max, seed: String(seed), times, dur, k, v, c: cs, env: this.engine.env, mobile: this.engine.mobile };
+    CAM.style = cs;   // 場景裡的 track() 建立時讀取：同一份鏡頭表套上不同運鏡風格
+    let inst;
+    try { inst = build(X); } finally { CAM.style = 0; }
     if (!inst.scene.environment) inst.scene.environment = this.engine.env;
     if (inst.scene.userData.envI === undefined) inst.scene.environmentIntensity = 0.6; else inst.scene.environmentIntensity = inst.scene.userData.envI;
-    this.hud = new Hud(nums, times, this.engine.env, inst.hud || {});
+    this.hud = new Hud(nums, times, this.engine.env, Object.assign({ fx: o.hf | 0 }, inst.hud || {}));
     this.inst = inst; this.times = times; this.dur = dur;
     // 預熱：開獎前有 1.6 秒空檔（DRAW_LEAD），趁這時把所有物件（含之後才出現的）的著色器編好、貼圖先上傳，
     // 避免動畫進行到一半第一次出現某物件時卡頓

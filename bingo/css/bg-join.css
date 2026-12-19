@@ -153,3 +153,9 @@ body.swap .bj-boardwrap { order: 2; }
   .bj-styles button { font-size: .6rem; padding: 2px 0; }
   .bj-styles button i { font-size: 1.1rem; }
 }
+/* 一輪連續作答的結果 ○✕⌛ */
+.bj-res { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.bj-res b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 900 1.5rem/1 "Arial Black", sans-serif; background: #0c1829; }
+.bj-res b.o { color: #4fe08a; box-shadow: inset 0 0 0 3px #4fe08a; }
+.bj-res b.x { color: #ff6b6b; box-shadow: inset 0 0 0 3px #ff6b6b; }
+.bj-res b.t { color: #9aa6b8; box-shadow: inset 0 0 0 3px #56627a; }

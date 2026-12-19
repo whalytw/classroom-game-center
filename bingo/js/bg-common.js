@@ -8,6 +8,8 @@ export const DEFAULTS = {
   top: 3,             // 前幾名完成就結束（1～10）
   seconds: 50,        // 每題秒數 20～120
   per: 3,             // 每輪開出幾個號碼 1～5
+  qn: 3,              // 每輪每人回答幾題 1～5（答對升一級難度、答錯降一級）
+  bot: 'x',           // 虛擬玩家：off 關閉、x 每題答錯、half 答對一半、ok 每題答對（不列入排行與統計）
   pick: 15,           // 每輪選「希望號碼」的秒數
   book: '3A', units: [5, 6, 7], difficulty: 'easy', mechOff: [],   // 題庫：沿用數學實驗室
   anims: [],          // 開獎動畫：空的 = 從全部已完成的動畫隨機；否則只從勾選的抽
@@ -18,15 +20,24 @@ export const LINE_OPTS = [3, 4, 5, 6, 7, 8, 9, 10];
 export const TOP_OPTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);   // 20～120 秒，每 10 秒一格
 export const PER_OPTS = [1, 2, 3, 4, 5];
+export const QN_OPTS = [1, 2, 3, 4, 5];
+export const BOT_LABEL = { off: '關閉', x: '每題答錯', half: '答對一半', ok: '每題答對' };
 export const PICK_OPTS = [10, 15, 20, 30];
 export const VOLUMES = [0, 0.3, 0.6, 1];
 export const VOL_LABEL = { 0: '關', 0.3: '小', 0.6: '中', 1: '大' };
 export const DIFF_LABEL = { easy: '簡單', normal: '標準', hard: '挑戰' };
+export const DIFF_ORDER = ['easy', 'normal', 'hard'];
+/* 連續答題的難度：答對升一級、答錯（含逾時）降一級，已經到頂或到底就維持同一級 */
+export function nextDiff(d, ok) {
+  const i = Math.max(0, DIFF_ORDER.indexOf(d));
+  return DIFF_ORDER[Math.min(DIFF_ORDER.length - 1, Math.max(0, i + (ok ? 1 : -1)))];
+}
 
 /* 時間軸（毫秒） */
 export const LEAD = 3000;        // 第一輪開始前的倒數
 export const QUIZ_LEAD = 1800;   // 選號結束 → 題目出現
 export const QUIZ_GRACE = 1500;  // 作答時間到後，多等平板把答案送上來
+export const QUIZ_GAP = 7000;    // 連續作答時每題多給的時間（轉場、看正解）
 export const DRAW_LEAD = 1600;   // 結算 → 開獎動畫開始（畫面先變暗）
 export const DRAW_HOLD = 3500;   // 動畫結束後停留（看自己圈到哪裡）
 
@@ -42,6 +53,8 @@ export function sanitize(raw, books, animIds) {
     top: v => TOP_OPTS.includes(v),
     seconds: v => SECONDS.includes(v),
     per: v => PER_OPTS.includes(v),
+    qn: v => QN_OPTS.includes(v),
+    bot: v => Object.hasOwn(BOT_LABEL, v),
     pick: v => PICK_OPTS.includes(v),
     book: v => typeof v === 'string' && (!books || !!books[v]),
     units: v => Array.isArray(v) && v.every(Number.isInteger),
@@ -67,11 +80,21 @@ export function sanitize(raw, books, animIds) {
   return s;
 }
 
-/* 每輪答對得幾分：和每輪開出號碼數相同，但至少 2 分（每輪只開 1 個時，答對仍比答錯多） */
-export const okPoints = per => Math.max(2, per);
+/* 抽號權重：每題答對 3 分、答錯 1 分、逾時（或沒作答）0 分；每輪 qn 題加總 */
+export const OK_POINTS = 3;
 export const WRONG_POINTS = 1;
-/* 作答結果 → 本輪得分：a = 'ok' 答對、'x' 答錯、其他（逾時、沒作答）0 分 */
-export const pointsOf = (a, per) => (a === 'ok' ? okPoints(per) : a === 'x' ? WRONG_POINTS : 0);
+/* 單題結果 → 分數：'ok'／'o' 答對、'x' 答錯、其他 0 */
+export const pointsOf = a => (a === 'ok' || a === 'o' ? OK_POINTS : a === 'x' ? WRONG_POINTS : 0);
+/* 一輪的作答紀錄 → 本輪得分：r＝依序每題結果（o 答對、x 答錯、t 逾時）；舊版紀錄只有單一結果 a */
+export function roundPoints(rec) {
+  if (!rec) return 0;
+  if (typeof rec.r === 'string') return [...rec.r].reduce((a, c) => a + pointsOf(c), 0);
+  return pointsOf(rec.a);
+}
+/* 一輪作答的總結（大螢幕名單的 ○✕ 用）：至少答對一題 ok、有作答但全錯 x、全部逾時 t */
+export const summaryOf = r => (/o/.test(r) ? 'ok' : /x/.test(r) ? 'x' : 't');
+/* 虛擬玩家每輪的權重 */
+export const botPoints = s => (s.bot === 'ok' ? OK_POINTS * s.qn : s.bot === 'half' ? (OK_POINTS + WRONG_POINTS) / 2 * s.qn : s.bot === 'x' ? WRONG_POINTS * s.qn : 0);
 
 /* ---------- 表格與連線 ---------- */
 export const maxLines = n => 2 * n + 2;
@@ -144,10 +167,15 @@ export function autoWishes(cells, n, drawn, k, have = []) {
    entries：[{ id, score, wishes: [依序最希望開出的號碼] }]；pool：還沒開出的號碼；k：要開幾個。
    每抽一次：每個人的權重 = 目前得分，押在他「排序最前、還沒開出」的希望號碼上；
    某號碼開出的機率 = 押在它上面的權重總和 ÷ 全部權重總和。
-   開出後，希望號碼裡有它的人（不論排第幾）得分各扣 1。所有權重都是 0 時，從剩下的號碼隨機開。 */
-export function drawNumbers(entries, pool, k, rnd = Math.random) {
+   開出後，希望號碼裡有它的人（不論排第幾）得分各扣 1。所有權重都是 0 時，從剩下的號碼隨機開。
+   bot：虛擬玩家的權重（不算任何人的成績）。抽中虛擬玩家時，從「所有玩家都沒選為希望號碼」的號碼裡隨機開一個，
+   讓沒人想要的號碼也有機會開出；每抽中一次它的權重也扣 1。 */
+export function drawNumbers(entries, pool, k, rnd = Math.random, bot = 0) {
   const left = pool.slice();
   const people = entries.map(e => ({ id: e.id, score: Math.max(0, Number(e.score) || 0), wishes: (e.wishes || []).filter(v => left.includes(v)) }));
+  const wished = new Set(people.flatMap(p => p.wishes));
+  let botScore = Math.max(0, Number(bot) || 0);
+  const BOT = 'bot';
   const out = [], how = [];
   for (let j = 0; j < k && left.length; j++) {
     const weight = new Map();
@@ -157,13 +185,22 @@ export function drawNumbers(entries, pool, k, rnd = Math.random) {
       if (target == null) continue;
       weight.set(target, (weight.get(target) || 0) + p.score);
     }
+    if (botScore > 0) weight.set(BOT, botScore);
     const total = [...weight.values()].reduce((a, b) => a + b, 0);
     let pick;
     if (total > 0) {
-      let r = rnd() * total;
-      for (const [v, w] of weight) { r -= w; if (r < 0) { pick = v; break; } }
-      if (pick == null) pick = [...weight.keys()].pop();
-      how.push({ n: pick, w: weight.get(pick), total });
+      let r = rnd() * total, key;
+      for (const [v, w] of weight) { r -= w; if (r < 0) { key = v; break; } }
+      if (key == null) key = [...weight.keys()].pop();
+      if (key === BOT) {
+        const free = left.filter(v => !wished.has(v)), from = free.length ? free : left;
+        pick = from[Math.floor(rnd() * from.length)];
+        botScore = Math.max(0, botScore - 1);
+        how.push({ n: pick, w: weight.get(BOT), total, bot: true });
+      } else {
+        pick = key;
+        how.push({ n: pick, w: weight.get(pick), total });
+      }
     } else {
       pick = left[Math.floor(rnd() * left.length)];
       how.push({ n: pick, w: 0, total: 0 });

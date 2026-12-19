@@ -537,6 +537,8 @@ const LEGACY = {
   magic, claw, cat, pizza,
   ufo, dive, octopus, sword
 };
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg1';
+export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
 export const READY_ANIMS = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
@@ -597,19 +599,20 @@ export class DrawShow {
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
   /* key：同一輪只播一次；startAt：動畫第 0 秒的時間（伺服器時間，毫秒）；now：取得伺服器時間的函式 */
-  play({ key, id, nums, max, startAt, now, title, onEnd }) {
+  /* av：演出變化 0～2、ac：運鏡 0～2、hf：前景號碼球特效 0～9（大螢幕每輪抽好寫進 round，全班一樣） */
+  play({ key, id, nums, max, startAt, now, title, onEnd, av = 0, ac = 0, hf = 0 }) {
     if (this.cur && this.cur.key === key) return;
     this.endInst();
     const A = ANIMS[id] || ANIMS.slot, k = nums.length;
     const dur = A.dur(k);
     const cues = A.cues(k);
-    const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false };
+    const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false, opt: { v: av | 0, c: ac | 0, hf: hf | 0 } };
     this.el.classList.remove('hidden', 'out', 'sumon', 'capon', 'is3d', 'loading');
     this.sum.innerHTML = '';
     this.title.innerHTML = title || '';
     this.cap.querySelector('i').textContent = A.icon;
     this.cap.querySelector('b').textContent = A.name;
-    this.cap.querySelector('small').textContent = `本輪開出 ${k} 個號碼`;
+    this.cap.querySelector('small').textContent = `${A.vars?.[av | 0] || ''}｜本輪開出 ${k} 個號碼`;
     this.resize();
     // 3D：已載入就馬上建場景；還在載入就先等（最多 4 秒，超過這輪改用 2D）
     if (this.mode3d) {
@@ -617,7 +620,7 @@ export class DrawShow {
       // 動物模型通常早就在背景載好；萬一還在載，最多再等 1.2 秒（開獎前本來就有 1.6 秒空檔），否則先用程式產生的動物
       this.ensure3d().then(p => p ? Promise.race([p.models, new Promise(r => setTimeout(r, 1200))]).then(() => p) : p).then(p => {
         if (this.cur !== S || !p) return;
-        try { p.start(S.id, S.nums, S.max, S.seed); S.inst = true; this.el.classList.add('is3d'); } catch (e) { console.error('3D 場景建立失敗', e); S.inst = false; S.wait = 0; }
+        try { p.start(S.id, S.nums, S.max, S.seed, S.opt); S.inst = true; this.el.classList.add('is3d'); } catch (e) { console.error('3D 場景建立失敗', e); S.inst = false; S.wait = 0; }
       });
     }
     cancelAnimationFrame(this.raf);

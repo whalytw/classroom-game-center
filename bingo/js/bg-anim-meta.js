@@ -3,7 +3,9 @@
    3D 場景（bg-3d-a*.js）照這裡的時間演；配樂（bg-audio music）也對齊 times 的每個高潮點。 */
 export const TAIL = 2.6;
 const spread = (k, a, b) => (k === 1 ? [(a + b) / 2] : Array.from({ length: k }, (_, i) => a + (b - a) * i / (k - 1)));
-const T = (k, a = 4.2, b = 10.2, one = 7.4) => (k === 1 ? [one] : spread(k, a, b));
+/* 開出時間：1 個號碼約在 7 秒；多個號碼時每個至少間隔 3.2 秒，讓每顆都演得完整（5 個時全長約 19.6 秒，上限 20 秒） */
+export const GAP = 3.2, LAST_MAX = 20 - TAIL;
+const T = (k, a = 4.2, b = 10.2, one = 7.4) => (k === 1 ? [one] : spread(k, a, Math.min(LAST_MAX, Math.max(b, a + GAP * (k - 1)))));
 const each = (k, times, fn) => times(k).flatMap((t, i) => fn(t, i));
 const last = (times, k) => times(k)[k - 1];
 
@@ -11,7 +13,7 @@ const defs = {
   slot: { name: '拉霸老虎機', icon: '🎰', mood: 'casino', times: k => T(k, 4.4, 10.2, 7.4),
     cues: (k, tm) => [[0.2, 'whoosh'], [1.1, 'kachunk'], [1.5, 'spin'], [2.4, 'spin'], ...each(k, tm, t => [[t - 0.5, 'tick'], [t - 0.3, 'tick'], [t - 0.12, 'tick'], [t, 'clank'], [t + 0.02, 'ding']]), [last(tm, k) + 0.5, 'coins'], [last(tm, k) + 0.6, 'cheer'], [last(tm, k) + 1.0, 'coins']] },
   balls: { name: '樂透彩球', icon: '🎱', mood: 'epic', times: k => T(k, 4.2, 10.2, 7.4),
-    cues: (k, tm) => [[0.3, 'whoosh'], [1.0, 'rumble'], ...Array.from({ length: 14 }, (_, i) => [1.2 + i * 0.65, 'rattle']), ...each(k, tm, t => [[t - 1.0, 'pop'], [t - 0.75, 'whoosh'], [t, 'ding']]), [last(tm, k) + 0.6, 'cheer']] },
+    cues: (k, tm) => [[0.3, 'whoosh'], [1.0, 'rumble'], ...Array.from({ length: Math.ceil((last(tm, k) - 1.4) / 0.65) }, (_, i) => [1.2 + i * 0.65, 'rattle']), ...each(k, tm, t => [[t - 1.0, 'pop'], [t - 0.75, 'whoosh'], [t, 'ding']]), [last(tm, k) + 0.6, 'cheer']] },
   bull: { name: '鬥牛場', icon: '🐂', mood: 'epic', times: k => T(k, 4.0, 9.6, 7.0),
     cues: (k, tm) => [[0.4, 'cheer'], ...each(k, tm, t => [[t - 1.6, 'huff'], [t - 1.4, 'stomp'], [t - 1.0, 'stomp'], [t - 0.6, 'stomp'], [t - 0.05, 'whoosh'], [t + 0.1, 'ole']]), [last(tm, k) + 1.15, 'crash'], [last(tm, k) + 1.25, 'bonk']] },
   hen: { name: '母雞下蛋', icon: '🐔', mood: 'playful', times: k => T(k, 4.0, 10.0, 7.2),
@@ -19,7 +21,7 @@ const defs = {
   gacha: { name: '扭蛋機', icon: '🥚', mood: 'playful', times: k => T(k, 4.2, 10.2, 7.4),
     cues: (k, tm) => [[0.3, 'sparkle'], ...each(k, tm, t => [[t - 1.35, 'crank'], [t - 0.95, 'plop'], [t - 0.85, 'roll'], [t, 'pop'], [t + 0.05, 'sparkle']]), [last(tm, k) + 0.8, 'chirp']] },
   stick: { name: '廟宇籤筒', icon: '🎋', mood: 'oriental', times: k => T(k, 4.4, 10.2, 7.4),
-    cues: (k, tm) => [[0.2, 'gong'], ...Array.from({ length: 10 }, (_, i) => [1.2 + i * 0.5, 'rattle']), ...each(k, tm, t => [[t - 0.95, 'whoosh'], [t - 0.3, 'wood'], [t, 'ding']]), [last(tm, k) + 0.9, 'stomp'], [last(tm, k) + 0.95, 'gong']] },
+    cues: (k, tm) => [[0.2, 'gong'], ...Array.from({ length: 10 }, (_, i) => [1.2 + i * 0.5, 'rattle']), ...each(k, tm, t => [[t - 1.6, 'rattle'], [t - 1.3, 'rattle']]), ...each(k, tm, t => [[t - 0.95, 'whoosh'], [t - 0.3, 'wood'], [t, 'ding']]), [last(tm, k) + 0.9, 'stomp'], [last(tm, k) + 0.95, 'gong']] },
   dice: { name: '十面骰子', icon: '🎲', mood: 'casino', times: k => T(k, 3.8, 10.2, 7.0),
     cues: (k, tm) => [[0.3, 'whoosh'], ...each(k, tm, t => [[t - 1.6, 'swish'], [t - 1.25, 'wood'], [t - 0.95, 'roll'], [t - 0.6, 'wood'], [t, 'ding']]), [last(tm, k) + 0.6, 'cheer']] },
   scratch: { name: '刮刮樂', icon: '🪙', mood: 'casino', times: k => T(k, 4.2, 10.2, 7.4),
@@ -49,10 +51,23 @@ const defs = {
   sword: { name: '武俠劍客', icon: '🗡️', mood: 'oriental', times: k => T(k, 4.2, 10.0, 7.2),
     cues: (k, tm) => [[0.3, 'gong'], ...each(k, tm, t => [[t - 1.0, 'whoosh'], [t - 0.22, 'slash'], [t, 'wood'], [t + 0.05, 'ding']]), [last(tm, k) + 1.05, 'slash'], [last(tm, k) + 1.4, 'wood']] }
 };
+/* 每支動畫 3 種演出（vars）× 3 種運鏡（CAM_NAMES）＝ 9 種組合；大螢幕每輪隨機挑一組，全班同步 */
+export const VARIANTS = 3;
+export const CAM_NAMES = ['經典運鏡', '環繞運鏡', '手持跟拍'];
+export const HUD_FX = ['彈出亮相', '天降彈跳', '滾輪入場', '巨大縮入', '翻牌揭曉', '彩虹光環', '星光爆發', '螺旋飛入', '果凍彈跳', '電光閃現'];
+const VARS = {
+  slot: ['經典賭城', '霓虹夜店', '黃金寶庫'], balls: ['電視直播', '彩虹糖果', '太空實驗室'], bull: ['西班牙鬥牛', '暴龍衝刺', '牛仔牧場'],
+  hen: ['農場母雞', '金蛋母雞', '雞媽媽與小雞'], gacha: ['粉紅扭蛋', '星空扭蛋', '糖果扭蛋'], stick: ['夜晚廟口', '白天廟埕', '元宵燈會'],
+  dice: ['綠絨賭桌', '冰晶骰子', '黃金骰子'], scratch: ['金色彩券', '寶藏地圖', '彩虹彩券'], rocket: ['黃昏發射', '夜間發射', '白天發射'],
+  firework: ['河邊夏夜', '雪地煙火', '城市跨年'], whale: ['晴天大海', '夕陽海面', '鯨魚家族'], dinoegg: ['恐龍寶寶', '動物大集合', '暴龍蛋'],
+  magic: ['兔子魔術', '動物魔術', '撲克牌魔術'], claw: ['粉紅機台', '海洋機台', '大獎娃娃'], cat: ['橘貓', '熊貓', '小恐龍'],
+  pizza: ['窯烤披薩', '夏威夷披薩', '熊貓師傅'], ufo: ['月夜農場', '外星人跳舞', '黃昏吸母雞'], dive: ['動物評審', '夜間泳池', '熊貓跳水'],
+  octopus: ['章魚舉牌', '深海螢光', '鯨魚來訪'], sword: ['黃昏竹林', '雪夜竹林', '櫻花庭院']
+};
 export const META = {};
 for (const [id, d] of Object.entries(defs)) {
   META[id] = {
-    id, name: d.name, icon: d.icon, mood: d.mood, ready: true,
+    id, name: d.name, icon: d.icon, mood: d.mood, ready: true, vars: VARS[id] || ['原版', '變化一', '變化二'],
     times: d.times,
     dur(k) { return d.times(k)[k - 1] + TAIL; },
     cues(k) { return d.cues(k, d.times).filter(c => c[0] >= 0).sort((a, b) => a[0] - b[0]); }

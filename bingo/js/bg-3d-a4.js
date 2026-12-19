@@ -5,7 +5,8 @@ import {
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
 } from './bg-3d-kit.js?v=bg1';
-import { makeActor, bakeParts } from './bg-3d-models.js?v=bg1';
+import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg1';
+import { makeWhale } from './bg-3d-a3.js?v=bg1';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -39,11 +40,20 @@ function human(o = {}) {
 /* ======================================================================
    16. 披薩師傅：窯烤披薩店 → 師傅把麵皮甩上天旋轉 → 落在木盤上變成寫著號碼的披薩 → 最後一片糊在師傅臉上
    ====================================================================== */
-function pizzaTex(n) {
+function pizzaTex(n, hawaii) {
   return canvasTex(512, 512, (g, w) => {
     const c = w / 2;
     g.fillStyle = '#d99a4a'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
     g.fillStyle = '#c0302a'; g.beginPath(); g.arc(c, c, c * 0.84, 0, 7); g.fill();
+    if (hawaii) {
+      // 夏威夷：起司＋火腿片＋鳳梨塊
+      for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,${215 + Math.random() * 30},${110 + Math.random() * 50},.92)`; g.beginPath(); g.ellipse(c + (Math.random() - 0.5) * c * 1.3, c + (Math.random() - 0.5) * c * 1.3, 24 + Math.random() * 40, 18 + Math.random() * 30, Math.random() * 3, 0, 7); g.fill(); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = c * (i % 2 ? 0.45 : 0.68); g.save(); g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); g.rotate(a); g.fillStyle = '#ff9aa8'; g.fillRect(-24, -20, 48, 40); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-24, -20, 48, 8); g.restore(); }
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, r = c * (0.3 + 0.4 * Math.random()); g.save(); g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); g.rotate(Math.random() * 3); g.fillStyle = '#ffd83a'; g.beginPath(); g.moveTo(-16, 12); g.lineTo(16, 12); g.lineTo(0, -16); g.closePath(); g.fill(); g.restore(); }
+      g.font = `900 ${n > 99 ? 170 : 220}px ${NUM_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 22; g.strokeStyle = '#fff6d8'; g.strokeText(String(n), c, c + 10); g.fillStyle = '#7a1010'; g.fillText(String(n), c, c + 10);
+      return;
+    }
     for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,${210 + Math.random() * 30},${90 + Math.random() * 50},.9)`; g.beginPath(); g.ellipse(c + (Math.random() - 0.5) * c * 1.3, c + (Math.random() - 0.5) * c * 1.3, 20 + Math.random() * 40, 15 + Math.random() * 30, Math.random() * 3, 0, 7); g.fill(); }
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = c * 0.62; g.fillStyle = '#9a1a1a'; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 26, 0, 7); g.fill(); g.fillStyle = 'rgba(255,200,180,.3)'; g.beginPath(); g.arc(c + Math.cos(a) * r - 6, c + Math.sin(a) * r - 6, 8, 0, 7); g.fill(); }
     for (let i = 0; i < 14; i++) { g.fillStyle = '#2f8a2f'; g.beginPath(); g.ellipse(c + (Math.random() - 0.5) * c * 1.2, c + (Math.random() - 0.5) * c * 1.2, 10, 5, Math.random() * 3, 0, 7); g.fill(); }
@@ -51,11 +61,12 @@ function pizzaTex(n) {
     g.lineWidth = 22; g.strokeStyle = '#fff6d8'; g.strokeText(String(n), c, c + 10); g.fillStyle = '#7a1010'; g.fillText(String(n), c, c + 10);
   });
 }
+/* 演出變化：0 窯烤披薩、1 夏威夷披薩（藍綠磁磚、花襯衫師傅、鳳梨火腿、Aloha!）、2 熊貓師傅（熊貓戴廚師帽甩麵皮，最後一片糊在熊貓臉上） */
 function pizza(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'pizza'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'pizza'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
   S.background = new THREE.Color('#2a1a12'); S.fog = new THREE.Fog('#2a1a12', 9, 22);
-  const tiles = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f2ead8' : '#b0302a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
+  const tiles = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f2ead8' : V === 1 ? '#2aa8a0' : '#b0302a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(5, 5);
   const fl = mesh(new THREE.PlaneGeometry(16, 16), mat('#ffffff', { map: tiles, r: 0.3, cc: 0.8 }), 0, 0, 0, S); fl.rotation.x = -Math.PI / 2;
   const brick = canvasTex(512, 512, (g, w) => { g.fillStyle = '#6a3424'; g.fillRect(0, 0, w, w); for (let r = 0; r < 16; r++) for (let c = 0; c < 8; c++) { g.fillStyle = `hsl(${12 + Math.random() * 10}, 55%, ${34 + Math.random() * 12}%)`; g.fillRect(c * 64 + (r % 2) * 32 + 3, r * 32 + 3, 58, 26); } });
@@ -79,11 +90,18 @@ function pizza(X) {
   mesh(rbox(6.2, CY - 0.1, 1.0, 0.03), mat('#3a6a4a', { r: 0.5, cc: 0.5 }), 0, (CY - 0.1) / 2, counterZ, S);
   for (let i = 0; i < 6; i++) mesh(rbox(0.8, 0.12, 0.05, 0.02), mat('#f2ead8'), -2.6 + i * 1.04, CY * 0.55, counterZ + 0.51, S);
   // 師傅
-  const chef = human({ suit: '#ffffff', pants: '#3a3a44' }); chef.g.position.set(0, 0, -0.55); S.add(chef.g);
-  const toque = group(chef.head, 0, 0.2, 0); mesh(cyl(0.21, 0.21, 0.22, 24), mat('#ffffff', { r: 0.7 }), 0, 0.08, 0, toque); const puff = mesh(sphere(0.3, 24, 16), mat('#ffffff', { r: 0.8, sheen: '#fff' }), 0, 0.3, 0, toque); puff.scale.set(1, 0.7, 1);
-  for (const s of [-1, 1]) { const m = mesh(capsule(0.03, 0.12, 4, 8), mat('#3a2010', { r: 0.6 }), s * 0.07, -0.08, 0.21, chef.head); m.rotation.z = s * 1.2; }
-  mesh(rbox(0.48, 0.6, 0.05, 0.02), mat('#d02a2a', { r: 0.6 }), 0, 0.72, 0.25, chef.torso);
-  const scarf = mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 20), mat('#2a8a3a', { r: 0.6 }), 0, 0.88, 0, chef.torso); scarf.rotation.x = Math.PI / 2;
+  const PA = V === 2 ? makeActor('panda', { height: 1.95 }) : null;
+  const chef = PA ? (() => { const g = new THREE.Group(); g.add(PA.root); const torso = group(g, 0, 0.62, 0), head = group(torso, 0, 1.08, 0), arms = [group(torso), group(torso)]; return { g, torso, head, arms, A: PA }; })()
+    : human({ suit: V === 1 ? '#ffd34d' : '#ffffff', pants: '#3a3a44' });
+  chef.g.position.set(0, 0, -0.55); S.add(chef.g);
+  const faceY = PA ? 1.5 : 1.64, faceZ = PA ? 0.36 : 0.26;   // 最後一片麵皮糊上的位置（臉的高度、離身體中心多遠）
+  const toque = group(chef.head, 0, PA ? 0.12 : 0.2, 0); mesh(cyl(0.21, 0.21, 0.22, 24), mat('#ffffff', { r: 0.7 }), 0, 0.08, 0, toque); const puff = mesh(sphere(0.3, 24, 16), mat('#ffffff', { r: 0.8, sheen: '#fff' }), 0, 0.3, 0, toque); puff.scale.set(1, 0.7, 1);
+  if (!PA) {
+    for (const s of [-1, 1]) { const m = mesh(capsule(0.03, 0.12, 4, 8), mat('#3a2010', { r: 0.6 }), s * 0.07, -0.08, 0.21, chef.head); m.rotation.z = s * 1.2; }
+    mesh(rbox(0.48, 0.6, 0.05, 0.02), mat(V === 1 ? '#2aa8a0' : '#d02a2a', { r: 0.6 }), 0, 0.72, 0.25, chef.torso);
+    const scarf = mesh(new THREE.TorusGeometry(0.2, V === 1 ? 0.07 : 0.05, 8, 20), mat(V === 1 ? '#ff4fa8' : '#2a8a3a', { r: 0.6 }), 0, 0.88, 0, chef.torso); scarf.rotation.x = Math.PI / 2;
+    if (V === 1) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; mesh(sphere(0.045, 10, 8), mat(['#ffe14a', '#ffffff', '#ff8ad8'][i % 3], { r: 0.6 }), Math.cos(a) * 0.2, 0.9, Math.sin(a) * 0.2, chef.torso); }
+  }
   shadowAll(chef.g);
   // 麵皮與披薩
   const slotX = i => (i - (k - 1) / 2) * Math.min(1.15, 5.4 / k);
@@ -91,7 +109,7 @@ function pizza(X) {
   const items = nums.map((n, i) => {
     const d = mesh(cyl(0.42, 0.42, 0.04, 40), doughM, 0, 0, 0, S);
     const p = group(S); mesh(cyl(0.48, 0.48, 0.03, 40), mat('#b0844e', { r: 0.6 }), 0, 0, 0, p);
-    const top = mesh(new THREE.CircleGeometry(0.45, 48), mat('#ffffff', { map: pizzaTex(n), r: 0.55, cc: 0.3 }), 0, 0.058, 0, p); top.rotation.x = -Math.PI / 2;
+    const top = mesh(new THREE.CircleGeometry(0.45, 48), mat('#ffffff', { map: pizzaTex(n, V === 1), r: 0.55, cc: 0.3 }), 0, 0.058, 0, p); top.rotation.x = -Math.PI / 2;
     mesh(cyl(0.45, 0.43, 0.05, 48, true), mat('#d99a4a', { r: 0.6 }), 0, 0.03, 0, p);
     const crust = mesh(new THREE.TorusGeometry(0.44, 0.035, 10, 48), mat('#d99a4a', { r: 0.6 }), 0, 0.058, 0, p); crust.rotation.x = Math.PI / 2;
     p.position.set(slotX(i), CY + 0.02, counterZ + 0.05);
@@ -109,9 +127,9 @@ function pizza(X) {
     for (let j = 0; j < 40; j++) steam.add([it.x + R.range(-0.3, 0.3), CY + 0.1, counterZ + R.range(-0.25, 0.3)], [0, R.range(0.2, 0.4), 0], it.T0 + 0.2 + R() * (dur - it.T0), R.range(1.5, 2.5), R.range(0.15, 0.3), '#ffffff', 1);
   });
   const splatT = last + 1.05;
-  flour.burst({ t: splatT, n: 70, at: [0, 1.64, -0.2], r: 0.2, speed: [0.8, 2.0], life: [0.5, 1.0], size: [0.08, 0.18], colors: ['#fff8ea'], k: 1, R });
+  flour.burst({ t: splatT, n: 70, at: [0, faceY, -0.55 + faceZ + 0.06], r: 0.2, speed: [0.8, 2.0], life: [0.5, 1.0], size: [0.08, 0.18], colors: ['#fff8ea'], k: 1, R });
   flour.done(); sp.done(); steam.done(); S.add(flour.points, sp.points, steam.points);
-  const bravo = label('Mamma mia!', { w: 1024, h: 260, bg: '#ffffff', border: '#d02a2a', bw: 16, radius: 130, fg: '#2a8a3a', size: 140, width: 1.6, emit: 1.05 }); S.add(bravo);
+  const bravo = label(['Mamma mia!', 'Aloha!', '嗷嗚～！'][V], { w: 1024, h: 260, bg: '#ffffff', border: V === 1 ? '#ff4fa8' : '#d02a2a', bw: 16, radius: 130, fg: V === 1 ? '#2aa8a0' : '#2a8a3a', size: 140, width: 1.6, emit: 1.05, font: V === 2 ? ZH_FONT : undefined }); S.add(bravo);
   const toss = (it, t) => { // 回傳 [位置, 是否在空中]
     const a = it.T0 - 1.45, b = it.T0 - 0.05, u = seg(t, a, b);
     return V3(lerp(0, it.x, u), lerp(2.05, CY + 0.06, u) + 4 * 2.0 * u * (1 - u) + (1 - u) * 0, lerp(-0.1, counterZ + 0.05, u));
@@ -150,9 +168,16 @@ function pizza(X) {
       // 最後一片：往上甩，掉在師傅臉上
       const fa = last + 0.25, fb = splatT;
       face.visible = t >= fa;
-      if (t < fb) { const u = seg(t, fa, fb); face.position.set(0.0, lerp(2.05, 1.64, u) + 3.2 * 4 * u * (1 - u), lerp(-0.1, -0.29, u)); face.rotation.set(lerp(0, Math.PI / 2, ease.in(u)), t * 14 * (1 - u), 0); face.scale.set(1.1, 1, 1.1); }
-      else { const d = seg(t, fb, fb + 1.2); face.position.set(0, 1.64 - 0.08 * d, -0.55 + 0.26); face.rotation.set(Math.PI / 2, 0, 0); face.scale.set(1.15 + 0.08 * bell(seg(t, fb, fb + 0.25)), 1, 1.25 + 0.25 * d); }
+      if (t < fb) { const u = seg(t, fa, fb); face.position.set(0.0, lerp(2.05, faceY, u) + 3.2 * 4 * u * (1 - u), lerp(-0.1, -0.55 + faceZ, u)); face.rotation.set(lerp(0, Math.PI / 2, ease.in(u)), t * 14 * (1 - u), 0); face.scale.set(1.1, 1, 1.1); }
+      else { const d = seg(t, fb, fb + 1.2); face.position.set(0, faceY - 0.08 * d, -0.55 + faceZ); face.rotation.set(Math.PI / 2, 0, 0); face.scale.set(1.15 + 0.08 * bell(seg(t, fb, fb + 0.25)), 1, 1.25 + 0.25 * d); }
       chef.head.rotation.x = -0.25 * bell(seg(t, fb, fb + 0.4));
+      if (PA) {
+        // 熊貓師傅：甩麵皮用翻鍋動作，被麵皮糊臉後搖頭
+        if (t > fb + 0.7) PA.pose('No', t - fb - 0.7);
+        else if (t > fb) PA.pose('HitReact', (t - fb) * 1.2, false);
+        else if (up > 0.15) PA.pose('Pan_Loop', t * 1.4);
+        else PA.pose('Idle_Holding', t);
+      }
       const bu = ease.outBack(seg(t, fb + 0.3, fb + 0.6), 2.4);
       bravo.visible = t > fb + 0.3; bravo.position.set(0.75, 2.25, -0.2); bravo.scale.setScalar(Math.max(0.01, bu)); bravo.quaternion.copy(cam.quaternion);
       ovenL.intensity = 7 + 2 * Math.sin(t * 13) + 1.5 * Math.sin(t * 7.3);
@@ -184,16 +209,19 @@ function makeCow() {
   shadowAll(g);
   return { g, head, legs };
 }
+/* 演出變化：0 月夜農場（吸走乳牛）、1 外星人跳舞（最後外星人自己被光束送到地上跳舞）、2 黃昏農場（吸走一隻母雞） */
 function ufo(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'ufo'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'ufo'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  sky(S, { top: '#030616', mid: '#0c1a3a', bot: '#2a3a5a', sun: [-0.5, 0.35, -0.8], sunCol: '#000000' });
-  stars(S, 1500, R);
-  S.fog = new THREE.Fog('#0c1a30', 18, 70);
+  if (V === 2) sky(S, { top: '#1a1a4a', mid: '#a04a6a', bot: '#ffa24a', sun: [-0.5, 0.06, -0.8], sunCol: '#ffcf8a' });
+  else sky(S, { top: '#030616', mid: '#0c1a3a', bot: '#2a3a5a', sun: [-0.5, 0.35, -0.8], sunCol: '#000000' });
+  if (V !== 2) stars(S, 1500, R);
+  S.fog = new THREE.Fog(V === 2 ? '#6a3a4a' : '#0c1a30', 18, 70);
   ground(S, '#1e3a1e', { rough: 0.95, r: 80 });
   lights(S, { key: '#9ab8ff', keyI: 0.9, keyPos: [-8, 12, -6], rim: '#6a8aff', rimI: 0.8, hemiSky: '#3a4a8a', hemiGround: '#0a140a', hemiI: 0.45, size: 9 });
   S.userData.envI = 0.3;
-  const moon = mesh(sphere(3, 32, 20), glow('#fff6d8', 1.6, { fog: false }), -26, 22, -70, S, false); const mh = halo('#cfe0ff', 24, 0.6); mh.position.copy(moon.position); S.add(mh);
+  if (V === 2) S.children.filter(o => o.isHemisphereLight || o.isDirectionalLight).forEach(o => { if (o.isDirectionalLight) o.color.set('#ffb07a'); else { o.color.set('#ffb8a0'); o.intensity *= 1.6; } });
+  const moon = mesh(sphere(3, 32, 20), glow('#fff6d8', 1.6, { fog: false }), -26, V === 2 ? 38 : 22, -70, S, false); const mh = halo('#cfe0ff', 24, 0.6); mh.position.copy(moon.position); S.add(mh);
   // 穀倉、圍籬、乾草
   const barn = group(S, -6.5, 0, -6), red = mat('#a8221e', { r: 0.7 }), white = mat('#f2eee6', { r: 0.6 });
   mesh(rbox(4, 3, 3.5, 0.05), red, 0, 1.5, 0, barn);
@@ -216,7 +244,13 @@ function ufo(X) {
   flies.done(); S.add(flies.points);
   // 乳牛
   const cows = [[3.2, 0.6, -0.8], [-2.8, -1.4, 0.4], [5.5, -2.0, 2.6]].map(([x, z, ry]) => { const c = makeCow(); c.g.position.set(x, 0, z); c.g.rotation.y = ry; S.add(c.g); return c; });
-  const star = cows[0];
+  // 黃昏版：被吸走的是一隻母雞（模型沒載入就還是吸乳牛）
+  const HEN = V === 2 ? makeActor('chicken', { height: 0.8 }) : null;
+  if (HEN) { cows[0].g.position.x = 4.6; const g = new THREE.Group(); g.add(HEN.root); g.position.set(2.6, 0, 0.9); g.rotation.y = -0.5; S.add(g); }
+  const star = HEN ? { g: HEN.root.parent, head: group(HEN.root.parent, 0, 0.6, 0), legs: [], A: HEN, hen: true } : cows[0];
+  // 跳舞版：地上的外星人（光束送下來）
+  const AL2 = V === 1 ? makeActor('alien', { height: 1.1 }) : null;
+  if (AL2) { AL2.root.visible = false; S.add(AL2.root); }
   // 飛碟
   const U = group(S), hull = metal('#c8d0dc', 0.2);
   mesh(lathe([[0.01, -0.25], [0.9, -0.2], [1.75, 0.02], [1.8, 0.1], [1.6, 0.22], [0.8, 0.38], [0.01, 0.4]], 64), hull, 0, 0, 0, U);
@@ -253,7 +287,7 @@ function ufo(X) {
   const sp = new Particles(600, { shape: 'star', gravity: [0, -2, 0], drag: 1.3 });
   balls.forEach(o => sp.burst({ t: o.T0, n: 90, at: [o.x, 0.4, 1.6], r: 0.3, speed: [1, 3], life: [0.5, 1.1], size: [0.03, 0.08], colors: ['#bfffe8', '#ffffff', '#fff1a8'], k: 3, R }));
   sp.done(); S.add(sp.points);
-  const moo = label('哞～！', { w: 512, h: 256, bg: '#ffffff', border: '#1a1a1a', bw: 14, radius: 120, fg: '#1a1a1a', font: ZH_FONT, size: 140, width: 1.1, emit: 1.05 }); S.add(moo);
+  const moo = label(AL2 ? '嗶嗶嗶～♪' : HEN ? '咯咯咯～！' : '哞～！', { w: 512, h: 256, bg: '#ffffff', border: '#1a1a1a', bw: 14, radius: 120, fg: '#1a1a1a', font: ZH_FONT, size: 140, width: 1.1, emit: 1.05 }); S.add(moo);
   const cam = cam0(), keys = [];
   const L = lead(times, k, 1.5);
   shot(keys, 0, 2.4, [6, 1.0, 9], [-4, 5, -4], [3.5, 1.4, 7.5], [0, 4, 0], 44, 46, 'out');
@@ -264,7 +298,12 @@ function ufo(X) {
     shot(keys, T0 - L, T0 - 0.45, [o.x + 2.6, 1.0, 5.6], [o.x, 3.0, 1.6], [o.x + 2.1, 0.8, 5.2], [o.x, 2.0, 1.6], 42, 42);
     shot(keys, T0 - 0.45, nx, [o.x + 0.25, 0.75, 3.4], [o.x, 0.5, 1.6], [o.x + 0.4, 0.9, 3.8], [o.x, 0.6, 1.6], 38, 40, 'out');
   });
-  shot(keys, last + 0.45, dur + 0.5, [star.g.position.x - 1.5, 0.9, 5.0], [star.g.position.x, 1.6, -0.8], [star.g.position.x - 2.4, 0.6, 7.0], [star.g.position.x, 4.0, -0.8], 42, 50);
+  if (AL2) {
+    // 跳舞版：鏡頭先仰望光束裡降下來的外星人，再壓低拍它在地上跳舞
+    const ax = star.g.position.x - 0.9, az = star.g.position.z + 0.9;
+    shot(keys, last + 0.45, last + 1.2, [ax + 0.6, 1.0, az + 4.6], [ax, 3.2, az], [ax + 0.5, 1.1, az + 5.0], [ax, 0.8, az], 44, 42, 'inOut');
+    shot(keys, last + 1.2, dur + 0.5, [ax + 0.5, 1.1, az + 5.0], [ax, 0.8, az], [ax - 0.6, 1.2, az + 4.4], [ax, 0.8, az], 42, 40);
+  } else shot(keys, last + 0.45, dur + 0.5, [star.g.position.x - 1.5, 0.9, 5.0], [star.g.position.x, 1.6, -0.8], [star.g.position.x - 2.4, 0.6, 7.0], [star.g.position.x, 4.0, -0.8], 42, 50);
   const { rig, cuts } = rigOf(keys);
   return {
     scene: S, camera: cam,
@@ -289,7 +328,15 @@ function ufo(X) {
         o.ring.userData.anim(t, o.T0, 2.4, 0.6);
       });
       // 乳牛被吸走
-      const lift = seg(t, last + 0.7, dur - 0.8);
+      const lift = AL2 ? 0 : seg(t, last + 0.7, dur - 0.8);
+      if (AL2) {
+        // 外星人順著光束降落到地上，接著跳舞
+        const dn = seg(t, last + 0.55, last + 1.15), sp0 = star.g.position;
+        AL2.root.visible = t > last + 0.55;
+        AL2.root.position.set(sp0.x - 0.9, lerp(UFOY - 1.0, 0, ease.out(dn)), sp0.z + 0.9);
+        AL2.root.rotation.y = dn < 1 ? t * 3 : -0.6;
+        AL2.pose(dn < 1 ? clipOf(AL2, 'Jump') : 'Dance', dn < 1 ? dn * AL2.dur(clipOf(AL2, 'Jump')) : t - last - 1.15, dn >= 1);
+      }
       star.g.position.y = lerp(0, UFOY - 1.2, ease.in(lift));
       star.g.rotation.set(1.4 * lift * Math.sin(t * 2), 0.6 + lift * 5, 0.8 * lift);
       star.legs.forEach((l, i) => { l.rotation.z = lift > 0 ? 0.6 * Math.sin(t * 18 + i * 1.7) : 0; });
@@ -298,9 +345,10 @@ function ufo(X) {
       cows.slice(1).forEach((c, i) => { c.head.rotation.y = 0.3 * Math.sin(t * 0.7 + i * 2); c.head.rotation.z = -0.25 + 0.1 * Math.sin(t * 1.3 + i); });
       // 模型動作：乳牛低頭吃草（Idle），被吸起來就四腳亂踢（Run）；外星人平常晃、吸牛時跳舞
       cows.forEach((c, i) => { if (!c.A) return; if (c === star && lift > 0) c.A.pose('Run', t * 1.6); else c.A.pose('Idle', t + i * 2.1); });
-      if (AL) { if (cowBeam > 0.1) AL.pose('Dance', t); else if (on > 0.1) AL.pose('Yes', t); else AL.pose('Idle', t); }
+      if (HEN) HEN.pose(lift > 0 ? clipOf(HEN, 'HitRecieve', 'Jump') : 'Idle', lift > 0 ? t * 1.8 : t);
+      if (AL) { if (AL2 && cowBeam > 0.1) AL.pose('Yes', t); else if (cowBeam > 0.1) AL.pose('Dance', t); else if (on > 0.1) AL.pose('Yes', t); else AL.pose('Idle', t); }
       const mu = ease.outBack(seg(t, last + 0.9, last + 1.2), 2.4);
-      moo.visible = t > last + 0.9 && t < dur - 0.7; moo.position.copy(star.g.position).add(V3(0.6, 1.9, 0.4)); moo.scale.setScalar(Math.max(0.01, mu)); moo.quaternion.copy(cam.quaternion);
+      moo.visible = t > last + 0.9 && (AL2 || t < dur - 0.7); moo.position.copy(AL2 ? AL2.root.position : star.g.position).add(V3(0.6, AL2 ? 1.8 : HEN ? 1.4 : 1.9, 0.4)); moo.scale.setScalar(Math.max(0.01, mu)); moo.quaternion.copy(cam.quaternion);
       winL.material.color.setRGB(1, 0.78, 0.44).multiplyScalar(1.6 + 0.2 * Math.sin(t * 5));
       beamDust.update(t); sp.update(t); flies.update(t);
       const cf = cutFx(t, cuts);
@@ -347,12 +395,14 @@ function makeJudge(kind, n) {
   shadowAll(g);
   return { g, head, arm, card };
 }
+/* 演出變化：0 動物評審、1 夜間泳池（水底燈、看台螢光棒、聚光燈）、2 熊貓跳水（選手換成熊貓） */
 function dive(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'dive'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dive'), last = times[k - 1], V = X.v, NIGHT = V === 1;
   const S = new THREE.Scene();
-  S.background = new THREE.Color('#0c1a2a'); S.fog = new THREE.Fog('#0c1a2a', 22, 50);
-  lights(S, { key: '#ffffff', keyI: 2.0, keyPos: [3, 14, 6], rim: '#9ad0ff', rimI: 1.0, hemiSky: '#cfe8ff', hemiGround: '#2a4a5a', hemiI: 0.8, size: 12 });
-  S.userData.envI = 0.7;
+  S.background = new THREE.Color(NIGHT ? '#02040c' : '#0c1a2a'); S.fog = new THREE.Fog(NIGHT ? '#02040c' : '#0c1a2a', 22, 50);
+  lights(S, NIGHT ? { key: '#cfe0ff', keyI: 0.7, keyPos: [3, 14, 6], rim: '#5a9aff', rimI: 1.2, hemiSky: '#4a6aaa', hemiGround: '#0a1a2a', hemiI: 0.35, size: 12 }
+    : { key: '#ffffff', keyI: 2.0, keyPos: [3, 14, 6], rim: '#9ad0ff', rimI: 1.0, hemiSky: '#cfe8ff', hemiGround: '#2a4a5a', hemiI: 0.8, size: 12 });
+  S.userData.envI = NIGHT ? 0.35 : 0.7;
   const tiles = canvasTex(512, 512, (g, w) => { g.fillStyle = '#e8f4fa'; g.fillRect(0, 0, w, w); g.strokeStyle = '#b8d0dc'; g.lineWidth = 3; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * w / 16, 0); g.lineTo(i * w / 16, w); g.stroke(); g.beginPath(); g.moveTo(0, i * w / 16); g.lineTo(w, i * w / 16); g.stroke(); } });
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(8, 8);
   const deck = mat('#ffffff', { map: tiles, r: 0.3, cc: 0.6 });
@@ -365,7 +415,16 @@ function dive(X) {
   const U = { value: 0 };
   const wm = new THREE.MeshPhysicalMaterial({ color: '#3ac0f0', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, envMapIntensity: 1.3, depthWrite: false });
   wm.onBeforeCompile = sh => { sh.uniforms.uT = U; sh.vertexShader = POOLW + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = pn(position.xy);').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, ph(position.xy));'); };
+  if (NIGHT) { wm.emissive = new THREE.Color('#0a7ab0'); wm.emissiveIntensity = 0.55; }
   const water = mesh(new THREE.PlaneGeometry(18, 8, 120, 60), wm, 0, 0, -1, S, false); water.rotation.x = -Math.PI / 2; water.renderOrder = 3;
+  // 夜間：池壁水底燈＋看台螢光棒＋跳板聚光燈
+  const glowSticks = NIGHT ? new Particles(260, { shape: 'glow', fadeIn: 0, fadeOut: 0 }) : null;
+  if (NIGHT) {
+    for (let i = 0; i < 9; i++) for (const z of [-4.98, 2.98]) mesh(sphere(0.16, 12, 8), glow('#7ae8ff', 3), -8 + i * 2, -0.7, z, S, false);
+    const pl = new THREE.PointLight('#3ad0ff', 10, 14, 1.2); pl.position.set(0, -0.6, -1); S.add(pl);
+    spot(S, '#fff4e0', 60, [-3, 9, 4], [-6.4, 3.6, -1], 0.22, { pen: 0.5, shadow: false, dist: 18 });
+    spot(S, '#ffffff', 40, [2, 8, 0], [2.0, 1.0, 4.4], 0.35, { pen: 0.6, shadow: false, dist: 14 });
+  }
   // 水道線
   for (let i = 0; i < 3; i++) { const ln = new THREE.InstancedMesh(sphere(0.06, 8, 6), mat(i % 2 ? '#ff3a3a' : '#ffffff', { r: 0.3, cc: 1 }), 60), m4 = new THREE.Matrix4(); for (let j = 0; j < 60; j++) ln.setMatrixAt(j, m4.makeTranslation(-9 + j * 0.3, 0.02, -3.2 + i * 2)); S.add(ln); }
   // 跳板
@@ -378,6 +437,7 @@ function dive(X) {
   for (let r = 0; r < 5; r++) mesh(rbox(26, 0.5, 1.0, 0.05), mat(r % 2 ? '#3a4a6a' : '#4a5a7a', { r: 0.7 }), 0, 0.4 + r * 0.55, -9 - r * 1.0, S);
   for (let i = 0; i < crowdN; i++) { const r = i % 5; cdat.push({ x: R.range(-12, 12), y: 0.95 + r * 0.55, z: -9 - r * 1.0, ph: R() * TAU }); crowd.setColorAt(i, new THREE.Color().setHSL(R(), 0.6, 0.55)); }
   S.add(crowd);
+  if (glowSticks) { for (let i = 0; i < 260; i++) { const c = cdat[i % crowdN]; glowSticks.add([c.x + 0.15, c.y + 0.55, c.z + 0.1], [0, 0, 0], -1, 99, R.range(0.08, 0.14), R.pick(['#ff4fd8', '#4affb0', '#ffe14a', '#4ab0ff']), 3); } glowSticks.done(); S.add(glowSticks.points); }
   // 大螢幕、燈
   const screen = label('DIVING  CUP', { w: 1024, h: 300, bg: '#0a1a3a', border: '#3ac0f0', bw: 14, fg: '#ffffff', glow: '#3ac0f0', width: 6, emit: 1.3, radius: 30 }); screen.position.set(0, 7.2, -13); S.add(screen);
   for (let i = 0; i < 6; i++) { const l = mesh(sphere(0.25, 12, 8), glow('#fff6e0', 3), -10 + i * 4, 10, -6, S, false); }
@@ -386,8 +446,13 @@ function dive(X) {
   const judges = nums.map((n, i) => { const j = makeJudge(kinds[i % 5], n); const x = 2.0 + (i - (k - 1) / 2) * 1.0; j.g.position.set(x, 0.62, 4.4); j.g.rotation.y = Math.PI; S.add(j.g); return { ...j, x, T0: times[i] }; });
   mesh(rbox(Math.max(2, k * 1.0 + 0.4), 0.6, 0.6, 0.05), mat('#1a3a7a', { r: 0.5, cc: 0.6 }), 2.0, 0.45, 4.0, S);
   // 選手
-  const D = human({ suit: '#e8263a', pants: '#e8263a', skin: '#f0c098' }); D.legs.forEach(l => l.children[0].material = D.skin); S.add(D.g);
-  const cap = mesh(new THREE.SphereGeometry(0.235, 24, 12, 0, TAU, 0, Math.PI / 2), mat('#ffd34d', { r: 0.3, cc: 1 }), 0, 0.02, 0, D.head);
+  const PD = V === 2 ? makeActor('panda', { height: 1.6 }) : null;
+  let D;
+  if (PD) { const g = new THREE.Group(); g.add(PD.root); PD.root.position.y = 0.1; D = { g, head: group(g, 0, 1.4, 0), arms: [group(g), group(g)], legs: [group(g), group(g)], A: PD }; S.add(g); }
+  else {
+    D = human({ suit: NIGHT ? '#2a6ad0' : '#e8263a', pants: NIGHT ? '#2a6ad0' : '#e8263a', skin: '#f0c098' }); D.legs.forEach(l => l.children[0].material = D.skin); S.add(D.g);
+    mesh(new THREE.SphereGeometry(0.235, 24, 12, 0, TAU, 0, Math.PI / 2), mat(NIGHT ? '#ffffff' : '#ffd34d', { r: 0.3, cc: 1 }), 0, 0.02, 0, D.head);
+  }
   shadowAll(D.g);
   const pivot = group(S); pivot.rotation.order = 'ZYX'; pivot.add(D.g); D.g.position.set(0, -1.0, 0);
   const tipX = BX - 1.2 + 3.1;
@@ -454,6 +519,13 @@ function dive(X) {
         D.g.visible = sink < 0.4;
       }
       if (t > bellyT + 0.6) D.g.visible = false;
+      if (PD) {
+        // 熊貓選手：站板時待機、蹬板跳、空中抱膝（Jump_Idle）、腹部著水時手腳亂揮
+        if (t < tp) PD.pose('Idle', t);
+        else if (t < ts) PD.pose('Jump', seg(t, tp, ts) * PD.dur('Jump') * 0.5, false);
+        else if (j.belly) PD.pose(clipOf(PD, 'HitReact', 'Jump_Idle'), (t - ts) * 1.5);
+        else PD.pose(clipOf(PD, 'Jump_Idle', 'Jump'), t - ts);
+      }
       jumps.forEach((q, i) => rings[i].userData.anim(t, q.belly ? bellyT : q.T0 - 0.6, 3 * (q.belly ? 2 : 1), 1.0));
       judges.forEach(jd => {
         const u = ease.outBack(seg(t, jd.T0, jd.T0 + 0.35), 2);
@@ -471,9 +543,9 @@ function dive(X) {
       crowd.instanceMatrix.needsUpdate = true;
       const ou = ease.outBack(seg(t, bellyT + 0.05, bellyT + 0.35), 2.6);
       ouch.visible = t > bellyT + 0.05; ouch.position.set(tipX + 2.6, 1.9, -0.6); ouch.scale.setScalar(Math.max(0.01, ou)); ouch.quaternion.copy(cam.quaternion);
-      splash.update(t); foam.update(t); conf.update(t);
+      splash.update(t); foam.update(t); conf.update(t); glowSticks?.update(t);
       const cf = cutFx(t, cuts);
-      return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.0, vignette: 0.55, sat: 1.1 };
+      return { flash: cf.flash, zoom: cf.zoom, bloom: NIGHT ? 1.2 : 0.8, exposure: NIGHT ? 1.1 : 1.0, vignette: NIGHT ? 0.7 : 0.55, sat: 1.1 };
     }
   };
 }
@@ -484,12 +556,14 @@ function dive(X) {
 const CAUST = `uniform float uT; varying vec3 vWP;
 float caust(vec2 p){ p *= 1.1; float c = 0.; for (int i = 0; i < 3; i++) { p += vec2(sin(p.y * 1.7 + uT * .9 + float(i)), cos(p.x * 1.3 - uT * .7 + float(i) * 2.)); c += pow(abs(sin(p.x + p.y)), 10.) * .55; } return c; }
 `;
+/* 演出變化：0 章魚舉牌、1 深海螢光（漆黑深海、會發光的章魚與螢光墨汁）、2 鯨魚來訪（橘色章魚，背景有大鯨魚游過，最後鯨魚游到前面） */
 function octopus(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'octo'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'octo'), last = times[k - 1], V = X.v, DEEP = V === 1;
   const S = new THREE.Scene();
-  S.background = new THREE.Color('#05324a'); S.fog = new THREE.FogExp2('#0a4a66', 0.075);
-  lights(S, { key: '#bfefff', keyI: 2.0, keyPos: [2, 12, 3], rim: '#3ad8ff', rimI: 1.0, hemiSky: '#6ad8ff', hemiGround: '#0a2a3a', hemiI: 0.8, size: 7 });
-  S.userData.envI = 0.5;
+  S.background = new THREE.Color(DEEP ? '#010612' : '#05324a'); S.fog = new THREE.FogExp2(DEEP ? '#02101e' : '#0a4a66', DEEP ? 0.09 : 0.075);
+  lights(S, DEEP ? { key: '#6a9aff', keyI: 0.6, keyPos: [2, 12, 3], rim: '#3ad8ff', rimI: 1.4, hemiSky: '#2a4a8a', hemiGround: '#020a14', hemiI: 0.35, size: 7 }
+    : { key: '#bfefff', keyI: 2.0, keyPos: [2, 12, 3], rim: '#3ad8ff', rimI: 1.0, hemiSky: '#6ad8ff', hemiGround: '#0a2a3a', hemiI: 0.8, size: 7 });
+  S.userData.envI = DEEP ? 0.25 : 0.5;
   const U = { value: 0 };
   const sand = canvasTex(512, 512, (g, w) => { g.fillStyle = '#d8c494'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${150 + Math.random() * 80},${130 + Math.random() * 60},90,.2)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });
   sand.wrapS = sand.wrapT = THREE.RepeatWrapping; sand.repeat.set(10, 10);
@@ -497,19 +571,20 @@ function octopus(X) {
   sm.onBeforeCompile = sh => {
     sh.uniforms.uT = U;
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    sh.fragmentShader = CAUST + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.55, .9, 1.) * caust(vWP.xz * .8) * .9;');
+    sh.fragmentShader = CAUST + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.55, .9, 1.) * caust(vWP.xz * .8) * ' + (DEEP ? '.15' : '.9') + ';');
   };
   const floor = mesh(new THREE.CircleGeometry(40, 64), sm, 0, 0, 0, S); floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
   // 光柱
-  const shafts = Array.from({ length: 6 }, (_, i) => { const b = beamCone('#bff4ff', 0.3, 1.6, 14, 0.18); b.position.set(-6 + i * 2.6, 7, -3 - (i % 2) * 2); b.rotation.z = 0.25; S.add(b); return b; });
+  const shafts = Array.from({ length: DEEP ? 0 : 6 }, (_, i) => { const b = beamCone('#bff4ff', 0.3, 1.6, 14, 0.18); b.position.set(-6 + i * 2.6, 7, -3 - (i % 2) * 2); b.rotation.z = 0.25; S.add(b); return b; });
   // 珊瑚、海草、岩石
   const coralCols = ['#ff6a8a', '#ffb347', '#b48aff', '#ff8ad8', '#5ad8c8'];
   for (let i = 0; i < 26; i++) {
     const a = R() * TAU, r = R.range(3.2, 10), x = Math.cos(a) * r, z = Math.sin(a) * r - 2; if (z > 1.5 && Math.abs(x) < 4) continue;
     const c = R.pick(coralCols), g = group(S, x, 0, z);
-    if (i % 3 === 0) for (let j = 0; j < 5; j++) { const br = mesh(capsule(0.08, R.range(0.5, 1.1), 4, 8), mat(c, { r: 0.6 }), R.range(-0.2, 0.2), 0.5, R.range(-0.2, 0.2), g); br.rotation.set(R.range(-0.6, 0.6), 0, R.range(-0.6, 0.6)); }
-    else if (i % 3 === 1) { const b = mesh(sphere(R.range(0.4, 0.8), 20, 14), mat(c, { r: 0.8, flat: true }), 0, 0.2, 0, g); b.scale.y = 0.7; }
-    else mesh(new THREE.ConeGeometry(R.range(0.3, 0.5), R.range(0.8, 1.6), 7), mat(c, { r: 0.7 }), 0, 0.5, 0, g);
+    const cm = DEEP ? glow(c, 1.4) : null;   // 深海版珊瑚自己發光
+    if (i % 3 === 0) for (let j = 0; j < 5; j++) { const br = mesh(capsule(0.08, R.range(0.5, 1.1), 4, 8), cm || mat(c, { r: 0.6 }), R.range(-0.2, 0.2), 0.5, R.range(-0.2, 0.2), g); br.rotation.set(R.range(-0.6, 0.6), 0, R.range(-0.6, 0.6)); }
+    else if (i % 3 === 1) { const b = mesh(sphere(R.range(0.4, 0.8), 20, 14), cm || mat(c, { r: 0.8, flat: true }), 0, 0.2, 0, g); b.scale.y = 0.7; }
+    else mesh(new THREE.ConeGeometry(R.range(0.3, 0.5), R.range(0.8, 1.6), 7), cm || mat(c, { r: 0.7 }), 0, 0.5, 0, g);
   }
   for (let i = 0; i < 8; i++) { const r = mesh(new THREE.DodecahedronGeometry(R.range(0.6, 1.4)), mat('#5a6a70', { r: 0.9, flat: true }), R.range(-10, 10), 0.2, R.range(-12, -4), S); r.scale.y = 0.6; }
   const weeds = Array.from({ length: 12 }, (_, i) => { const x = (i < 6 ? -1 : 1) * R.range(3, 7), z = R.range(-6, 1), segs = []; let parent = group(S, x, 0, z); for (let j = 0; j < 8; j++) { const s2 = group(parent, 0, j ? 0.35 : 0, 0); mesh(capsule(0.05, 0.3, 4, 6), mat('#2f9a5a', { r: 0.7 }), 0, 0.17, 0, s2, false); segs.push(s2); parent = s2; } return { segs, ph: R() * 6 }; });
@@ -527,10 +602,13 @@ function octopus(X) {
   const bubbles = new Particles(800, { shape: 'glow', fadeIn: 0.05, fadeOut: 0.85, drag: 0 });
   for (let i = 0; i < 800; i++) bubbles.add([R.range(-8, 8), R.range(0, 1), R.range(-8, 2)], [R.range(-0.05, 0.05), R.range(0.6, 1.2), 0], -8 + R() * (dur + 8), R.range(6, 9), R.range(0.03, 0.08), '#dff8ff', 1.2);
   const plank = new Particles(400, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
-  for (let i = 0; i < 400; i++) plank.add([R.range(-8, 8), R.range(0, 7), R.range(-8, 4)], [R.range(-0.05, 0.05), R.range(-0.03, 0.03), R.range(-0.05, 0.05)], -1, 99, R.range(0.01, 0.03), '#bff4ff', 1.5);
+  for (let i = 0; i < 400; i++) plank.add([R.range(-8, 8), R.range(0, 7), R.range(-8, 4)], [R.range(-0.05, 0.05), R.range(-0.03, 0.03), R.range(-0.05, 0.05)], -1, 99, R.range(0.01, 0.03), DEEP ? R.pick(['#7affe8', '#4ab0ff', '#ff8af0']) : '#bff4ff', DEEP ? 3.5 : 1.5);
   bubbles.done(); plank.done(); S.add(bubbles.points, plank.points);
   // 章魚
-  const O = group(S, 0, 0, 0), skin = mat('#b04ad0', { r: 0.35, cc: 0.8, sheen: '#ff9af0' });
+  const O = group(S, 0, 0, 0), skin = mat(V === 2 ? '#ff7a3a' : '#b04ad0', { r: 0.35, cc: 0.8, sheen: V === 2 ? '#ffd0a0' : '#ff9af0', e: DEEP ? '#c04aff' : undefined, ei: DEEP ? 0.55 : undefined });
+  // 鯨魚來訪：背景慢慢游過、最後游到章魚前面
+  const W = V === 2 ? makeWhale() : null;
+  if (W) { W.g.scale.setScalar(1.6); S.add(W.g); }
   const head = group(O, 0, 2.0, -0.4);
   mesh(sphere(1.0, 40, 30), skin, 0, 0.3, 0, head).scale.set(1, 1.15, 0.95);
   for (let i = 0; i < 10; i++) { const s2 = mesh(sphere(R.range(0.06, 0.12), 10, 8), mat('#ffd0f8', { r: 0.5 }), 0, 0, 0, head, false); const a = R.range(-1.2, 1.2), b = R.range(0.2, 1.3); s2.position.set(Math.sin(a) * Math.sin(b) * 0.98, 0.3 + Math.cos(b) * 1.12, Math.cos(a) * Math.sin(b) * 0.93); }
@@ -549,8 +627,8 @@ function octopus(X) {
   });
   const tentFor = signs.map((s, i) => (k === 1 ? 2 : [4, 3, 2, 1, 0][Math.round(i * 4 / (k - 1))]));
   const ink = new Particles(1400, { shape: 'smoke', add: false, drag: 1.4, grow: 4, opacity: 0.95, fadeOut: 0.75 });
-  const inkT = last + 0.9;
-  ink.burst({ t: inkT, n: 1400, at: [0, 1.6, 0.4], r: 0.5, dir: [0, 0.1, 1], cone: 1.0, speed: [2, 9], life: [1.4, 2.4], size: [0.5, 1.3], colors: ['#1a0a2a', '#2a0a3a', '#0a0a18'], k: 1, R });
+  const inkT = last + (W ? 1.35 : 0.9);   // 鯨魚版：鯨魚先從面前掠過，章魚嚇一跳才噴墨
+  ink.burst({ t: inkT, n: 1400, at: [0, 1.6, 0.4], r: 0.5, dir: [0, 0.1, 1], cone: 1.0, speed: [2, 9], life: [1.4, 2.4], size: [0.5, 1.3], colors: DEEP ? ['#1affd0', '#ff4fd8', '#4a8aff'] : ['#1a0a2a', '#2a0a3a', '#0a0a18'], k: 1, R });
   ink.done(); S.add(ink.points);
   const sp = new Particles(700, { shape: 'star', gravity: [0, 0.3, 0], drag: 1.3 });
   signs.forEach(s => sp.burst({ t: s.T0, n: 90, at: [s.x, s.y, 0.8], r: 0.4, speed: [0.8, 2.5], life: [0.5, 1.2], size: [0.03, 0.08], colors: ['#ffffff', '#bff4ff', '#fff1a8'], k: 3, R }));
@@ -611,10 +689,17 @@ function octopus(X) {
       fdat.forEach((f, i) => { const a = f.ph + t * f.sp * (1 + flee * 4), x = Math.cos(a) * f.r, z = -2 + Math.sin(a) * f.r * 0.6; m4.compose(tmp.set(x, f.y + fishY + 0.2 * Math.sin(t * 2 + i), z), q.setFromEuler(new THREE.Euler(0, -a - Math.PI / 2 + 0.25 * Math.sin(t * 9 + i), 0)), sc.set(1, 1, 1)); fishes.forEach(im => im.setMatrixAt(i, m4)); });
       fishes.forEach(im => { im.instanceMatrix.needsUpdate = true; });
       shafts.forEach((b, i) => { b.material.uniforms.o.value = 0.6 + 0.4 * Math.sin(t * 0.7 + i * 1.3); });
+      if (W) {
+        // 背景遠遠游過（往右），結尾從右邊轉回來從章魚前面掠過（往左）
+        const back = seg(t, 0.5, last + 0.2), front = seg(t, last + 0.3, last + 2.0);
+        if (t < last + 0.25) { W.g.position.set(lerp(-24, 24, back), 5.2 + 0.5 * Math.sin(t * 0.6), -14); W.g.rotation.set(0, 0, 0.04 * Math.sin(t)); W.g.scale.setScalar(1.6); }
+        else { W.g.position.set(lerp(16, -16, front), 2.5 + 0.3 * Math.sin(t * 0.8), 1.9); W.g.scale.setScalar(1.2); W.g.rotation.set(0, Math.PI, 0.05 * Math.sin(t)); }
+        if (W.A) W.A.pose('Swim', t * 0.8); else W.tail.rotation.y = 0.25 * Math.sin(t * 2);
+      }
       bubbles.update(t); plank.update(t); ink.update(t); sp.update(t);
-      const dark = smooth(seg(t, inkT + 0.15, inkT + 0.6)) * (1 - 0.6 * smooth(seg(t, inkT + 1.2, dur)));
+      const dark = (DEEP ? 0.5 : 1) * smooth(seg(t, inkT + 0.15, inkT + 0.6)) * (1 - 0.6 * smooth(seg(t, inkT + 1.2, dur)));
       const cf = cutFx(t, cuts);
-      return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.05 - 0.5 * dark, vignette: 0.7 + 0.4 * dark, sat: 1.1, tint: [0.92, 1.0, 1.06] };
+      return { flash: cf.flash, zoom: cf.zoom, bloom: DEEP ? 1.4 : 0.8, exposure: (DEEP ? 1.15 : 1.05) - 0.5 * dark, vignette: 0.7 + 0.4 * dark, sat: 1.1, tint: [0.92, 1.0, 1.06] };
     }
   };
 }
@@ -622,15 +707,31 @@ function octopus(X) {
 /* ======================================================================
    20. 武俠劍客：黃昏竹林 → 劍客瞬步、拔劍一閃 → 木樁斷開、卷軸展開寫號碼 → 收劍，自己的斗笠被劈成兩半
    ====================================================================== */
+/* 演出變化：0 黃昏竹林、1 雪夜竹林（月光、雪地、飄雪）、2 櫻花庭院（春日、櫻花樹、粉紅花瓣） */
 function sword(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'sword'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'sword'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  sky(S, { top: '#2a1a4a', mid: '#d86a4a', bot: '#ffcf7a', sun: [0.2, 0.06, -1], sunCol: '#ffb060' });
-  S.fog = new THREE.Fog('#c86a4a', 8, 34);
+  const SKY = [{ top: '#2a1a4a', mid: '#d86a4a', bot: '#ffcf7a', sun: [0.2, 0.06, -1], sunCol: '#ffb060' }, { top: '#01030c', mid: '#0a1838', bot: '#2a3a66', sun: [0.2, 0.3, -1], sunCol: '#000000' }, { top: '#5a9ae0', mid: '#ffd6e4', bot: '#fff2f6', sun: [0.3, 0.25, -1], sunCol: '#fff0d8' }][V];
+  sky(S, SKY);
+  S.fog = new THREE.Fog(['#c86a4a', '#1a2a4a', '#ffd8e4'][V], 8, 34);
+  if (V === 1) { const moon = mesh(sphere(1.6, 32, 20), glow('#f4f8ff', 1.8, { fog: false }), 6, 14, -30, S, false); const mh = halo('#bcd4ff', 14, 0.6); mh.position.copy(moon.position); S.add(mh); stars(S, 900, R); }
   const moss = canvasTex(512, 512, (g, w) => { g.fillStyle = '#4a5a2a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${60 + Math.random() * 60},${80 + Math.random() * 60},${30 + Math.random() * 20},.3)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });
   moss.wrapS = moss.wrapT = THREE.RepeatWrapping; moss.repeat.set(12, 12);
-  ground(S, '#fff', { mat: mat('#ffffff', { map: moss, r: 0.95, cc: 0 }), r: 50 });
-  lights(S, { key: '#ffb880', keyI: 2.4, keyPos: [3, 5, -8], rim: '#ffcf8a', rimI: 1.4, hemiSky: '#ffb090', hemiGround: '#2a2a14', hemiI: 0.6, size: 7 });
+  ground(S, '#fff', { mat: V === 1 ? mat('#e4ecf8', { r: 0.85, cc: 0.2, sheen: '#ffffff' }) : mat(V === 2 ? '#d8f0c0' : '#ffffff', { map: moss, r: 0.95, cc: 0 }), r: 50 });
+  lights(S, [{ key: '#ffb880', keyI: 2.4, keyPos: [3, 5, -8], rim: '#ffcf8a', rimI: 1.4, hemiSky: '#ffb090', hemiGround: '#2a2a14', hemiI: 0.6, size: 7 },
+    { key: '#a8c4ff', keyI: 1.4, keyPos: [4, 9, -6], rim: '#dce8ff', rimI: 1.6, hemiSky: '#6a84c8', hemiGround: '#2a3448', hemiI: 0.55, size: 7 },
+    { key: '#fff2e0', keyI: 2.2, keyPos: [3, 8, 4], rim: '#ffc0d8', rimI: 1.0, hemiSky: '#ffe0ec', hemiGround: '#4a5a3a', hemiI: 0.8, size: 7 }][V]);
+  // 櫻花庭院：幾棵櫻花樹＋石燈籠
+  if (V === 2) {
+    const trunkM = mat('#5a3a32', { r: 0.8 }), blossom = ['#ffc0d4', '#ffd8e6', '#ff9abc'].map(c => mat(c, { r: 0.75, sheen: '#ffffff' }));
+    for (const [x, z, sc] of [[-6.5, -4, 1.2], [6.2, -5, 1.4], [-3.4, -8, 1.0], [3.5, -9, 1.1], [-9, -1, 1.0], [9, -2, 1.1]]) {
+      const tr = group(S, x, 0, z); tr.scale.setScalar(sc);
+      mesh(cyl(0.14, 0.22, 2.6, 10), trunkM, 0, 1.3, 0, tr).rotation.z = 0.08;
+      for (let j = 0; j < 9; j++) mesh(sphere(R.range(0.6, 1.0), 16, 12), R.pick(blossom), R.range(-1.2, 1.2), R.range(2.6, 3.6), R.range(-0.8, 0.8), tr);
+      shadowAll(tr);
+    }
+    for (const x of [-3.2, 3.2]) { const l = group(S, x, 0, -2.2), st = mat('#9a9a92', { r: 0.9 }); mesh(rbox(0.5, 0.15, 0.5, 0.03), st, 0, 0.08, 0, l); mesh(cyl(0.09, 0.09, 0.7, 8), st, 0, 0.5, 0, l); mesh(rbox(0.42, 0.34, 0.42, 0.03), st, 0, 1.0, 0, l); mesh(rbox(0.3, 0.2, 0.44, 0.01), glow('#ffd88a', 1.6), 0, 1.0, 0, l, false); mesh(new THREE.ConeGeometry(0.45, 0.3, 4), st, 0, 1.32, 0, l).rotation.y = Math.PI / 4; }
+  }
   S.userData.envI = 0.4;
   // 竹林
   const bambooTex = canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#4a7a2a'); gr.addColorStop(0.5, '#8ab04a'); gr.addColorStop(1, '#3a6a22'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(30,50,10,.7)'; for (let y = 40; y < h; y += 110) g.fillRect(0, y, w, 6); });
@@ -639,9 +740,9 @@ function sword(X) {
   for (let i = 0; i < NB; i++) { let x = R.range(-16, 16), z = R.range(-18, 6); if (z > -3.2 && Math.abs(x) < 6) z -= 6; bdat.push({ x, z, s: R.range(0.7, 1.3), ph: R() * 6, lean: R.range(-0.06, 0.06) }); }
   S.add(bamboo);
   const leafPts = new Particles(700, { shape: 'glow', add: false, gravity: [0, -0.4, 0], drag: 0.6, fadeIn: 0.1, fadeOut: 0.8, opacity: 0.9 });
-  for (let i = 0; i < 700; i++) leafPts.add([R.range(-9, 9), R.range(4, 8), R.range(-10, 4)], [R.range(-0.4, 0.4), R.range(-0.8, -0.3), R.range(-0.2, 0.2)], -6 + R() * (dur + 6), R.range(5, 8), R.range(0.05, 0.1), R.pick(['#6a9a3a', '#a8b84a', '#d8a84a']), 1);
+  for (let i = 0; i < 700; i++) leafPts.add([R.range(-9, 9), R.range(4, 8), R.range(-10, 4)], [R.range(-0.4, 0.4), R.range(-0.8, -0.3), R.range(-0.2, 0.2)], -6 + R() * (dur + 6), R.range(5, 8), R.range(0.05, 0.1), R.pick([['#6a9a3a', '#a8b84a', '#d8a84a'], ['#ffffff', '#eef4ff', '#dce8ff'], ['#ffb0c8', '#ffd0e0', '#ff8ab0']][V]), V === 1 ? 1.4 : 1);
   const mist = new Particles(160, { shape: 'smoke', add: false, drag: 0, grow: 0.5, opacity: 0.25, fadeIn: 0.2, fadeOut: 0.7 });
-  for (let i = 0; i < 160; i++) mist.add([R.range(-12, 12), R.range(0.1, 0.8), R.range(-12, 2)], [R.range(0.05, 0.2), 0, 0], -8 + R() * (dur + 8), R.range(8, 12), R.range(1.5, 3), '#ffd8c0', 1);
+  for (let i = 0; i < 160; i++) mist.add([R.range(-12, 12), R.range(0.1, 0.8), R.range(-12, 2)], [R.range(0.05, 0.2), 0, 0], -8 + R() * (dur + 8), R.range(8, 12), R.range(1.5, 3), ['#ffd8c0', '#b8c8e8', '#fff0f4'][V], 1);
   leafPts.done(); mist.done(); S.add(leafPts.points, mist.points);
   // 木樁＋卷軸
   const slotX = i => (i - (k - 1) / 2) * Math.min(1.7, 7 / k);
@@ -660,8 +761,9 @@ function sword(X) {
     return { g, upper, sc, paper, rod, paperTex, x, T0: times[i] };
   });
   // 劍客
-  const P = human({ suit: '#2a3a5a', pants: '#1a2236', skin: '#e8b890' }); S.add(P.g);
-  const robe = mesh(new THREE.ConeGeometry(0.42, 0.85, 20, 1, true), mat('#2a3a5a', { r: 0.6, side: THREE.DoubleSide }), 0, 0.48, 0, P.g);
+  const robeC = ['#2a3a5a', '#f2f2f6', '#8a2a4a'][V];
+  const P = human({ suit: robeC, pants: '#1a2236', skin: '#e8b890' }); S.add(P.g);
+  const robe = mesh(new THREE.ConeGeometry(0.42, 0.85, 20, 1, true), mat(robeC, { r: 0.6, side: THREE.DoubleSide }), 0, 0.48, 0, P.g);
   const belt = mesh(cyl(0.27, 0.27, 0.08, 20), mat('#b8302a', { r: 0.5 }), 0, 0.95, 0, P.g);
   const hatG = group(P.head, 0, 0.2, 0), hatM = mat('#d8b46a', { r: 0.8, side: THREE.DoubleSide });
   const halves = [0, 1].map(s => { const h = group(hatG); mesh(new THREE.ConeGeometry(0.55, 0.32, 24, 1, true, s * Math.PI, Math.PI), hatM, 0, 0, 0, h); return h; });
@@ -737,7 +839,7 @@ function sword(X) {
       sparks.update(t); chips.update(t); leafPts.update(t); mist.update(t);
       const cf = cutFx(t, cuts);
       const flashCut = 0.22 * peak(t, times, -0.24, -0.08);
-      return { flash: cf.flash + flashCut, zoom: Math.max(cf.zoom, 0.12 * dash), bloom: 0.9, exposure: 1.0, vignette: 0.7, sat: 1.12, tint: [1.06, 0.98, 0.92], ca: 0.008 * dash };
+      return { flash: cf.flash + flashCut, zoom: Math.max(cf.zoom, 0.12 * dash), bloom: V === 1 ? 1.1 : 0.9, exposure: V === 1 ? 1.1 : 1.0, vignette: 0.7, sat: 1.12, tint: [[1.06, 0.98, 0.92], [0.94, 0.98, 1.08], [1.04, 0.98, 1.0]][V], ca: 0.008 * dash };
     }
   };
 }

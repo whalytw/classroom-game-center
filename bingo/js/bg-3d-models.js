@@ -129,3 +129,6 @@ export function bakeParts(name, opts = {}) {
   bakeCache.set(key, parts);
   return parts;
 }
+
+/* 依序找第一個存在的動作名稱（不同模型的動作名稱不一樣），都沒有就用第一個 */
+export const clipOf = (A, ...names) => names.find(n => A.clips.includes(n)) || A.clips[0];

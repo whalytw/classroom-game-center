@@ -5,7 +5,7 @@ import {
   canvasTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
 } from './bg-3d-kit.js?v=bg1';
-import { makeActor } from './bg-3d-models.js?v=bg1';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg1';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -39,7 +39,7 @@ function ocean(S, color = '#0b5d8c', U = { value: 0 }) {
   const w = mesh(new THREE.PlaneGeometry(260, 260, 220, 220), m, 0, 0, 0, S, false); w.rotation.x = -Math.PI / 2; w.receiveShadow = true;
   return { w, U };
 }
-function makeWhale() {
+export function makeWhale() {
   // CC0 鯨魚模型（面向 +x，加上卡通大眼睛）；沒有就用程式產生的
   const A = makeActor('whale', { length: 5.8, yaw: Math.PI / 2 });
   if (A) {
@@ -75,21 +75,34 @@ function cloud(parent, x, y, z, s = 1, R = Math.random) {
   mesh(sphere(0.95 * s, 24, 16), m, 0, 0.35 * s, 0, g, false);
   return g;
 }
+/* 演出變化：0 晴天大海、1 夕陽海面（橘紫天空、暖色海）、2 鯨魚家族（多一隻小鯨魚跟著噴水，結尾躍出水面） */
 function whale(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'whale'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'whale'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  sky(S, { top: '#1f6fd0', mid: '#8fcaff', bot: '#e8f6ff', sun: [0.5, 0.35, -0.8], sunCol: '#fff6d8' });
-  S.fog = new THREE.Fog('#bfe3ff', 40, 150);
-  lights(S, { key: '#fff4e0', keyI: 2.6, keyPos: [6, 12, -4], rim: '#bfe0ff', rimI: 1.2, hemiSky: '#bfe4ff', hemiGround: '#0a3a5a', hemiI: 0.9, size: 9 });
+  if (V === 1) {
+    sky(S, { top: '#2a2060', mid: '#ff8a5a', bot: '#ffd9a0', sun: [0.55, 0.07, -0.8], sunCol: '#ffb070' });
+    S.fog = new THREE.Fog('#f0a888', 40, 150);
+    lights(S, { key: '#ffb070', keyI: 2.4, keyPos: [9, 5, -8], rim: '#ff9ad5', rimI: 1.4, hemiSky: '#ffb890', hemiGround: '#2a1a3a', hemiI: 0.85, size: 9 });
+  } else {
+    sky(S, { top: '#1f6fd0', mid: '#8fcaff', bot: '#e8f6ff', sun: [0.5, 0.35, -0.8], sunCol: '#fff6d8' });
+    S.fog = new THREE.Fog('#bfe3ff', 40, 150);
+    lights(S, { key: '#fff4e0', keyI: 2.6, keyPos: [6, 12, -4], rim: '#bfe0ff', rimI: 1.2, hemiSky: '#bfe4ff', hemiGround: '#0a3a5a', hemiI: 0.9, size: 9 });
+  }
   S.userData.envI = 0.7;
-  const sea = ocean(S);
+  const sea = ocean(S, V === 1 ? '#4a3a72' : '#0b5d8c');
   // 遠方小島
   const isl = group(S, -30, -0.5, -70);
   mesh(sphere(8, 32, 16), mat('#e8d39a', { r: 0.9 }), 0, -5, 0, isl).scale.set(1.6, 1, 1);
   for (let i = 0; i < 4; i++) { const p = group(isl, -4 + i * 2.6, 2, R.range(-2, 2)); mesh(cyl(0.18, 0.28, 6, 8), mat('#8a5a30'), 0, 1.5, 0, p).rotation.z = 0.15 - i * 0.08; for (let j = 0; j < 6; j++) { const l = mesh(sphere(1.4, 12, 8), mat('#2f9a4a', { r: 0.7 }), Math.cos(j) * 1.1, 4.6, Math.sin(j) * 1.1, p); l.scale.set(1.2, 0.18, 0.5); l.rotation.y = j; l.rotation.z = -0.4; } }
   const W = makeWhale(); S.add(W.g);
-  // 雲朵
-  const clouds = nums.map((n, i) => { const x = (i - (k - 1) / 2) * Math.min(3.4, 13 / k); return { c: cloud(S, x, 6.2 + (i % 2) * 0.5, -1.5, 1, R), x }; });
+  // 鯨魚家族：小鯨魚
+  const Wb = V === 2 ? makeWhale() : null;
+  if (Wb) { Wb.g.scale.setScalar(0.42); S.add(Wb.g); }
+  // 雲朵（號碼球落在雲朵「上面」：球的高度高過雲團，鏡頭從斜上方看，不會被雲擋住）
+  const clouds = nums.map((n, i) => { const x = (i - (k - 1) / 2) * Math.min(3.4, 13 / k), y = 6.2 + (i % 2) * 0.5; return { c: cloud(S, x, y, -1.5, 1, R), x, cy: y }; });
+  // 球落上雲朵時，雲後面升起一道小彩虹
+  const RB = ['#ff4a4a', '#ff9a2a', '#ffe14a', '#4ad86a', '#3aa8ff', '#9a6aff'];
+  const bows = clouds.map(o => { const g = group(S, o.x, o.cy + 0.6, -1.95); RB.forEach((c, j) => mesh(new THREE.TorusGeometry(1.35 - j * 0.07, 0.034, 6, 48, Math.PI), glow(c, 1.6, { t: 0.85, dw: false }), 0, 0, 0, g, false)); g.visible = false; return g; });
   const bg = [[-14, 9, -30, 2.2], [12, 11, -36, 2.8], [26, 7, -50, 3], [-28, 12, -55, 3.2]].map(c => cloud(S, c[0], c[1], c[2], c[3], R));
   // 海鷗
   const gulls = Array.from({ length: 5 }, (_, i) => { const g = group(S), m = mat('#ffffff', { r: 0.6 }); mesh(capsule(0.06, 0.25, 4, 8), m, 0, 0, 0, g).rotation.z = Math.PI / 2; const wl = [-1, 1].map(s => { const w = group(g, 0, 0, s * 0.04); const p = mesh(new THREE.BoxGeometry(0.16, 0.01, 0.55), m, 0, 0, s * 0.27, w); return w; }); return { g, wl, r: R.range(6, 12), y: R.range(5, 9), ph: R() * TAU, sp: R.range(0.25, 0.4) }; });
@@ -97,7 +110,7 @@ function whale(X) {
   const balls = nums.map((n, i) => { const b = ball(n, 0.42); S.add(b); const hl = halo('#ffffff', 2.2, 0.9); S.add(hl); return { b, hl, T0: times[i], ...clouds[i] }; });
   const BLOW = W.blow || V3(0.75, 1.3, 0), YAW = -0.6, rotY = v => v.clone().applyAxisAngle(V3(0, 1, 0), YAW);
   const TAILW = rotY(V3(W.tailX || -3.6, 0.3, 0));
-  const spray = new Particles(4200, { shape: 'glow', gravity: [0, -9, 0], drag: 0.35, fadeOut: 0.6 });
+  const spray = new Particles(V === 2 ? 5600 : 4200, { shape: 'glow', gravity: [0, -9, 0], drag: 0.35, fadeOut: 0.6 });
   const mist = new Particles(800, { shape: 'smoke', add: false, drag: 1.2, grow: 3, opacity: 0.5 });
   balls.forEach(o => {
     const t0 = o.T0 - 1.05;
@@ -109,6 +122,12 @@ function whale(X) {
   // 結尾：尾鰭拍水
   const slap = last + 1.0;
   spray.burst({ t: slap, n: 1400, at: [TAILW.x, 0.3, TAILW.z], r: 0.8, dir: [0.35, 1, 0.9], cone: 0.9, speed: [5, 12], life: [0.9, 1.6], size: [0.08, 0.22], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
+  if (V === 2) {
+    // 小鯨魚每次也跟著噴一小柱水，躍出／落水各濺一次
+    balls.forEach(o => spray.burst({ t: o.T0 - 0.9, n: 120, at: [3.4, 0.9, 2.6], r: 0.1, dir: [0, 1, 0], cone: 0.25, speed: [4, 6.5], life: [0.7, 1.1], size: [0.05, 0.11], colors: ['#ffffff', '#cfeaff'], k: 1.3, R }));
+    spray.burst({ t: slap - 0.45, n: 260, at: [3.4, 0.2, 2.6], r: 0.5, dir: [0, 1, 0], cone: 0.8, speed: [2, 6], life: [0.6, 1.2], size: [0.06, 0.14], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
+    spray.burst({ t: slap + 0.85, n: 420, at: [3.4, 0.2, 2.6], r: 0.6, dir: [0, 1, 0], cone: 0.9, speed: [3, 8], life: [0.7, 1.3], size: [0.07, 0.16], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
+  }
   spray.done(); mist.done(); S.add(spray.points, mist.points);
   const drops = new Particles(300, { shape: 'glow', gravity: [0, -1.2, 0], drag: 0.5, depthTest: false, fadeOut: 0.8, opacity: 0.8 });
   S.add(drops.points);
@@ -121,7 +140,7 @@ function whale(X) {
   balls.forEach((o, i) => {
     const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.6;
     shot(keys, T0 - L, T0 - 0.35, [4.8, 0.9, 4.2], [0.6, 2.2, -0.4], [4.0, 1.3, 5.6], [0.4, 4.8, -0.8], 46, 50, 'in');
-    shot(keys, T0 - 0.35, nx, [o.x * 0.7 + 1.0, 6.9, 3.5], [o.x, 6.6, -1.5], [o.x * 0.75 + 0.8, 6.8, 3.1], [o.x, 6.7, -1.5], 40, 38, 'out');
+    shot(keys, T0 - 0.35, nx, [o.x * 0.85 + 0.5, o.cy + 2.9, 3.8], [o.x, o.cy + 1.35, -1.5], [o.x * 0.85 + 0.4, o.cy + 2.6, 3.2], [o.x, o.cy + 1.5, -1.5], 40, 38, 'out');
   });
   shot(keys, last + 0.6, dur + 0.5, [3.5, 1.8, 6.5], [TAILW.x * 0.6, 1.2, TAILW.z * 0.6], [2.2, 1.2, 5.0], [TAILW.x, 1.0, TAILW.z], 46, 50, 'in');
   const { rig, cuts } = rigOf(keys);
@@ -152,7 +171,7 @@ function whale(X) {
         if (!on) return;
         const u = seg(t, a, T0), top = o.c.position;
         W.g.updateMatrixWorld(true); const from = W.body.localToWorld(BLOW.clone()); from.y += 0.3;
-        const p = new THREE.Vector3().lerpVectors(from, V3(top.x, top.y + 0.95, top.z), ease.inOut(u));
+        const p = new THREE.Vector3().lerpVectors(from, V3(top.x, top.y + 1.78, top.z), ease.inOut(u));
         p.y += bell(u) * 2.6;
         const land = seg(t, T0, T0 + 0.35);
         p.y -= 0.12 * bell(land);
@@ -160,6 +179,15 @@ function whale(X) {
         o.hl.position.copy(p); o.hl.material.opacity = 0.12 + bell(seg(t, T0, T0 + 0.8)) * 0.35;
         o.c.scale.set(1 + 0.12 * bell(land), 1 - 0.15 * bell(land), 1 + 0.12 * bell(land));
       });
+      balls.forEach((o, i) => { const u = seg(t, o.T0, o.T0 + 0.7), bw = bows[i]; bw.visible = u > 0; if (u > 0) { bw.scale.set(ease.outBack(u, 1.6), ease.outBack(u, 1.6), 1); bw.children.forEach(m => { m.material.opacity = 0.75 * Math.min(1, u * 2); }); } });
+      if (Wb) {
+        // 小鯨魚：在旁邊游、跟著噴水，最後躍出水面
+        const br = bell(seg(t, slap - 0.5, slap + 0.9));
+        Wb.g.position.set(3.4 + 0.3 * Math.sin(t * 0.5), lerp(-1.6, 0.12, s) + waveHjs(3, 2, t) * 0.5 + 2.4 * br, 2.6);
+        Wb.g.rotation.set(0, YAW - 0.45, 0.05 * Math.sin(t * 1.4) + 0.9 * (seg(t, slap - 0.5, slap + 0.9) - 0.5) * (br > 0 ? 1 : 0));
+        if (Wb.A) Wb.A.pose('Swim', t * 1.3);
+        else Wb.tail.rotation.z = 0.35 * Math.sin(t * 3.2);
+      }
       clouds.forEach((c, i) => { c.c.position.y = 6.2 + (i % 2) * 0.5 + 0.08 * Math.sin(t * 0.8 + i); });
       gulls.forEach(g => { const a = g.ph + t * g.sp; g.g.position.set(Math.cos(a) * g.r, g.y + 0.3 * Math.sin(t * 1.3 + g.ph), -6 + Math.sin(a) * g.r * 0.6); g.g.rotation.y = -a; g.wl.forEach((w, j) => { w.rotation.x = (j ? 1 : -1) * 0.6 * Math.sin(t * 9 + g.ph); }); });
       ring.position.set(TAILW.x, 0.15, TAILW.z); ring.userData.anim(t, slap, 6, 0.8);
@@ -191,6 +219,20 @@ function makeBaby(color) {
   mesh(new THREE.ConeGeometry(0.12, 0.4, 12), skin, 0, 0.15, -0.3, g).rotation.x = -1.9;
   shadowAll(g);
   return { g, head, arms };
+}
+/* 蛋裡孵出來的生物（演出變化用）：沒有模型時退回程式產生的恐龍寶寶 */
+const HATCH = {
+  dino: c => makeActor('dino', { height: 0.95, tint: { Dino_Main: c } }), trex: () => makeActor('trex', { height: 1.0 }),
+  chicken: () => makeActor('chicken', { height: 0.85 }), cat: () => makeActor('cat', { height: 0.78 }), panda: () => makeActor('panda', { height: 0.95 }),
+  bunny: () => makeActor('bunny', { height: 0.95, tint: { 'Material.024': 'hide', 'Material.011': 'hide' } }), alien: () => makeActor('alien', { height: 0.9 }),
+  cow: () => makeActor('cow', { height: 0.75 }), fish: () => makeActor('fish', { height: 0.6 })
+};
+function makeHatchling(kind, color) {
+  if (kind === 'dino') return makeBaby(color);
+  const A = HATCH[kind]?.(color);
+  if (!A) return makeBaby(color);
+  const g = new THREE.Group(); g.add(A.root);
+  return { g, head: group(g, 0, 0.72, 0.04), arms: [group(g), group(g)], A };
 }
 /* 恐龍蛋：上下兩半沿同一條「不均勻鋸齒」裂線分開。
    bnd(φ)：裂線在各經度的極角（0＝蛋底、1＝蛋頂），大小不一的尖齒＋整體歪斜＋幾道往上／往下竄的長裂口 */
@@ -240,8 +282,10 @@ function crackGlow(cl, eggR, R) {
   return { main, spurs };
 }
 
+/* 演出變化：0 恐龍寶寶、1 動物大集合（每顆蛋孵出不同的動物）、2 暴龍蛋（孵出小暴龍跟著媽媽一起吼，火山爆發） */
 function dinoegg(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'dino'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dino'), last = times[k - 1], V = X.v;
+  const zoo = ['chicken', 'cat', 'bunny', 'panda', 'alien', 'cow', 'fish', 'dino'].sort(() => R() - 0.5);
   const S = new THREE.Scene();
   sky(S, { top: '#3a6fb0', mid: '#ffb07a', bot: '#ffd9a0', sun: [-0.3, 0.12, -1], sunCol: '#ffcf8a' });
   S.fog = new THREE.Fog('#e8b58a', 18, 70);
@@ -289,7 +333,7 @@ function dinoegg(X) {
     const capPivot = H0 * 0.6;
     const cap = group(g, 0, capPivot, 0); mesh(eggShell(cl, 'cap', eggR), shellM, 0, -capPivot, 0, cap);
     const lit = new THREE.PointLight('#ffb040', 0, 2.5, 2); lit.position.set(0, H0 * 0.7, 0.3); g.add(lit);
-    const baby = makeBaby(babyCols[i % 5]); baby.g.scale.setScalar(0.75); g.add(baby.g);
+    const baby = makeHatchling(V === 1 ? zoo[i % zoo.length] : V === 2 ? 'trex' : 'dino', babyCols[i % 5]); baby.g.scale.setScalar(0.75); g.add(baby.g);
     const b = ball(n, 0.21); baby.g.add(b); b.position.set(0, 0.42, 0.33);
     return { g, egg, cap, crack, crackM, crackMain, spurs, lit, baby, b, T0: times[i], x, z };
   });
@@ -303,6 +347,8 @@ function dinoegg(X) {
   [st1, st2].forEach((s2, j) => dust.burst({ t: s2, n: 120, at: [4.5 + j, 0.1, -3.5 + j * 0.5], r: 0.8, flatY: 0.1, dir: [0, 0.3, 1], cone: 1.5, speed: [1, 3], life: [0.8, 1.6], size: [0.4, 0.8], colors: ['#c8b08a'], k: 1, R }));
   const leaves = new Particles(400, { shape: 'glow', add: false, gravity: [0, -1.5, 0], drag: 1.5, opacity: 0.9 });
   [st1, st2, roar].forEach(s2 => leaves.burst({ t: s2, n: 120, at: [0, 6.5, -6], r: 6, speed: [0.2, 1], life: [2, 3], size: [0.08, 0.16], colors: ['#3f9a3a', '#6aba3a', '#2f7a2a'], k: 1, R }));
+  const lava = V === 2 ? new Particles(700, { shape: 'glow', gravity: [0, -7, 0], drag: 0.15 }) : null;
+  if (lava) { lava.burst({ t: roar - 0.1, n: 500, at: [8, 17.6, -38], r: 1.5, dir: [0.15, 1, 0], cone: 0.55, speed: [7, 15], life: [1.6, 2.6], size: [0.35, 0.8], colors: ['#ff5a1a', '#ffb02a', '#ff2a0a'], k: 3, R }); lava.burst({ t: st1, n: 200, at: [8, 17.6, -38], r: 1.2, dir: [0, 1, 0], cone: 0.4, speed: [4, 9], life: [1.2, 2], size: [0.3, 0.6], colors: ['#ff5a1a', '#ffb02a'], k: 3, R }); lava.done(); S.add(lava.points); }
   sp.done(); dust.done(); leaves.done(); S.add(sp.points, dust.points, leaves.points);
   // 恐龍媽媽：有 CC0 暴龍模型就整隻走進來（兩步踩地＋大吼），沒有就用程式產生的大頭
   const T = makeActor('trex', { height: 4.6 });
@@ -358,9 +404,14 @@ function dinoegg(X) {
         e.baby.head.rotation.z = 0.15 * Math.sin(t * 4 + e.x); e.baby.head.rotation.x = -0.1 * bell(seg(t, T0 + 0.1, T0 + 0.4));
         e.baby.arms.forEach((a, j) => { a.rotation.z = (j ? -1 : 1) * 0.25; });
         if (e.baby.A) {
-          if (t < T0 + 0.45) e.baby.A.pose('Jump_Land', (t - T0) * 0.8, false);
-          else if (t > roar) e.baby.A.pose('Duck', (t - roar) * 1.5, false);   // 媽媽一吼，寶寶縮頭
-          else e.baby.A.pose(t < T0 + 2.1 ? 'Yes' : 'Idle', t - T0);
+          const A = e.baby.A;
+          if (t < T0 + 0.45) A.pose(clipOf(A, 'Jump_Land', 'TRex_Jump', 'Jump'), (t - T0) * 0.8, false);
+          else if (t > roar) {
+            if (V === 2) A.pose('TRex_Attack', (t - roar) * 0.9, false);   // 小暴龍跟著媽媽一起吼
+            else A.pose(clipOf(A, 'Duck', 'HitReact', 'HitRecieve', 'Idle_HitReact_Left', 'No'), (t - roar) * 1.5, false);   // 媽媽一吼，寶寶縮頭
+          }
+          else if (t < T0 + 2.1) A.pose(clipOf(A, 'Yes', 'TRex_Idle', 'Idle'), t - T0);
+          else A.pose(V === 1 ? clipOf(A, 'Dance', 'Wave', 'Idle') : clipOf(A, 'Idle', 'TRex_Idle'), t - T0);
         }
         e.b.rotation.y = 0.3 * Math.sin(t * 2 + e.x);
       });
@@ -380,7 +431,7 @@ function dinoegg(X) {
         else T.pose('TRex_Idle', t);
       }
       roarRing.position.set(T ? 2.6 : 1.7, T ? 3.4 : 2.1, T ? -1.8 : -0.6); roarRing.quaternion.copy(cam.quaternion); roarRing.userData.anim(t, roar, 5, 0.6);
-      shells.update(t); sp.update(t); dust.update(t); leaves.update(t); vSmoke.update(t);
+      shells.update(t); sp.update(t); dust.update(t); leaves.update(t); vSmoke.update(t); lava?.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: Math.max(cf.zoom, 0.12 * bell(seg(t, roar, roar + 0.5))), bloom: 0.8, exposure: 1.0, vignette: 0.6, sat: 1.15, ca: 0.01 * bell(seg(t, roar, roar + 0.6)) };
     }
@@ -413,8 +464,29 @@ function makeRabbit(n) {
   shadowAll(g);
   return { g, head, ears };
 }
+/* 動物魔術：帽子裡蹦出各種動物，一樣捧著號碼牌 */
+function makePerformer(kind, n) {
+  const A = HATCH[kind]?.('#5ac85a');
+  if (!A) return makeRabbit(n);
+  const g = new THREE.Group(), body = group(g); body.add(A.root); body.scale.setScalar(1.2);
+  const card = label(String(n), { w: 512, h: 512, bg: ['#ffffff', '#f0e8ff'], border: '#6a3ad0', bw: 26, radius: 70, fg: '#2a1a6a', size: 300, width: 0.48, lit: true });
+  card.position.set(0, 0.55, 0.42); g.add(card);
+  return { g, head: group(g, 0, 0.8, 0), ears: [group(g), group(g)], A };
+}
+/* 撲克牌魔術：帽子裡飛出旋轉的大撲克牌，正面寫號碼 */
+function makePlayCard(n, R) {
+  const g = new THREE.Group(), c = group(g, 0, 0.5, 0);
+  const suit = R.pick(['♠', '♥', '♦', '♣']), red = suit === '♥' || suit === '♦';
+  const front = label(String(n), { w: 400, h: 560, bg: '#ffffff', border: red ? '#c8102e' : '#1a1a2a', bw: 16, radius: 40, fg: red ? '#c8102e' : '#1a1a2a', size: 240, width: 0.62, lit: true });
+  const back = label(suit, { w: 400, h: 560, bg: ['#2a3aa8', '#1a2470'], border: '#ffffff', bw: 22, radius: 40, fg: '#ffd34d', size: 260, width: 0.62, lit: true });
+  back.rotation.y = Math.PI; back.position.z = -0.004;
+  c.add(front, back);
+  return { g, head: c, ears: [group(g), group(g)], card: c };
+}
+/* 演出變化：0 兔子魔術、1 動物魔術（每次蹦出不同動物）、2 撲克牌魔術（藍色布幕，飛出旋轉的大撲克牌） */
 function magic(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'magic'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'magic'), last = times[k - 1], V = X.v;
+  const zoo = ['cat', 'chicken', 'panda', 'alien', 'dino', 'cow', 'bunny'].sort(() => R() - 0.5);
   const S = new THREE.Scene();
   S.background = new THREE.Color('#07040c'); S.fog = new THREE.Fog('#0d0614', 10, 30);
   const boards = canvasTex(1024, 1024, (g, w) => { for (let i = 0; i < 16; i++) { g.fillStyle = `hsl(25, 45%, ${18 + Math.random() * 8}%)`; g.fillRect(0, i * w / 16, w, w / 16 - 3); } g.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 16; i++) g.fillRect(0, i * w / 16 + w / 16 - 3, w, 3); });
@@ -423,7 +495,7 @@ function magic(X) {
   lights(S, { key: '#ffd9b8', keyI: 0.5, keyPos: [0, 8, 6], rim: '#8a5aff', rimI: 1.2, hemiSky: '#4a2a6a', hemiGround: '#100608', hemiI: 0.35, shadow: false });
   S.userData.envI = 0.3;
   // 布幕：很多直條圓柱排成波浪
-  const curtM = mat('#9a0e22', { r: 0.6, sheen: '#ff4060' });
+  const curtM = V === 2 ? mat('#173a8a', { r: 0.6, sheen: '#5a8aff' }) : mat('#9a0e22', { r: 0.6, sheen: '#ff4060' });
   const curtain = new THREE.InstancedMesh(cyl(0.18, 0.18, 7, 12), curtM, 120), m4 = new THREE.Matrix4();
   let ci = 0;
   for (let i = 0; i < 60; i++) { const x = -8 + i * 0.27; curtain.setMatrixAt(ci++, m4.makeTranslation(x, 3.5, -3.2 + 0.1 * Math.sin(i * 1.7))); }
@@ -456,7 +528,7 @@ function magic(X) {
   const sideBeams = [-1, 1].map(s => { const b = beamCone(s < 0 ? '#ff6ad0' : '#6ab0ff', 0.15, 1.4, 7, 0.35); b.position.set(s * 4.5, 3.6, 1); S.add(b); return b; });
   // 兔子站位（左右台座）
   const slots = nums.map((n, i) => (i % 2 ? 1 : -1) * (1.05 + Math.floor(i / 2) * 0.95));
-  const rabbits = nums.map((n, i) => { const r = makeRabbit(n); S.add(r.g); const ped = mesh(cyl(0.32, 0.36, 0.35, 32), mat('#2a1a4a', { r: 0.3, cc: 1 }), slots[i], 0.175, 0.7, S); mesh(new THREE.TorusGeometry(0.33, 0.02, 8, 32), metal('#e8b84a', 0.25), slots[i], 0.35, 0.7, S).rotation.x = Math.PI / 2; return { ...r, x: slots[i], T0: times[i] }; });
+  const rabbits = nums.map((n, i) => { const r = V === 1 ? makePerformer(zoo[i % zoo.length], n) : V === 2 ? makePlayCard(n, R) : makeRabbit(n); S.add(r.g); const ped = mesh(cyl(0.32, 0.36, 0.35, 32), mat('#2a1a4a', { r: 0.3, cc: 1 }), slots[i], 0.175, 0.7, S); mesh(new THREE.TorusGeometry(0.33, 0.02, 8, 32), metal('#e8b84a', 0.25), slots[i], 0.35, 0.7, S).rotation.x = Math.PI / 2; return { ...r, x: slots[i], T0: times[i] }; });
   const smoke = new Particles(1200, { shape: 'smoke', add: false, drag: 1.4, grow: 3, opacity: 0.6, gravity: [0, 0.4, 0] });
   const sp = new Particles(2400, { shape: 'star', gravity: [0, -1.5, 0], drag: 1.2 });
   rabbits.forEach(r => {
@@ -508,12 +580,18 @@ function magic(X) {
         r.g.scale.set(1 + sq * 0.15, 1 - sq * 0.2, 1 + sq * 0.15);
         r.ears.forEach((e, j) => { e.rotation.z = (j ? -1 : 1) * (0.15 + 0.25 * bell(seg(t, T0 + 0.1, T0 + 0.5)) + 0.05 * Math.sin(t * 5 + j)); });
         r.head.rotation.y = 0.2 * Math.sin(t * 1.5 + r.x);
+        if (r.card) {
+          // 撲克牌：飛出時快速旋轉、落定後緩緩翻回正面，不壓扁
+          r.g.scale.setScalar(1);
+          r.card.rotation.set(0.15 * Math.sin(t * 2 + r.x), (1 - ease.out(seg(t, T0, T0 + 1.6))) * TAU * 3, (1 - ease.out(seg(t, T0, T0 + 1.3))) * 0.6);
+        }
         if (r.A) {
-          if (up < 1) r.A.pose('Jump', up * r.A.dur('Jump'), false);
-          else if (hop > 0 && hop < 1) r.A.pose('Jump_Idle', t - T0);
-          else if (hop >= 1 && t < T0 + 2.6) r.A.pose('Yes', t - (T0 + 1.3));
-          else if (t > last + 0.7) r.A.pose('Wave', t - (last + 0.7));
-          else r.A.pose('Idle', t);
+          const A = r.A;
+          if (up < 1) A.pose(clipOf(A, 'Jump'), up * A.dur(clipOf(A, 'Jump')), false);
+          else if (hop > 0 && hop < 1) A.pose(clipOf(A, 'Jump_Idle', 'Jump', 'Walk'), t - T0);
+          else if (hop >= 1 && t < T0 + 2.6) A.pose(clipOf(A, 'Yes', 'Idle'), t - (T0 + 1.3));
+          else if (t > last + 0.7) A.pose(clipOf(A, 'Wave', 'Dance', 'Yes'), t - (last + 0.7));
+          else A.pose(clipOf(A, 'Idle'), t);
         }
       });
       sideBeams.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (0.3 + 0.25 * Math.sin(t * 0.8 + i)); });
@@ -530,26 +608,31 @@ function magic(X) {
 /* ======================================================================
    14. 抓娃娃機：粉紅機台 → 爪子移動、下降、夾起號碼球 → 送到出口掉下 → 出貨口彈出
    ====================================================================== */
+/* 演出變化：0 粉紅機台、1 海洋藍機台（娃娃堆裡有小魚）、2 大獎娃娃（金色機台，夾到的是抱著號碼球的動物娃娃） */
 function claw(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'claw'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'claw'), last = times[k - 1], V = X.v;
+  const P = [
+    { bg: '#14081e', main: '#ff5fa8', white: '#fff4fb', side: '#ffd0ec', b0: '#ffb8e0', b1: '#8a5aff', neon: [1, 0.48, 0.82], sign: 'CLAW  ★  CATCH', signBg: '#2a0a3a', plush: ['#ff8ac0', '#8ad8ff', '#ffe27a', '#b48aff', '#8af0b0'] },
+    { bg: '#06142a', main: '#2a9cff', white: '#eef8ff', side: '#cfeaff', b0: '#9ae6ff', b1: '#2a4aff', neon: [0.35, 0.85, 1], sign: 'CLAW  ✦  OCEAN', signBg: '#06203a', plush: ['#5ac8ff', '#2a7aff', '#8af0f0', '#ffffff', '#4ae0c0'] },
+    { bg: '#1c1004', main: '#ffb21a', white: '#fff8e8', side: '#ffe8b0', b0: '#ffe08a', b1: '#ff6a2a', neon: [1, 0.78, 0.3], sign: 'JACKPOT  ★  DOLL', signBg: '#3a1e04', plush: ['#ff8a5a', '#ffe27a', '#ffb0c8', '#ffd0a0', '#c8a0ff'] }][V];
   const S = new THREE.Scene();
-  S.background = new THREE.Color('#14081e'); S.fog = new THREE.Fog('#14081e', 10, 30);
+  S.background = new THREE.Color(P.bg); S.fog = new THREE.Fog(P.bg, 10, 30);
   ground(S, '#2a1a3a', { rough: 0.3, cc: 1 });
   lights(S, { key: '#ffe6f6', keyI: 1.6, keyPos: [2, 8, 6], rim: '#7ad8ff', rimI: 1.2, hemiSky: '#ffc8ec', hemiGround: '#1a0a20', hemiI: 0.6, size: 4 });
   S.userData.envI = 0.55;
   // 機台：寬 2.4、深 1.6，內部地板 y=0.9
   const Wd = 2.4, D = 1.6, FY = 0.9, TOP = 3.2;
-  const pinkM = mat('#ff5fa8', { r: 0.3, cc: 1 }), whiteM = mat('#fff4fb', { r: 0.35, cc: 0.8 }), chrome = metal('#e8eef8', 0.15);
+  const pinkM = mat(P.main, { r: 0.3, cc: 1 }), whiteM = mat(P.white, { r: 0.35, cc: 0.8 }), chrome = metal('#e8eef8', 0.15);
   const box = group(S);
   mesh(rbox(Wd + 0.3, FY, D + 0.3, 0.08), pinkM, 0, FY / 2, 0, box);
   mesh(rbox(Wd + 0.3, 0.5, D + 0.3, 0.08), pinkM, 0, TOP + 0.25, 0, box);
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mesh(rbox(0.12, TOP - FY, 0.12, 0.04), chrome, x * (Wd / 2 + 0.09), (TOP + FY) / 2, z * (D / 2 + 0.09), box);
-  const back = mesh(new THREE.PlaneGeometry(Wd, TOP - FY), mat('#ffffff', { map: canvasTex(512, 512, (g, w) => { const gr = g.createLinearGradient(0, 0, 0, w); gr.addColorStop(0, '#ffb8e0'); gr.addColorStop(1, '#8a5aff'); g.fillStyle = gr; g.fillRect(0, 0, w, w); g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * w, 10 + Math.random() * 30, 0, 7); g.fill(); } }), r: 0.6 }), 0, (TOP + FY) / 2, -D / 2, box, false);
-  mesh(new THREE.PlaneGeometry(D, TOP - FY), mat('#ffd0ec', { r: 0.6 }), -Wd / 2, (TOP + FY) / 2, 0, box, false).rotation.y = Math.PI / 2;
-  mesh(new THREE.PlaneGeometry(D, TOP - FY), mat('#ffd0ec', { r: 0.6 }), Wd / 2, (TOP + FY) / 2, 0, box, false).rotation.y = -Math.PI / 2;
+  const back = mesh(new THREE.PlaneGeometry(Wd, TOP - FY), mat('#ffffff', { map: canvasTex(512, 512, (g, w) => { const gr = g.createLinearGradient(0, 0, 0, w); gr.addColorStop(0, P.b0); gr.addColorStop(1, P.b1); g.fillStyle = gr; g.fillRect(0, 0, w, w); g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * w, 10 + Math.random() * 30, 0, 7); g.fill(); } }), r: 0.6 }), 0, (TOP + FY) / 2, -D / 2, box, false);
+  mesh(new THREE.PlaneGeometry(D, TOP - FY), mat(P.side, { r: 0.6 }), -Wd / 2, (TOP + FY) / 2, 0, box, false).rotation.y = Math.PI / 2;
+  mesh(new THREE.PlaneGeometry(D, TOP - FY), mat(P.side, { r: 0.6 }), Wd / 2, (TOP + FY) / 2, 0, box, false).rotation.y = -Math.PI / 2;
   const glass = mesh(new THREE.PlaneGeometry(Wd, TOP - FY), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.02, metalness: 0, transparent: true, opacity: 0.08, clearcoat: 1, envMapIntensity: 1.5, depthWrite: false }), 0, (TOP + FY) / 2, D / 2, box, false);
   glass.renderOrder = 8;
-  const sign = label('CLAW  ★  CATCH', { w: 1024, h: 200, bg: '#2a0a3a', border: '#ff5fa8', bw: 14, fg: '#fff1fb', glow: '#ff5fa8', width: Wd + 0.2, emit: 1.4, radius: 40 });
+  const sign = label(P.sign, { w: 1024, h: 200, bg: P.signBg, border: P.main, bw: 14, fg: '#fff1fb', glow: P.main, width: Wd + 0.2, emit: 1.4, radius: 40 });
   sign.position.set(0, TOP + 0.25, D / 2 + 0.16); S.add(sign);
   // 霓虹燈條
   const neon = [];
@@ -569,11 +652,21 @@ function claw(X) {
   // 娃娃堆（彩色絨毛球＋小熊頭）
   const plushM = mat('#ffffff', { r: 0.9, cc: 0, sheen: '#ffffff' });
   const pile = new THREE.InstancedMesh(sphere(0.17, 16, 12), plushM, 70); let pi = 0;
-  for (let i = 0; i < 70; i++) { const x = R.range(-Wd / 2 + 0.75, Wd / 2 - 0.2), z = R.range(-D / 2 + 0.2, D / 2 - 0.2), h = 0.12 + 0.25 * Math.exp(-((x - 0.3) ** 2 + z * z) * 0.6) * R(); pile.setMatrixAt(pi, new THREE.Matrix4().compose(V3(x, FY + h + R() * 0.1, z), new THREE.Quaternion(), V3(1, 0.9, 1))); pile.setColorAt(pi++, new THREE.Color().setHSL(R(), 0.55, 0.7)); }
+  for (let i = 0; i < 70; i++) { const x = R.range(-Wd / 2 + 0.75, Wd / 2 - 0.2), z = R.range(-D / 2 + 0.2, D / 2 - 0.2), h = 0.12 + 0.25 * Math.exp(-((x - 0.3) ** 2 + z * z) * 0.6) * R(); pile.setMatrixAt(pi, new THREE.Matrix4().compose(V3(x, FY + h + R() * 0.1, z), new THREE.Quaternion(), V3(1, 0.9, 1))); pile.setColorAt(pi++, V ? new THREE.Color(R.pick(P.plush)) : new THREE.Color().setHSL(R(), 0.55, 0.7)); }
   S.add(pile);
   for (let i = 0; i < 6; i++) { const b = group(S, R.range(-Wd / 2 + 0.8, Wd / 2 - 0.3), FY + 0.32, R.range(-D / 2 + 0.3, 0)); const c = ['#c89060', '#f0d0a0', '#ffb0c8'][i % 3]; const bm = mat(c, { r: 0.85, sheen: '#fff' }); mesh(sphere(0.17, 20, 14), bm, 0, 0, 0, b); for (const s of [-1, 1]) mesh(sphere(0.06, 10, 8), bm, s * 0.12, 0.13, 0, b); eyes(b, { r: 0.03, gap: 0.06, y: 0.03, z: 0.15 }); b.rotation.y = R.range(-0.6, 0.6); }
   // 目標號碼球（在堆上）
-  const targets = nums.map((n, i) => { const x = (i - (k - 1) / 2) * Math.min(0.45, 1.6 / k) + 0.35, z = (i % 2 ? -0.25 : 0.1), b = ball(n, 0.16); b.position.set(x, FY + 0.42, z); S.add(b); return { b, x, z, T0: times[i], home: V3(x, FY + 0.42, z) }; });
+  const dollKinds = ['panda', 'chicken', 'cat', 'bunny', 'dino'].sort(() => R() - 0.5), dolls = [];
+  const targets = nums.map((n, i) => {
+    const x = (i - (k - 1) / 2) * Math.min(0.45, 1.6 / k) + 0.35, z = (i % 2 ? -0.25 : 0.1);
+    let b = ball(n, 0.16);
+    const A = V === 2 ? HATCH[dollKinds[i % 5]]?.('#ff8ac0') : null;
+    if (A) { const g = new THREE.Group(); A.root.scale.setScalar(0.36); A.root.position.y = -0.2; g.add(A.root); const bb = ball(n, 0.12); bb.position.set(0, -0.02, 0.14); g.add(bb); b = g; }
+    dolls.push(A);
+    b.position.set(x, FY + 0.42, z); S.add(b); return { b, x, z, T0: times[i], home: V3(x, FY + 0.42, z) };
+  });
+  // 海洋機台：娃娃堆裡躺著幾隻小魚
+  const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('fish', { length: 0.32 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.35, R.range(-0.6, 0.2)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
   // 爪子：滑軌＋台車＋鋼索＋三爪
   const railY = TOP - 0.08;
   for (const z of [-D / 2 + 0.1, D / 2 - 0.1]) mesh(rbox(Wd, 0.05, 0.05, 0.02), chrome, 0, railY, z, S);
@@ -637,7 +730,9 @@ function claw(X) {
         else { const u = seg(t, p.T0, p.T0 + 0.55); const P = V3(lerp(door.x, trayX(i), ease.inOut(u)), trayY + 0.16 + bell(u) * 0.9 + (u < 1 ? 0 : 0.02 * Math.sin(t * 3 + i)), lerp(door.z + 0.25, trayZ, u)); o.b.position.copy(P); o.b.rotation.y = (1 - u) * 10; }
       });
       flap.rotation.x = -1.0 * Math.max(0, ...plan.map(p => bell(seg(t, p.T0 - 0.05, p.T0 + 0.35))));
-      neon.forEach((n, i) => n.material.color.setRGB(1, 0.48, 0.82).multiplyScalar(2 + Math.sin(t * 6 + i * 2)));
+      neon.forEach((n, i) => n.material.color.setRGB(...P.neon).multiplyScalar(2 + Math.sin(t * 6 + i * 2)));
+      dolls.forEach((d, i) => { if (d) d.pose(t > plan[i].T0 + 0.55 ? 'Yes' : 'Idle', t + i); });
+      fishes.forEach((A, i) => A.pose('Idle', t * 0.6 + i));
       sp.update(t); conf.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: cf.zoom, bloom: 0.9, exposure: 1.0, vignette: 0.65, sat: 1.1 };
@@ -648,9 +743,10 @@ function claw(X) {
 /* ======================================================================
    15. 貓咪推杯子：廚房流理台 → 橘貓一個個把杯子推下桌（慢動作）→ 碎裂、號碼球彈出 → 回頭喵一聲
    ====================================================================== */
-function makeCat() {
+const PUSHER = { cat: 0.85, panda: 0.95, dino: 0.9 };
+function makeCat(kind = 'cat') {
   // CC0 模型（面向 +x）；沒有就用程式產生的貓
-  const A = makeActor('cat', { height: 0.85, yaw: Math.PI / 2 });
+  const A = makeActor(kind, { height: PUSHER[kind] || 0.85, yaw: Math.PI / 2 });
   if (A) {
     const g = new THREE.Group(); g.add(A.root);
     const head = group(g, 0.3, 0.9, 0), legs = [0, 1, 2, 3].map(() => group(g)), segs = [0, 1, 2, 3, 4, 5].map(() => group(g));
@@ -674,8 +770,9 @@ function makeCat() {
   shadowAll(g);
   return { g, head, legs, segs, paw: legs[0] };
 }
+/* 演出變化：0 橘貓、1 熊貓（推杯用出拳）、2 小恐龍；最後的叫聲也跟著換 */
 function cat(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1], V = X.v, who = ['cat', 'panda', 'dino'][V];
   const S = new THREE.Scene();
   S.background = new THREE.Color('#f4e6d4');
   const floorTex = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#e8e0d4' : '#3a3e4a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
@@ -726,8 +823,8 @@ function cat(X) {
     sp.burst({ t: m.T0, n: 110, at: [m.x, 0.5, CZ + 0.45], r: 0.2, speed: [1.2, 3.2], life: [0.5, 1.1], size: [0.03, 0.08], colors: ['#fff1a8', '#ffffff', '#ffb0c8'], k: 3, R });
   });
   splash.done(); sp.done(); S.add(splash.points, sp.points);
-  const C = makeCat(); C.g.scale.setScalar(0.72); S.add(C.g);
-  const meow = label('喵～', { w: 512, h: 256, bg: '#ffffff', border: '#f2994a', bw: 14, radius: 120, fg: '#d06a20', font: ZH_FONT, size: 150, width: 0.8, emit: 1.05 });
+  const C = makeCat(who); C.g.scale.setScalar(0.72); S.add(C.g);
+  const meow = label(C.A ? ['喵～', '嗷嗚～', '吼～'][V] : '喵～', { w: 512, h: 256, bg: '#ffffff', border: '#f2994a', bw: 14, radius: 120, fg: '#d06a20', font: ZH_FONT, size: 150, width: 0.8, emit: 1.05 });
   S.add(meow);
   // 時間表：走到杯子旁（T0-1.6 起）→ 伸爪推（T0-0.95）→ 杯子落下（T0-0.7 ~ T0-0.12）
   const catX = t => {
@@ -746,7 +843,7 @@ function cat(X) {
     shot(keys, T0 - 0.72, T0 - 0.12, [m.x + 0.75, CY + 0.25, CZ + 1.1], [m.x, CY, CZ + 0.3], [m.x + 0.95, 0.25, CZ + 1.35], [m.x, 0.15, CZ + 0.4], 40, 42, 'lin');
     shot(keys, T0 - 0.12, nx, [m.x + 0.2, 0.55, CZ + 1.8], [m.x, 0.45, CZ + 0.45], [m.x + 0.3, 0.7, CZ + 2.0], [m.x, 0.55, CZ + 0.45], 40, 40, 'out');
   });
-  const hy = C.A ? 0.38 : 0.6;   // 結尾特寫對準貓臉高度（模型版比較矮）
+  const hy = C.A ? 0.38 * (PUSHER[who] / 0.85) : 0.6;   // 結尾特寫對準貓臉高度（模型版比較矮）
   shot(keys, last + 0.55, dur + 0.5, [mugs[k - 1].x - 0.2, CY + hy, CZ + 1.5], [mugs[k - 1].x - 0.3, CY + hy, CZ - 0.4], [mugs[k - 1].x - 0.3, CY + hy + 0.08, CZ + 1.15], [mugs[k - 1].x - 0.3, CY + hy, CZ - 0.4], 40, 36, 'out');
   const { rig, cuts } = rigOf(keys);
   return {
@@ -766,9 +863,9 @@ function cat(X) {
         // 模型動作：走路 → 撲過去推杯（Bite_Front，身體轉向杯子）→ 最後轉頭看鏡頭得意地扭一扭
         const pi = mugs.findIndex(m => t > m.T0 - 1.1 && t < m.T0 - 0.6);
         C.A.root.rotation.y = -0.7 * push - (Math.PI / 2) * look;
-        if (look > 0) C.A.pose(t > last + 0.8 ? 'Dance' : 'Idle', t);
+        if (look > 0) C.A.pose(t > last + 0.8 ? clipOf(C.A, 'Dance', 'Wave') : 'Idle', t);
         else if (walking) C.A.pose('Walk', t * 0.9);
-        else if (pi >= 0) C.A.pose('Bite_Front', (t - (mugs[pi].T0 - 1.1)) * 0.75, false);
+        else if (pi >= 0) { const pc = clipOf(C.A, 'Bite_Front', 'Punch'); C.A.pose(pc, (t - (mugs[pi].T0 - 1.1)) * (pc === 'Punch' ? 1.1 : 0.75), false); }
         else C.A.pose('Idle', t);
       }
       C.segs.forEach((s, i) => { s.rotation.z = 0.35 + 0.2 * Math.sin(t * 2.2 - i * 0.6); s.rotation.y = 0.15 * Math.sin(t * 1.4 - i * 0.5); });

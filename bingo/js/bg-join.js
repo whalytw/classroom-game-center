@@ -3,7 +3,7 @@
    每輪：選希望號碼（全班同一個倒數）→ 一題數學實驗室的題目 → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { connect, isPermissionError } from './bg-net.js?v=bg1';
-import { sanitize, pointsOf, okPoints, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg1';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg1';
 import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg1';
 import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg1';
 import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg1';
@@ -17,7 +17,7 @@ let net, uid, pass, room, seat = null;
 let gs = null, S = null, active = false, lobby = null;
 let board = null, cells = [], style = 'paper', boardGid = '', writeT = 0;
 let wishes = [], wishRound = '', confirmed = '';
-let zone = null, quizKey = '', quizOpen = false, myAns = {};
+let zone = null, quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, diffNow = '', diffGid = '';
 let revealed = '', lastLines = 0, wasDone = false, mineSrv = {};
 const show = new DrawShow(document.body);
 const unsubs = [];
@@ -254,6 +254,7 @@ function restoreMine() {
   const key = roundKey(), m = mineSrv?.[gid()]?.[r.n];
   if (!m) return;
   if (m.a && !myAns[key]) myAns[key] = m.a;
+  if (typeof m.r === 'string' && m.r.length > (quizRes[key] || '').length) quizRes[key] = m.r;
   if (m.c && confirmed !== key) confirmed = key;
   if (m.w && wishRound === key && !wishes.length) wishes = strToNums(m.w);
   if (m.w && wishRound !== key) { wishRound = key; wishes = strToNums(m.w); }
@@ -284,16 +285,28 @@ async function confirmWishes(auto) {
 class BingoZone extends LG.Zone {
   constructor(host) { super(0, host); this.root.classList.add('ml-land', 'bg-zone'); }
   showIdle() { this.clearScreen(); }
-  ask(R, secs, pts, onResult, onClose) {
-    const D = LG.settings.data;
-    this.onResult = onResult; this.onClose = onClose; this.pts = pts; this.reported = false;
-    this.cfg = { time: secs, penalty: Math.min(D.penalty, Math.max(3, Math.floor(secs / 4))), base: pts, difficulty: D.difficulty, levels: [R] };
-    this.results = []; this.score = 0; this.displayScore = 0; this.scoreAnim = null; this.li = -1;
-    this.combo = 0; this.setCombo(0); this.zfx?.classList.remove('fever');   // 每輪一題，不沿用數學實驗室的連對
+  /* 一輪連續作答 total 題：第一題 R 先出好，之後每題依上一題對錯（升降難度）由 o.next() 現出；
+     o.onEach(結果, R) 每題回報一次（o 答對、x 答錯、t 逾時）；o.timeFor() 這題能用的秒數；o.label() HUD 標題 */
+  ask(R, total, o, onClose) {
+    const D = LG.settings.data, secs = o.timeFor();
+    this.o = o; this.onClose = onClose; this.total = total; this.cur = R;
+    this.cfg = { time: secs, penalty: Math.min(D.penalty, Math.max(3, Math.floor(secs / 4))), base: OK_POINTS, difficulty: D.difficulty, levels: Array(total).fill(R) };
+    this.results = []; this.score = 0; this.displayScore = 0; this.scoreAnim = null; this.li = -1; this.reported = true;
+    this.combo = 0; this.setCombo(0); this.zfx?.classList.remove('fever');
     this.playIntro(() => this.gotoNext());
   }
   gotoNext() {
-    if (this.cfg && this.li >= this.cfg.levels.length - 1) { this.closeQuiz(); return; }
+    if (!this.cfg) return;
+    if (this.li >= this.total - 1) { this.closeQuiz(); return; }
+    if (this.li >= 0) {
+      // 下一題：依剛才的對錯換難度重新出題；題目出不來就結束這輪（剩下的算答錯）
+      const R = this.o.next();
+      if (!R) { this.o.onEach('x', null, true); this.closeQuiz(); return; }
+      this.cur = this.cfg.levels[this.li + 1] = R;
+    }
+    const secs = this.o.timeFor();
+    this.cfg.time = secs; this.cfg.penalty = Math.min(LG.settings.data.penalty, Math.max(3, Math.floor(secs / 4)));
+    this.reported = false;
     super.gotoNext();
   }
   closeQuiz() {
@@ -302,15 +315,15 @@ class BingoZone extends LG.Zone {
     const f = this.onClose; this.onClose = null;
     if (f) f();
   }
-  win() { super.win(); this.report('ok'); this.toast('答對了！', `本輪得 ${this.pts} 分`, 'ok'); }
+  win() { super.win(); this.report('o'); this.toast('答對了！', `+${OK_POINTS} 分${this.li < this.total - 1 ? '，下一題升級' : ''}`, 'ok'); }
   fail(reason) {
     const was = this.state;
     super.fail(reason);
     if (was !== 'playing') return;
     this.report(reason === 'timeout' ? 't' : 'x');
-    this.toast(reason === 'timeout' ? '時間到' : '答錯了', reason === 'timeout' ? '本輪 0 分，看看正解' : `本輪得 ${WRONG_POINTS} 分，看看正解`, 'bad');
+    this.toast(reason === 'timeout' ? '時間到' : '答錯了', (reason === 'timeout' ? '這題 0 分' : `+${WRONG_POINTS} 分`) + '，看看正解', 'bad');
   }
-  report(a) { if (this.reported) return; this.reported = true; if (this.onResult) this.onResult(a); }
+  report(a) { if (this.reported) return; this.reported = true; if (this.o) this.o.onEach(a, this.cur); }
   /* 時間到了還沒答完（還在轉場、或平板太慢）：直接算逾時並關閉 */
   forceEnd() {
     if (!this.cfg) return;
@@ -322,7 +335,7 @@ class BingoZone extends LG.Zone {
     super.renderHud();
     const b = this.hud.bar;
     if (b.style.transform.startsWith('scaleX')) b.style.transform = b.style.transform.replace('scaleX', 'scaleY');
-    const lv = round() ? `第 ${round().n} 輪的題目` : '';
+    const lv = round() && this.o ? this.o.label(this.li) : '';
     if (this.hud.cache.lv !== lv) { this.hud.lv.textContent = lv; this.hud.cache.lv = lv; }
   }
 }
@@ -332,15 +345,16 @@ function createZone() {
 }
 /* 題目：照老師的冊別、單元、難度、玩法，從數學實驗室題庫抽一題（避開第一關固定的是非暖身、避免連續同一種玩法） */
 let lastMech = '';
-function pickQuestion() {
+function pickQuestion(diff = S.difficulty) {
   const put = (k, v) => { if (JSON.stringify(LG.settings.data[k]) !== JSON.stringify(v)) LG.settings.set(k, v); };
   put('book', S.book);
   put('units', Object.assign({}, LG.settings.data.units, { [S.book]: S.units }));
-  put('difficulty', S.difficulty);
+  put('difficulty', diff);
   put('mechOff', S.mechOff);
   let R = null;
-  for (let i = 0; i < 4; i++) {
-    const plan = LG.bank.plan(S.book, S.units, 2, S.difficulty);
+  for (let i = 0; i < 6; i++) {
+    // 這個難度出不了題時，改用老師設定的難度
+    const plan = LG.bank.plan(S.book, S.units, 2, i < 4 ? diff : S.difficulty);
     const r = (Math.random() < 0.12 ? plan[0] : plan[1]) || plan[0];
     if (!r) continue;
     R = r;
@@ -349,33 +363,66 @@ function pickQuestion() {
   if (R) lastMech = R.mech;
   return R;
 }
+/* 連續作答的難度：整局延續（答對升一級、答錯降一級），重新整理後從這台記住的難度接著出 */
+function curDiff() {
+  if (diffGid !== gid()) {
+    diffGid = gid();
+    let d = '';
+    try { d = localStorage.getItem(`cgcBingo.diff.${room}.${uid}.${gid()}`) || ''; } catch { /* 略過 */ }
+    diffNow = DIFF_LABEL[d] ? d : S.difficulty;
+  }
+  return diffNow;
+}
+function setDiff(d) { diffNow = d; try { localStorage.setItem(`cgcBingo.diff.${room}.${uid}.${gid()}`, d); } catch { /* 略過 */ } }
 function openQuiz(r) {
   const key = roundKey();
   if (quizKey === key) return;
   quizKey = key;
   if (myAns[key]) return;
-  const R = pickQuestion();
-  if (!R) { toast('題庫沒有可用的題目，這輪算作答錯', 'warn'); sendAnswer(key, 'x', null); return; }
-  const secs = Math.max(8, Math.floor((r.t1 - net.now()) / 1000) - 3);
+  const done = quizRes[key] || '', total = S.qn - done.length;
+  if (total <= 0) { finishQuiz(key); return; }
+  let qd = curDiff();   // 目前這題的難度（HUD 顯示）
+  const R = pickQuestion(qd);
+  if (!R) { toast('題庫沒有可用的題目，這輪算作答錯', 'warn'); quizRes[key] = done.padEnd(S.qn, 'x'); finishQuiz(key); return; }
   quizOpen = true;
   document.body.classList.add('in-game', 'quiz');
-  zone.ask(R, secs, okPoints(S.per), a => sendAnswer(key, a, R), () => {
+  zone.ask(R, total, {
+    onEach: (a, Rq, rest) => recordResult(key, a, Rq, rest),
+    next: () => pickQuestion(qd = curDiff()),
+    timeFor: () => Math.max(8, Math.min(S.seconds, Math.floor((r.t1 - net.now()) / 1000) - 3)),
+    label: li => `第 ${r.n} 輪｜第 ${done.length + Math.max(0, li) + 1}／${S.qn} 題｜${DIFF_LABEL[qd]}`
+  }, () => {
     quizOpen = false;
     document.body.classList.remove('in-game', 'quiz');
+    finishQuiz(key);
     render();
   });
 }
-function sendAnswer(key, a, R) {
-  if (myAns[key]) return;
-  myAns[key] = a;
-  if (key !== roundKey()) return;
+/* 每答完一題：記下結果、調整難度、立刻寫上去（大螢幕看得到進度）；rest＝剩下的題目都算這個結果 */
+function recordResult(key, a, R, rest) {
+  if (myAns[key] || key !== roundKey()) return;
+  let res = (quizRes[key] || '') + a;
+  if (rest) res = res.padEnd(S.qn, a);
+  quizRes[key] = res = res.slice(0, S.qn);
+  setDiff(nextDiff(curDiff(), a === 'o'));
   const m = R?.meta;
+  if (m) quizQ[key] = ((quizQ[key] ? quizQ[key] + '／' : '') + `${m.name}｜${m.tag} ${m.topic}`).slice(0, 300);
+  const data = { s: seat, r: res };
+  if (quizQ[key]) data.q = quizQ[key];
   let tr = '';
   try { tr = R?.trace ? JSON.stringify(R.trace) : ''; } catch { /* 略過 */ }
-  const data = { s: seat, a, at: net.TS };
-  if (m) data.q = `${m.name}｜${m.tag} ${m.topic}`.slice(0, 300);
   if (tr && tr.length <= 3000) data.tr = tr;
   net.update(ansPath(), data).catch(e => console.warn('作答寫入失敗', e));
+  if (res.length >= S.qn) finishQuiz(key);
+  render();
+}
+/* 這輪答完（或時間到被關掉）：沒答到的題目算逾時，寫上總結 a（大螢幕據此判斷全員答完） */
+function finishQuiz(key) {
+  if (myAns[key] || key !== roundKey()) return;
+  const res = (quizRes[key] || '').padEnd(S.qn, 't').slice(0, S.qn);
+  quizRes[key] = res;
+  myAns[key] = summaryOf(res);
+  net.update(ansPath(), { s: seat, r: res, a: myAns[key], at: net.TS }).catch(e => console.warn('作答寫入失敗', e));
   render();
 }
 function closeQuizIfStale() {
@@ -389,7 +436,7 @@ function playDraw(r, key) {
   const end = r.t0 + animDur(r.anim, nums.length) + SUMMARY_MS;
   if (net.now() >= end) { reveal(key, nums); return; }
   if (quizOpen) zone.forceEnd();
-  show.play({ key, id: r.anim, nums, max: N() * N(), startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`, onEnd: () => reveal(key, nums) });
+  show.play({ key, id: r.anim, av: r.av, ac: r.ac, hf: r.hf, nums, max: N() * N(), startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`, onEnd: () => reveal(key, nums) });
 }
 function reveal(key, nums) {
   if (revealed === key || key !== roundKey()) return;
@@ -480,8 +527,9 @@ function renderCard() {
   } else if (r.ph === 'quiz') {
     const a = myAns[roundKey()];
     cls = 'quiz';
-    if (now < r.t0) h = `<h2>第 ${r.n} 輪｜題目來了！</h2><div class="bj-count">${Math.ceil((r.t0 - now) / 1000)}</div><p>答對 ${okPoints(S.per)} 分、答錯 ${WRONG_POINTS} 分。<br>得分越高，越容易開出你希望的號碼！</p>`;
-    else if (a) h = `<h2>${a === 'ok' ? '✔ 答對了！' : a === 'x' ? '✕ 答錯了' : '⌛ 時間到'}</h2><p>本輪得 <b>${pointsOf(a, S.per)}</b> 分。等其他同學作答完就開獎…</p><div class="bj-timer small">${Math.ceil(Math.max(0, r.t1 - now) / 1000)}<small>秒</small></div>`;
+    const res = quizRes[roundKey()] || '';
+    if (now < r.t0) h = `<h2>第 ${r.n} 輪｜題目來了！</h2><div class="bj-count">${Math.ceil((r.t0 - now) / 1000)}</div><p>連續 ${S.qn} 題，每題答對 ${OK_POINTS} 分、答錯 ${WRONG_POINTS} 分。<br>答對下一題變難、答錯變簡單（目前：${DIFF_LABEL[curDiff()]}）。<br>得分越高，越容易開出你希望的號碼！</p>`;
+    else if (a) h = `<h2>本輪作答完畢</h2><div class="bj-res">${[...res].map(c => `<b class="${c}">${c === 'o' ? '○' : c === 'x' ? '✕' : '⌛'}</b>`).join('')}</div><p>本輪得 <b>${roundPoints({ r: res })}</b> 分（下一輪從「${DIFF_LABEL[curDiff()]}」開始）。等其他同學作答完就開獎…</p><div class="bj-timer small">${Math.ceil(Math.max(0, r.t1 - now) / 1000)}<small>秒</small></div>`;
     else h = `<h2>作答中…</h2><p>題目載入中</p>`;
   } else if (r.ph === 'draw') {
     cls = 'draw';

@@ -20,15 +20,17 @@ const rigOf = keys => ({ rig: track(keys), cuts: keys.filter(q => q.cut).map(q =
 /* ======================================================================
    6. 廟宇籤筒：夜晚廟口燈籠、香煙裊裊 → 籤筒越搖越快 → 籤飛出落桌 → 籤詩展開寫號碼 → 「大吉」印章蓋下
    ====================================================================== */
+/* 演出變化：0 夜晚廟口、1 白天廟埕（明亮日光）、2 元宵燈會（滿天彩色燈籠） */
 function stick(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'stick'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'stick'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  S.background = new THREE.Color('#0b0406'); S.fog = new THREE.Fog('#1a0806', 9, 26);
+  S.background = new THREE.Color(V === 1 ? '#a8d0f0' : '#0b0406'); S.fog = new THREE.Fog(V === 1 ? '#e8d8c0' : '#1a0806', 9, 26);
   const tile = canvasTex(512, 512, (g, w) => { g.fillStyle = '#3a3330'; g.fillRect(0, 0, w, w); g.strokeStyle = '#211c1a'; g.lineWidth = 6; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, w); g.stroke(); g.beginPath(); g.moveTo(0, i * w / 4); g.lineTo(w, i * w / 4); g.stroke(); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });
   tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(8, 8);
   ground(S, '#fff', { mat: mat('#ffffff', { map: tile, r: 0.55, cc: 0.4 }) });
-  lights(S, { key: '#ffcf9a', keyI: 1.6, keyPos: [3, 8, 6], rim: '#ff6a3a', rimI: 1.4, hemiSky: '#6a3a2a', hemiGround: '#120606', hemiI: 0.5, size: 5 });
-  S.userData.envI = 0.35;
+  lights(S, V === 1 ? { key: '#fff4e0', keyI: 3.0, keyPos: [4, 10, 7], rim: '#ffe0b0', rimI: 1.0, hemiSky: '#cfe4ff', hemiGround: '#6a4a3a', hemiI: 1.0, size: 5 }
+    : { key: '#ffcf9a', keyI: 1.6, keyPos: [3, 8, 6], rim: '#ff6a3a', rimI: 1.4, hemiSky: '#6a3a2a', hemiGround: '#120606', hemiI: 0.5, size: 5 });
+  S.userData.envI = V === 1 ? 0.7 : 0.35;
   // 紅柱、後牆、橫匾
   const red = mat('#9e1414', { r: 0.4, cc: 0.6 }), wood = mat('#3a160c', { r: 0.6 }), gold = metal('#d9a441', 0.3);
   for (const x of [-3.2, 3.2]) { mesh(cyl(0.32, 0.36, 6, 32), red, x, 3, -1.6, S); mesh(cyl(0.42, 0.42, 0.3, 32), gold, x, 0.15, -1.6, S); }
@@ -50,12 +52,25 @@ function stick(X) {
   smoke.done(); S.add(smoke.points);
   // 燈籠
   const lanterns = [];
-  for (let i = 0; i < 8; i++) {
-    const x = (i % 4 - 1.5) * 2.4 + (i > 3 ? 1.2 : 0), z = i > 3 ? -1.2 : 1.6, y = 3.3 + (i % 2) * 0.3, g = group(S, x, y, z);
-    mesh(sphere(0.38, 24, 16), glow('#ff3a22', 1.1), 0, 0, 0, g, false).scale.set(1, 0.85, 1);
+  const NL = V === 2 ? 30 : 8, LC = ['#ff3a22', '#ffb02a', '#ff4fa8', '#3ad0ff', '#7aff6a', '#c86aff'];
+  for (let i = 0; i < NL; i++) {
+    // 元宵燈會：三排彩色燈籠，高低錯落
+    const x = V === 2 ? -7 + (i % 10) * 1.55 + (Math.floor(i / 10) % 2) * 0.7 : (i % 4 - 1.5) * 2.4 + (i > 3 ? 1.2 : 0);
+    const z = V === 2 ? [1.8, -0.6, -2.2][Math.floor(i / 10)] : i > 3 ? -1.2 : 1.6;
+    const y = V === 2 ? 3.4 + 0.5 * Math.sin(i * 1.7) + Math.floor(i / 10) * 0.35 : 3.3 + (i % 2) * 0.3, g = group(S, x, y, z);
+    const lc = V === 2 ? LC[i % LC.length] : '#ff3a22';
+    mesh(sphere(0.38, 24, 16), glow(lc, V === 1 ? 0.7 : 1.1), 0, 0, 0, g, false).scale.set(1, 0.85, 1);
     for (const yy of [-0.33, 0.33]) mesh(cyl(0.18, 0.18, 0.08, 16), gold, 0, yy, 0, g);
     mesh(cyl(0.008, 0.008, 2, 4), mat('#111'), 0, 1.3, 0, g);
-    const h = halo('#ff5a2a', 2.2, 0.9); g.add(h);
+    const h = halo(V === 2 ? lc : '#ff5a2a', 2.2, V === 1 ? 0.3 : 0.9); g.add(h);
+    lanterns.push({ g, h, ph: R() * 6 });
+  }
+  if (V === 2) for (let i = 0; i < 22; i++) {
+    // 元宵：供桌後方兩排小燈籠串（鏡頭特寫時也看得到）
+    const x = -2.8 + (i % 11) * 0.56, y = i < 11 ? 2.05 + 0.12 * Math.sin(i * 1.3) : 2.75 + 0.12 * Math.cos(i * 1.1), lc = LC[(i * 5) % LC.length], g = group(S, x, y, -2.35);
+    mesh(sphere(0.16, 16, 12), glow(lc, 1.3), 0, 0, 0, g, false).scale.set(1, 0.85, 1);
+    for (const yy of [-0.14, 0.14]) mesh(cyl(0.08, 0.08, 0.04, 12), gold, 0, yy, 0, g);
+    const h = halo(lc, 1.0, 0.7); g.add(h);
     lanterns.push({ g, h, ph: R() * 6 });
   }
   const lampL = new THREE.PointLight('#ff7a3a', 2.2, 9, 1.4); lampL.position.set(0, 3.0, 1.2); S.add(lampL);
@@ -134,12 +149,12 @@ function stick(X) {
       stamp.visible = t > stampT - 0.36;
       print.visible = t > stampT; print.scale.setScalar(1 + 0.15 * bell(seg(t, stampT, stampT + 0.2)));
       ring.userData.anim(t, stampT, 4, 0.6);
-      lanterns.forEach((l, i) => { l.g.rotation.z = Math.sin(t * 0.9 + l.ph) * 0.06; l.h.material.opacity = 0.75 + 0.2 * Math.sin(t * 3 + l.ph); });
+      lanterns.forEach((l, i) => { l.g.rotation.z = Math.sin(t * 0.9 + l.ph) * 0.06; l.h.material.opacity = (V === 1 ? 0.3 : 0.75) + 0.2 * Math.sin(t * 3 + l.ph); });
       incense.forEach((m, i) => m.material.color.setScalar(3 + Math.sin(t * 5 + i)).multiply(new THREE.Color('#ff6a2a')));
       smoke.update(t); dust.update(t); sp.update(t);
       rig(cam, t, { shake: H.shake + 0.22 * bell(seg(t, stampT, stampT + 0.35)), hand: 0.03 });
       const cf = cutFx(t, cuts);
-      return { flash: cf.flash, zoom: cf.zoom, bloom: 1.0, exposure: 1.05, vignette: 0.7, sat: 1.12, tint: [1.05, 0.97, 0.9] };
+      return { flash: cf.flash, zoom: cf.zoom, bloom: V === 1 ? 0.6 : V === 2 ? 1.2 : 1.0, exposure: 1.05, vignette: V === 1 ? 0.45 : 0.7, sat: 1.12, tint: V === 1 ? [1.0, 1.0, 1.0] : [1.05, 0.97, 0.9] };
     }
   };
 }
@@ -168,13 +183,14 @@ function d10() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return { g, info };
 }
+/* 演出變化：0 綠絨賭桌、1 冰晶骰子（藍絨桌、半透明冰晶骰）、2 黃金骰子（紅絨桌、金色＋黑曜石骰） */
 function dice(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'dice'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dice'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
   S.background = new THREE.Color('#050806'); S.fog = new THREE.Fog('#050806', 10, 28);
-  const felt = canvasTex(512, 512, (g, w) => { g.fillStyle = '#0e5a32'; g.fillRect(0, 0, w, w); for (let i = 0; i < 20000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '120,200,140'},${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5); } g.strokeStyle = 'rgba(255,230,160,.35)'; g.lineWidth = 6; g.strokeRect(60, 60, w - 120, w - 120); });
+  const felt = canvasTex(512, 512, (g, w) => { g.fillStyle = ['#0e5a32', '#0e3a6a', '#6a0e1e'][V]; g.fillRect(0, 0, w, w); for (let i = 0; i < 20000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '120,200,140'},${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5); } g.strokeStyle = 'rgba(255,230,160,.35)'; g.lineWidth = 6; g.strokeRect(60, 60, w - 120, w - 120); });
   felt.wrapS = felt.wrapT = THREE.RepeatWrapping; felt.repeat.set(2, 2);
-  const table = mesh(new THREE.PlaneGeometry(9, 5.5), mat('#ffffff', { map: felt, r: 0.95, cc: 0, sheen: '#3aff8a' }), 0, 0, 0, S); table.rotation.x = -Math.PI / 2;
+  const table = mesh(new THREE.PlaneGeometry(9, 5.5), mat('#ffffff', { map: felt, r: 0.95, cc: 0, sheen: ['#3aff8a', '#6ac8ff', '#ff6a8a'][V] }), 0, 0, 0, S); table.rotation.x = -Math.PI / 2;
   const railM = mat('#4a2210', { r: 0.3, cc: 1 });
   for (const [x, z, w, d] of [[0, -2.85, 9.4, 0.4], [0, 2.85, 9.4, 0.4], [-4.7, 0, 0.4, 6.1], [4.7, 0, 0.4, 6.1]]) mesh(rbox(w, 0.35, d, 0.12), railM, x, 0.1, z, S);
   ground(S, '#120a06', { y: -0.8 });
@@ -193,7 +209,10 @@ function dice(X) {
   const labGeo = new THREE.PlaneGeometry(0.2, 0.2);
   const makeDie = (color, tens) => {
     const g = new THREE.Group();
-    const body = mesh(dg, mat(color, { r: 0.12, cc: 1, ccr: 0.03, flat: true }), 0, 0, 0, g);
+    const dm = V === 1 ? new THREE.MeshPhysicalMaterial({ color, roughness: 0.05, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.72, flatShading: true, emissive: new THREE.Color(color), emissiveIntensity: 0.25, envMapIntensity: 2 })
+      : V === 2 && tens ? new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, metalness: 1, clearcoat: 1, flatShading: true })
+      : mat(color, { r: 0.12, cc: 1, ccr: 0.03, flat: true });
+    const body = mesh(dg, dm, 0, 0, 0, g);
     info.forEach((f, j) => {
       const s2 = tens ? (j === 0 ? '00' : j + '0') : String(j);
       const m = new THREE.Mesh(labGeo, new THREE.MeshStandardMaterial({ map: dTex(s2), transparent: true, roughness: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -214,7 +233,7 @@ function dice(X) {
   const pairs = nums.map((n, i) => {
     const tensJ = Math.floor(n / 10) % 10, onesJ = n % 10, tensVal = n === 100 ? '00' : tensJ * 10;
     const x = (i - (k - 1) / 2) * Math.min(1.6, 7.2 / k), z = 0.35 + (i % 2) * 0.35;
-    const A = makeDie('#d8132a', true), Bd = makeDie('#1a5fe0', false);
+    const A = makeDie(['#d8132a', '#9ae8ff', '#ffbe3a'][V], true), Bd = makeDie(['#1a5fe0', '#c8b0ff', '#16161c'][V], false);
     const f = label(`${tensVal} ＋ ${onesJ} ＝ ${n}`, { w: 1024, h: 256, bg: 'rgba(10,20,12,.75)', border: '#ffd34d', bw: 10, radius: 120, fg: '#ffffff', size: 150, width: Math.min(1.5, 7 / k) });
     S.add(f);
     const mk = (die, j, dx, sgn) => ({ die, q: restQ(j, R.range(-0.25, 0.25)), rest: V3(x + dx, info[j].d, z + R.range(-0.1, 0.1)), start: V3(4.6 + R.range(0, 0.6), 1.4 + R.range(0, 0.4), 1.6 + R.range(-0.4, 0.4)), axis: V3(R.range(-0.3, 0.3), R.range(-0.3, 0.3), 1).normalize(), spin: R.range(16, 22) * sgn });
@@ -270,8 +289,9 @@ function dice(X) {
 /* ======================================================================
    8. 刮刮樂：金色彩券放在桌上 → 硬幣一格一格刮開銀漆（碎屑亂噴）→ 號碼發光 → 金幣雨
    ====================================================================== */
+/* 演出變化：0 金色彩券、1 寶藏地圖（羊皮紙地圖、紅叉與虛線航路）、2 彩虹彩券（彩虹漸層、雲朵與星星） */
 function scratch(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'scratch'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'scratch'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
   S.background = new THREE.Color('#120a06'); S.fog = new THREE.Fog('#120a06', 8, 22);
   const wood = canvasTex(1024, 1024, (g, w) => { g.fillStyle = '#5a321a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 160; i++) { g.strokeStyle = `rgba(${30 + Math.random() * 40},${15 + Math.random() * 20},5,.35)`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * w; g.moveTo(0, y); g.bezierCurveTo(w / 3, y + Math.random() * 30 - 15, w * 2 / 3, y + Math.random() * 30 - 15, w, y); g.stroke(); } });
@@ -283,11 +303,21 @@ function scratch(X) {
   // 彩券
   const TW = 4.4, TD = 2.4, wins = nums.map((n, i) => { const w = Math.min(0.78, 3.7 / k - 0.1), gap = 3.9 / k; return { cx: (i - (k - 1) / 2) * gap, cz: 0.2, w, h: 0.82 }; });
   const ticketTex = canvasTex(2048, 1117, (g, W, Hh) => {
-    const gr = g.createLinearGradient(0, 0, W, Hh); gr.addColorStop(0, '#ffe07a'); gr.addColorStop(0.5, '#ffb52e'); gr.addColorStop(1, '#ff8a1f'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
-    g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * Hh, r = 10 + Math.random() * 30; g.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5, rr = j % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
-    g.strokeStyle = '#a3002a'; g.lineWidth = 24; g.strokeRect(30, 30, W - 60, Hh - 60);
-    g.fillStyle = '#a3002a'; g.font = `900 170px ${ZH_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★ 幸運刮刮樂 ★', W / 2, 190);
-    g.font = `700 60px ${ZH_FONT}`; g.fillText('刮開下方銀漆，看看本輪開出的號碼！', W / 2, Hh - 110);
+    const gr = g.createLinearGradient(0, 0, W, Hh);
+    const stops = [['#ffe07a', '#ffb52e', '#ff8a1f'], ['#f2deb0', '#e2c48a', '#c89a5a'], ['#ff7a8a', '#ffd84a', '#6ae07a', '#5ab8ff', '#b07aff']][V];
+    stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+    if (V === 1) {
+      // 寶藏地圖：島嶼輪廓、虛線航路、紅叉、羅盤
+      g.fillStyle = 'rgba(120,80,30,.18)'; for (let i = 0; i < 900; i++) g.fillRect(Math.random() * W, Math.random() * Hh, 3, 3);
+      g.strokeStyle = 'rgba(90,50,20,.5)'; g.lineWidth = 8; g.setLineDash([30, 22]); g.beginPath(); g.moveTo(160, Hh - 200); g.bezierCurveTo(W * 0.3, 320, W * 0.6, Hh - 160, W - 200, 330); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#b3201a'; g.lineWidth = 22; g.beginPath(); g.moveTo(W - 250, 280); g.lineTo(W - 150, 380); g.moveTo(W - 150, 280); g.lineTo(W - 250, 380); g.stroke();
+      g.strokeStyle = 'rgba(90,50,20,.6)'; g.lineWidth = 6; g.beginPath(); g.arc(220, 260, 90, 0, 7); g.stroke(); g.beginPath(); g.moveTo(220, 150); g.lineTo(220, 370); g.moveTo(110, 260); g.lineTo(330, 260); g.stroke();
+    }
+    g.fillStyle = V === 1 ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,.25)'; for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * Hh, r = 10 + Math.random() * 30; g.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5, rr = j % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
+    const ink = ['#a3002a', '#5a3010', '#6a1aa8'][V];
+    g.strokeStyle = ink; g.lineWidth = 24; g.strokeRect(30, 30, W - 60, Hh - 60);
+    g.fillStyle = ink; g.font = `900 170px ${ZH_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['★ 幸運刮刮樂 ★', '☠ 尋寶地圖 ☠', '☆ 彩虹刮刮樂 ☆'][V], W / 2, 190);
+    g.font = `700 60px ${ZH_FONT}`; g.fillText(['刮開下方銀漆，看看本輪開出的號碼！', '刮開藏寶點，找出本輪的寶藏號碼！', '刮開彩虹下的雲朵，看看本輪開出的號碼！'][V], W / 2, Hh - 110);
     wins.forEach((wd, i) => {
       const cx = W / 2 + wd.cx / TW * W, cy = Hh / 2 + 70 + wd.cz / TD * Hh * 0 , w = wd.w / TW * W, h = wd.h / TD * Hh;
       g.fillStyle = '#fffdf3'; g.beginPath(); g.roundRect(cx - w / 2, cy - h / 2, w, h, 30); g.fill();
@@ -296,7 +326,7 @@ function scratch(X) {
   });
   const ticket = group(S, 0, 0.02, 0.2);
   ticket.rotation.y = 0;
-  const card = mesh(new THREE.BoxGeometry(TW, 0.03, TD), mat('#ffcf5a', { r: 0.4 }), 0, 0, 0, ticket);
+  const card = mesh(new THREE.BoxGeometry(TW, 0.03, TD), mat(['#ffcf5a', '#d8b47a', '#ffd84a'][V], { r: 0.4 }), 0, 0, 0, ticket);
   const face = mesh(new THREE.PlaneGeometry(TW, TD), mat('#ffffff', { map: ticketTex, r: 0.35, cc: 0.2 }), 0, 0.017, 0, ticket); face.rotation.x = -Math.PI / 2;
   // 銀漆層：畫布每格依時間重畫（刮過的地方挖空）
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 558;
@@ -384,16 +414,21 @@ function scratch(X) {
 /* ======================================================================
    9. 火箭升空：3、2、1 倒數 → 點火濃煙 → 升空 → 高空彈出號碼膠囊、降落傘飄下
    ====================================================================== */
+/* 演出變化：0 黃昏發射、1 夜間發射（深夜星空、探照燈）、2 白天發射（藍天白雲、藍色塗裝） */
 function rocket(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'rocket'), last = times[k - 1];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'rocket'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  sky(S, { top: '#02030c', mid: '#0c1a3a', bot: '#ff7a3a', sun: [0.4, 0.02, -1], sunCol: '#ff9a50' });
-  stars(S, 1600, R);
-  S.fog = new THREE.Fog('#1a2240', 40, 160);
-  ground(S, '#20242c', { rough: 0.8, r: 200 });
-  const sea = mesh(new THREE.PlaneGeometry(400, 200), mat('#0a1a30', { r: 0.08, cc: 1 }), 0, 0.02, -120, S); sea.rotation.x = -Math.PI / 2;
-  lights(S, { key: '#ffd8b0', keyI: 1.4, keyPos: [8, 6, -10], rim: '#5a8aff', rimI: 1.2, hemiSky: '#3a4a8a', hemiGround: '#1a1010', hemiI: 0.6, size: 8 });
-  S.userData.envI = 0.45;
+  sky(S, [{ top: '#02030c', mid: '#0c1a3a', bot: '#ff7a3a', sun: [0.4, 0.02, -1], sunCol: '#ff9a50' }, { top: '#000106', mid: '#040a1e', bot: '#0e1a38', sun: [0.4, 0.3, -1], sunCol: '#000000' }, { top: '#2a6ad8', mid: '#7ab8ff', bot: '#dff0ff', sun: [0.4, 0.5, -1], sunCol: '#fff8e0' }][V]);
+  if (V !== 2) stars(S, V === 1 ? 2600 : 1600, R);
+  S.fog = new THREE.Fog(['#1a2240', '#060a18', '#bcd8f4'][V], 40, 160);
+  ground(S, V === 2 ? '#6a7a5a' : '#20242c', { rough: 0.8, r: 200 });
+  const sea = mesh(new THREE.PlaneGeometry(400, 200), mat(V === 2 ? '#2a6aa8' : '#0a1a30', { r: 0.08, cc: 1 }), 0, 0.02, -120, S); sea.rotation.x = -Math.PI / 2;
+  lights(S, [{ key: '#ffd8b0', keyI: 1.4, keyPos: [8, 6, -10], rim: '#5a8aff', rimI: 1.2, hemiSky: '#3a4a8a', hemiGround: '#1a1010', hemiI: 0.6, size: 8 },
+    { key: '#a8c0ff', keyI: 0.7, keyPos: [8, 6, -10], rim: '#5a8aff', rimI: 1.4, hemiSky: '#1a2a5a', hemiGround: '#05050a', hemiI: 0.4, size: 8 },
+    { key: '#fff6e8', keyI: 2.8, keyPos: [8, 12, 6], rim: '#cfe4ff', rimI: 1.0, hemiSky: '#bfe0ff', hemiGround: '#5a5a4a', hemiI: 1.0, size: 8 }][V]);
+  S.userData.envI = V === 2 ? 0.8 : 0.45;
+  if (V === 1) for (const x of [-6, 6]) { const b = beamCone('#cfe0ff', 0.15, 1.6, 30, 0.35); b.position.set(x, 15, -4); b.rotation.z = x > 0 ? 0.25 : -0.25; S.add(b); }
+  if (V === 2) { const cm = mat('#ffffff', { r: 0.9 }); for (let i = 0; i < 14; i++) { const c = group(S, R.range(-60, 60), R.range(18, 40), R.range(-90, -40)); for (let j = 0; j < 5; j++) mesh(sphere(R.range(2, 4), 16, 12), cm, R.range(-4, 4), R.range(-0.8, 0.8), R.range(-1.5, 1.5), c, false); } }
   // 發射台、塔架
   mesh(cyl(3, 3.4, 0.6, 48), mat('#5a5f6a', { r: 0.8 }), 0, 0.3, 0, S);
   const tower = group(S, -1.6, 0, 0), beamM = mat('#c23a2a', { r: 0.5, cc: 0.3 });
@@ -403,9 +438,9 @@ function rocket(X) {
   for (let i = 0; i < 6; i++) { const l = mesh(sphere(0.06, 8, 6), glow(i % 2 ? '#ff3a2a' : '#fff1c0', 3), -0.4 + (i % 2) * 0.8, 1 + i * 1.2, 0.45, tower, false); }
   // 火箭
   const rk = group(S), rb = group(rk, 0, 0.6, 0);
-  const bodyTex = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#f4f6fa'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8202a'; g.fillRect(0, h * 0.12, w, 40); g.fillRect(0, h * 0.7, w, 60); g.fillStyle = '#1a2a5a'; g.font = `900 110px ${NUM_FONT}`; g.textAlign = 'center'; g.save(); g.translate(w * 0.75, h * 0.45); g.rotate(Math.PI / 2); g.fillText('BINGO', 0, 30); g.restore(); });
+  const bodyTex = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#f4f6fa'; g.fillRect(0, 0, w, h); g.fillStyle = V === 2 ? '#1a5ad8' : '#d8202a'; g.fillRect(0, h * 0.12, w, 40); g.fillRect(0, h * 0.7, w, 60); g.fillStyle = '#1a2a5a'; g.font = `900 110px ${NUM_FONT}`; g.textAlign = 'center'; g.save(); g.translate(w * 0.75, h * 0.45); g.rotate(Math.PI / 2); g.fillText('BINGO', 0, 30); g.restore(); });
   mesh(cyl(0.55, 0.6, 4.2, 40), mat('#ffffff', { map: bodyTex, r: 0.3, cc: 0.8 }), 0, 2.5, 0, rb);
-  mesh(lathe([[0.55, 0], [0.5, 0.5], [0.35, 1.0], [0.12, 1.4], [0.01, 1.55]]), mat('#d8202a', { r: 0.25, cc: 1 }), 0, 4.6, 0, rb);
+  mesh(lathe([[0.55, 0], [0.5, 0.5], [0.35, 1.0], [0.12, 1.4], [0.01, 1.55]]), mat(V === 2 ? '#1a5ad8' : '#d8202a', { r: 0.25, cc: 1 }), 0, 4.6, 0, rb);
   mesh(sphere(0.22, 24, 16), mat('#5ac8ff', { r: 0.05, cc: 1, m: 0.3 }), 0, 3.6, 0.48, rb).scale.set(1, 1, 0.5);
   mesh(new THREE.TorusGeometry(0.22, 0.04, 10, 24), metal('#c8ccd4', 0.2), 0, 3.6, 0.5, rb);
   for (let i = 0; i < 4; i++) { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(0.9, -0.4); f.lineTo(0.8, 0.6); f.lineTo(0, 1.4); const fm = mesh(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), mat('#d8202a', { r: 0.3, cc: 1 }), 0, 0.4, 0, rb); fm.rotation.y = i * Math.PI / 2; fm.position.set(Math.cos(i * Math.PI / 2) * 0.5, 0.45, -Math.sin(i * Math.PI / 2) * 0.5); fm.rotation.y = i * Math.PI / 2; }
@@ -480,7 +515,7 @@ function rocket(X) {
       });
       smoke.update(t); sparks.update(t); sp.update(t);
       const cf = cutFx(t, cuts);
-      return { flash: cf.flash + 0.25 * bell(seg(t, 3.0, 3.3)), zoom: cf.zoom, bloom: 1.1, exposure: 1.0, vignette: 0.6 };
+      return { flash: cf.flash + 0.25 * bell(seg(t, 3.0, 3.3)), zoom: cf.zoom, bloom: V === 2 ? 0.7 : 1.1, exposure: 1.0, vignette: V === 2 ? 0.4 : 0.6 };
     }
   };
 }
@@ -508,29 +543,35 @@ void main(){
 }`;
 const FW_FRAG = `varying vec3 vCol; varying float vA;
 void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); float a = (exp(-r * 6.) + .3 * exp(-r * 1.5)) * vA; if (a < .01) discard; gl_FragColor = vec4(vCol * 3., a); }`;
+/* 演出變化：0 河邊夏夜、1 雪地煙火（雪原、飄雪）、2 城市跨年（燈火通明的大樓、金色煙火、HAPPY NEW YEAR） */
 function firework(X) {
-  const { nums, times, k, dur, mobile } = X, R = rng(X.seed + 'firework'), last = times[k - 1];
+  const { nums, times, k, dur, mobile } = X, R = rng(X.seed + 'firework'), last = times[k - 1], V = X.v;
   const S = new THREE.Scene();
-  sky(S, { top: '#02020a', mid: '#0a0c2a', bot: '#2a1a40', sun: [0, -0.2, -1] });
+  sky(S, V === 1 ? { top: '#03061a', mid: '#0e1a3e', bot: '#3a4a6e', sun: [0, -0.2, -1] } : { top: '#02020a', mid: '#0a0c2a', bot: V === 2 ? '#3a2050' : '#2a1a40', sun: [0, -0.2, -1] });
   stars(S, 1200, R, { minY: 0.15 });
   S.fog = new THREE.Fog('#0a0c22', 40, 140);
   lights(S, { key: '#8aa0ff', keyI: 0.4, keyPos: [0, 10, 10], rim: '#ff8ad0', rimI: 0.5, hemiSky: '#3a3a8a', hemiGround: '#05050a', hemiI: 0.3, shadow: false });
   S.userData.envI = 0.2;
   // 河面（半透明，下面放一份倒影）
-  const water = mesh(new THREE.PlaneGeometry(400, 120), new THREE.MeshPhysicalMaterial({ color: '#050a1a', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.82, clearcoat: 1 }), 0, 0, -20, S, false); water.rotation.x = -Math.PI / 2;
+  const water = mesh(new THREE.PlaneGeometry(400, 120), (V === 1 ? new THREE.MeshPhysicalMaterial({ color: '#c8d4ec', roughness: 0.75, metalness: 0, transparent: false, sheen: 1, sheenColor: new THREE.Color('#ffffff') }) : new THREE.MeshPhysicalMaterial({ color: '#050a1a', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.82, clearcoat: 1 })), 0, 0, -20, S, false); water.rotation.x = -Math.PI / 2;
   water.renderOrder = 2;
   const reflect = group(S); reflect.scale.y = -1;
   // 對岸城市剪影＋窗戶燈
   const winTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#05060c'; g.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 22) for (let x = 8; x < w; x += 20) if (Math.random() < 0.18) { g.fillStyle = Math.random() < 0.8 ? '#ffd88a' : '#9ad0ff'; g.fillRect(x, y, 10, 12); } });
   for (let i = 0; i < 40; i++) {
     const w = R.range(2, 5), h = R.range(3, 14), x = -60 + i * 3.1 + R.range(-1, 1), z = -46 - R() * 8;
-    const m = new THREE.MeshStandardMaterial({ color: '#0a0c16', emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: 0.3, roughness: 0.9 });
-    mesh(new THREE.BoxGeometry(w, h, 3), m, x, h / 2, z, S, false);
+    const hh = V === 2 ? h * 1.6 : h;   // 跨年版大樓比較高、窗戶比較亮
+    const m = new THREE.MeshStandardMaterial({ color: '#0a0c16', emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: V === 2 ? 1.0 : V === 1 ? 0.18 : 0.3, roughness: 0.9 });
+    mesh(new THREE.BoxGeometry(w, hh, 3), m, x, hh / 2, z, S, false);
     const r2 = mesh(new THREE.BoxGeometry(w, h, 3), m, x, h / 2, z, reflect, false);
   }
   const tower = group(S, 14, 0, -52);
   mesh(cyl(0.3, 1.2, 26, 8), mat('#11131c', { r: 0.8 }), 0, 13, 0, tower);
-  mesh(sphere(1.6, 20, 14), glow('#ff5fa8', 1.4), 0, 20, 0, tower, false);
+  mesh(sphere(1.6, 20, 14), glow(V === 2 ? '#4ae8ff' : '#ff5fa8', V === 2 ? 2.4 : 1.4), 0, 20, 0, tower, false);
+  if (V === 2) { tower.scale.set(1.3, 1.5, 1.3); for (let i = 0; i < 8; i++) mesh(new THREE.TorusGeometry(1.2 - i * 0.08, 0.06, 6, 24), glow(['#ff4fa8', '#ffd34d', '#4ae8ff'][i % 3], 2.2), 0, 4 + i * 2, 0, tower, false).rotation.x = Math.PI / 2; }
+  // 雪地版：慢慢飄落的雪
+  const snow = V === 1 ? new Particles(1400, { shape: 'glow', fadeIn: 0.1, fadeOut: 0.2, drag: 0 }) : null;
+  if (snow) { for (let i = 0; i < 1400; i++) snow.add([R.range(-30, 30), R.range(2, 24), R.range(-30, 8)], [R.range(-0.2, 0.2), R.range(-1.2, -0.6), 0], -20 + R() * (dur + 20), 22, R.range(0.05, 0.12), '#ffffff', 1.2); snow.done(); S.add(snow.points); }
   // 前景河堤與觀眾剪影
   mesh(rbox(60, 1.0, 3, 0.1), mat('#0a0a10', { r: 0.9 }), 0, -0.1, 4.6, S);
   const crowd = new THREE.InstancedMesh(capsule(0.28, 0.5, 4, 8), mat('#05050a', { r: 1 }), 40), heads = new THREE.InstancedMesh(sphere(0.24, 12, 8), mat('#05050a', { r: 1 }), 40), m4 = new THREE.Matrix4(), cdat = [];
@@ -538,12 +579,12 @@ function firework(X) {
   S.add(crowd, heads);
   const lanterns = new Particles(60, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
   for (let i = 0; i < 60; i++) lanterns.add([R.range(-20, 20), R.range(0.3, 3), R.range(-6, -30)], [R.range(-0.05, 0.05), R.range(0.05, 0.15), 0], -1, 99, R.range(0.25, 0.5), '#ffb35a', 1.5);
-  lanterns.done(); S.add(lanterns.points);
+  lanterns.done(); if (V !== 1) S.add(lanterns.points);
   // 號碼煙火
   const N = mobile ? 800 : 1300, shells = nums.map((n, i) => {
     const C = V3((i - (k - 1) / 2) * Math.min(8, 30 / k), 11 + (i % 2) * 1.5, -12), pts = glyphPoints(String(n), N, String(n).length > 2 ? 7.5 : 6.2, n * 13 + i);
     const g = new THREE.BufferGeometry(), dirs = new Float32Array(N * 3), tg = new Float32Array(N * 3), cs = new Float32Array(N * 3), sd = new Float32Array(N), pos = new Float32Array(N * 3);
-    const base = new THREE.Color(R.pick(['#ff4f7a', '#ffd34d', '#4fd8ff', '#9a6bff', '#5aff9a', '#ff8a3a'])), alt = new THREE.Color(R.pick(['#ffffff', '#fff1a8', '#ffb0e0']));
+    const base = new THREE.Color(R.pick(V === 2 ? ['#ffd34d', '#ffb03a', '#fff1a8', '#ff4fa8'] : V === 1 ? ['#4fd8ff', '#9a6bff', '#ff8ad8', '#ffffff', '#5aff9a'] : ['#ff4f7a', '#ffd34d', '#4fd8ff', '#9a6bff', '#5aff9a', '#ff8a3a'])), alt = new THREE.Color(R.pick(['#ffffff', '#fff1a8', '#ffb0e0']));
     for (let j = 0; j < N; j++) { const u = R() * 2 - 1, a = R() * TAU, s2 = Math.sqrt(1 - u * u), sp2 = R.range(0.75, 1); dirs.set([s2 * Math.cos(a) * sp2, u * sp2, s2 * Math.sin(a) * sp2 * 0.4], j * 3); tg.set([pts[j][0], pts[j][1], R.range(-0.1, 0.1)], j * 3); const c = R() < 0.75 ? base : alt; cs.set([c.r, c.g, c.b], j * 3); sd[j] = R(); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.BufferAttribute(dirs, 3)); g.setAttribute('aTgt', new THREE.BufferAttribute(tg, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(cs, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
     const T0 = times[i], m = new THREE.ShaderMaterial({ vertexShader: FW_VERT, fragmentShader: FW_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uB: { value: T0 - 0.45 }, uF0: { value: T0 - 0.15 }, uF1: { value: T0 + 0.35 }, uD: { value: dur - 0.6 }, uPX: PX, uC: { value: C } } });
@@ -563,6 +604,8 @@ function firework(X) {
   const extraR = new THREE.Points(extra.geo, extra.mat); extraR.frustumCulled = false; extraR.renderOrder = 1; reflect.add(extraR);
   const wow = label('哇～', { w: 512, h: 256, bg: '#ffffff', radius: 120, fg: '#ff4f9a', font: ZH_FONT, size: 150, width: 1.3, emit: 1.1 });
   S.add(wow);
+  const hny = V === 2 ? label('HAPPY NEW YEAR', { w: 1024, h: 220, fg: '#fff3c0', stroke: '#c87a00', sw: 18, glow: '#ffcf4a', width: 13, emit: 1.6 }) : null;
+  if (hny) { hny.position.set(0, 15.5, -16); S.add(hny); }
   const flashL = new THREE.PointLight('#ffd9a0', 0, 80, 1); S.add(flashL);
   const cam = cam0(), keys = [];
   shot(keys, 0, 2.2, [-6, 2.0, 12], [0, 5, -20], [-2, 2.6, 10], [0, 7, -20], 44, 42, 'out');
@@ -580,7 +623,8 @@ function firework(X) {
     update(t, H) {
       rig(cam, t, { shake: H.shake * 0.5, hand: 0.04 });
       shells.forEach(s2 => { s2.m.uniforms.uT.value = t; });
-      trail.update(t); extra.update(t); lanterns.update(t);
+      trail.update(t); extra.update(t); lanterns.update(t); snow?.update(t);
+      if (hny) { const hu = ease.outBack(seg(t, last + 0.7, last + 1.2), 2); hny.visible = t > last + 0.7; hny.scale.setScalar(Math.max(0.01, hu)); }
       const hype = Math.max(...times.map(h => bell(seg(t, h, h + 1.2))), t > last + 0.6 ? 1 : 0);
       cdat.forEach((c, i) => { const j = Math.max(0, Math.sin(t * 8 + c.ph)) * 0.18 * hype; crowd.setMatrixAt(i, m4.makeTranslation(c.x, c.y + j, 4.2)); heads.setMatrixAt(i, m4.makeTranslation(c.x, c.y + 0.62 + j, 4.2)); });
       crowd.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;

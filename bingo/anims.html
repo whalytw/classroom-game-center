@@ -52,6 +52,9 @@
   <h1>🎬 開獎動畫檢視</h1>
   <label>號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
   <label>表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
+  <label>演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+  <label>運鏡 <select id="ac"><option value="r">隨機</option></select></label>
+  <label>前景 <select id="hf"><option value="r">隨機</option></select></label>
   <label>號碼 <input id="nums" type="text" placeholder="隨機（可填 7,18,100）"></label>
   <button id="again" type="button" title="空白鍵">↻ 重播</button>
   <button id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
@@ -75,7 +78,7 @@
   }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow } from './js/bg-anims.js?v=bg1';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg1';
   import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg1';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
@@ -87,6 +90,14 @@
   if (Q.get('max')) { $('max').value = Q.get('max'); if (!$('max').value) $('max').value = '49'; }
   if (Q.get('nums')) $('nums').value = Q.get('nums');
   const K = () => Number($('k').value), MAX = () => Number($('max').value);
+  /* 演出／運鏡／前景特效：選「隨機」時每次播放重抽 */
+  $('ac').innerHTML += CAM_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  $('hf').innerHTML += HUD_FX.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  for (const id of ['av', 'ac', 'hf']) { if (Q.get(id) != null) { $(id).value = Q.get(id); if (!$(id).value) $(id).value = 'r'; } }
+  const fillVars = () => { const v = $('av').value; $('av').innerHTML = '<option value="r">隨機</option>' + ANIMS[cur].vars.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); $('av').value = v; };
+  const pickOpt = (id, n, fixed) => { const v = $(id).value; return v === 'r' ? (fixed ? 0 : Math.floor(Math.random() * n)) : Number(v); };
+  const opts = fixed => ({ av: pickOpt('av', 3, fixed), ac: pickOpt('ac', 3, fixed), hf: pickOpt('hf', 10, fixed) });
+  const optText = o => `${ANIMS[cur].vars[o.av]}｜${CAM_NAMES[o.ac]}｜前景：${HUD_FX[o.hf]}`;
 
   const renderList = () => {
     list.innerHTML = ids.map((id, i) => { const a = ANIMS[id]; return `<button type="button" data-a="${id}" class="${id === cur ? 'on' : ''}"><span class="no">${i + 1}</span><span class="ic">${a.icon}</span><span class="nm">${a.name}</span><small>${a.dur(K()).toFixed(1)} 秒</small></button>`; }).join('');
@@ -101,16 +112,16 @@
     while (out.length < k) { const f = forSheet && fixed.find(n => !out.includes(n)); out.push(f || pool.find(n => !out.includes(n))); }
     return out;
   };
-  const syncURL = () => { const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); history.replaceState(null, '', u); };
+  const syncURL = () => { fillVars(); const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); for (const id of ['av', 'ac', 'hf']) { if ($(id).value === 'r') u.searchParams.delete(id); else u.searchParams.set(id, $(id).value); } history.replaceState(null, '', u); };
   const play = () => {
     clearTimeout(timer);
     if (frames.classList.contains('on')) { drawSheet(); return; }
     renderList(); syncURL();
     $('idle').style.display = 'none';
     show.stop();
-    const k = K(), max = MAX(), nums = pickNums(k, max);
-    show.play({ key: 'p' + Date.now(), id: cur, nums, max, startAt: Date.now() + 1200, now: () => Date.now(), title: `第 1 輪開獎｜${ANIMS[cur].name}`,
-      onEnd: () => { timer = setTimeout(() => { if (auto) step(1); else play(); }, 1500); } });
+    const k = K(), max = MAX(), nums = pickNums(k, max), o = opts(false);
+    show.play(Object.assign({ key: 'p' + Date.now(), id: cur, nums, max, startAt: Date.now() + 1200, now: () => Date.now(), title: `第 1 輪開獎｜${ANIMS[cur].name}｜${optText(o)}`,
+      onEnd: () => { timer = setTimeout(() => { if (auto) step(1); else play(); }, 1500); } }, o));
   };
   const step = d => { cur = ids[(ids.indexOf(cur) + d + ids.length) % ids.length]; play(); };
 
@@ -127,7 +138,8 @@
     frames.style.gridTemplateColumns = at ? '1fr' : '';
     const times = at ? at.split(',').map(Number) : Array.from({ length: 8 }, (_, i) => (D * i) / 7);
     frames.innerHTML = '';
-    if (p3d) p3d.start(cur, nums, max, 'sheet');
+    const o = opts(true);
+    if (p3d) p3d.start(cur, nums, max, 'sheet', { v: o.av, c: o.ac, hf: o.hf });
     for (const t of times) {
       const f = document.createElement('figure'), cv = document.createElement('canvas'), sc = at ? 1 : 0.5;
       cv.width = 1600 * sc; cv.height = 900 * sc;
@@ -136,7 +148,7 @@
         if (p3d) { p3d.frame(t, 1600 * sc, 900 * sc); c.drawImage(p3d.engine.canvas, 0, 0, 1600, 900); }
         else A.legacy.draw(c, Math.min(t, A.legacy.dur(k)), nums, { max, seed: 'sheet' });
       } catch (e) { console.error(e); }
-      f.innerHTML = `<figcaption>${A.icon} ${A.name}　t = ${t.toFixed(1)} 秒　號碼 ${nums.join('、')}</figcaption>`; f.prepend(cv); frames.appendChild(f);
+      f.innerHTML = `<figcaption>${A.icon} ${A.name}｜${optText(o)}　t = ${t.toFixed(1)} 秒　號碼 ${nums.join('、')}</figcaption>`; f.prepend(cv); frames.appendChild(f);
     }
     if (p3d) p3d.end();
   };
@@ -147,7 +159,7 @@
 
   list.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { cur = b.dataset.a; play(); } });
   $('again').addEventListener('click', play);
-  ['k', 'max'].forEach(id => $(id).addEventListener('change', play));
+  ['k', 'max', 'av', 'ac', 'hf'].forEach(id => $(id).addEventListener('change', play));
   $('nums').addEventListener('change', play);
   $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); $('auto').textContent = auto ? '⏸ 連播中' : '▶ 連播全部'; if (auto && frames.classList.contains('on')) toggleSheet(false); });
   $('sheet').addEventListener('click', () => toggleSheet(!frames.classList.contains('on')));

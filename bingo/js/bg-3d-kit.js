@@ -445,9 +445,12 @@ export function shockRing(color = '#fff2c0', k = 3) {
 }
 
 /* ---------- 運鏡 ---------- */
+/* 運鏡風格（播放器建場景前設定，track 建立時讀取）：0 經典＝照鏡頭表；1 環繞＝每個鏡頭繞主體慢慢公轉、機位壓低；
+   2 手持跟拍＝鏡頭推近、左右交替的荷蘭角、手持晃動加大。同一份鏡頭表套不同風格，就有不同的運鏡 */
+export const CAM = { style: 0 };
 /* keys：[{ t, p:[x,y,z], l:[x,y,z], fov, roll, cut, e }]；e＝這一段的緩動（預設 inOut）；cut＝到這個鍵時直接切鏡頭 */
 export function track(keys) {
-  const P = new THREE.Vector3(), L = new THREE.Vector3();
+  const P = new THREE.Vector3(), L = new THREE.Vector3(), style = CAM.style | 0;
   return (cam, t, o = {}) => {
     let i = 0;
     while (i < keys.length - 1 && t >= keys[i + 1].t) i++;
@@ -457,14 +460,24 @@ export function track(keys) {
     const B = b && !b.cut ? b : a;
     P.set(lerp(a.p[0], B.p[0], k), lerp(a.p[1], B.p[1], k), lerp(a.p[2], B.p[2], k));
     L.set(lerp(a.l[0], B.l[0], k), lerp(a.l[1], B.l[1], k), lerp(a.l[2], B.l[2], k));
+    let sRoll = 0, sFov = 1;
+    if (style) {
+      // 這個鏡頭（成對的鍵：起點、終點）裡的進度 u，鏡頭序號決定公轉方向
+      const si = i >> 1, k0 = keys[si * 2] || a, k1 = keys[si * 2 + 1] || k0, u = k1 === k0 ? 0 : seg(t, k0.t, k1.t), dir = si % 2 ? -1 : 1;
+      let th, dist, dy;
+      if (style === 1) { th = dir * (0.14 + 0.26 * ease.inOut(u)); dist = 1; dy = 0.8; sFov = 0.94; }
+      else { th = dir * 0.1; dist = lerp(1.1, 0.88, ease.out(u)); dy = 1; sRoll = dir * 0.05; }
+      const dx = P.x - L.x, dz = P.z - L.z, c = Math.cos(th), sn = Math.sin(th);
+      P.set(L.x + (dx * c - dz * sn) * dist, L.y + (P.y - L.y) * dy * dist, L.z + (dx * sn + dz * c) * dist);
+    }
     // 手持微晃＋震動
-    const hh = o.hand ?? 0.025, sh = o.shake || 0;
+    const hh = (o.hand ?? 0.025) * (style === 2 ? 2.4 : 1), sh = o.shake || 0;
     P.x += noise1(t * 0.7 + 3) * hh + noise1(t * 23) * sh; P.y += noise1(t * 0.6 + 9) * hh + noise1(t * 19 + 5) * sh; P.z += noise1(t * 0.5 + 1) * hh * 0.5;
     L.x += noise1(t * 0.8 + 7) * hh * 0.6 + noise1(t * 21 + 2) * sh * 0.6; L.y += noise1(t * 0.9 + 4) * hh * 0.6;
     cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(L);
-    const roll = lerp(a.roll || 0, B.roll || 0, k);
+    const roll = lerp(a.roll || 0, B.roll || 0, k) + sRoll;
     if (roll) cam.rotateZ(roll);
-    cam.userData.fov = lerp(a.fov || 40, B.fov || 40, k);
+    cam.userData.fov = lerp(a.fov || 40, B.fov || 40, k) * sFov;
     return { cut: b && b.cut ? b.t : null, i };
   };
 }
@@ -492,6 +505,7 @@ export function hitFx(t, times, o = {}) {
 export class Hud {
   constructor(nums, times, env, o = {}) {
     this.nums = nums; this.times = times; this.delay = o.delay ?? 0.55;
+    const fx = this.fx = Math.min(9, Math.max(0, o.fx | 0));
     const s = this.scene = new THREE.Scene();
     s.environment = env;
     const cam = this.camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 50);
@@ -507,12 +521,20 @@ export class Hud {
       const ring = mesh(new THREE.RingGeometry(0.4, 0.45, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#9fb8e0').multiplyScalar(0.6), transparent: true, opacity: 0.6, depthWrite: false }), 0, 0, -0.3, g, false);
       const b = ball(n, 0.4); g.add(b); b.rotation.y = 0;
       const glowS = halo('#ffd88a', 2.2, 2.5); glowS.position.z = -0.35; g.add(glowS);
-      const sr = shockRing('#fff1b8', 3); g.add(sr);
-      return { g, ring, b, glowS, sr };
+      const sr = shockRing(fx === 9 ? '#a8e4ff' : '#fff1b8', 3); g.add(sr);
+      const sr2 = fx === 6 ? shockRing('#ffe18a', 3) : null; if (sr2) g.add(sr2);
+      return { g, ring, b, glowS, sr, sr2 };
     });
     this.px = { value: 600 };
     this.sparks = new Particles(40 * k, { shape: 'star', gravity: [0, -2.5, 0], drag: 1.5, px: this.px });
-    nums.forEach((n, i) => this.sparks.burst({ t: times[i] + this.delay, n: 40, at: [(i - (k - 1) / 2) * gap, 0, 0.3], speed: [1.2, 3.2], life: [0.5, 1.1], size: [0.06, 0.14], colors: ['#fff4c0', '#ffd34d', '#ffffff', ballColor(n)], k: 3, R: rng(n * 31 + i) }));
+    // 火花：依特效換顏色、力道與出現時間（落地、翻面、閃電的瞬間）
+    const SP = [
+      { at: 0, sp: [1.2, 3.2], c: ['#fff4c0', '#ffd34d', '#ffffff'] }, { at: 0.42, sp: [1, 2.6], c: ['#ffffff', '#cfe8ff', '#ffe9a8'] },
+      { at: 0.5, sp: [0.8, 2.2], c: ['#ffe2a0', '#ffffff', '#ffb35a'] }, { at: 0.45, sp: [1.5, 3.6], c: ['#ffffff', '#fff4c0', '#9fd8ff'] },
+      { at: 0.3, sp: [1, 2.8], c: ['#ffffff', '#ffd34d', '#ff9ad5'] }, { at: 0, sp: [1.4, 3.4], c: ['#ff5a5a', '#ffd34d', '#5aff8a', '#5ab8ff', '#c08aff'] },
+      { at: 0, sp: [2.2, 5.2], c: ['#ffffff', '#fff4c0', '#ffd34d', '#ffe9a8'] }, { at: 0.5, sp: [1, 2.6], c: ['#c9a6ff', '#ffffff', '#7ad8ff'] },
+      { at: 0.1, sp: [1, 2.4], c: ['#ff9ad5', '#ffffff', '#ffd34d'] }, { at: 0.15, sp: [1.8, 4.2], c: ['#bfe8ff', '#ffffff', '#6ac8ff'] }][fx];
+    nums.forEach((n, i) => this.sparks.burst({ t: times[i] + this.delay + SP.at, n: fx === 6 ? 70 : 40, at: [(i - (k - 1) / 2) * gap, 0, 0.3], speed: SP.sp, life: [0.5, 1.1], size: [0.06, 0.14], colors: SP.c.concat([ballColor(n)]), k: 3, R: rng(n * 31 + i) }));
     this.sparks.done(); this.root.add(this.sparks.points);
     this.show = o.show ?? (t => 1);
   }
@@ -525,16 +547,63 @@ export class Hud {
     this.root.scale.setScalar(sc);
     this.panel.material.opacity = 0.42 * vis;
     this.slots.forEach((s, i) => {
-      const t0 = this.times[i] + this.delay, u = seg(t, t0, t0 + 0.55);
-      s.b.visible = u > 0;
-      s.b.scale.setScalar(Math.max(0.001, ease.outBack(u, 2.6)));
-      s.b.rotation.y = (1 - ease.out(u)) * Math.PI * 4 + Math.sin(t * 1.3 + i) * 0.18;
-      s.b.position.y = Math.sin(t * 2 + i * 1.3) * 0.035 * u;
-      s.ring.material.opacity = 0.55 * vis * (1 - u * 0.6);
-      s.glowS.material.opacity = bell(seg(t, t0, t0 + 0.9)) * 0.9 + 0.12 * u;
-      s.sr.userData.anim(t, t0, 2.6, 0.6);
+      const t0 = this.times[i] + this.delay;
+      this.enter(s, i, t, t0, vis);
     });
     this.sparks.update(t);
+  }
+  /* 10 種號碼球入場特效（fx）：每種的位置、縮放、旋轉、光暈、震波都不同 */
+  enter(s, i, t, t0, vis) {
+    const b = s.b, fx = this.fx, idle = Math.sin(t * 2 + i * 1.3) * 0.035, sway = Math.sin(t * 1.3 + i) * 0.18;
+    let u = seg(t, t0, t0 + 0.55), sc = 1, x = 0, y = 0, z = 0, rx = 0, ry = sway, rz = 0, gl = bell(seg(t, t0, t0 + 0.9)) * 0.9, ring = t0, ringSize = 2.6;
+    b.visible = t > t0;
+    switch (fx) {
+      case 1: { // 天降彈跳：從畫面上方落下，彈兩下
+        u = seg(t, t0, t0 + 0.9);
+        const f = u < 0.45 ? 1 - Math.pow(u / 0.45, 2) : u < 0.75 ? 0.22 * bell((u - 0.45) / 0.3) : 0.06 * bell((u - 0.75) / 0.25);
+        y = f * 3.2; ry = sway + (1 - u) * 3; ring = t0 + 0.42; break;
+      }
+      case 2: { // 滾輪入場：從左邊滾進格子
+        u = seg(t, t0, t0 + 0.8); const e = ease.out(u);
+        x = -(1 - e) * 4.5; rz = (1 - e) * 4.5 / 0.4; ring = t0 + 0.5; break;
+      }
+      case 3: { // 巨大縮入：先佔滿畫面再縮回格子
+        u = seg(t, t0, t0 + 0.7); sc = lerp(6, 1, ease.inOut(u)); z = (1 - u) * 2.5; ry = sway + (1 - ease.out(u)) * Math.PI * 2; ring = t0 + 0.45; ringSize = 3.4; break;
+      }
+      case 4: { // 翻牌揭曉：沿水平軸翻兩圈
+        u = seg(t, t0, t0 + 0.75); sc = ease.outBack(Math.min(1, u * 2), 2); rx = (1 - ease.out(u)) * Math.PI * 4; ring = t0 + 0.3; break;
+      }
+      case 5: { // 彩虹光環：環和光暈跟著彩虹變色
+        sc = ease.outBack(u, 2.6); ry = (1 - ease.out(u)) * Math.PI * 4 + sway;
+        s.glowS.material.color.setHSL((t * 0.6 + i * 0.15) % 1, 1, 0.6).multiplyScalar(2.2);
+        s.ring.material.color.setHSL((t * 0.6 + i * 0.15 + 0.5) % 1, 1, 0.6); gl = 0.35 + 0.55 * bell(seg(t, t0, t0 + 0.9)); break;
+      }
+      case 6: { // 星光爆發：兩道震波＋大火花
+        sc = ease.outBack(u, 3.2); ry = (1 - ease.out(u)) * Math.PI * 6 + sway; ringSize = 4; gl = bell(seg(t, t0, t0 + 1.2)) * 1.2; break;
+      }
+      case 7: { // 螺旋飛入：從畫面中央螺旋落進格子
+        u = seg(t, t0, t0 + 0.9); const e = ease.inOut(u), a = (1 - e) * Math.PI * 3, r = (1 - e) * 2.4;
+        x = Math.cos(a) * r; y = (1 - e) * 4 + Math.sin(a) * r * 0.5; z = (1 - e) * 1.5; sc = lerp(0.3, 1, e); ry = sway + (1 - e) * 8; ring = t0 + 0.5; break;
+      }
+      case 8: { // 果凍彈跳：壓扁、拉長幾下
+        const w = seg(t, t0, t0 + 1.1), j = Math.sin(w * Math.PI * 5) * (1 - w) * 0.45;
+        sc = ease.out(Math.min(1, u * 1.6)); b.scale.set(Math.max(0.001, sc * (1 + j)), Math.max(0.001, sc * (1 - j)), Math.max(0.001, sc * (1 + j)));
+        ry = sway; break;
+      }
+      case 9: { // 電光閃現：先閃爍幾下才定住
+        const w = seg(t, t0, t0 + 0.6); b.visible = t > t0 && (w >= 1 || Math.sin(w * 40) > -0.2);
+        sc = w < 1 ? 1.15 : 1; ry = sway; x = (1 - w) * (Math.sin(t * 90) * 0.06); gl = (1 - w) * 1.3 + bell(seg(t, t0, t0 + 1)) * 0.5;
+        s.glowS.material.color.set('#7fd4ff').multiplyScalar(2.4); ring = t0 + 0.15; break;
+      }
+      default: sc = ease.outBack(u, 2.6); ry = (1 - ease.out(u)) * Math.PI * 4 + sway;
+    }
+    if (fx !== 8) b.scale.setScalar(Math.max(0.001, sc));
+    b.position.set(x, y + idle * Math.min(1, u), z);
+    b.rotation.set(rx, ry, rz);
+    s.ring.material.opacity = 0.55 * vis * (1 - Math.min(1, u) * 0.6);
+    s.glowS.material.opacity = gl + 0.12 * Math.min(1, u);
+    s.sr.userData.anim(t, ring, ringSize, 0.6);
+    if (fx === 6 && s.sr2) s.sr2.userData.anim(t, ring + 0.18, ringSize * 0.7, 0.6);
   }
 }
 
