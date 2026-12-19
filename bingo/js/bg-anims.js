@@ -2,12 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded } from './bg-common.js?v=bg2';
-import { sfx, music, stopMusic } from './bg-audio.js?v=bg2';
-import { META } from './bg-anim-meta.js?v=bg2';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg2';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg2';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg2';
+import { seeded } from './bg-common.js?v=bg3';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg3';
+// 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
+const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
+import { META } from './bg-anim-meta.js?v=bg3';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg3';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg3';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg3';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -537,7 +539,7 @@ const LEGACY = {
   magic, claw, cat, pizza,
   ufo, dive, octopus, sword
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg2';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg3';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
@@ -560,7 +562,7 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg2').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg3').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }
@@ -600,13 +602,13 @@ export class DrawShow {
   }
   /* key：同一輪只播一次；startAt：動畫第 0 秒的時間（伺服器時間，毫秒）；now：取得伺服器時間的函式 */
   /* av：演出變化 0～2、ac：運鏡 0～2、hf：前景號碼球特效 0～9（大螢幕每輪抽好寫進 round，全班一樣） */
-  play({ key, id, nums, max, startAt, now, title, onEnd, av = 0, ac = 0, hf = 0 }) {
+  play({ key, id, nums, max, startAt, now, title, onEnd, av = 0, ac = 0, hf = 0, song }) {
     if (this.cur && this.cur.key === key) return;
     this.endInst();
     const A = ANIMS[id] || ANIMS.slot, k = nums.length;
     const dur = A.dur(k);
     const cues = A.cues(k);
-    const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false, opt: { v: av | 0, c: ac | 0, hf: hf | 0 } };
+    const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false, song: song ?? songOf(key), opt: { v: av | 0, c: ac | 0, hf: hf | 0 } };
     this.el.classList.remove('hidden', 'out', 'sumon', 'capon', 'is3d', 'loading');
     this.sum.innerHTML = '';
     this.title.innerHTML = title || '';
@@ -656,7 +658,7 @@ export class DrawShow {
     this.el.classList.toggle('pre', t < 0);
     this.el.classList.toggle('capon', t > 0.35 && t < 3.0);
     // 配樂：開始播（或中途加入）時排一次
-    if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length), t); }
+    if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length), t, S.song); }
     // 音效：只播「剛經過」的提示點（中途加入時不會一次全部響）
     while (S.ci < S.cues.length && S.cues[S.ci][0] <= t) {
       const c = S.cues[S.ci];

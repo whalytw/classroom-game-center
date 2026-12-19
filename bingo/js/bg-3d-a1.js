@@ -1,12 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg2';
+import { THREE } from './bg-3d.js?v=bg3';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg2';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg2';
+} from './bg-3d-kit.js?v=bg3';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg3';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -501,6 +501,14 @@ function eggGeo(top) {
   if (top) sel.unshift([interpR(pts, cut), cut]); else sel.push([interpR(pts, cut), cut]);
   return lathe(sel, 40);
 }
+// 蛋殼切口的一圈邊（外殼到內殼之間的厚度），讓打開的蛋看得出是一整個殼
+function eggRim() {
+  const pts = [];
+  for (let i = 0; i <= 24; i++) { const v = i / 24, y = -Math.cos(v * Math.PI), r = Math.sin(v * Math.PI) * (0.82 + 0.18 * (1 - (y + 1) / 2)); pts.push([Math.max(0.0001, r * 0.3), y * 0.4]); }
+  const r0 = interpR(pts, 0.06), g = new THREE.RingGeometry(r0 * 0.93, r0 * 1.002, 40);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
 function interpR(pts, y) { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= y) { const a = pts[i - 1], b = pts[i]; return lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1])); } return 0.3; }
 /* 演出變化：0 農場母雞、1 金蛋母雞（下的是金蛋，裂開噴金光）、2 雞媽媽與小雞（每顆蛋裡除了號碼球還蹦出一隻小雞，最後小雞一起跳舞） */
 function hen(X) {
@@ -531,10 +539,14 @@ function hen(X) {
   // 蛋
   const spots = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff8ea'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(200,150,100,${0.2 + Math.random() * 0.3})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 0, 7); g.fill(); } });
   const crackTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * 0.47 + (x / 32 % 2 ? -18 : 18)); g.stroke(); g.lineWidth = 5; for (let i = 0; i < 6; i++) { const x = 40 + i * 80; g.beginPath(); g.moveTo(x, h * 0.47); g.lineTo(x + 20, h * 0.3); g.lineTo(x + 8, h * 0.18); g.stroke(); } }, false);
-  const eggTop = eggGeo(true), eggBot = eggGeo(false);
+  const eggTop = eggGeo(true), eggBot = eggGeo(false), rimG = eggRim();
+  // 蛋殼內側（外殼只畫正面，打開後從開口看進去會變透明，看起來只剩半個殼）：內殼用背面材質、稍微縮小，加上切口邊
+  const inM = mat(V === 1 ? '#ffe08a' : '#fff3dc', { r: 0.6, side: THREE.BackSide, e: V === 1 ? '#ffcf4a' : '#ffe9c4', ei: 0.25 }), rimM = mat(V === 1 ? '#ffd45a' : '#fffaf0', { r: 0.5, side: THREE.DoubleSide });
   const eggs = nums.map((n, i) => {
     const g = group(S), em = V === 1 ? new THREE.MeshPhysicalMaterial({ color: '#ffc43a', metalness: 1, roughness: 0.18, clearcoat: 1, emissive: new THREE.Color('#fff0a0'), emissiveIntensity: 0 }) : mat('#ffffff', { map: spots, r: 0.35, cc: 0.6, e: '#ffcf6a', ei: 0 }); em.emissiveMap = crackTex;
     const bot = mesh(eggBot, em, 0, 0, 0, g), topG = group(g, 0, 0.06, 0), top = mesh(eggTop, em, 0, -0.06, 0, topG);
+    mesh(eggBot, inM, 0, 0, 0, g, false).scale.set(0.93, 0.97, 0.93); mesh(rimG, rimM, 0, 0.06, 0, g, false);
+    mesh(eggTop, inM, 0, -0.06, 0, topG, false).scale.set(0.93, 0.97, 0.93); mesh(rimG, rimM, 0, 0, 0, topG, false);
     const b = ball(n, 0.24); g.add(b);
     const glw = halo('#ffd27a', 1.6, 2); g.add(glw);
     const chick = V === 2 ? makeActor('chicken', { height: 0.34 }) : null;

@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜開獎動畫檢視</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg2">
+<link rel="stylesheet" href="css/bg-show.css?v=bg3">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -54,6 +54,7 @@
   <label>演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
   <label>運鏡 <select id="ac"><option value="r">隨機</option></select></label>
   <label>前景 <select id="hf"><option value="r">隨機</option></select></label>
+  <label>配樂 <select id="sg"><option value="r">隨機</option><option value="0">第 1 首</option><option value="1">第 2 首</option><option value="2">第 3 首</option></select></label>
   <label>號碼 <input id="nums" type="text" placeholder="隨機（可填 7,18,100）"></label>
   <button id="again" type="button" title="空白鍵">↻ 重播</button>
   <button id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
@@ -81,8 +82,8 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg2';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg2';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg3';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg3';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
@@ -96,11 +97,11 @@
   /* 演出／運鏡／前景特效：選「隨機」時每次播放重抽 */
   $('ac').innerHTML += CAM_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   $('hf').innerHTML += HUD_FX.map((n, i) => `<option value="${i}">${n}</option>`).join('');
-  for (const id of ['av', 'ac', 'hf']) { if (Q.get(id) != null) { $(id).value = Q.get(id); if (!$(id).value) $(id).value = 'r'; } }
+  for (const id of ['av', 'ac', 'hf', 'sg']) { if (Q.get(id) != null) { $(id).value = Q.get(id); if (!$(id).value) $(id).value = 'r'; } }
   const fillVars = () => { const v = $('av').value; $('av').innerHTML = '<option value="r">隨機</option>' + ANIMS[cur].vars.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); $('av').value = v; };
   const pickOpt = (id, n, fixed) => { const v = $(id).value; return v === 'r' ? (fixed ? 0 : Math.floor(Math.random() * n)) : Number(v); };
-  const opts = fixed => ({ av: pickOpt('av', 3, fixed), ac: pickOpt('ac', 3, fixed), hf: pickOpt('hf', 10, fixed) });
-  const optText = o => `${ANIMS[cur].vars[o.av]}｜${CAM_NAMES[o.ac]}｜前景：${HUD_FX[o.hf]}`;
+  const opts = fixed => ({ av: pickOpt('av', 3, fixed), ac: pickOpt('ac', 3, fixed), hf: pickOpt('hf', 10, fixed), song: pickOpt('sg', 3, fixed) });
+  const optText = o => `${ANIMS[cur].vars[o.av]}｜${CAM_NAMES[o.ac]}｜前景：${HUD_FX[o.hf]}｜配樂 ${o.song + 1}`;
 
   const renderList = () => {
     list.innerHTML = ids.map((id, i) => { const a = ANIMS[id]; return `<button type="button" data-a="${id}" class="${id === cur ? 'on' : ''}"><span class="no">${i + 1}</span><span class="ic">${a.icon}</span><span class="nm">${a.name}</span><small>${a.dur(K()).toFixed(1)} 秒</small></button>`; }).join('');
@@ -115,7 +116,7 @@
     while (out.length < k) { const f = forSheet && fixed.find(n => !out.includes(n)); out.push(f || pool.find(n => !out.includes(n))); }
     return out;
   };
-  const syncURL = () => { fillVars(); const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); for (const id of ['av', 'ac', 'hf']) { if ($(id).value === 'r') u.searchParams.delete(id); else u.searchParams.set(id, $(id).value); } history.replaceState(null, '', u); };
+  const syncURL = () => { fillVars(); const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); for (const id of ['av', 'ac', 'hf', 'sg']) { if ($(id).value === 'r') u.searchParams.delete(id); else u.searchParams.set(id, $(id).value); } history.replaceState(null, '', u); };
   const play = () => {
     clearTimeout(timer);
     if (frames.classList.contains('on')) { drawSheet(); return; }
@@ -162,7 +163,7 @@
 
   list.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { cur = b.dataset.a; play(); } });
   $('again').addEventListener('click', play);
-  ['k', 'max', 'av', 'ac', 'hf'].forEach(id => $(id).addEventListener('change', play));
+  ['k', 'max', 'av', 'ac', 'hf', 'sg'].forEach(id => $(id).addEventListener('change', play));
   $('nums').addEventListener('change', play);
   $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); $('auto').textContent = auto ? '⏸ 連播中' : '▶ 連播全部'; if (auto && frames.classList.contains('on')) toggleSheet(false); });
   $('sheet').addEventListener('click', () => toggleSheet(!frames.classList.contains('on')));

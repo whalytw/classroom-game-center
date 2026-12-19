@@ -8,31 +8,50 @@ export function unlockAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
-    master = ac.createGain(); master.gain.value = vol;
-    comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.22;
-    master.connect(comp); comp.connect(ac.destination);
-    dry = ac.createGain(); dry.connect(master);
-    // 殘響：雙聲道指數衰減雜訊，前段加幾個早期反射，聽起來像大廳
-    const conv = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = ir.getChannelData(ch); let lp = 0;
-      for (let i = 0; i < len; i++) { const x = i / len; lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - x, 3.2) * (x < 0.002 ? x / 0.002 : 1); }
-      [0.013, 0.021, 0.034, 0.047].forEach((s, j) => { const p = Math.floor((s + ch * 0.004) * ac.sampleRate); d[p] += 0.5 / (j + 1); });
-    }
-    conv.buffer = ir;
-    rev = ac.createGain(); rev.gain.value = 0.55; rev.connect(conv); conv.connect(master);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    buildChain();
   }
   if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+// 主輸出鏈（用目前的 ac 建；離線算樂檢查時會對 OfflineAudioContext 再建一次）
+function buildChain() {
+  master = ac.createGain(); master.gain.value = vol;
+  comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.22;
+  // 壓縮器後加柔性削波（tanh），峰值超過時圓滑壓下，不會數位破音
+  const sh = ac.createWaveShaper(), cv = new Float32Array(2048);
+  for (let i = 0; i < cv.length; i++) { const x = i / 1023.5 - 1; cv[i] = Math.tanh(x * 1.2) / Math.tanh(1.2); }
+  sh.curve = cv; sh.oversample = '2x';
+  master.connect(comp); comp.connect(sh); sh.connect(ac.destination);
+  dry = ac.createGain(); dry.connect(master);
+  // 殘響：雙聲道指數衰減雜訊，前段加幾個早期反射，聽起來像大廳
+  const conv = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++) { const x = i / len; lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - x, 3.2) * (x < 0.002 ? x / 0.002 : 1); }
+    [0.013, 0.021, 0.034, 0.047].forEach((s, j) => { const p = Math.floor((s + ch * 0.004) * ac.sampleRate); d[p] += 0.5 / (j + 1); });
+  }
+  conv.buffer = ir;
+  rev = ac.createGain(); rev.gain.value = 0.55; rev.connect(conv); conv.connect(master);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export function setVolume(v) { vol = v; if (master) master.gain.value = v; if (!v) stopMusic(); }
 
 /* ---------- 基本積木 ---------- */
 // 輸出口：定位（-1 左～1 右）＋殘響量；bus 給配樂用（可整條關掉）
-function outNode(pan = 0, wet = 0.18, bus = null) {
+// 配樂的音符很多：同一條 bus、同樣定位與殘響量的音符共用輸出口，避免一次建出上千個節點讓音訊執行緒來不及算（沙沙聲）
+function outNode(pan = 0, wet = 0.18, bus = null, moving = false) {
+  if (bus && !moving) {
+    const key = pan.toFixed(1) + '|' + wet.toFixed(2);
+    bus.cache = bus.cache || new Map();
+    let p = bus.cache.get(key);
+    if (!p) { p = mkOut(pan, wet, bus); bus.cache.set(key, p); }
+    return p;
+  }
+  return mkOut(pan, wet, bus);
+}
+function mkOut(pan, wet, bus) {
   const p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
   if (p.pan) p.pan.value = Math.max(-1, Math.min(1, pan));
   const g = ac.createGain(); g.gain.value = wet;
@@ -47,6 +66,7 @@ function env(g, t, peak, a, dur, curve = 'exp') {
 }
 // 振盪器：o = { type, f, f1, glide, dur, g, at, pan, wet, a, det, lp, lp1, q, curve, bus }
 function osc(o) {
+  if (o.f > ac.sampleRate * 0.45 || (o.f1 || 0) > ac.sampleRate * 0.45) return;   // 超過取樣上限的泛音會折返成刺耳雜音，直接略過
   const t = ac.currentTime + Math.max(0, o.at || 0), dur = o.dur || 0.2;
   const s = ac.createOscillator(), g = ac.createGain();
   s.type = o.type || 'sine';
@@ -67,7 +87,7 @@ function nz(o) {
   fl.type = o.type || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1200, t); fl.Q.value = o.q ?? 1;
   if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
   env(g, t, o.g ?? 0.2, o.a || 0.01, dur, o.curve);
-  const out = outNode(o.pan || 0, o.wet ?? 0.15, o.bus);
+  const out = outNode(o.pan || 0, o.wet ?? 0.15, o.bus, o.pan1 !== undefined);
   if (o.pan1 !== undefined && out.pan) { out.pan.setValueAtTime(o.pan || 0, t); out.pan.linearRampToValueAtTime(o.pan1, t + dur); }
   s.connect(fl); fl.connect(g); g.connect(out);
   s.start(t, Math.random()); s.stop(t + dur + 0.05);
@@ -173,7 +193,10 @@ export function sfx(name, ...args) {
   try { SFX[name](...args); } catch (e) { console.warn('音效失敗', name, e); }
 }
 
-/* ---------- 配樂：依情緒產生節奏、和弦、琶音；每次開獎前加張力上升音，開出時重擊，最後號角收尾 ---------- */
+/* ---------- 配樂：依情緒產生節奏、和弦、旋律；每次開獎前加張力上升音，開出時重擊，最後號角收尾 ----------
+   每種情緒有 3 首（速度、節奏型、旋律、主奏樂器、低音都不同），依這輪的種子輪流換。
+   音符不一次排完：先編成「第幾秒做什麼」的清單，播放時每 0.25 秒把接下來 1.6 秒內的音符交給音訊執行緒，
+   不會一次建出上千個節點（那會讓音訊執行緒來不及算而出現沙沙破音，開頭也可能卡住沒聲音）。 */
 const MOODS = {
   casino:   { bpm: 124, root: 57, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], lead: 'brass', bright: 2600 },
   epic:     { bpm: 100, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'brass', bright: 1800 },
@@ -184,69 +207,164 @@ const MOODS = {
   ocean:    { bpm: 88,  root: 55, scale: [0, 2, 4, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'marimba', bright: 2400 },
   spooky:   { bpm: 116, root: 50, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 5, 4], lead: 'pluck', bright: 1600 }
 };
+// 每首的差異（蓋過 MOODS 的預設）：groove 節奏型、pat 旋律型、lead 主奏、bass 低音（hold 長音／pulse 每拍／walk 走路低音）
+const SONGS = {
+  casino:   [{ groove: 'four', pat: 0, bass: 'pulse' }, { bpm: 132, root: 55, prog: [0, 3, 4, 4], groove: 'latin', pat: 1, lead: 'marimba', bass: 'walk' }, { bpm: 116, prog: [0, 5, 1, 4], groove: 'shuffle', pat: 3, lead: 'pluck', bass: 'walk' }],
+  epic:     [{ groove: 'rock', pat: 2, bass: 'hold' }, { bpm: 92, root: 48, prog: [0, 6, 5, 4], groove: 'march', pat: 4, bass: 'pulse' }, { bpm: 108, groove: 'half', pat: 5, lead: 'arp', bass: 'hold' }],
+  playful:  [{ groove: 'four', pat: 0, bass: 'pulse' }, { bpm: 120, groove: 'shuffle', pat: 3, lead: 'bell', bass: 'walk' }, { bpm: 136, root: 62, groove: 'latin', pat: 1, bass: 'pulse' }],
+  oriental: [{ groove: 'half', pat: 4, bass: 'hold' }, { bpm: 100, root: 55, groove: 'march', pat: 2, bass: 'pulse' }, { bpm: 84, groove: 'rock', pat: 5, lead: 'bell', bass: 'hold' }],
+  night:    [{ groove: 'four', pat: 2, bass: 'pulse' }, { bpm: 96, groove: 'half', pat: 5, lead: 'arp', bass: 'hold' }, { bpm: 112, groove: 'rock', pat: 0, lead: 'brass', bass: 'walk' }],
+  space:    [{ groove: 'four', pat: 5, bass: 'pulse' }, { bpm: 100, root: 50, groove: 'half', pat: 1, bass: 'hold' }, { bpm: 120, groove: 'rock', pat: 2, lead: 'bell', bass: 'pulse' }],
+  ocean:    [{ groove: 'half', pat: 0, bass: 'hold' }, { bpm: 96, groove: 'latin', pat: 3, bass: 'walk' }, { bpm: 80, groove: 'shuffle', pat: 4, lead: 'bell', bass: 'hold' }],
+  spooky:   [{ groove: 'shuffle', pat: 1, bass: 'walk' }, { bpm: 104, groove: 'half', pat: 5, lead: 'bell', bass: 'hold' }, { bpm: 124, groove: 'latin', pat: 3, bass: 'pulse' }]
+};
+export const SONG_N = 3;
+// 16 分音符一小節的鼓譜：k 大鼓、s 小鼓（小寫 x＝輕的裝飾音）、h 腳踏鈸
+const GROOVES = {
+  four:    { k: 'X...X...X...X...', s: '....X.......X...', h: '..X...X...X...X.' },
+  rock:    { k: 'X.....X.X.......', s: '....X.......X...', h: 'X.X.X.X.X.X.X.X.' },
+  half:    { k: 'X.........X.....', s: '........X.......', h: 'X.X.X.X.X.X.X.X.' },
+  latin:   { k: 'X..X..X.X..X..X.', s: '....X......X....', h: '..X...X...X...X.' },
+  march:   { k: 'X.......X.......', s: 'X..xX.x.X..xX.x.', h: '' },
+  shuffle: { k: 'X.....X.X.......', s: '....X.......X...', h: 'X.X.X.X.X.X.X.X.', swing: 0.33 }
+};
+// 旋律型：每格一個 8 分音符，數字＝和弦內的音階級數，null＝休止
+const PATS = [
+  [0, 2, 4, 7, 4, 2, 0, 2],
+  [0, null, 4, null, 7, 4, null, 2],
+  [7, 4, 2, 4, 0, null, 2, 4],
+  [0, 0, 4, 4, 5, 5, 4, null],
+  [4, 2, 0, 2, 4, 4, 4, null],
+  [0, 4, 7, 9, 7, 4, 2, null]
+];
+// 編曲：回傳依時間排好的 [{ s 秒, fn(延遲秒, bus, 晚到秒), until 長音結束秒 }]
+function compose(mood, dur, hits, song) {
+  const list = SONGS[mood] || SONGS.epic;
+  const M = { ...(MOODS[mood] || MOODS.epic), ...list[((song | 0) % list.length + list.length) % list.length] };
+  const G = GROOVES[M.groove] || GROOVES.four, pat = PATS[M.pat | 0] || PATS[0];
+  const beat = 60 / M.bpm, step = beat / 4, last = hits.length ? hits[hits.length - 1] : dur - 2;
+  const ev = [], E = (s, fn, until) => { if (s >= 0) ev.push({ s, fn, until }); };
+  const note = deg => { const n = M.scale.length, o = Math.floor(deg / n); return M.root + M.scale[((deg % n) + n) % n] + 12 * o; };
+  const chordAt = s => M.prog[Math.floor(s / (beat * 4)) % M.prog.length];
+  // 張力：開頭就有一半，越接近最後一個號碼越滿（開頭不會太小聲）
+  const intensity = s => Math.min(1, 0.5 + 0.5 * (s / Math.max(1, last)));
+  const swingOf = i => (G.swing && i % 2 ? G.swing * beat / 2 : 0);   // i＝第幾個 8 分音符
+  // 墊底和弦：每小節一組，濾波器隨張力打開
+  for (let s = 0; s < last + 0.4; s += beat * 4) {
+    const d = chordAt(s), len = Math.min(beat * 4, last + 0.4 - s) + 0.3, I = intensity(s);
+    E(s, (a, bus, late) => {
+      const L = len - late; if (L < 0.25) return;
+      [0, 2, 4].forEach((k, i) => {
+        const f = mtof(note(d + k) - 12);
+        [-7, 7].forEach(det => osc({ type: 'sawtooth', f, det, at: a, dur: L, g: 0.02, a: late ? 0.1 : 0.25, lp: 500 + M.bright * 0.3 * I, lp1: 350 + M.bright * 0.5 * I, curve: 'lin', pan: (i - 1) * 0.4, wet: 0.5, bus }));
+      });
+      if (M.bass === 'hold') osc({ f: mtof(note(d) - 24), at: a, dur: L, g: 0.09, a: 0.05, curve: 'lin', wet: 0.1, bus });
+    }, s + len);
+  }
+  // 低音：每拍一下（pulse 根音八度交替／walk 根音-五度-三度-五度）
+  if (M.bass !== 'hold') {
+    for (let j = 0; j * beat < last + 0.4; j++) {
+      const s = j * beat, d = chordAt(s), k = M.bass === 'walk' ? [0, 4, 2, 4][j % 4] : 0, oct = M.bass === 'pulse' && j % 2 ? -12 : -24;
+      const f = mtof(note(d + k) + oct);
+      E(s, (a, bus) => osc({ type: 'triangle', f, at: a, dur: beat * 0.85, g: 0.13, a: 0.008, lp: 700, wet: 0.08, bus }));
+    }
+  }
+  // 鼓：第 2 拍起大鼓小鼓、第 4 拍起腳踏鈸，越接近開獎越密
+  for (let i = 0; i * step < last + 0.2; i++) {
+    const s0 = i * step, st = i % 16, I = intensity(s0), s = s0 + (st % 4 === 2 ? swingOf(1) : 0);
+    if (s0 >= beat * 2) {
+      if (G.k[st] === 'X') E(s, (a, bus) => kick(a, 0.28 + 0.2 * I, bus));
+      if (G.s[st] === 'X') E(s, (a, bus) => snare(a, 0.08 + 0.1 * I, bus));
+      else if (G.s[st] === 'x') E(s, (a, bus) => snare(a, 0.03 + 0.03 * I, bus));
+    }
+    if (s0 >= beat * 4) {
+      if (G.h[st] === 'X') E(s, (a, bus) => hat(a, 0.03 + 0.03 * I, false, bus));
+      else if (I > 0.75 && st % 2 === 1) E(s, (a, bus) => hat(a, 0.015, false, bus));
+    }
+  }
+  // 旋律：8 分音符
+  for (let j = 0; j * beat / 2 < last; j++) {
+    const deg0 = pat[j % 8]; if (deg0 == null) continue;
+    const s0 = j * beat / 2, s = s0 + swingOf(j), I = intensity(s0), f = mtof(note(chordAt(s0) + deg0) + 12), pan = (j % 3 - 1) * 0.4;
+    if (M.lead === 'marimba') E(s, (a, bus) => marimba(f, a, 0.05 + 0.04 * I, pan, bus));
+    else if (M.lead === 'brass') E(s, (a, bus) => { if (j % 4 === 0) brass(f, a, 0.02 + 0.015 * I, beat * 0.9, pan, bus); else pluck(f, a, 0.03, 0.25, pan, bus); });
+    else if (M.lead === 'arp') E(s, (a, bus) => osc({ type: 'square', f, at: a, dur: beat / 2 * 0.9, g: 0.016 + 0.012 * I, a: 0.003, lp: 1800, wet: 0.45, pan, bus }));
+    else if (M.lead === 'bell') E(s, (a, bus) => bell(f, a, 0.035 + 0.02 * I, 0.9, pan, bus));
+    else E(s, (a, bus) => pluck(f, a, 0.05 + 0.03 * I, 0.6, pan, bus));
+  }
+  // 每次開獎：上升音＋鼓點加花 → 重擊＋和弦
+  hits.forEach((h, i) => {
+    E(h - 1.1, (a, bus) => riser(a, 1.1, 0.07 + 0.02 * i, bus));
+    for (let j = 0; j < 6; j++) E(h - 0.36 + j * 0.06, (a, bus) => snare(a, 0.05 + j * 0.02, bus));
+    E(h, (a, bus) => { impact(a, 0.32 + 0.05 * i, bus); [0, 2, 4, 7].forEach(k => brass(mtof(note(chordAt(h) + k)), a, 0.022, 0.7, 0, bus)); });
+  });
+  // 收尾：大調號角＋定音鼓滾奏＋鈸
+  const fin = last + 0.55;
+  for (let j = 0; j < 10; j++) E(fin - 0.5 + j * 0.05, (a, bus) => timp(mtof(M.root - 12), a, 0.08 + j * 0.02, bus));
+  E(fin, (a, bus) => {
+    [0, 4, 7, 12, 16].forEach(k => brass(mtof(M.root + k), a, 0.035, 1.8, 0, bus));
+    cym(a, 0.16, 3, bus); timp(mtof(M.root - 12), a, 0.4, bus);
+    for (let j = 0; j < 6; j++) bell(mtof(M.root + 24 + [0, 4, 7, 12, 16, 19][j]), a + 0.1 + j * 0.07, 0.04, 1.6, (j - 2.5) / 3, bus);
+  });
+  ev.sort((x, y) => x.s - y.s);
+  return { ev, endT: dur + 1.6 };
+}
+const MUSIC_GAIN = 0.45, LOOK = 1.6;
+function musicBus() {
+  const gain = ac.createGain(); gain.gain.value = MUSIC_GAIN; gain.connect(master);
+  const revIn = ac.createGain(); revIn.gain.value = 1; revIn.connect(rev);
+  return { gain, revIn, bus: { dry: gain, rev: revIn } };
+}
 let curMusic = null;
 export function stopMusic() {
   if (!curMusic || !ac) return;
   const m = curMusic; curMusic = null;
+  clearInterval(m.timer);
   try { m.gain.gain.cancelScheduledValues(ac.currentTime); m.gain.gain.setTargetAtTime(0, ac.currentTime, 0.12); } catch { /* 略過 */ }
-  setTimeout(() => { try { m.gain.disconnect(); m.revIn.disconnect(); } catch { /* 略過 */ } }, 800);
+  setTimeout(() => { try { m.gain.disconnect(); m.revIn.disconnect(); } catch { /* 略過 */ } }, 2400);
 }
-/* mood：情緒；dur：動畫秒數；hits：開出號碼的秒數；offset：現在已經播到第幾秒（中途加入時跳過已過去的部分；負數＝還沒開始） */
-export function music(mood, dur, hits = [], offset = 0) {
+/* mood：情緒；dur：動畫秒數；hits：開出號碼的秒數；offset：現在已經播到第幾秒（中途加入時跳過已過去的部分；負數＝還沒開始）；song：第幾首 */
+export function music(mood, dur, hits = [], offset = 0, song = 0) {
   if (!ac || !vol) return;
   stopMusic();
-  const M = MOODS[mood] || MOODS.epic;
-  const gain = ac.createGain(); gain.gain.value = 0.55; gain.connect(master);
-  const revIn = ac.createGain(); revIn.gain.value = 1; revIn.connect(rev);
-  const bus = { dry: gain, rev: revIn };
-  curMusic = { gain, revIn };
-  const beat = 60 / M.bpm, endT = dur + 1.6, last = hits.length ? hits[hits.length - 1] : dur - 2;
-  const at = s => s - offset;                      // 曲中秒數 → 從現在起算的秒數
-  const ok = s => s - offset >= -0.01;             // 已經過去的不排
-  const note = deg => { const n = M.scale.length, o = Math.floor(deg / n); return M.root + M.scale[((deg % n) + n) % n] + 12 * o; };
-  const chordAt = s => M.prog[Math.floor(s / (beat * 4)) % M.prog.length];
-  const intensity = s => Math.min(1, 0.35 + 0.65 * (s / Math.max(1, last)));
-  // 墊底和弦：每小節一組，濾波器隨張力打開
-  for (let s = 0; s < last + 0.4; s += beat * 4) {
-    if (!ok(s + beat * 4)) continue;
-    const d = chordAt(s), len = Math.min(beat * 4, last + 0.4 - s) + 0.3;
-    [0, 2, 4].forEach((k, i) => {
-      const f = mtof(note(d + k) - 12);
-      [-7, 7].forEach(det => osc({ type: 'sawtooth', f, det, at: Math.max(0, at(s)), dur: len, g: 0.022, a: 0.25, lp: 400 + M.bright * 0.3 * intensity(s), lp1: 300 + M.bright * 0.5 * intensity(s), curve: 'lin', pan: (i - 1) * 0.4, wet: 0.5, bus }));
-    });
-    osc({ f: mtof(note(d) - 24), at: Math.max(0, at(s)), dur: len, g: 0.09, a: 0.05, curve: 'lin', wet: 0.1, bus });
-  }
-  // 節奏：前奏後開始，越接近開獎越密
-  for (let b = 0, s = 0; s < last + 0.2; b++, s = b * beat) {
-    if (!ok(s)) continue;
-    const I = intensity(s), a = at(s);
-    if (s >= beat * 2) { kick(a, 0.3 + 0.2 * I, bus); if (b % 2) snare(a, 0.08 + 0.1 * I, bus); }
-    if (s >= beat * 4) { hat(a + beat / 2, 0.03 + 0.03 * I, false, bus); if (I > 0.6) { hat(a + beat / 4, 0.02, false, bus); hat(a + beat * 3 / 4, 0.02, false, bus); } }
-    // 旋律／琶音
-    const d = chordAt(s), steps = M.lead === 'arp' ? 4 : 2;
-    for (let j = 0; j < steps; j++) {
-      const st = s + j * beat / steps; if (st > last || !ok(st)) continue;
-      const deg = d + [0, 2, 4, 7][(b * steps + j) % 4], f = mtof(note(deg) + 12), pan = ((b + j) % 3 - 1) * 0.5;
-      if (M.lead === 'marimba') marimba(f, at(st), 0.05 + 0.04 * I, pan, bus);
-      else if (M.lead === 'brass') { if (j === 0 && b % 2 === 0) brass(f, at(st), 0.02 + 0.015 * I, beat * 0.9, pan, bus); else pluck(f, at(st), 0.03, 0.25, pan, bus); }
-      else if (M.lead === 'arp') osc({ type: 'square', f, at: at(st), dur: beat / steps * 0.9, g: 0.018 + 0.012 * I, a: 0.003, lp: 1800, wet: 0.45, pan, bus });
-      else pluck(f, at(st), 0.05 + 0.03 * I, 0.6, pan, bus);
+  const { ev, endT } = compose(mood, dur, hits, song);
+  const { gain, revIn, bus } = musicBus();
+  const t0 = ac.currentTime - offset;              // 曲子第 0 秒對應的音訊時間
+  const m = curMusic = { gain, revIn, timer: 0 };
+  let i = 0;
+  const pump = () => {
+    if (curMusic !== m) return;
+    const now = ac.currentTime;
+    while (i < ev.length && t0 + ev[i].s < now + LOOK) {
+      const e = ev[i++], a = t0 + e.s - now;
+      try {
+        if (a >= -0.03) e.fn(Math.max(0, a), bus, 0);
+        else if (e.until && t0 + e.until > now + 0.3) e.fn(0, bus, now - (t0 + e.s));   // 中途加入：還沒結束的長音從現在接著播
+      } catch (err) { console.warn('配樂失敗', err); }
     }
-  }
-  // 每次開獎：上升音＋鼓點加花 → 重擊＋和弦
-  hits.forEach((h, i) => {
-    if (ok(h - 1.1)) riser(at(h - 1.1), 1.1, 0.07 + 0.02 * i, bus);
-    for (let j = 0; j < 6; j++) { const s = h - 0.36 + j * 0.06; if (ok(s)) snare(at(s), 0.05 + j * 0.02, bus); }
-    if (ok(h)) { impact(at(h), 0.32 + 0.05 * i, bus); [0, 2, 4, 7].forEach(k => brass(mtof(note(chordAt(h) + k)), at(h), 0.022, 0.7, 0, bus)); }
-  });
-  // 收尾：大調號角＋定音鼓滾奏＋鈸
-  const fin = last + 0.55;
-  if (ok(fin)) {
-    for (let j = 0; j < 10; j++) { const s = fin - 0.5 + j * 0.05; if (ok(s)) timp(mtof(M.root - 12), at(s), 0.08 + j * 0.02, bus); }
-    [0, 4, 7, 12, 16].forEach(k => brass(mtof(M.root + k), at(fin), 0.035, 1.8, 0, bus));
-    cym(at(fin), 0.16, 3, bus); timp(mtof(M.root - 12), at(fin), 0.4, bus);
-    for (let j = 0; j < 6; j++) bell(mtof(M.root + 24 + [0, 4, 7, 12, 16, 19][j]), at(fin + 0.1 + j * 0.07), 0.04, 1.6, (j - 2.5) / 3, bus);
-  }
-  gain.gain.setValueAtTime(0.55, ac.currentTime + Math.max(0, at(endT - 1)));
-  gain.gain.linearRampToValueAtTime(0, ac.currentTime + Math.max(0.01, at(endT)));
+    if (i >= ev.length) clearInterval(m.timer);
+  };
+  pump();
+  m.timer = setInterval(pump, 250);
+  gain.gain.setValueAtTime(MUSIC_GAIN, Math.max(ac.currentTime, t0 + endT - 1));
+  gain.gain.linearRampToValueAtTime(0, Math.max(ac.currentTime + 0.01, t0 + endT));
+}
+/* 開發檢查用：離線算出整首配樂，回傳每 0.5 秒的音量（RMS）與峰值（不會出聲） */
+export async function renderMusicStats(mood, dur, hits = [], song = 0) {
+  const keep = [ac, master, comp, dry, rev, noiseBuf];
+  const sr = 22050, oc = new OfflineAudioContext(2, Math.ceil(sr * (dur + 3)), sr);
+  try {
+    ac = oc; buildChain();
+    const { ev } = compose(mood, dur, hits, song);
+    const { bus } = musicBus();
+    ev.forEach(e => e.fn(e.s, bus, 0));
+    const buf = await oc.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), win = sr / 2, out = [];
+    let peak = 0;
+    for (let w = 0; w * win < L.length; w++) {
+      let sum = 0, pk = 0;
+      for (let k = w * win; k < Math.min(L.length, (w + 1) * win); k++) { const v = Math.max(Math.abs(L[k]), Math.abs(R[k])); sum += L[k] * L[k] + R[k] * R[k]; if (v > pk) pk = v; }
+      out.push([+(Math.sqrt(sum / (2 * win))).toFixed(3), +pk.toFixed(2)]); if (pk > peak) peak = pk;
+    }
+    return { events: ev.length, peak: +peak.toFixed(3), win: out };
+  } finally { [ac, master, comp, dry, rev, noiseBuf] = keep; }
 }
