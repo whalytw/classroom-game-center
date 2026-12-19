@@ -1,16 +1,17 @@
 /* 賓果連線（Classroom Game Center 版）— 學生平板端（橫式）
    流程：掃 QR Code → 選座號 → 排好賓果表、選美術風格 → 老師開始後表格與風格鎖定 →
-   每輪：選希望號碼（全班同一個倒數）→ 一題數學實驗室的題目 → 全班同步看開獎動畫 → 自動圈號、連線
+   每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
-import { connect, isPermissionError } from './bg-net.js?v=bg6';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg6';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg6';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg6';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg6';
-import { WaitPets } from './bg-pets.js?v=bg6';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg6';
+import { connect, isPermissionError } from './bg-net.js?v=bg7';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg7';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg7';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg7';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg7';
+import { WaitPets } from './bg-pets.js?v=bg7';
+import { QuizPanel } from './bg-quiz.js?v=bg7';
+import { deckFor } from './bg-bank.js?v=bg7';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg7';
 
-const LG = window.LG, U = LG.util;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const token = params.get('t');
@@ -19,7 +20,8 @@ let net, uid, pass, room, seat = null;
 let gs = null, S = null, active = false, lobby = null;
 let board = null, cells = [], style = 'paper', boardGid = '', writeT = 0;
 let wishes = [], wishRound = '', confirmed = '';
-let zone = null, quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, diffNow = '', diffGid = '';
+const zone = new QuizPanel(document.body);   // 作答畫面
+let quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, diffNow = '', diffGid = '';
 let revealed = '', lastLines = 0, wasDone = false, mineSrv = {};
 const show = new DrawShow(document.body);
 const pets = new WaitPets(document.body);   // 等其他同學時的小動物
@@ -36,7 +38,7 @@ function goFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen?.(); p?.catch?.(() => {}); } catch { /* 不支援時略過 */ }
 }
-window.addEventListener('pointerup', () => { goFullscreen(); unlockAudio(); LG.audio.unlock(); }, { capture: true });
+window.addEventListener('pointerup', () => { goFullscreen(); unlockAudio(); }, { capture: true });
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch { /* 略過 */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && seat) keepAwake(); });
@@ -127,7 +129,6 @@ async function enterGame() {
   }
   board.setStyle(style);
   buildStyles();
-  createZone();
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
@@ -147,7 +148,7 @@ async function enterGame() {
   $('card').addEventListener('click', onTool);
   $('styles').addEventListener('click', e => { const b = e.target.closest('[data-sty]'); if (b && !b.disabled) pickStyle(b.dataset.sty); });
   setInterval(tickUi, 200);
-  if (net.mock) window.__bg = { get gs() { return gs; }, get cells() { return cells; }, get board() { return board; }, get zone() { return zone; }, forceAnswer: a => zone?.level && zone.answer(a) };   // 本機測試用
+  if (net.mock) window.__bg = { get gs() { return gs; }, get cells() { return cells; }, get board() { return board; }, get zone() { return zone; }, choose: i => zone.choose(i) };   // 本機測試用
 }
 function applySide(swap) { document.body.classList.toggle('swap', swap); }
 function released() {
@@ -184,9 +185,9 @@ const locked = () => status() !== 'setup' && !!gid();
 function onGameState(v) {
   gs = v || { status: 'setup' };
   const prevSize = S?.size;
-  S = sanitize(gs.settings, LG.BOOKS, READY_ANIMS);
+  S = sanitize(gs.settings, null, READY_ANIMS);
+  syncDeck();
   setVolume(S.volume);
-  LG.audio.setVolume(S.volume);
   // 表格大小
   if (board.n !== N()) board.setSize(N());
   if (cells.length !== N() * N()) {
@@ -297,87 +298,15 @@ async function confirmWishes(auto) {
   render();
 }
 
-/* ---------- 作答：借用數學實驗室的關卡引擎 ---------- */
-class BingoZone extends LG.Zone {
-  constructor(host) { super(0, host); this.root.classList.add('ml-land', 'bg-zone'); }
-  showIdle() { this.clearScreen(); }
-  /* 一輪連續作答 total 題：第一題 R 先出好，之後每題依上一題對錯（升降難度）由 o.next() 現出；
-     o.onEach(結果, R) 每題回報一次（o 答對、x 答錯、t 逾時）；o.timeFor() 這題能用的秒數；o.label() HUD 標題 */
-  ask(R, total, o, onClose) {
-    const D = LG.settings.data, secs = o.timeFor();
-    this.o = o; this.onClose = onClose; this.total = total; this.cur = R;
-    this.cfg = { time: secs, penalty: Math.min(D.penalty, Math.max(3, Math.floor(secs / 4))), base: OK_POINTS, difficulty: D.difficulty, levels: Array(total).fill(R) };
-    this.results = []; this.score = 0; this.displayScore = 0; this.scoreAnim = null; this.li = -1; this.reported = true;
-    this.combo = 0; this.setCombo(0); this.zfx?.classList.remove('fever');
-    this.playIntro(() => this.gotoNext());
-  }
-  gotoNext() {
-    if (!this.cfg) return;
-    if (this.li >= this.total - 1) { this.closeQuiz(); return; }
-    if (this.li >= 0) {
-      // 下一題：依剛才的對錯換難度重新出題；題目出不來就結束這輪（剩下的算答錯）
-      const R = this.o.next();
-      if (!R) { this.o.onEach('x', null, true); this.closeQuiz(); return; }
-      this.cur = this.cfg.levels[this.li + 1] = R;
-    }
-    const secs = this.o.timeFor();
-    this.cfg.time = secs; this.cfg.penalty = Math.min(LG.settings.data.penalty, Math.max(3, Math.floor(secs / 4)));
-    this.reported = false;
-    super.gotoNext();
-  }
-  closeQuiz() {
-    this.revealToken = null; this.tasks = [];
-    this.clearScreen(); this.state = 'idle'; this.cfg = null;
-    const f = this.onClose; this.onClose = null;
-    if (f) f();
-  }
-  win() { super.win(); this.report('o'); this.toast('答對了！', `+${OK_POINTS} 分${this.li < this.total - 1 ? '，下一題升級' : ''}`, 'ok'); }
-  fail(reason) {
-    const was = this.state;
-    super.fail(reason);
-    if (was !== 'playing') return;
-    this.report(reason === 'timeout' ? 't' : 'x');
-    this.toast(reason === 'timeout' ? '時間到' : '答錯了', (reason === 'timeout' ? '這題 0 分' : `+${WRONG_POINTS} 分`) + '，看看正解', 'bad');
-  }
-  report(a) { if (this.reported) return; this.reported = true; if (this.o) this.o.onEach(a, this.cur); }
-  /* 時間到了還沒答完（還在轉場、或平板太慢）：直接算逾時並關閉 */
-  forceEnd() {
-    if (!this.cfg) return;
-    if (this.state === 'playing') { this.timeLeft = 0; this.fail('timeout'); this.after(2.5, () => { if (this.cfg) this.closeQuiz(); }); }
-    else if (this.state !== 'resolving') { this.report('t'); this.closeQuiz(); }
-  }
-  scoreFly() { /* 不顯示數學實驗室的「基本分＋剩餘秒數」 */ }
-  renderHud() {
-    super.renderHud();
-    const b = this.hud.bar;
-    if (b.style.transform.startsWith('scaleX')) b.style.transform = b.style.transform.replace('scaleX', 'scaleY');
-    const lv = round() && this.o ? this.o.label(this.li) : '';
-    if (this.hud.cache.lv !== lv) { this.hud.lv.textContent = lv; this.hud.cache.lv = lv; }
-  }
-}
-function createZone() {
-  zone = new BingoZone($('zones'));
-  LG.game.zones = [zone, zone, zone];
-}
-/* 題目：照老師的冊別、單元、難度、玩法，從數學實驗室題庫抽一題（避開第一關固定的是非暖身、避免連續同一種玩法） */
-let lastMech = '';
-function pickQuestion(diff = S.difficulty) {
-  const put = (k, v) => { if (JSON.stringify(LG.settings.data[k]) !== JSON.stringify(v)) LG.settings.set(k, v); };
-  put('book', S.book);
-  put('units', Object.assign({}, LG.settings.data.units, { [S.book]: S.units }));
-  put('difficulty', diff);
-  put('mechOff', S.mechOff);
-  let R = null;
-  for (let i = 0; i < 6; i++) {
-    // 這個難度出不了題時，改用老師設定的難度
-    const plan = LG.bank.plan(S.book, S.units, 2, i < 4 ? diff : S.difficulty);
-    const r = (Math.random() < 0.12 ? plan[0] : plan[1]) || plan[0];
-    if (!r) continue;
-    R = r;
-    if (r.mech !== lastMech) break;
-  }
-  if (R) lastMech = R.mech;
-  return R;
+/* ---------- 作答：題庫沿用礦車競速（一題一問、點選數字選項） ---------- */
+/* 題庫：老師的冊別、單元一改就重新載入（開局前就先在背景載好） */
+let deck = null, deckKey = '', deckP = null;
+function syncDeck() {
+  if (!S) return;
+  const key = S.book + '|' + S.units.join(',');
+  if (key === deckKey) return;
+  deckKey = key; deck = null;
+  const p = deckP = deckFor(S.book, S.units).then(d => { if (deckP === p) deck = d; }).catch(e => { console.warn(e); if (deckP === p) deckKey = ''; });
 }
 /* 連續作答的難度：整局延續（答對升一級、答錯降一級），重新整理後從這台記住的難度接著出 */
 function curDiff() {
@@ -393,25 +322,26 @@ function setDiff(d) { diffNow = d; try { localStorage.setItem(`cgcBingo.diff.${r
 function openQuiz(r) {
   const key = roundKey();
   if (quizKey === key) return;
+  if (!deck) { syncDeck(); return; }   // 題庫還在載入：下一次 tick 再試
   quizKey = key;
   if (myAns[key]) return;
   const done = quizRes[key] || '', total = S.qn - done.length;
   if (total <= 0) { finishQuiz(key); return; }
-  let qd = curDiff();   // 目前這題的難度（HUD 顯示）
-  const R = pickQuestion(qd);
-  if (!R) { toast('題庫沒有可用的題目，這輪算作答錯', 'warn'); quizRes[key] = done.padEnd(S.qn, 'x'); finishQuiz(key); return; }
+  let qd = curDiff();   // 目前這題的難度（標題顯示）
   quizOpen = true;
-  document.body.classList.add('in-game', 'quiz');
-  zone.ask(R, total, {
-    onEach: (a, Rq, rest) => recordResult(key, a, Rq, rest),
-    next: () => pickQuestion(qd = curDiff()),
+  document.body.classList.add('quiz');
+  zone.ask({
+    total,
+    next: () => deck.pick(qd = curDiff()),
     timeFor: () => Math.max(8, Math.min(S.seconds, Math.floor((r.t1 - net.now()) / 1000) - 3)),
-    label: li => `第 ${r.n} 輪｜第 ${done.length + Math.max(0, li) + 1}／${S.qn} 題｜${DIFF_LABEL[qd]}`
-  }, () => {
-    quizOpen = false;
-    document.body.classList.remove('in-game', 'quiz');
-    finishQuiz(key);
-    render();
+    label: i => `第 ${r.n} 輪｜第 ${done.length + i + 1}／${S.qn} 題｜${DIFF_LABEL[qd]}`,
+    onEach: (a, q, rest) => recordResult(key, a, q, rest),
+    onClose: () => {
+      quizOpen = false;
+      document.body.classList.remove('quiz');
+      finishQuiz(key);
+      render();
+    }
   });
 }
 /* 每答完一題：記下結果、調整難度、立刻寫上去（大螢幕看得到進度）；rest＝剩下的題目都算這個結果 */
@@ -421,13 +351,9 @@ function recordResult(key, a, R, rest) {
   if (rest) res = res.padEnd(S.qn, a);
   quizRes[key] = res = res.slice(0, S.qn);
   setDiff(nextDiff(curDiff(), a === 'o'));
-  const m = R?.meta;
-  if (m) quizQ[key] = ((quizQ[key] ? quizQ[key] + '／' : '') + `${m.name}｜${m.tag} ${m.topic}`).slice(0, 300);
+  if (R) quizQ[key] = ((quizQ[key] ? quizQ[key] + '／' : '') + `${R.unit}｜${R.prompt}`).slice(0, 300);
   const data = { s: seat, r: res };
   if (quizQ[key]) data.q = quizQ[key];
-  let tr = '';
-  try { tr = R?.trace ? JSON.stringify(R.trace) : ''; } catch { /* 略過 */ }
-  if (tr && tr.length <= 3000) data.tr = tr;
   net.update(ansPath(), data).catch(e => console.warn('作答寫入失敗', e));
   if (res.length >= S.qn) finishQuiz(key);
   render();
@@ -616,27 +542,4 @@ function tickUi() {
   renderCard();
 }
 
-/* ---------- 數學實驗室引擎啟動（取代原版 main.js） ---------- */
-function startEngine() {
-  LG.settings.load();
-  LG.settings.set('fx', 'full');
-  LG.settings.set('mascot', false);
-  LG.settings.set('sfx', 'synth');
-  LG.settings.set('theme', 'tech');
-  LG.applyTheme('tech');
-  LG.game = { zones: [], paused: false, best: 0 };
-  LG.settings.onChange(k => { if (k === 'fx' || k === 'renderScale' || k === '*') LG.fx3d.applySetting(); });
-  LG.fx3d.applySetting();
-  let last = performance.now();
-  const frame = t => {
-    const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
-    last = t;
-    if (zone) { try { zone.update(dt); } catch (e) { console.error(e); } }
-    try { LG.fx3d.frame(dt); } catch (e) { console.error(e); }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-
-startEngine();
 boot();

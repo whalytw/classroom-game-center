@@ -11,7 +11,7 @@ export const DEFAULTS = {
   qn: 3,              // 每輪每人回答幾題 1～5（答對升一級難度、答錯降一級）
   bot: 'x',           // 虛擬玩家：off 關閉、x 每題答錯、half 答對一半、ok 每題答對（不列入排行與統計）
   pick: 15,           // 每輪選「希望號碼」的秒數
-  book: '3A', units: [5, 6, 7], difficulty: 'easy', mechOff: [],   // 題庫：沿用數學實驗室
+  book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy',   // 題庫：沿用礦車競速（railway/question-bank，units＝單元的 topic）
   anims: [],          // 開獎動畫：空的 = 從全部已完成的動畫隨機；否則只從勾選的抽
   classSize: 30, volume: 0.6
 };
@@ -25,7 +25,7 @@ export const BOT_LABEL = { off: '關閉', x: '每題答錯', half: '答對一半
 export const PICK_OPTS = [10, 15, 20, 30];
 export const VOLUMES = [0, 0.3, 0.6, 1];
 export const VOL_LABEL = { 0: '關', 0.3: '小', 0.6: '中', 1: '大' };
-export const DIFF_LABEL = { easy: '簡單', normal: '標準', hard: '挑戰' };
+export const DIFF_LABEL = { easy: '簡單', normal: '中等', hard: '困難' };   // 對應題庫的 level 1～3
 export const DIFF_ORDER = ['easy', 'normal', 'hard'];
 /* 連續答題的難度：答對升一級、答錯（含逾時）降一級，已經到頂或到底就維持同一級 */
 export function nextDiff(d, ok) {
@@ -43,7 +43,7 @@ export const DRAW_HOLD = 3500;   // 動畫結束後停留（看自己圈到哪�
 
 const arr = v => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.values(v) : []);
 
-/* books：LG.BOOKS（數學實驗室題庫登記的冊別，可省略）；animIds：已完成的開獎動畫代號 */
+/* books：礦車競速題庫的 books.json（[{ id, name, units: [{ label, topic }] }]，可省略：省略時不檢查冊別與單元）；animIds：已完成的開獎動畫代號 */
 export function sanitize(raw, books, animIds) {
   const s = JSON.parse(JSON.stringify(DEFAULTS));
   raw = raw || {};
@@ -56,10 +56,9 @@ export function sanitize(raw, books, animIds) {
     qn: v => QN_OPTS.includes(v),
     bot: v => Object.hasOwn(BOT_LABEL, v),
     pick: v => PICK_OPTS.includes(v),
-    book: v => typeof v === 'string' && (!books || !!books[v]),
-    units: v => Array.isArray(v) && v.every(Number.isInteger),
+    book: v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) && (!books || books.some(b => b.id === v)),
+    units: v => Array.isArray(v) && v.length > 0 && v.every(t => typeof t === 'string' && /^[a-z0-9]{1,16}$/.test(t)),
     difficulty: v => Object.hasOwn(DIFF_LABEL, v),
-    mechOff: v => Array.isArray(v) && v.every(m => typeof m === 'string' && /^[a-z]{1,12}$/.test(m)),
     anims: v => Array.isArray(v) && v.every(a => typeof a === 'string'),
     classSize: v => Number.isInteger(v) && v >= 5 && v <= 60,
     volume: v => VOLUMES.includes(v)
@@ -67,15 +66,16 @@ export function sanitize(raw, books, animIds) {
   for (const k of Object.keys(s)) {
     let v = raw[k];
     if (v === undefined || v === null) continue;
-    if (k === 'units' || k === 'mechOff' || k === 'anims') v = arr(v);
+    if (k === 'units' || k === 'anims') v = arr(v);
     if (k === 'anims' && animIds) v = [...new Set(v.filter(a => animIds.includes(a)))];
     if (ok[k](v)) s[k] = v;
   }
   if (s.lines > maxLines(s.size)) s.lines = maxLines(s.size);
-  const bk = books && books[s.book];
-  if (bk) {
-    s.units = s.units.filter(u => bk.unitMap[u]);
-    if (!s.units.length) s.units = bk.unitIds.slice();
+  if (books?.length) {
+    const b = books.find(x => x.id === s.book) || books[0];
+    s.book = b.id;
+    s.units = [...new Set(s.units)].filter(t => b.units.some(u => u.topic === t));
+    if (!s.units.length) s.units = b.units.slice(0, 3).map(u => u.topic);
   }
   return s;
 }

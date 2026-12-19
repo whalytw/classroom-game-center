@@ -43,7 +43,7 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-f { display: flex; flex-direction: column; gap: 4px; }
 .bh-f > label { color: var(--dim); font-weight: 700; font-size: .9rem; }
 .bh-f select, .bh-f input[type=number] { background: #0c1829; color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 1rem; min-width: 0; }
-.bh-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bh-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .bh-sec { border: 1px solid var(--line); border-radius: 12px; background: #0e1b30; }
 .bh-sec > summary { cursor: pointer; padding: 8px 10px; font-weight: 800; color: var(--ink); }
 .bh-secbody { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }

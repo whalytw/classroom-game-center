@@ -5,15 +5,15 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg6';
+import { connect, isPermissionError } from './bg-net.js?v=bg7';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg6';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg6';
-import { STYLES } from './bg-board.js?v=bg6';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg6';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg6';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg7';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg7';
+import { STYLES } from './bg-board.js?v=bg7';
+import { loadBooks } from './bg-bank.js?v=bg7';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg7';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg7';
 
-const LG = window.LG;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let token = params.get('t');
@@ -23,7 +23,7 @@ let gs = null, draft = null, players = {}, active = {}, boards = {}, answers = {
 let view = 'live', showQR = true, hostOk = true, lastLobby = '';
 const show = new DrawShow(document.body);
 const award = new AwardShow(document.body);   // 遊戲結束的頒獎典禮
-const BOOKS = LG.BOOKS;
+let BOOKS = null;   // 礦車競速題庫的冊別目錄（books.json），開機時載入
 const S = () => sanitize(gs?.settings, BOOKS, READY_ANIMS);
 window.addEventListener('pointerup', () => unlockAudio(), { capture: true });
 const autoKey = () => `cgcBingo.seen.${room}`;
@@ -48,6 +48,7 @@ async function boot() {
     studentUrl = shortJoinUrl(joinToken || '');
     $('joinUrl').textContent = studentUrl;
 
+    try { BOOKS = await loadBooks(); } catch (e) { fatal('題庫目錄載入失敗：' + (e?.message || e) + '（請重新整理）'); return; }
     gs = await net.get(`gameState/${room}`);
     if (!gs || gs.game !== 'bingo') {
       let saved = null;
@@ -399,11 +400,9 @@ function opt(v, label, cur) { return `<option value="${v}"${String(v) === String
 const openSecs = new Set(['bank']);
 function sec(id, title, body) { return `<details class="bh-sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary>${title}</summary><div class="bh-secbody">${body}</div></details>`; }
 function renderForm() {
-  const d = draft, bk = BOOKS[d.book];
-  const books = LG.bank.books();
-  const mechs = Object.keys(LG.MECH).filter(m => LG.bank.levels[m]);
-  const units = bk ? bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${u.id}"${d.units.includes(u.id) ? ' checked' : ''}><span>${esc(u.tag)}　${esc(u.name)}</span></label>`).join('') : '';
-  const groups = bk?.groups?.length ? `<div class="bh-groups">${bk.groups.map(([label, ids]) => `<button type="button" class="bh-chipbtn" data-group="${ids.join(',')}">${esc(label)}</button>`).join('')}<button type="button" class="bh-chipbtn" data-group="all">全部</button></div>` : '';
+  const d = draft, bk = BOOKS.find(b => b.id === d.book) || BOOKS[0];
+  const units = bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${esc(u.topic)}"${d.units.includes(u.topic) ? ' checked' : ''}><span>${esc(u.label)}</span></label>`).join('');
+  const groups = `<div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>`;
   const animBox = Object.entries(ANIMS).map(([id, a]) => `<label class="bh-unit${a.ready ? '' : ' soon'}"><input type="checkbox" data-anim="${id}"${d.anims.includes(id) ? ' checked' : ''}${a.ready ? '' : ' data-soon="1" disabled'}><span>${a.icon} ${esc(a.name)}${a.ready ? '' : '<small>製作中</small>'}</span></label>`).join('');
   $('setForm').innerHTML = `
     <div class="bh-grid2">
@@ -417,16 +416,14 @@ function renderForm() {
       <div class="bh-f"><label>選號時間</label><select data-k="pick">${PICK_OPTS.map(n => opt(n, `${n} 秒`, d.pick)).join('')}</select></div>
     </div>
     <div class="bh-hint">每題答對 <b>${OK_POINTS}</b> 分、答錯 <b>${WRONG_POINTS}</b> 分、逾時 0 分；答對下一題升一級難度、答錯降一級（從「題庫」設定的難度開始）。每輪依得分比例決定開出誰希望的號碼。${d.bot === 'off' ? '' : `虛擬玩家（${BOT_LABEL[d.bot]}，不列入排行）抽中時，會開出沒有人選的號碼。`}</div>
-    ${sec('bank', '題庫（沿用數學實驗室）', `
+    ${sec('bank', `題庫（沿用礦車競速｜${d.units.length} 個單元）`, `
       <div class="bh-grid2">
-        <div class="bh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, esc(b.label), d.book)).join('')}</select></div>
-        <div class="bh-f"><label>難度</label><select data-k="difficulty">${Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join('')}</select></div>
+        <div class="bh-f"><label>冊別</label><select data-k="book">${BOOKS.map(b => opt(b.id, esc(b.name), d.book)).join('')}</select></div>
+        <div class="bh-f"><label>起始難度</label><select data-k="difficulty">${Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join('')}</select></div>
       </div>
+      <div class="bh-hint">每題一問、點選數字選項（簡單 4 個、中等 5 個、困難 6 個）；勾選多個單元時輪流出題。</div>
       ${groups}
       <div class="bh-units">${units}</div>`)}
-    ${sec('mech', `玩法（${mechs.length - d.mechOff.filter(m => mechs.includes(m)).length}／${mechs.length} 種）`, `
-      <div class="bh-hint">每題從勾選的玩法隨機抽一種。</div>
-      <div class="bh-units mech">${mechs.map(m => `<label class="bh-unit"><input type="checkbox" data-mech="${m}"${d.mechOff.includes(m) ? '' : ' checked'}><span>${esc(LG.MECH[m].label)}</span></label>`).join('')}</div>`)}
     ${sec('anim', `開獎動畫（${d.anims.length ? `勾選 ${d.anims.length} 支` : '全部隨機'}）`, `
       <div class="bh-hint">不勾 = 從全部已完成的動畫隨機播；勾選 = 只從勾選的動畫隨機播。</div>
       <div class="bh-units anim">${animBox}</div>
@@ -462,19 +459,11 @@ function onFormChange(e) {
     return;
   }
   if (t.dataset.unit) {
-    const u = Number(t.dataset.unit);
+    const u = t.dataset.unit;
     const set = new Set(draft.units);
     if (t.checked) set.add(u); else set.delete(u);
     if (!set.size) { t.checked = true; return; }
     draft.units = [...set];
-    changed(false);
-  }
-  if (t.dataset.mech) {
-    const set = new Set(draft.mechOff);
-    if (t.checked) set.delete(t.dataset.mech); else set.add(t.dataset.mech);
-    const all = Object.keys(LG.MECH).filter(m => LG.bank.levels[m]);
-    if (all.filter(m => !set.has(m)).length < 2) { t.checked = true; alert('至少要留 2 種玩法。'); return; }
-    draft.mechOff = [...set];
     changed(true);
   }
   if (t.dataset.anim) {
@@ -487,8 +476,8 @@ function onFormChange(e) {
 function onFormClick(e) {
   const g = e.target.closest('[data-group]');
   if (!g) return;
-  const bk = BOOKS[draft.book];
-  draft.units = g.dataset.group === 'all' ? bk.unitIds.slice() : g.dataset.group.split(',').map(Number);
+  const bk = BOOKS.find(b => b.id === draft.book) || BOOKS[0];
+  draft.units = bk.units.map(u => u.topic);
   changed(true);
 }
 async function changed(rerender) {

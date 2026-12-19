@@ -6,25 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1424">
 <title>賓果連線｜學生</title>
-<!-- 作答用數學實驗室的關卡引擎（題目畫面） -->
-<link rel="stylesheet" href="../mathlab/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="../mathlab/css/style.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-ink.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-pastel.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-ocean.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-space.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-forest.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/theme-aurora.css?v=ml14">
-<link rel="stylesheet" href="../mathlab/css/ml-tablet.css?v=ml14">
-<link rel="stylesheet" href="css/bg-board.css?v=bg6">
-<link rel="stylesheet" href="css/bg-show.css?v=bg6">
-<link rel="stylesheet" href="css/bg-join.css?v=bg6">
+<link rel="stylesheet" href="css/bg-board.css?v=bg7">
+<link rel="stylesheet" href="css/bg-show.css?v=bg7">
+<link rel="stylesheet" href="css/bg-join.css?v=bg7">
 </head>
-<body class="ml-student bj">
-<!-- 數學實驗室的遊戲區（只有作答時顯示） -->
-<div id="app">
-  <main id="zones"></main>
-</div>
+<body class="bj">
 
 <!-- 加入：掃描 QR Code 後先選座號 -->
 <section id="joinView" class="bj-join">
@@ -77,68 +63,6 @@
 <div id="toast" class="bj-toast"></div>
 <div id="overlays"></div>
 
-<script src="../mathlab/vendor/katex/katex.min.js"></script>
-<script src="../mathlab/vendor/three/three.iife.min.js"></script>
-<script src="../mathlab/js/util.js?v=ml14"></script>
-<script src="../mathlab/js/theme.js?v=ml14"></script>
-<script src="../mathlab/js/settings.js?v=ml14"></script>
-<script src="../mathlab/js/audio.js?v=ml14"></script>
-<script src="../mathlab/js/input.js?v=ml14"></script>
-<script src="../mathlab/js/graph2d.js?v=ml14"></script>
-<script src="../mathlab/js/fx.js?v=ml14"></script>
-<script src="../mathlab/js/transition.js?v=ml14"></script>
-<script src="../mathlab/js/fx3d.js?v=ml14"></script>
-<script src="../mathlab/js/mascot.js?v=ml14"></script>
-<script src="../mathlab/js/zone.js?v=ml14"></script>
-<script src="../mathlab/js/bank.js?v=ml14"></script>
-<script src="../mathlab/js/gen-kit.js?v=ml14"></script>
-<script src="../mathlab/js/easy-kit.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l0-gate.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l1-bacteria.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l2-bomb.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l3-circuit.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l4-telescope.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l5-mirror.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l7-tune.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l8-graph.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l9-slice.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l10-order.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l11-point.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l12-tiles.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l14-mole.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l15-swipe.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l16-bingo.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l17-maze.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l18-estimate.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l19-shade.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l20-bins.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l21-spot.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l22-chain.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l23-shoot.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l24-gmatch.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l25-build.js?v=ml14"></script>
-<script src="../mathlab/js/levels/l26-balance.js?v=ml14"></script>
-<script src="../mathlab/js/banks/1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/gen-1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play-1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play2-1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/easy-1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/more-1A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/3A-u05-07.js?v=ml14"></script>
-<script src="../mathlab/js/banks/gen-3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play-3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play2-3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/easy-3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/more-3A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/3B.js?v=ml14"></script>
-<script src="../mathlab/js/banks/4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/gen-4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play-4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/play2-4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/easy-4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/more-4A.js?v=ml14"></script>
-<script src="../mathlab/js/banks/4B.js?v=ml14"></script>
-<script type="module" src="js/bg-join.js?v=bg6"></script>
+<script type="module" src="js/bg-join.js?v=bg7"></script>
 </body>
 </html>
