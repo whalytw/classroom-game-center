@@ -1,6 +1,6 @@
 # 開獎動畫用的 3D 動物模型
 
-除了 hen.glb，全部由 **Quaternius**（https://quaternius.com/）製作，授權為 **CC0 1.0（公眾領域）**，
+下表的模型由 **Quaternius**（https://quaternius.com/）製作，授權為 **CC0 1.0（公眾領域）**，
 可自由使用、修改、商用，不需標示作者（這份檔案只是記錄來源）。
 檔案取自 poly.pizza 的單一模型 GLB 下載，2026-12-19 下載，未修改。
 
@@ -10,7 +10,7 @@
 | cat.glb | Cat（Ultimate Monsters） | https://poly.pizza/m/2f54vbV0In | 貓咪推杯子、跳水評審 |
 | bull.glb | Bull（Ultimate Animated Animals） | https://poly.pizza/m/a8PIIYwF7r | 鬥牛場 |
 | dino.glb | Dino（Ultimate Monsters） | https://poly.pizza/m/wuerCFCWNR | 恐龍蛋孵化（寶寶）、跳水評審 |
-| trex.glb | T-Rex（Animated Dinosaurs） | https://poly.pizza/m/UYtneO5FpF | 恐龍蛋孵化（媽媽） |
+| trex.glb | T-Rex（Animated Dinosaurs） | https://poly.pizza/m/UYtneO5FpF | 恐龍蛋孵化（暴龍寶寶；grex 沒載到時的備用） |
 | cow.glb | Cow | https://poly.pizza/m/5XSc2Fka3F | 外星飛碟 |
 | alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 外星飛碟 |
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、跳水評審 |
@@ -22,6 +22,25 @@
 
 ## hen.glb（母雞下蛋的主角母雞）
 
-以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者於 2026-12-19 產生；
+以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者以 Meshy 免費方案產生，
+授權 **CC BY 4.0**（https://creativecommons.org/licenses/by/4.0/），使用時須標示「Generated with Meshy AI」；
 骨架、5 組動作（Idle、Jump、No、Dance、Death）與貼圖縮小為本專案自行製作。
 原始檔與製作腳本保存在作者本機素材庫（Creature_Hen_Chibi_Rigged_001），不放在公開網站。
+
+## 恐龍（Grab3D，CC0 1.0）
+
+下列模型來自 **Grab3D**（https://grab3d.com/free-3d-models/dinosaur/），授權 **CC0 1.0（公眾領域）**，不需標示作者。
+2026-12-19 下載；恐龍為 Grab3D 以 AI 圖轉 3D（Meshy）製作後整理的模型，本專案再減面成遊戲用版本（約 6,000 面）。
+
+| 檔案 | 模型 | 來源頁面 | 用在哪支動畫 |
+|---|---|---|---|
+| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍衝刺」、恐龍蛋孵化（媽媽）、恐龍樂園 |
+| spino.glb | Spinosaurus | https://grab3d.com/models/creatures/spinosaurus/ | 恐龍樂園 |
+| stego.glb | Stegosaurus | https://grab3d.com/models/creatures/stegosaurus/ | 恐龍樂園、恐龍蛋孵化（背景） |
+| trice.glb | Triceratops | https://grab3d.com/models/creatures/triceratops/ | 恐龍樂園 |
+| brachio.glb | Brachiosaurus | https://grab3d.com/models/creatures/brachiosaurus/ | 恐龍樂園、恐龍蛋孵化（背景） |
+| raptor.glb | Velociraptor | https://grab3d.com/models/creatures/velociraptor/ | 恐龍樂園 |
+| ptero.glb | Pterodactyl | https://grab3d.com/models/creatures/pterodactyl/ | 恐龍樂園 |
+| digsite.glb | Dig Site Pit Tile（Cozy Dino Dig & Museum Kit，程序生成，未修改） | https://grab3d.com/models/nature/dig-site-pit-module/ | 恐龍樂園「化石挖掘」 |
+
+授權全文：https://creativecommons.org/publicdomain/zero/1.0/

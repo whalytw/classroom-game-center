@@ -1,6 +1,6 @@
 /* 賓果連線 — 開獎動畫（第三階段 之一）：扭蛋機、廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火、鯨魚噴水、恐龍蛋孵化
    介面和 bg-anims.js 相同：{ name, icon, ready, dur(k), cues(k), draw(c, t, nums, ctx) }；畫面只由經過的秒數 t 決定。 */
-import { W, H, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, speedLines, puff, tag, PALETTE, seeded, rowX, bell, numText } from './bg-draw.js?v=bg4';
+import { W, H, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, speedLines, puff, tag, PALETTE, seeded, rowX, bell, numText } from './bg-draw.js?v=bg5';
 
 /* 共用：最後一個號碼出來後的收尾時間 */
 const TAIL = 2.6;

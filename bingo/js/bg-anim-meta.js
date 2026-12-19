@@ -1,4 +1,4 @@
-/* 賓果連線 — 20 種開獎動畫的時間表（不含 three.js，大螢幕與平板都先載入這支）
+/* 賓果連線 — 21 種開獎動畫的時間表（不含 three.js，大螢幕與平板都先載入這支）
    每支：名稱、圖示、配樂情緒、times(k)＝第幾秒開出第 i 個號碼、dur(k)＝動畫總長、cues(k)＝音效時間點 [秒, 音效名, ...參數]。
    3D 場景（bg-3d-a*.js）照這裡的時間演；配樂（bg-audio music）也對齊 times 的每個高潮點。 */
 export const TAIL = 2.6;
@@ -48,6 +48,8 @@ const defs = {
     cues: (k, tm) => [[0.3, 'cheer'], ...each(k, tm, t => [[t - 1.5, 'boing'], [t - 0.6, 'splash'], [t, 'clap'], [t + 0.05, 'ding']]), [last(tm, k) + 0.6, 'boing'], [last(tm, k) + 1.4, 'splat'], [last(tm, k) + 1.42, 'splash']] },
   octopus: { name: '章魚舉牌', icon: '🐙', mood: 'ocean', times: k => T(k, 4.0, 10.0, 7.2),
     cues: (k, tm) => [[0.4, 'bubble'], [1.4, 'bubble'], ...each(k, tm, t => [[t - 0.55, 'bubble'], [t - 0.1, 'flip'], [t, 'ding']]), [last(tm, k) + 0.9, 'ink']] },
+  dinopark: { name: '恐龍樂園', icon: '🦕', mood: 'epic', times: k => T(k, 4.2, 10.2, 7.4),
+    cues: (k, tm) => [[0.4, 'rumble'], ...each(k, tm, t => [[t - 1.0, 'clank'], [t - 0.6, 'rattle'], [t - 0.3, 'rattle'], [t - 0.05, 'pop'], [t, 'ding'], [t + 0.15, 'chirp']]), [last(tm, k) + 0.55, 'stomp'], [last(tm, k) + 0.95, 'stomp'], [last(tm, k) + 1.45, 'rawr'], [last(tm, k) + 1.5, 'rumble']] },
   sword: { name: '武俠劍客', icon: '🗡️', mood: 'oriental', times: k => T(k, 4.2, 10.0, 7.2),
     cues: (k, tm) => [[0.3, 'gong'], ...each(k, tm, t => [[t - 1.0, 'whoosh'], [t - 0.22, 'slash'], [t, 'wood'], [t + 0.05, 'ding']]), [last(tm, k) + 1.05, 'slash'], [last(tm, k) + 1.4, 'wood']] }
 };
@@ -62,7 +64,8 @@ const VARS = {
   firework: ['河邊夏夜', '雪地煙火', '城市跨年'], whale: ['晴天大海', '夕陽海面', '鯨魚家族'], dinoegg: ['恐龍寶寶', '動物大集合', '暴龍蛋'],
   magic: ['兔子魔術', '動物魔術', '撲克牌魔術'], claw: ['粉紅機台', '海洋機台', '大獎娃娃'], cat: ['橘貓', '熊貓', '小恐龍'],
   pizza: ['窯烤披薩', '夏威夷披薩', '熊貓師傅'], ufo: ['月夜農場', '外星人跳舞', '黃昏吸母雞'], dive: ['動物評審', '夜間泳池', '熊貓跳水'],
-  octopus: ['章魚舉牌', '深海螢光', '鯨魚來訪'], sword: ['黃昏竹林', '雪夜竹林', '櫻花庭院']
+  octopus: ['章魚舉牌', '深海螢光', '鯨魚來訪'], sword: ['黃昏竹林', '雪夜竹林', '櫻花庭院'],
+  dinopark: ['夜間博物館', '化石挖掘', '火山噴球']
 };
 export const META = {};
 for (const [id, d] of Object.entries(defs)) {

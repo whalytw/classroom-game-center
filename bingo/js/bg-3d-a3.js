@@ -1,11 +1,11 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg4';
+import { THREE } from './bg-3d.js?v=bg5';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg4';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg4';
+} from './bg-3d-kit.js?v=bg5';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg5';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -313,6 +313,8 @@ function dinoegg(X) {
   const fern = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1.3, 6), mat('#3f9a3a', { r: 0.8, flat: true }), 60), m4 = new THREE.Matrix4();
   for (let i = 0; i < 60; i++) { let a = R() * TAU, r = R.range(3.5, 12); if (Math.sin(a) * r - 2 > -1.5 && Math.abs(Math.cos(a) * r) < 5) a += Math.PI; fern.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.5, Math.sin(a) * r - 2), new THREE.Quaternion().setFromEuler(new THREE.Euler(R.range(-0.3, 0.3), R() * 3, R.range(-0.3, 0.3))), V3(1, R.range(0.6, 1.4), 1))); }
   S.add(fern);
+  // 背景：遠方的腕龍、劍龍（Grab3D 靜態模型）；沒載到就省略
+  [['brachio', -15, -24, 0.7, 10], ['stego', 13, -17, -0.9, 4.2]].forEach(([m, x, z, ry, len]) => { const A = makeActor(m, { length: len }); if (A) { A.root.position.set(x, 0, z); A.root.rotation.y = ry; S.add(A.root); } });
   // 巢
   const nest = mesh(new THREE.TorusGeometry(1.0 + k * 0.35, 0.35, 12, 48), mat('#b08a50', { r: 0.95 }), 0, 0.2, 0, S); nest.rotation.x = Math.PI / 2; nest.scale.set(1, 0.55, 0.6);
   mesh(cyl(1.0 + k * 0.35, 1.0 + k * 0.35, 0.1, 40), mat('#8a6a3a', { r: 1 }), 0, 0.06, 0, S).scale.set(1, 1, 0.55);
@@ -350,8 +352,8 @@ function dinoegg(X) {
   const lava = V === 2 ? new Particles(700, { shape: 'glow', gravity: [0, -7, 0], drag: 0.15 }) : null;
   if (lava) { lava.burst({ t: roar - 0.1, n: 500, at: [8, 17.6, -38], r: 1.5, dir: [0.15, 1, 0], cone: 0.55, speed: [7, 15], life: [1.6, 2.6], size: [0.35, 0.8], colors: ['#ff5a1a', '#ffb02a', '#ff2a0a'], k: 3, R }); lava.burst({ t: st1, n: 200, at: [8, 17.6, -38], r: 1.2, dir: [0, 1, 0], cone: 0.4, speed: [4, 9], life: [1.2, 2], size: [0.3, 0.6], colors: ['#ff5a1a', '#ffb02a'], k: 3, R }); lava.done(); S.add(lava.points); }
   sp.done(); dust.done(); leaves.done(); S.add(sp.points, dust.points, leaves.points);
-  // 恐龍媽媽：有 CC0 暴龍模型就整隻走進來（兩步踩地＋大吼），沒有就用程式產生的大頭
-  const T = makeActor('trex', { height: 4.6 });
+  // 恐龍媽媽：Grab3D 寫實暴龍（自製骨架）或 Quaternius 暴龍整隻走進來（兩步踩地＋大吼），都沒有就用程式產生的大頭
+  const TG = makeActor('grex', { height: 3.6 }), T = TG || makeActor('trex', { height: 4.6 });
   if (T) S.add(T.root);
   const mom = group(S, 6, 2.4, -1.2); mom.visible = !T;
   const momM = mat('#3f9a4a', { r: 0.4, cc: 0.6 });
@@ -424,13 +426,14 @@ function dinoegg(X) {
       if (T) {
         // 從右後方走進來：兩步正好踩在 st1、st2，然後低頭大吼
         const walkIn = seg(t, st1 - 0.9, roar - 0.15);
+        T.root.visible = t > st1 - 1.0;   // 走進來之前先藏著，免得開場就露出尾巴
         T.root.position.set(lerp(11, 4.4, ease.out(walkIn)), 0, lerp(-5.5, -2.6, ease.out(walkIn)));
         T.root.rotation.y = -1.05;
         if (t >= roar - 0.15) T.pose('TRex_Attack', (t - (roar - 0.15)) * 0.8, false);
         else if (walkIn > 0) T.pose('TRex_Walk', (t - (st1 - 0.9)) * T.dur('TRex_Walk') / 0.9);
         else T.pose('TRex_Idle', t);
       }
-      roarRing.position.set(T ? 2.6 : 1.7, T ? 3.4 : 2.1, T ? -1.8 : -0.6); roarRing.quaternion.copy(cam.quaternion); roarRing.userData.anim(t, roar, 5, 0.6);
+      roarRing.position.set(TG ? 1.45 : T ? 2.6 : 1.7, TG ? 3.0 : T ? 3.4 : 2.1, TG ? -0.9 : T ? -1.8 : -0.6); roarRing.quaternion.copy(cam.quaternion); roarRing.userData.anim(t, roar, 5, 0.6);
       shells.update(t); sp.update(t); dust.update(t); leaves.update(t); vSmoke.update(t); lava?.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: Math.max(cf.zoom, 0.12 * bell(seg(t, roar, roar + 0.5))), bloom: 0.8, exposure: 1.0, vignette: 0.6, sat: 1.15, ca: 0.01 * bell(seg(t, roar, roar + 0.6)) };

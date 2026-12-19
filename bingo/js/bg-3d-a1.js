@@ -1,12 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg4';
+import { THREE } from './bg-3d.js?v=bg5';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg4';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg4';
+} from './bg-3d-kit.js?v=bg5';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg5';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -288,8 +288,8 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
    3. 鬥牛場：公牛刨地衝刺 → 慢動作穿過紅布 → 紅布翻面露出號碼「Olé!」→ 最後一頭撞上圍欄
    ====================================================================== */
 function makeBull(kind = 'bull') {
-  // 有 CC0 模型就用模型（面向 +x），沒有就用下面程式產生的公牛；kind = 'trex' 換成暴龍
-  const A = kind === 'trex' ? makeActor('trex', { length: 2.9, yaw: Math.PI / 2 }) : makeActor('bull', { length: 2.5, yaw: Math.PI / 2 });
+  // 有 CC0 模型就用模型（面向 +x），沒有就用下面程式產生的公牛；kind = 'trex' 換成暴龍（Grab3D 寫實暴龍＋自製骨架，沒載到用 Quaternius 暴龍）
+  const A = kind === 'trex' ? (makeActor('grex', { length: 3.6, yaw: Math.PI / 2 }) || makeActor('trex', { length: 2.9, yaw: Math.PI / 2 })) : makeActor('bull', { length: 2.5, yaw: Math.PI / 2 });
   if (A) {
     const b = new THREE.Group(); b.add(A.root);
     const head = group(b, 1.1, 1.25, 0), tail = group(b, -1.1, 1.2, 0), legs = [0, 1, 2, 3].map(() => group(b));
