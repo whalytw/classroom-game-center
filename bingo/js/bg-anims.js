@@ -614,7 +614,8 @@ export class DrawShow {
     // 3D：已載入就馬上建場景；還在載入就先等（最多 4 秒，超過這輪改用 2D）
     if (this.mode3d) {
       S.wait = performance.now();
-      this.ensure3d().then(p => {
+      // 動物模型通常早就在背景載好；萬一還在載，最多再等 1.2 秒（開獎前本來就有 1.6 秒空檔），否則先用程式產生的動物
+      this.ensure3d().then(p => p ? Promise.race([p.models, new Promise(r => setTimeout(r, 1200))]).then(() => p) : p).then(p => {
         if (this.cur !== S || !p) return;
         try { p.start(S.id, S.nums, S.max, S.seed); S.inst = true; this.el.classList.add('is3d'); } catch (e) { console.error('3D 場景建立失敗', e); S.inst = false; S.wait = 0; }
       });

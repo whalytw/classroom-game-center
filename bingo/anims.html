@@ -120,6 +120,7 @@
     renderList(); syncURL();
     show.stop();
     const seq = ++sheetSeq, p3d = await show.ensure3d();
+    if (p3d) await p3d.models;
     if (seq !== sheetSeq) return;
     const k = K(), max = MAX(), nums = pickNums(k, max, true), A = ANIMS[cur], D = A.dur(k);
     const at = Q.get('at');

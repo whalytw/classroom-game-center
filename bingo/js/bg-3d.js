@@ -187,6 +187,7 @@ export class Engine {
 export function disposeScene(root) {
   const seen = new Set();
   root.traverse(o => {
+    if (o.userData.keepRes) return;   // 動物模型的幾何與材質是快取共用的，留著下次再用
     if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) {

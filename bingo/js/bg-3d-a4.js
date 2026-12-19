@@ -5,6 +5,7 @@ import {
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
 } from './bg-3d-kit.js?v=bg1';
+import { makeActor, bakeParts } from './bg-3d-models.js?v=bg1';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -166,6 +167,9 @@ function pizza(X) {
    17. 外星飛碟：月夜農場 → 飛碟用牽引光束把號碼球一顆顆放下 → 最後順手把乳牛吸走（哞～）
    ====================================================================== */
 function makeCow() {
+  // CC0 乳牛模型（面向 +x）；沒有就用程式產生的
+  const A = makeActor('cow', { length: 1.65, yaw: Math.PI / 2 });
+  if (A) { const g = new THREE.Group(); g.add(A.root); return { g, head: group(g, 0.75, 1.1, 0), legs: [0, 1, 2, 3].map(() => group(g)), A }; }
   const g = new THREE.Group();
   const spots = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 30 + Math.random() * 40, 20 + Math.random() * 30, Math.random() * 3, 0, 7); c.fill(); } });
   const hide = mat('#ffffff', { map: spots, r: 0.7 }), pink = mat('#ffb0b8', { r: 0.6 });
@@ -218,8 +222,11 @@ function ufo(X) {
   mesh(lathe([[0.01, -0.25], [0.9, -0.2], [1.75, 0.02], [1.8, 0.1], [1.6, 0.22], [0.8, 0.38], [0.01, 0.4]], 64), hull, 0, 0, 0, U);
   mesh(new THREE.TorusGeometry(1.78, 0.05, 10, 64), metal('#8a94a8', 0.25), 0, 0.08, 0, U).rotation.x = Math.PI / 2;
   const dome = mesh(new THREE.SphereGeometry(0.75, 32, 16, 0, TAU, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#9ff2ff', roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false }), 0, 0.36, 0, U, false);
-  const alien = group(U, 0, 0.42, 0); mesh(sphere(0.3, 24, 16), mat('#7aff8a', { r: 0.35, cc: 0.8 }), 0, 0.2, 0, alien).scale.set(1, 1.2, 1); mesh(capsule(0.15, 0.2, 6, 10), mat('#7aff8a', { r: 0.4 }), 0, -0.1, 0, alien);
-  for (const s of [-1, 1]) { const e = mesh(sphere(0.1, 16, 12), mat('#050505', { r: 0.05, cc: 1 }), s * 0.12, 0.24, 0.24, alien); e.scale.set(1, 1.4, 0.6); e.rotation.z = s * 0.4; const an = mesh(cyl(0.012, 0.012, 0.25, 6), mat('#7aff8a'), s * 0.12, 0.6, 0, alien); an.rotation.z = -s * 0.3; mesh(sphere(0.045, 10, 8), glow('#ffef5a', 3), s * 0.17, 0.72, 0, alien, false); }
+  const alien = group(U, 0, 0.42, 0);
+  const AL = makeActor('alien', { height: 0.62 });   // CC0 外星人模型；沒有就用下面程式產生的
+  if (AL) { AL.root.position.y = -0.12; alien.add(AL.root); }
+  if (!AL) { mesh(sphere(0.3, 24, 16), mat('#7aff8a', { r: 0.35, cc: 0.8 }), 0, 0.2, 0, alien).scale.set(1, 1.2, 1); mesh(capsule(0.15, 0.2, 6, 10), mat('#7aff8a', { r: 0.4 }), 0, -0.1, 0, alien);
+  for (const s of [-1, 1]) { const e = mesh(sphere(0.1, 16, 12), mat('#050505', { r: 0.05, cc: 1 }), s * 0.12, 0.24, 0.24, alien); e.scale.set(1, 1.4, 0.6); e.rotation.z = s * 0.4; const an = mesh(cyl(0.012, 0.012, 0.25, 6), mat('#7aff8a'), s * 0.12, 0.6, 0, alien); an.rotation.z = -s * 0.3; mesh(sphere(0.045, 10, 8), glow('#ffef5a', 3), s * 0.17, 0.72, 0, alien, false); } }
   const bulbs = Array.from({ length: 16 }, (_, i) => mesh(sphere(0.07, 10, 8), glow('#ffffff', 3), Math.cos(i / 16 * TAU) * 1.55, 0.05, Math.sin(i / 16 * TAU) * 1.55, U, false));
   const under = mesh(new THREE.CircleGeometry(0.6, 32), glow('#6affd0', 2), 0, -0.26, 0, U, false); under.rotation.x = Math.PI / 2;
   const uL = new THREE.PointLight('#6affd0', 0, 12, 1.4); uL.position.set(0, -1, 0); U.add(uL);
@@ -289,6 +296,9 @@ function ufo(X) {
       star.g.scale.setScalar(1 - 0.6 * seg(t, dur - 1.2, dur - 0.8)); star.g.visible = t < dur - 0.8;
       star.head.rotation.z = 0.3 * bell(seg(t, last + 0.85, last + 1.5));
       cows.slice(1).forEach((c, i) => { c.head.rotation.y = 0.3 * Math.sin(t * 0.7 + i * 2); c.head.rotation.z = -0.25 + 0.1 * Math.sin(t * 1.3 + i); });
+      // 模型動作：乳牛低頭吃草（Idle），被吸起來就四腳亂踢（Run）；外星人平常晃、吸牛時跳舞
+      cows.forEach((c, i) => { if (!c.A) return; if (c === star && lift > 0) c.A.pose('Run', t * 1.6); else c.A.pose('Idle', t + i * 2.1); });
+      if (AL) { if (cowBeam > 0.1) AL.pose('Dance', t); else if (on > 0.1) AL.pose('Yes', t); else AL.pose('Idle', t); }
       const mu = ease.outBack(seg(t, last + 0.9, last + 1.2), 2.4);
       moo.visible = t > last + 0.9 && t < dur - 0.7; moo.position.copy(star.g.position).add(V3(0.6, 1.9, 0.4)); moo.scale.setScalar(Math.max(0.01, mu)); moo.quaternion.copy(cam.quaternion);
       winL.material.color.setRGB(1, 0.78, 0.44).multiplyScalar(1.6 + 0.2 * Math.sin(t * 5));
@@ -306,7 +316,19 @@ const POOLW = `uniform float uT;
 float ph(vec2 p){ return .03*sin(p.x*1.7 + uT*1.9) + .025*sin(p.y*2.3 - uT*1.4) + .015*sin((p.x+p.y)*4.1 + uT*2.7); }
 vec3 pn(vec2 p){ float e = .05; return normalize(vec3(-(ph(p+vec2(e,0.))-ph(p-vec2(e,0.)))/(2.*e), -(ph(p+vec2(0.,e))-ph(p-vec2(0.,e)))/(2.*e), 1.)); }
 `;
+/* 評審：有 CC0 模型（熊貓／貓／母雞／兔子／恐龍）就用模型＋程式做的舉牌手臂，沒有就整隻程式產生 */
+const JUDGE_MODEL = { panda: ['panda', 1.05], cat: ['cat', 0.9], chicken: ['chicken', 0.9], bunny: ['bunny', 1.0], dino: ['dino', 0.95] };
 function makeJudge(kind, n) {
+  const jm = JUDGE_MODEL[kind], A = jm && makeActor(jm[0], { height: jm[1], tint: jm[0] === 'bunny' ? { 'Material.024': 'hide', 'Material.011': 'hide' } : undefined });
+  if (A) {
+    const g = new THREE.Group(); g.add(A.root);
+    const arm = group(g, 0.32, 0.45, 0.12);
+    const card = label(String(n), { w: 512, h: 400, bg: '#ffffff', border: '#1a4ac8', bw: 20, radius: 30, fg: '#1a2a6a', size: 260, width: 0.55, lit: true });
+    card.position.set(0, 0.45, 0.04); arm.add(card);
+    mesh(cyl(0.015, 0.015, 0.3, 6), mat('#8a6a4a'), 0, 0.25, 0, arm);
+    return { g, head: group(g, 0, 0.8, 0), arm, card, A };
+  }
+  if (jm) kind = { chicken: 'bear', dino: 'frog' }[kind] || kind;
   const C = { bear: ['#8a5a3a', '#c89a6a'], panda: ['#ffffff', '#1a1a1a'], frog: ['#5ac85a', '#2f8a2f'], cat: ['#f2994a', '#fff1dc'], bunny: ['#f2f2f8', '#ffb0c8'] }[kind];
   const g = new THREE.Group(), m1 = mat(C[0], { r: 0.6, sheen: '#fff' }), m2 = mat(C[1], { r: 0.6 });
   mesh(sphere(0.32, 24, 16), m1, 0, 0.35, 0, g).scale.set(1, 1.1, 0.9);
@@ -360,7 +382,7 @@ function dive(X) {
   const screen = label('DIVING  CUP', { w: 1024, h: 300, bg: '#0a1a3a', border: '#3ac0f0', bw: 14, fg: '#ffffff', glow: '#3ac0f0', width: 6, emit: 1.3, radius: 30 }); screen.position.set(0, 7.2, -13); S.add(screen);
   for (let i = 0; i < 6; i++) { const l = mesh(sphere(0.25, 12, 8), glow('#fff6e0', 3), -10 + i * 4, 10, -6, S, false); }
   // 評審席
-  const kinds = ['bear', 'panda', 'frog', 'cat', 'bunny'];
+  const kinds = ['panda', 'cat', 'chicken', 'bunny', 'dino'];
   const judges = nums.map((n, i) => { const j = makeJudge(kinds[i % 5], n); const x = 2.0 + (i - (k - 1) / 2) * 1.0; j.g.position.set(x, 0.62, 4.4); j.g.rotation.y = Math.PI; S.add(j.g); return { ...j, x, T0: times[i] }; });
   mesh(rbox(Math.max(2, k * 1.0 + 0.4), 0.6, 0.6, 0.05), mat('#1a3a7a', { r: 0.5, cc: 0.6 }), 2.0, 0.45, 4.0, S);
   // 選手
@@ -441,6 +463,8 @@ function dive(X) {
         jd.g.position.y = 0.62 + 0.08 * Math.abs(Math.sin(t * 8)) * bell(seg(t, jd.T0, jd.T0 + 0.8));
         // 腹部著水時評審全部遮眼（手臂上舉）
         if (t > bellyT) { jd.head.rotation.x = 0.4 * smooth(seg(t, bellyT, bellyT + 0.3)); }
+        // 模型動作：亮分後點頭，腹部著水時一起搖頭
+        if (jd.A) { if (t > bellyT) jd.A.pose('No', t - bellyT); else if (t > jd.T0) jd.A.pose('Yes', t - jd.T0); else jd.A.pose('Idle', t + jd.x); }
       });
       const hype = Math.max(peak(t, times, 0, 1.2), t > last ? 1 : 0);
       cdat.forEach((c, i) => crowd.setMatrixAt(i, m4.makeTranslation(c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.15 * hype, c.z)));
@@ -490,10 +514,16 @@ function octopus(X) {
   for (let i = 0; i < 8; i++) { const r = mesh(new THREE.DodecahedronGeometry(R.range(0.6, 1.4)), mat('#5a6a70', { r: 0.9, flat: true }), R.range(-10, 10), 0.2, R.range(-12, -4), S); r.scale.y = 0.6; }
   const weeds = Array.from({ length: 12 }, (_, i) => { const x = (i < 6 ? -1 : 1) * R.range(3, 7), z = R.range(-6, 1), segs = []; let parent = group(S, x, 0, z); for (let j = 0; j < 8; j++) { const s2 = group(parent, 0, j ? 0.35 : 0, 0); mesh(capsule(0.05, 0.3, 4, 6), mat('#2f9a5a', { r: 0.7 }), 0, 0.17, 0, s2, false); segs.push(s2); parent = s2; } return { segs, ph: R() * 6 }; });
   // 魚群
-  const fishN = 40, fishGeo = new THREE.ConeGeometry(0.07, 0.3, 6); fishGeo.rotateZ(-Math.PI / 2);
-  const fish = new THREE.InstancedMesh(fishGeo, mat('#ffffff', { r: 0.3, cc: 1, m: 0.3 }), fishN), fdat = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
-  for (let i = 0; i < fishN; i++) { fdat.push({ r: R.range(5, 7), y: R.range(2.5, 4.5), ph: R() * TAU, sp: R.range(0.25, 0.32) }); fish.setColorAt(i, new THREE.Color(R.pick(['#ffd34d', '#4ad0ff', '#ff8a5a']))); }
-  S.add(fish);
+  // CC0 魚模型烤成靜態網格後大量複製（每個部位一個 InstancedMesh，身體依每條魚上色）；沒有模型就用圓錐
+  const fishN = 40, fdat = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const fParts = bakeParts('fish', { length: 0.36, yaw: Math.PI / 2 });
+  const fishes = fParts ? fParts.map(p => {
+    if (p.name === 'Fish_Main' && !p.white) { p.white = p.material.clone(); p.white.color.set('#ffffff'); }
+    const im = new THREE.InstancedMesh(p.geometry, p.name === 'Fish_Main' ? p.white : p.material, fishN); im.userData.keepRes = true; im.userData.body = p.name === 'Fish_Main'; return im;
+  }) : (() => { const g = new THREE.ConeGeometry(0.07, 0.3, 6); g.rotateZ(-Math.PI / 2); const im = new THREE.InstancedMesh(g, mat('#ffffff', { r: 0.3, cc: 1, m: 0.3 }), fishN); im.userData.body = true; return [im]; })();
+  const fishY = fParts ? -0.18 : 0;
+  for (let i = 0; i < fishN; i++) { fdat.push({ r: R.range(5, 7), y: R.range(2.5, 4.5), ph: R() * TAU, sp: R.range(0.25, 0.32) }); const c = new THREE.Color(R.pick(['#ffd34d', '#4ad0ff', '#ff8a5a'])); fishes.forEach(im => { if (im.userData.body) im.setColorAt(i, c); }); }
+  fishes.forEach(im => S.add(im));
   const bubbles = new Particles(800, { shape: 'glow', fadeIn: 0.05, fadeOut: 0.85, drag: 0 });
   for (let i = 0; i < 800; i++) bubbles.add([R.range(-8, 8), R.range(0, 1), R.range(-8, 2)], [R.range(-0.05, 0.05), R.range(0.6, 1.2), 0], -8 + R() * (dur + 8), R.range(6, 9), R.range(0.03, 0.08), '#dff8ff', 1.2);
   const plank = new Particles(400, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
@@ -578,8 +608,8 @@ function octopus(X) {
       }
       tent.instanceMatrix.needsUpdate = true;
       weeds.forEach(w => w.segs.forEach((s2, j) => { s2.rotation.z = 0.12 * Math.sin(t * 1.3 + w.ph + j * 0.5); s2.rotation.x = 0.08 * Math.sin(t * 1.1 + w.ph * 2 + j * 0.4); }));
-      fdat.forEach((f, i) => { const a = f.ph + t * f.sp * (1 + flee * 4), x = Math.cos(a) * f.r, z = -2 + Math.sin(a) * f.r * 0.6; m4.compose(tmp.set(x, f.y + 0.2 * Math.sin(t * 2 + i), z), q.setFromEuler(new THREE.Euler(0, -a - Math.PI / 2 + 0.25 * Math.sin(t * 9 + i), 0)), sc.set(1, 1, 1)); fish.setMatrixAt(i, m4); });
-      fish.instanceMatrix.needsUpdate = true;
+      fdat.forEach((f, i) => { const a = f.ph + t * f.sp * (1 + flee * 4), x = Math.cos(a) * f.r, z = -2 + Math.sin(a) * f.r * 0.6; m4.compose(tmp.set(x, f.y + fishY + 0.2 * Math.sin(t * 2 + i), z), q.setFromEuler(new THREE.Euler(0, -a - Math.PI / 2 + 0.25 * Math.sin(t * 9 + i), 0)), sc.set(1, 1, 1)); fishes.forEach(im => im.setMatrixAt(i, m4)); });
+      fishes.forEach(im => { im.instanceMatrix.needsUpdate = true; });
       shafts.forEach((b, i) => { b.material.uniforms.o.value = 0.6 + 0.4 * Math.sin(t * 0.7 + i * 1.3); });
       bubbles.update(t); plank.update(t); ink.update(t); sp.update(t);
       const dark = smooth(seg(t, inkT + 0.15, inkT + 0.6)) * (1 - 0.6 * smooth(seg(t, inkT + 1.2, dur)));

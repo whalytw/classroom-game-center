@@ -6,6 +6,7 @@ import {
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
 } from './bg-3d-kit.js?v=bg1';
+import { makeActor } from './bg-3d-models.js?v=bg1';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -272,6 +273,13 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
    3. 鬥牛場：公牛刨地衝刺 → 慢動作穿過紅布 → 紅布翻面露出號碼「Olé!」→ 最後一頭撞上圍欄
    ====================================================================== */
 function makeBull() {
+  // 有 CC0 模型就用模型（面向 +x），沒有就用下面程式產生的公牛
+  const A = makeActor('bull', { length: 2.5, yaw: Math.PI / 2 });
+  if (A) {
+    const b = new THREE.Group(); b.add(A.root);
+    const head = group(b, 1.1, 1.25, 0), tail = group(b, -1.1, 1.2, 0), legs = [0, 1, 2, 3].map(() => group(b));
+    return { b, head, legs, tail, A };
+  }
   const b = new THREE.Group(), hide = mat('#3a2216', { r: 0.6, cc: 0.1, sheen: '#7a5a40' }), dark = mat('#1c100a', { r: 0.7 });
   const body = mesh(capsule(0.55, 1.1, 8, 20), hide, 0, 1.05, 0, b); body.rotation.z = Math.PI / 2;
   mesh(sphere(0.62, 28, 20), hide, 0.55, 1.2, 0, b).scale.set(1, 1.05, 1.1);
@@ -393,8 +401,16 @@ function bull(X) {
       const turn = i > 0 ? ease.inOut(seg(t, times[i - 1] + 0.9, times[i - 1] + 1.5)) : 1;
       B.b.rotation.y = dir > 0 ? (i > 0 ? Math.PI * (1 - turn) : 0) : Math.PI * turn;
       const gallop = charging && !crashed ? t * 14 : 0, paw = !charging && t > T0 - 1.95 ? Math.sin(t * 18) : 0;
+      if (B.A) {
+        // 模型動作：刨地（踢腿）→ 奔馳（步伐跟著實際跑的距離，慢動作時腳也變慢）→ 撞牆倒地
+        const run = Math.abs(P.x + 7.2 * dir);
+        if (crashed) B.A.blend([['Death', (t - crashT) * 1.2, 1, false]]);
+        else if (charging) B.A.pose('Gallop', run / 3.2 * B.A.dur('Gallop'));
+        else if (t > T0 - 1.95) B.A.pose('Attack_Kick', (t - (T0 - 1.95)) * 1.6);
+        else B.A.pose('Idle_Headlow', t);
+      }
       B.legs.forEach((l, j) => { l.rotation.z = (j % 2 ? 1 : -1) * Math.sin(gallop + (j > 1 ? 1.6 : 0)) * (charging ? 0.7 : 0) + (j === 0 ? paw * 0.6 : 0); });
-      B.b.position.y = charging && !crashed ? Math.abs(Math.sin(gallop)) * 0.12 : 0;
+      B.b.position.y = !B.A && charging && !crashed ? Math.abs(Math.sin(gallop)) * 0.12 : 0;
       B.head.rotation.z = charging ? -0.35 : -0.15 + 0.1 * Math.sin(t * 3);
       B.tail.rotation.z = Math.sin(t * 9) * 0.5;
       if (crashed) { const u = seg(t, crashT, crashT + 0.5); B.b.rotation.x = 0; B.b.scale.set(1 - 0.25 * bell(seg(t, crashT, crashT + 0.25)), 1 + 0.15 * bell(seg(t, crashT, crashT + 0.25)), 1); B.head.rotation.x = Math.sin(t * 5) * 0.2 * u; }
@@ -431,6 +447,12 @@ function bull(X) {
    4. 母雞下蛋：用力 → 噗！蛋滾出來 → 裂縫透光 → 蛋殼彈開、號碼球升起 → 最後母雞累到昏倒
    ====================================================================== */
 function makeHen() {
+  const A = makeActor('chicken', { height: 1.55, yaw: Math.PI / 2 });
+  if (A) {
+    const h = new THREE.Group(), body = group(h); body.add(A.root);
+    const head = group(body, 0.5, 1.2, 0), wings = [group(body), group(body)], legs = [group(h), group(h)], beak = group(head);
+    return { h, body, head, wings, legs, beak, A };
+  }
   const h = new THREE.Group(), white = mat('#fbf7ef', { r: 0.7, sheen: '#ffffff' }), red = mat('#e8262f', { r: 0.4, cc: 0.4 }), orange = mat('#ffa21f', { r: 0.4 });
   const body = group(h);
   mesh(sphere(0.75, 32, 24), white, 0, 0.75, 0, body).scale.set(1.15, 0.9, 1);
@@ -522,6 +544,15 @@ function hen(X) {
       Hn.head.rotation.z = 0.15 * Math.sin(t * 4) + strain * 0.3;
       Hn.wings.forEach((w, j) => { w.rotation.x = (j ? -1 : 1) * (0.2 + 0.9 * Math.max(plop, faint > 0 ? 0 : bell(seg(t, last + 0.2, last + 0.9))) * Math.abs(Math.sin(t * 25))); });
       Hn.legs.forEach((l, j) => { l.rotation.z = faint * (j ? 0.5 : 0.8) * Math.sin(t * 8 + j); });
+      if (Hn.A) {
+        // 模型動作：用力時搖頭（No）、蛋噗出來那下跳一下、最後跳舞慶祝 → 昏倒
+        const plopI = times.findIndex(T0 => t > T0 - 0.62 && t < T0 - 0.2);
+        if (faint > 0) Hn.A.pose('Death', (t - (last + 1.0)) * 1.2, false);
+        else if (plopI >= 0) Hn.A.pose('Jump', (t - (times[plopI] - 0.62)) * 1.0, false);
+        else if (strain > 0.15) Hn.A.pose('No', t * 1.6);
+        else if (t > last + 0.2) Hn.A.pose('Dance', t);
+        else Hn.A.pose('Idle', t);
+      }
       sweat.visible = strain > 0.2; sweat.position.set(-0.4, 2.2 + 0.1 * Math.sin(t * 6), -0.2); sweat.quaternion.copy(cam.quaternion);
       stars.forEach((s, j) => { const on = t > last + 1.4; s.visible = on; const a = t * 4 + j * TAU / 3; s.position.set(0.15 + Math.cos(a) * 0.5, 2.25, -0.3 + Math.sin(a) * 0.5); s.quaternion.copy(cam.quaternion); });
       eggs.forEach(o => {

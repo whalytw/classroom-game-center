@@ -4,6 +4,7 @@
 import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg1';
 import { Hud, PX, hitFx, seg } from './bg-3d-kit.js?v=bg1';
 import { META } from './bg-anim-meta.js?v=bg1';
+import { preloadModels } from './bg-3d-models.js?v=bg1';
 import { SCENES as A1 } from './bg-3d-a1.js?v=bg1';
 import { SCENES as A2 } from './bg-3d-a2.js?v=bg1';
 import { SCENES as A3 } from './bg-3d-a3.js?v=bg1';
@@ -15,6 +16,7 @@ export class Player3D {
   constructor(canvas) {
     this.engine = new Engine(canvas);
     this.inst = null; this.hud = null;
+    this.models = preloadModels();   // 動物模型在背景載入；還沒好時場景自動改用程式產生的動物
   }
   has(id) { return !!SCENES[id]; }
   start(id, nums, max, seed) {
