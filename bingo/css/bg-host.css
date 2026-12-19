@@ -167,3 +167,5 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-rel { border: 0; background: transparent; color: #5d7698; font-size: .9rem; }
 .bh-rfoot { margin-top: 8px; display: flex; justify-content: flex-end; }
 .bh-rst i + i { margin-left: -4px; }
+.bh-phase .bh-bgm { margin-left: auto; font-style: normal; font-weight: 800; color: #9fd8ff; font-size: 1rem; letter-spacing: .08em; opacity: .85; animation: bh-bgm 2.4s ease-in-out infinite; }
+@keyframes bh-bgm { 50% { opacity: .5; } }

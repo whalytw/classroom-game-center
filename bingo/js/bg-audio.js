@@ -36,7 +36,7 @@ function buildChain() {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export function setVolume(v) { vol = v; if (master) master.gain.value = v; if (!v) stopMusic(); }
+export function setVolume(v) { vol = v; if (master) master.gain.value = v; if (!v) { stopMusic(); stopBgm(0.2); } }
 
 /* ---------- 基本積木 ---------- */
 // 輸出口：定位（-1 左～1 右）＋殘響量；bus 給配樂用（可整條關掉）
@@ -186,6 +186,7 @@ const SFX = {
   water: () => { for (let i = 0; i < 8; i++) osc({ f: 500 + ((i * 41) % 7) * 140, f1: 1300 + i * 60, dur: 0.06, g: 0.07, at: i * 0.06, wet: 0.45, pan: ((i * 3) % 5) / 2.5 - 1 }); nz({ dur: 1, g: 0.2, f: 1200, q: 0.6, wet: 0.5 }); },
   flame: () => { nz({ dur: 1.2, g: 0.35, f: 300, f1: 1400, type: 'lowpass', a: 0.05, wet: 0.35 }); sub(0, 0.25, 90, 0.8); },
   flip: () => nz({ dur: 0.12, g: 0.25, f: 1500, f1: 3500, q: 1.2 }),
+  fwork: () => { osc({ f: 90, f1: 40, dur: 0.5, g: 0.22, wet: 0.5 }); nz({ dur: 0.35, g: 0.28, f: 700, f1: 200, type: 'lowpass', wet: 0.55 }); for (let i = 0; i < 9; i++) nz({ dur: 0.03, g: 0.07, f: 4000 + (i % 3) * 1500, q: 4, at: 0.25 + i * 0.045 + ((i * 7) % 5) * 0.01, pan: ((i * 5) % 9) / 4.5 - 1, wet: 0.4 }); },
   zap: () => { osc({ type: 'sawtooth', f: 900, f1: 90, dur: 0.25, g: 0.08, lp: 3000 }); nz({ dur: 0.2, g: 0.2, f: 5000, type: 'highpass' }); }
 };
 export function sfx(name, ...args) {
@@ -366,5 +367,162 @@ export async function renderMusicStats(mood, dur, hits = [], song = 0) {
       out.push([+(Math.sqrt(sum / (2 * win))).toFixed(3), +pk.toFixed(2)]); if (pk > peak) peak = pk;
     }
     return { events: ev.length, peak: +peak.toFixed(3), win: out };
+  } finally { [ac, master, comp, dry, rev, noiseBuf] = keep; }
+}
+
+/* ---------- 答題配樂：大螢幕在選號、作答時輪播（15 首，每輪隨機一首） ----------
+   每首是 8 小節的循環：和弦進行＋低音＋輕鼓＋旋律（旋律依種子產生，同一首每次都一樣）。
+   音量比開獎配樂小、節奏穩定不搶戲，讓同學專心想題目。 */
+const BGM_GROOVES = {
+  none:   { k: '', s: '', h: '' },
+  soft:   { k: 'X.......X.......', s: '', h: '..X...X...X...X.' },
+  four:   { k: 'X...X...X...X...', s: '....X.......X...', h: '..X...X...X...X.' },
+  lofi:   { k: 'X......X..X.....', s: '....X.......X...', h: 'X.X.X.X.X.X.X.X.', swing: 0.3 },
+  bossa:  { k: 'X..X....X..X....', s: '..X..X....X..X..', h: 'X.X.X.X.X.X.X.X.', rim: true },
+  shuffle:{ k: 'X.....X.X.......', s: '....X.......X...', h: 'X.X.X.X.X.X.X.X.', swing: 0.33 },
+  march:  { k: 'X.......X.......', s: '....X..x....X..x', h: 'X...X...X...X...' },
+  chip:   { k: 'X...X...X...X...', s: '....X.......X..x', h: 'XXXXXXXXXXXXXXXX' }
+};
+const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], MIX = [0, 2, 4, 5, 7, 9, 10];
+export const BGM = [
+  { name: '午後散步', g: 1.14,     bpm: 96,  root: 60, scale: MAJ, prog: [0, 5, 3, 4],             lead: 'marimba', bass: 'walk',  pad: 'soft', groove: 'soft',    seed: 11 },
+  { name: '鉛筆沙沙', g: 0.8,     bpm: 78,  root: 53, scale: MAJ, prog: [1, 4, 0, 5],             lead: 'ep',      bass: 'hold',  pad: 'ep',   groove: 'lofi',    seed: 23, sev: true },
+  { name: '思考泡泡', g: 1.56,     bpm: 88,  root: 67, scale: MAJ, prog: [0, 3, 0, 4],             lead: 'box',     bass: 'pulse', pad: 'soft', groove: 'none',    seed: 37 },
+  { name: '小小偵探', g: 1.25,     bpm: 104, root: 50, scale: DOR, prog: [0, 0, 3, 4],             lead: 'pluck',   bass: 'walk',  pad: 'stab', groove: 'shuffle', seed: 41 },
+  { name: '像素冒險', g: 1.14,     bpm: 128, root: 57, scale: MIN, prog: [0, 5, 2, 6],             lead: 'chip',    bass: 'pulse', pad: 'arp',  groove: 'chip',    seed: 53 },
+  { name: '雲朵棉花糖', g: 0.8,   bpm: 72,  root: 63, scale: MAJ, prog: [0, 4, 5, 3],             lead: 'flute',   bass: 'hold',  pad: 'soft', groove: 'none',    seed: 67 },
+  { name: '森林早晨', g: 1.25,     bpm: 100, root: 55, scale: MAJ, prog: [0, 3, 4, 0, 5, 3, 1, 4], lead: 'flute',   bass: 'pulse', pad: 'arp',  groove: 'soft',    seed: 71 },
+  { name: '計算機恰恰', g: 1.04,   bpm: 116, root: 57, scale: MIN, prog: [0, 3, 6, 2],             lead: 'marimba', bass: 'bossa', pad: 'stab', groove: 'bossa',   seed: 83 },
+  { name: '星空自習室', g: 0.83,   bpm: 84,  root: 52, scale: MIN, prog: [0, 5, 3, 4],             lead: 'box',     bass: 'hold',  pad: 'arp',  groove: 'soft',    seed: 97, sev: true },
+  { name: '爵士貓咪', g: 1.25,     bpm: 112, root: 58, scale: MIX, prog: [1, 4, 0, 0],             lead: 'ep',      bass: 'walk',  pad: 'stab', groove: 'shuffle', seed: 101, sev: true },
+  { name: '跳格子', g: 1.14,       bpm: 124, root: 60, scale: MAJ, prog: [0, 4, 5, 3],             lead: 'box',     bass: 'pulse', pad: 'stab', groove: 'four',    seed: 113 },
+  { name: '海邊微風', g: 1.14,     bpm: 92,  root: 53, scale: MAJ, prog: [0, 1, 4, 0],             lead: 'ep',      bass: 'bossa', pad: 'ep',   groove: 'bossa',   seed: 127, sev: true },
+  { name: '機器人練習曲', g: 1.39, bpm: 120, root: 50, scale: MIN, prog: [0, 6, 5, 4],             lead: 'chip',    bass: 'pulse', pad: 'arp',  groove: 'march',   seed: 131 },
+  { name: '蜂蜜鬆餅', g: 0.96,     bpm: 106, root: 64, scale: MAJ, prog: [0, 5, 1, 4],             lead: 'marimba', bass: 'walk',  pad: 'soft', groove: 'shuffle', seed: 149 },
+  { name: '專注模式', g: 0.83,     bpm: 90,  root: 57, scale: MIN, prog: [0, 0, 5, 6, 0, 0, 3, 4], lead: 'pluck',   bass: 'hold',  pad: 'arp',  groove: 'lofi',    seed: 157 }
+];
+export const BGM_N = BGM.length;
+// 答題配樂用的樂器（比開獎配樂柔和）
+function ep(f, at, g, dur, pan, bus) { osc({ f, at, g, dur, a: 0.006, pan, wet: 0.3, bus }); osc({ f: f * 2, at, g: g * 0.3, dur: dur * 0.45, a: 0.004, pan, wet: 0.3, bus }); osc({ type: 'triangle', f: f * 4, at, g: g * 0.06, dur: 0.12, a: 0.002, pan, wet: 0.3, bus }); }
+function flute(f, at, g, dur, pan, bus) { osc({ type: 'triangle', f, at, g, dur, a: 0.06, lp: 2400, curve: 'lin', pan, wet: 0.4, bus }); osc({ f: f * 2, at, g: g * 0.12, dur, a: 0.08, curve: 'lin', pan, wet: 0.4, bus }); nz({ dur: 0.08, g: g * 0.25, f: f * 3, q: 3, at, wet: 0.3, pan, bus }); }
+function composeLoop(T) {
+  const beat = 60 / T.bpm, step = beat / 4, bar = beat * 4, bars = 8, L = bar * bars;
+  const G = BGM_GROOVES[T.groove] || BGM_GROOVES.none, R = seededRnd(T.seed);
+  const ev = [], E = (s, fn) => ev.push({ s, fn });
+  const n = T.scale.length, note = deg => T.root + T.scale[((deg % n) + n) % n] + 12 * Math.floor(deg / n);
+  const chordOf = b => T.prog[Math.floor(b * T.prog.length / bars) % T.prog.length];
+  const swing = i => (G.swing && i % 2 ? G.swing * beat / 2 : 0);
+  // 旋律：兩小節一個動機（相對於當下和弦的音階級數），A A' B A'' 排成 8 小節；強拍落在和弦音上
+  const motif = () => {
+    const m = []; let d = [0, 2, 4][Math.floor(R() * 3)], hold = 0;
+    for (let i = 0; i < 16; i++) {
+      if (hold) { hold--; m.push(null); continue; }
+      if (R() < (i % 4 === 0 ? 0.08 : 0.32)) { m.push(null); continue; }
+      d += [-2, -1, -1, 1, 1, 2, 0][Math.floor(R() * 7)];
+      d = Math.max(-1, Math.min(8, d));
+      if (i % 4 === 0) d = [0, 2, 4, 7].reduce((a, c) => Math.abs(c - d) < Math.abs(a - d) ? c : a, 0);
+      m.push(d);
+      if (R() < 0.25) hold = 1;
+    }
+    return m;
+  };
+  const A = motif(), B = motif(), A2 = A.slice(0, 8).concat(motif().slice(8));
+  const end = A.slice(0, 12).concat([2, null, 0, null]);
+  const mel = [A, A2, B, end];
+  for (let b = 0; b < bars; b++) {
+    const s0 = b * bar, d = chordOf(b), tones = T.sev ? [0, 2, 4, 6] : [0, 2, 4];
+    // 和弦
+    if (T.pad === 'soft') E(s0, (a, bus) => tones.forEach((k, i) => osc({ type: 'triangle', f: mtof(note(d + k)), at: a, dur: bar * 0.98, g: 0.022, a: 0.35, curve: 'lin', lp: 1500, pan: (i - 1.5) * 0.3, wet: 0.5, bus })));
+    if (T.pad === 'ep') [0, 1.5, 2.5].forEach(x => E(s0 + x * beat, (a, bus) => tones.forEach((k, i) => ep(mtof(note(d + k)), a, 0.024, beat * 1.3, (i - 1.5) * 0.3, bus))));
+    if (T.pad === 'stab') [1, 3].forEach(x => E(s0 + x * beat + swing(1), (a, bus) => tones.forEach((k, i) => pluck(mtof(note(d + k)), a, 0.03, 0.22, (i - 1.5) * 0.3, bus))));
+    if (T.pad === 'arp') for (let j = 0; j < 8; j++) { const k = [0, 2, 4, 7, 4, 2, 4, 7][j]; E(s0 + j * beat / 2 + swing(j), (a, bus) => osc({ type: T.lead === 'chip' ? 'square' : 'triangle', f: mtof(note(d + k)), at: a, dur: beat * 0.45, g: T.lead === 'chip' ? 0.012 : 0.025, a: 0.004, lp: 2200, pan: (j % 2 ? 0.35 : -0.35), wet: 0.35, bus })); }
+    // 低音
+    for (let j = 0; j < 4; j++) {
+      const s = s0 + j * beat;
+      if (T.bass === 'hold') { if (j === 0) E(s, (a, bus) => osc({ f: mtof(note(d) - 24), at: a, dur: bar * 0.95, g: 0.1, a: 0.04, curve: 'lin', wet: 0.08, bus })); continue; }
+      if (T.bass === 'bossa') { [[0, 0], [1.5, 4], [2, 4], [3.5, 0]].forEach(([x, k]) => { if (Math.floor(x) === j) E(s0 + x * beat, (a, bus) => osc({ type: 'triangle', f: mtof(note(d + k) - 24), at: a, dur: beat * 0.7, g: 0.12, a: 0.006, lp: 700, wet: 0.08, bus })); }); continue; }
+      const k = T.bass === 'walk' ? [0, 2, 4, 5][j] : 0, oct = T.bass === 'pulse' && j % 2 ? -12 : -24;
+      E(s, (a, bus) => osc({ type: 'triangle', f: mtof(note(d + k) + oct), at: a, dur: beat * 0.8, g: 0.11, a: 0.008, lp: 650, wet: 0.08, bus }));
+    }
+    // 鼓（很輕）
+    for (let i = 0; i < 16; i++) {
+      const s = s0 + i * step + (i % 4 === 2 ? swing(1) : 0);
+      if (G.k[i] === 'X') E(s, (a, bus) => kick(a, 0.2, bus));
+      if (G.s[i] === 'X') E(s, (a, bus) => G.rim ? osc({ type: 'triangle', f: 1700, at: a, dur: 0.04, g: 0.05, wet: 0.2, bus }) : snare(a, 0.06, bus));
+      else if (G.s[i] === 'x') E(s, (a, bus) => snare(a, 0.025, bus));
+      if (G.h[i] === 'X') E(s, (a, bus) => hat(a, i % 2 ? 0.014 : 0.022, false, bus));
+    }
+    // 旋律
+    const m = mel[Math.floor(b / 2)];
+    for (let i = 0; i < 8; i++) {
+      const rel = m[(b % 2) * 8 + i]; if (rel == null) continue;
+      const nextRest = m[(b % 2) * 8 + i + 1] === null, len = beat / 2 * (nextRest ? 1.8 : 0.95);
+      const f = mtof(note(d + rel) + 12), s = s0 + i * beat / 2 + swing(i), pan = ((i + b) % 3 - 1) * 0.3;
+      if (T.lead === 'marimba') E(s, (a, bus) => marimba(f, a, 0.07, pan, bus));
+      else if (T.lead === 'ep') E(s, (a, bus) => ep(f, a, 0.05, len * 1.4, pan, bus));
+      else if (T.lead === 'box') E(s, (a, bus) => bell(f * 2, a, 0.03, 1.1, pan, bus));
+      else if (T.lead === 'flute') E(s, (a, bus) => flute(f, a, 0.045, len, pan, bus));
+      else if (T.lead === 'chip') E(s, (a, bus) => osc({ type: 'square', f, at: a, dur: len * 0.8, g: 0.022, a: 0.003, lp: 3000, wet: 0.25, pan, bus }));
+      else E(s, (a, bus) => pluck(f, a, 0.07, 0.5, pan, bus));
+    }
+    // 每兩小節頭一個小亮點
+    if (b % 2 === 0 && b) E(s0, (a, bus) => bell(mtof(note(d + 7) + 24), a, 0.012, 1.4, 0.5, bus));
+  }
+  ev.sort((x, y) => x.s - y.s);
+  return { ev, L };
+}
+function seededRnd(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const BGM_GAIN = 0.6;   // 每首再乘上自己的 g（離線量過音量後調成差不多大聲）
+let curBgm = null;
+export function stopBgm(fade = 0.8) {
+  if (!curBgm || !ac) { curBgm = null; return; }
+  const m = curBgm; curBgm = null;
+  clearInterval(m.timer);
+  try { m.gain.gain.cancelScheduledValues(ac.currentTime); m.gain.gain.setValueAtTime(m.gain.gain.value, ac.currentTime); m.gain.gain.linearRampToValueAtTime(0, ac.currentTime + fade); } catch { /* 略過 */ }
+  setTimeout(() => { try { m.gain.disconnect(); m.revIn.disconnect(); } catch { /* 略過 */ } }, fade * 1000 + 2500);
+}
+export const bgmPlaying = () => curBgm ? curBgm.track : -1;
+/* 播第 track 首（循環到 stopBgm 為止）；同一首已在播就不重來 */
+export function bgm(track) {
+  if (!ac || !vol) return;
+  track = ((track | 0) % BGM_N + BGM_N) % BGM_N;
+  if (curBgm && curBgm.track === track) return;
+  stopBgm(0.6);
+  const { ev, L } = composeLoop(BGM[track]);
+  const gain = ac.createGain(); gain.connect(master);
+  const revIn = ac.createGain(); revIn.connect(rev);
+  const bus = { dry: gain, rev: revIn };
+  const t0 = ac.currentTime + 0.15;
+  gain.gain.setValueAtTime(0, ac.currentTime); gain.gain.linearRampToValueAtTime(BGM_GAIN * (BGM[track].g || 1), t0 + 1.5);
+  const m = curBgm = { gain, revIn, timer: 0, track };
+  let i = 0, loop = 0;
+  const pump = () => {
+    if (curBgm !== m) return;
+    const now = ac.currentTime;
+    for (let guard = 0; guard < 400; guard++) {
+      const e = ev[i], at = t0 + loop * L + e.s;
+      if (at >= now + LOOK) break;
+      if (at >= now - 0.03) { try { e.fn(Math.max(0, at - now), bus, 0); } catch (err) { console.warn('答題配樂失敗', err); } }
+      if (++i >= ev.length) { i = 0; loop++; }
+    }
+  };
+  pump();
+  m.timer = setInterval(pump, 250);
+}
+/* 開發檢查用：離線算出答題配樂（循環兩次），回傳峰值與平均音量 */
+export async function renderBgmStats(track) {
+  const keep = [ac, master, comp, dry, rev, noiseBuf];
+  const { ev, L } = composeLoop(BGM[track]);
+  const sr = 22050, oc = new OfflineAudioContext(2, Math.ceil(sr * (L * 2 + 2)), sr);
+  try {
+    ac = oc; buildChain();
+    const gain = ac.createGain(); gain.gain.value = BGM_GAIN * (BGM[track].g || 1); gain.connect(master);
+    const revIn = ac.createGain(); revIn.connect(rev);
+    const bus = { dry: gain, rev: revIn };
+    for (let loop = 0; loop < 2; loop++) ev.forEach(e => e.fn(loop * L + e.s, bus, 0));
+    const buf = await oc.startRendering(), d = buf.getChannelData(0);
+    let peak = 0, sum = 0;
+    for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += d[i] * d[i]; }
+    return { name: BGM[track].name, loopSec: +L.toFixed(1), events: ev.length, peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(3) };
   } finally { [ac, master, comp, dry, rev, noiseBuf] = keep; }
 }

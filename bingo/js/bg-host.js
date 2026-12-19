@@ -5,12 +5,13 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg5';
+import { connect, isPermissionError } from './bg-net.js?v=bg6';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg5';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg5';
-import { STYLES } from './bg-board.js?v=bg5';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg5';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg6';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg6';
+import { STYLES } from './bg-board.js?v=bg6';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg6';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg6';
 
 const LG = window.LG;
 const $ = id => document.getElementById(id);
@@ -21,6 +22,7 @@ let net, uid, pass, room, joinToken, studentUrl;
 let gs = null, draft = null, players = {}, active = {}, boards = {}, answers = {};
 let view = 'live', showQR = true, hostOk = true, lastLobby = '';
 const show = new DrawShow(document.body);
+const award = new AwardShow(document.body);   // 遊戲結束的頒獎典禮
 const BOOKS = LG.BOOKS;
 const S = () => sanitize(gs?.settings, BOOKS, READY_ANIMS);
 window.addEventListener('pointerup', () => unlockAudio(), { capture: true });
@@ -100,7 +102,7 @@ function onState() {
   $('setForm').classList.toggle('locked', st === 'playing');
   document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'playing' || !hostOk || el.dataset.soon === '1'; });
   if (st !== lastStatus) {
-    if (st === 'finished') { setView('result'); sfx('fanfare'); }
+    if (st === 'finished') setView('result');   // 頒獎典禮蓋在上面，播完就看到排行榜
     if (st === 'playing' && lastStatus) { setQR(false); setView('live'); }
     lastStatus = st;
   }
@@ -109,6 +111,7 @@ function onState() {
   renderBoard();
   renderPhase();
   playDraw();
+  playAward();
   if (view === 'result') renderResult();
 }
 
@@ -171,14 +174,33 @@ async function endGame(auto = false) {
   if (ending || status() !== 'playing') return;
   if (!auto && !confirm('確定結束這一局？\n還沒完成的同學依目前連線數排名。')) return;
   ending = true;
-  try { await net.update(`gameState/${room}`, { status: 'finished', endedAt: net.TS, updatedAt: net.TS }); }
+  try { await net.update(`gameState/${room}`, { status: 'finished', st: compactOf(currentStandings()), endedAt: net.TS, updatedAt: net.TS }); }
   finally { ending = false; }
+}
+
+/* 寫進 gameState.st 的精簡成績（平板讀這份顯示名次、頒獎典禮）：s 座號、l 連線、f 完成輪、r 名次、p 答題分 */
+function compactOf(st) {
+  const out = {};
+  st.forEach(e => { out[e.uid] = { s: e.seat, l: e.lines, f: e.fin || 0, r: e.rank || 0, p: e.pts }; });
+  return Object.keys(out).length ? out : null;
+}
+
+/* ---------- 頒獎典禮：結束後 1.5 秒開始，全班同步 ---------- */
+const AWARD_DELAY = 1500;
+function playAward() {
+  if (status() !== 'finished') { if (award.playing) award.stop(); return; }
+  const end = Number(gs.endedAt);
+  if (!end) return;
+  const data = awardList(gs.st), plan = awardPlan(data.list.length, data.mode), startAt = end + AWARD_DELAY;
+  if (net.now() > startAt + plan.dur * 1000) return;   // 已經播完（例如重新整理）
+  if (show.playing) show.stop();
+  award.play({ key: curGid() + ':award', data, startAt, now: () => net.now(), onEnd: () => setView('result') });
 }
 
 /* ---------- 每一輪的推進 ---------- */
 let busy = false;
 function tick() {
-  if (gs) renderClock();
+  if (gs) { renderClock(); syncBgm(); }
   document.querySelectorAll('[data-away]').forEach(el => { el.textContent = awayFor(el.dataset.away); });
   if (busy || !hostOk || status() !== 'playing') return;
   const r = round(), now = net.now();
@@ -234,12 +256,32 @@ async function finishRound(r) {
   const fin = st.filter(e => e.fin != null).length;
   const need = Math.min(s.top, Math.max(1, st.length));
   const over = (st.length && fin >= need) || drawn.length >= s.size * s.size;
-  const compact = {};
-  st.forEach(e => { compact[e.uid] = { l: e.lines, f: e.fin || 0, r: e.rank || 0, p: e.pts }; });
-  const upd = { drawn: numsToStr(drawn), hist: hist.map(numsToStr).join('|'), st: compact, updatedAt: net.TS };
+  const upd = { drawn: numsToStr(drawn), hist: hist.map(numsToStr).join('|'), st: compactOf(st), updatedAt: net.TS };
   if (over) Object.assign(upd, { status: 'finished', endedAt: net.TS, round: Object.assign({}, r, { ph: 'done' }) });
   else { const now = net.now(); upd.round = { n: r.n + 1, ph: 'pick', t0: now + 800, t1: now + 800 + s.pick * 1000, nums: '', anim: '' }; }
   await net.update(`gameState/${room}`, upd);
+}
+
+/* ---------- 答題配樂：選號、作答時循環播放，每輪隨機換一首（不和上一輪同一首） ---------- */
+let bgmKey = '', bgmTrack = -1, lastBgm = -1, tickSec = 0;
+function syncBgm() {
+  const r = round();
+  if (status() !== 'playing' || !r || (r.ph !== 'pick' && r.ph !== 'quiz')) { if (bgmTrack >= 0) { stopBgm(); bgmTrack = -1; } return; }
+  const key = `${curGid()}:${r.n}`;
+  if (bgmKey !== key) {
+    bgmKey = key;
+    let t = Math.floor(Math.random() * BGM_N);
+    if (t === lastBgm) t = (t + 1 + Math.floor(Math.random() * (BGM_N - 1))) % BGM_N;
+    lastBgm = bgmTrack = t;
+  }
+  if (bgmTrack < 0) bgmTrack = lastBgm;
+  bgm(bgmTrack);
+  // 作答剩最後 5 秒：每秒滴一聲提醒
+  const now = net.now();
+  if (r.ph === 'quiz' && now >= r.t0) {
+    const left = Math.ceil((r.t1 - now) / 1000);
+    if (left >= 1 && left <= 5 && left !== tickSec) { tickSec = left; sfx('count'); }
+  }
 }
 
 /* ---------- 開獎動畫（大螢幕也播） ---------- */
@@ -316,7 +358,7 @@ function renderPhase() {
     draw: `<b>第 ${r.n} 輪｜開獎</b><span>本輪共作答 ${allQ} 題、答對 ${okQ} 題</span>`,
     done: `<b>第 ${r.n} 輪</b>`
   }[r.ph] || '';
-  el.innerHTML = text;
+  el.innerHTML = text + ((r.ph === 'pick' || r.ph === 'quiz') && bgmTrack >= 0 ? `<em class="bh-bgm">♪ ${BGM[bgmTrack].name}</em>` : '');
   el.className = 'bh-phase ' + r.ph;
 }
 function renderClock() {

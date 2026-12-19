@@ -159,3 +159,4 @@ body.swap .bj-boardwrap { order: 2; }
 .bj-res b.o { color: #4fe08a; box-shadow: inset 0 0 0 3px #4fe08a; }
 .bj-res b.x { color: #ff6b6b; box-shadow: inset 0 0 0 3px #ff6b6b; }
 .bj-res b.t { color: #9aa6b8; box-shadow: inset 0 0 0 3px #56627a; }
+.bg-pets { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }

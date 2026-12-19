@@ -38,7 +38,7 @@ export const LEAD = 3000;        // 第一輪開始前的倒數
 export const QUIZ_LEAD = 1800;   // 選號結束 → 題目出現
 export const QUIZ_GRACE = 1500;  // 作答時間到後，多等平板把答案送上來
 export const QUIZ_GAP = 7000;    // 連續作答時每題多給的時間（轉場、看正解）
-export const DRAW_LEAD = 1600;   // 結算 → 開獎動畫開始（畫面先變暗）
+export const DRAW_LEAD = 4600;   // 結算 → 開獎動畫開始（畫面先變暗 → 過場俏皮話 → 片名 → 動畫）
 export const DRAW_HOLD = 3500;   // 動畫結束後停留（看自己圈到哪裡）
 
 const arr = v => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.values(v) : []);

@@ -1,15 +1,15 @@
 /* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
-import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg5';
-import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg5';
-import { META } from './bg-anim-meta.js?v=bg5';
-import { preloadModels } from './bg-3d-models.js?v=bg5';
-import { SCENES as A1 } from './bg-3d-a1.js?v=bg5';
-import { SCENES as A2 } from './bg-3d-a2.js?v=bg5';
-import { SCENES as A3 } from './bg-3d-a3.js?v=bg5';
-import { SCENES as A4 } from './bg-3d-a4.js?v=bg5';
-import { SCENES as A5 } from './bg-3d-a5.js?v=bg5';
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg6';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg6';
+import { META } from './bg-anim-meta.js?v=bg6';
+import { preloadModels } from './bg-3d-models.js?v=bg6';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg6';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg6';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg6';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg6';
+import { SCENES as A5 } from './bg-3d-a5.js?v=bg6';
 
 export const SCENES = Object.assign({}, A1, A2, A3, A4, A5);
 
@@ -34,7 +34,7 @@ export class Player3D {
     if (inst.scene.userData.envI === undefined) inst.scene.environmentIntensity = 0.6; else inst.scene.environmentIntensity = inst.scene.userData.envI;
     this.hud = new Hud(nums, times, this.engine.env, Object.assign({ fx: o.hf | 0 }, inst.hud || {}));
     this.inst = inst; this.times = times; this.dur = dur;
-    // 預熱：開獎前有 1.6 秒空檔（DRAW_LEAD），趁這時把所有物件（含之後才出現的）的著色器編好、貼圖先上傳，
+    // 預熱：開獎前有幾秒空檔（DRAW_LEAD，畫面變暗、顯示過場俏皮話），趁這時把所有物件（含之後才出現的）的著色器編好、貼圖先上傳，
     // 避免動畫進行到一半第一次出現某物件時卡頓
     this.prewarm(inst.scene, inst.camera); this.prewarm(this.hud.scene, this.hud.camera);
     // 實際渲染幾個關鍵時刻（每個開獎瞬間、結尾），讓真正用到的著色器變體都先編好

@@ -2,14 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded } from './bg-common.js?v=bg5';
-import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg5';
+import { seeded, linesOf } from './bg-common.js?v=bg6';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg6';
 // 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
 const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
-import { META } from './bg-anim-meta.js?v=bg5';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg5';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg5';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg5';
+import { META } from './bg-anim-meta.js?v=bg6';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg6';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg6';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg6';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -540,7 +540,7 @@ const LEGACY = {
   ufo, dive, octopus, sword,
   dinopark: dinoegg   // 恐龍樂園沒有 2D 版，備援時借用恐龍蛋孵化
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg5';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg6';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
@@ -563,23 +563,58 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg5').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg6').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }
 
-/* ---------- 播放器：全螢幕 → 動畫 → 「本輪開出」字卡 → 淡出 ---------- */
+/* ---------- 開獎前的過場俏皮話（全班看到同一句：依這輪的 key 決定） ---------- */
+export const DRAW_LINES = [
+  ['😴', '睡醒了就準備要開獎了'],
+  ['💇', '號碼球正在梳頭髮，馬上出場'],
+  ['🍀', '深呼吸……好運正在載入中'],
+  ['🌀', '開獎機暖身中：左三圈、右三圈'],
+  ['👀', '別眨眼，好運不等人喔'],
+  ['👟', '號碼球說：等我穿好鞋子！'],
+  ['🌬️', '把好運吸進來，把霉運吐出去'],
+  ['🧚', '開獎小精靈正在搓手手'],
+  ['🚗', '幸運號碼在路上塞車，快到了'],
+  ['🙏', '手放胸口，默念你的號碼三次'],
+  ['🎢', '數學算完了，換心臟跳一下'],
+  ['🤫', '號碼球們吵著要先出場，安靜！'],
+  ['🥤', '喝口水、坐好，要開獎囉'],
+  ['🌈', '聽說今天是某人的幸運日？'],
+  ['🎲', '頭腦已經出力，現在換運氣上場'],
+  ['🥱', '打個哈欠、伸個懶腰，開獎啦'],
+  ['🐾', '貓咪剛踩過開獎機，結果難說喔'],
+  ['📣', '準備好要尖叫了嗎？'],
+  ['💃', '號碼球正在練習華麗的出場姿勢'],
+  ['🔋', '好運充電中……叮！充飽了']
+];
+const lineOf = key => { let h = 17; for (const ch of String(key)) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return DRAW_LINES[h % DRAW_LINES.length]; };
+const MSG_ON = -3.9, MSG_OFF = -1.0;   // 動畫開始前幾秒顯示過場俏皮話（DRAW_LEAD 要比 3.9 秒長）
+
+/* ---------- 播放器：全螢幕變暗 → 過場俏皮話 → 動畫 → 「本輪開出」字卡 → 淡出 ---------- */
 export class DrawShow {
   constructor(parent = document.body) {
     const el = this.el = document.createElement('div');
     el.className = 'bg-show hidden';
-    el.innerHTML = '<canvas class="c2d"></canvas><canvas class="c3d"></canvas><div class="bg-show-cap"><i></i><span><b></b><small></small></span></div><div class="bg-show-title"></div><div class="bg-show-sum"></div><div class="bg-show-load">開獎動畫載入中…</div>';
+    el.innerHTML = '<canvas class="c2d"></canvas><canvas class="c3d"></canvas><div class="bg-show-cap"><i></i><span><b></b><small></small></span></div><div class="bg-show-msg"><i></i><b></b></div><div class="bg-show-title"></div><div class="bg-show-sum"></div><div class="bg-show-load">開獎動畫載入中…</div>' +
+      '<button type="button" class="bg-show-mbtn" title="顯示／隱藏我的號碼表格"><i>▦</i><span>我的表格</span></button><div class="bg-mini"><div class="bg-mini-g"></div><button type="button" class="bg-mini-side" title="換到另一邊">⇆</button></div>';
     parent.appendChild(el);
     this.canvas = el.querySelector('.c2d');
     this.gl = el.querySelector('.c3d');
     this.cap = el.querySelector('.bg-show-cap');
     this.title = el.querySelector('.bg-show-title');
     this.sum = el.querySelector('.bg-show-sum');
+    // 平板：開獎時右上角按鈕叫出半透明的小號碼表格（位置左下／右下可換，記在這台平板）
+    this.mini = el.querySelector('.bg-mini'); this.miniG = el.querySelector('.bg-mini-g');
+    let pref = {};
+    try { pref = { on: localStorage.getItem('cgcBingo.mini') === '1', side: localStorage.getItem('cgcBingo.miniSide') === 'l' ? 'l' : 'r' }; } catch { pref = { on: false, side: 'r' }; }
+    this.miniOn = pref.on; this.miniSide = pref.side;
+    const save = () => { try { localStorage.setItem('cgcBingo.mini', this.miniOn ? '1' : '0'); localStorage.setItem('cgcBingo.miniSide', this.miniSide); } catch { /* 略過 */ } };
+    el.querySelector('.bg-show-mbtn').addEventListener('click', () => { this.miniOn = !this.miniOn; save(); this.miniLayout(); });
+    el.querySelector('.bg-mini-side').addEventListener('click', () => { this.miniSide = this.miniSide === 'l' ? 'r' : 'l'; save(); this.miniLayout(); });
     this.cur = null;
     this.raf = 0;
     this.p3d = null;      // Player3D（載入後才有）
@@ -603,7 +638,8 @@ export class DrawShow {
   }
   /* key：同一輪只播一次；startAt：動畫第 0 秒的時間（伺服器時間，毫秒）；now：取得伺服器時間的函式 */
   /* av：演出變化 0～2、ac：運鏡 0～2、hf：前景號碼球特效 0～9（大螢幕每輪抽好寫進 round，全班一樣） */
-  play({ key, id, nums, max, startAt, now, title, onEnd, av = 0, ac = 0, hf = 0, song }) {
+  /* board（平板才有）：{ cells 表格, n 邊長, marked 已開號碼 Set, wishes 希望號碼 }，開獎時可叫出小表格跟著圈號 */
+  play({ key, id, nums, max, startAt, now, title, onEnd, av = 0, ac = 0, hf = 0, song, board = null }) {
     if (this.cur && this.cur.key === key) return;
     this.endInst();
     const A = ANIMS[id] || ANIMS.slot, k = nums.length;
@@ -613,6 +649,11 @@ export class DrawShow {
     this.el.classList.remove('hidden', 'out', 'sumon', 'capon', 'is3d', 'loading');
     this.sum.innerHTML = '';
     this.title.innerHTML = title || '';
+    const [mi, mt] = lineOf(key);
+    this.el.querySelector('.bg-show-msg i').textContent = mi;
+    this.el.querySelector('.bg-show-msg b').textContent = mt;
+    this.el.classList.remove('msg');
+    this.buildMini(board, A.times(k));
     this.cap.querySelector('i').textContent = A.icon;
     this.cap.querySelector('b').textContent = A.name;
     this.cap.querySelector('small').textContent = `${A.vars?.[av | 0] || ''}｜本輪開出 ${k} 個號碼`;
@@ -629,6 +670,39 @@ export class DrawShow {
     cancelAnimationFrame(this.raf);
     const loop = () => { if (!this.cur) return; this.frame(); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
+  }
+  /* ---------- 小號碼表格 ---------- */
+  buildMini(board, times) {
+    const S = this.cur;
+    this.el.classList.toggle('hasmini', !!board);
+    if (!board) { this.miniG.innerHTML = ''; return; }
+    const { cells, n } = board, marked = new Set(board.marked || []), wish = new Set(board.wishes || []);
+    S.mini = { cells, n, marked, times, done: 0, lines: linesOf(n) };
+    this.miniG.style.setProperty('--n', n);
+    this.miniG.innerHTML = cells.map(v => `<b data-v="${v}" class="${marked.has(v) ? 'on' : ''}${wish.has(v) ? ' w' : ''}">${v}</b>`).join('');
+    this.miniLines(false);
+    this.miniLayout();
+  }
+  miniLayout() { this.el.classList.toggle('minion', this.miniOn); this.el.classList.toggle('minil', this.miniSide === 'l'); }
+  miniLines(fresh) {
+    const M = this.cur?.mini; if (!M) return;
+    const cellsEl = this.miniG.children;
+    let got = false;
+    M.lines.forEach(line => {
+      if (!line.every(ix => M.marked.has(M.cells[ix]))) return;
+      line.forEach(ix => { const c = cellsEl[ix]; if (c && !c.classList.contains('ln')) { c.classList.add('ln'); got = true; } });
+    });
+    if (got && fresh) { this.miniG.classList.remove('flash'); void this.miniG.offsetWidth; this.miniG.classList.add('flash'); }
+  }
+  miniTick(t) {
+    const S = this.cur, M = S?.mini; if (!M) return;
+    while (M.done < S.nums.length && t >= M.times[M.done] + 0.5) {
+      const v = S.nums[M.done++];
+      M.marked.add(v);
+      const c = this.miniG.querySelector(`[data-v="${v}"]`);
+      if (c) c.classList.add('on', 'hit');
+      this.miniLines(true);
+    }
   }
   endInst() { if (this.p3d) this.p3d.end(); }
   stop() {
@@ -657,6 +731,10 @@ export class DrawShow {
       c.restore();
     }
     this.el.classList.toggle('pre', t < 0);
+    const msg = t > MSG_ON && t < MSG_OFF;
+    this.el.classList.toggle('msg', msg);
+    if (msg && !S.msgSfx) { S.msgSfx = true; sfx('magic'); }
+    this.miniTick(t);
     this.el.classList.toggle('capon', t > 0.35 && t < 3.0);
     // 配樂：開始播（或中途加入）時排一次
     if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length), t, S.song); }

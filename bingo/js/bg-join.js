@@ -2,11 +2,13 @@
    流程：掃 QR Code → 選座號 → 排好賓果表、選美術風格 → 老師開始後表格與風格鎖定 →
    每輪：選希望號碼（全班同一個倒數）→ 一題數學實驗室的題目 → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
-import { connect, isPermissionError } from './bg-net.js?v=bg5';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg5';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg5';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg5';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg5';
+import { connect, isPermissionError } from './bg-net.js?v=bg6';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg6';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg6';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg6';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg6';
+import { WaitPets } from './bg-pets.js?v=bg6';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg6';
 
 const LG = window.LG, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -20,6 +22,8 @@ let wishes = [], wishRound = '', confirmed = '';
 let zone = null, quizKey = '', quizOpen = false, myAns = {}, quizRes = {}, quizQ = {}, diffNow = '', diffGid = '';
 let revealed = '', lastLines = 0, wasDone = false, mineSrv = {};
 const show = new DrawShow(document.body);
+const pets = new WaitPets(document.body);   // 等其他同學時的小動物
+const award = new AwardShow(document.body);   // 遊戲結束的頒獎典禮（和大螢幕同步）
 const unsubs = [];
 
 /* ---------- 小工具 ---------- */
@@ -195,7 +199,19 @@ function onGameState(v) {
   if (status() === 'setup' && boardGid) { boardGid = ''; revealed = ''; lastLines = 0; wasDone = false; board.clearLines(); }
   restoreMine();
   syncRound();
+  playAward();
   render();
+}
+/* 頒獎典禮：大螢幕結束後 1.5 秒開始；有名次的同學卡片會標「就是你！」 */
+function playAward() {
+  if (status() !== 'finished' || !gid()) { if (award.playing) award.stop(); return; }
+  const end = Number(gs.endedAt);
+  if (!end) return;
+  const data = awardList(gs.st), plan = awardPlan(data.list.length, data.mode), startAt = end + 1500;
+  if (net.now() > startAt + plan.dur * 1000) return;
+  if (show.playing) show.stop();
+  if (quizOpen) zone.forceEnd();
+  award.play({ key: gid() + ':award', data, startAt, now: () => net.now(), me: uid });
 }
 function lockBoard() {
   if (!validCells(cells, N())) {
@@ -436,7 +452,8 @@ function playDraw(r, key) {
   const end = r.t0 + animDur(r.anim, nums.length) + SUMMARY_MS;
   if (net.now() >= end) { reveal(key, nums); return; }
   if (quizOpen) zone.forceEnd();
-  show.play({ key, id: r.anim, av: r.av, ac: r.ac, hf: r.hf, nums, max: N() * N(), startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`, onEnd: () => reveal(key, nums) });
+  show.play({ key, id: r.anim, av: r.av, ac: r.ac, hf: r.hf, nums, max: N() * N(), startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`, onEnd: () => reveal(key, nums),
+    board: validCells(cells, N()) ? { cells: cells.slice(), n: N(), marked: markedSet(), wishes: wishes.slice() } : null });
 }
 function reveal(key, nums) {
   if (revealed === key || key !== roundKey()) return;
@@ -592,6 +609,10 @@ function tickUi() {
       if (now >= r.t1 + 800 && quizOpen) zone.forceEnd();
     }
   }
+  // 自己已經確定／答完、在等別人：小動物出來跑
+  const now = net.now(), k = roundKey();
+  const waiting = isPlaying() && !!r && !show.playing && !quizOpen && ((r.ph === 'pick' && confirmed === k && now >= r.t0) || (r.ph === 'quiz' && !!myAns[k]));
+  pets.set(waiting);
   renderCard();
 }
 
