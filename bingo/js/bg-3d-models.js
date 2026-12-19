@@ -1,12 +1,12 @@
-/* 賓果連線 — 3D 動物模型（Quaternius CC0，見 assets/models/CREDITS.md）
+/* 賓果連線 — 3D 動物模型（Quaternius CC0＋自製 Meshy 母雞，見 assets/models/CREDITS.md）
    - preloadModels()：頁面開啟後在背景載入全部模型（約 3.8 MB），開獎時直接用
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg3';
+import { THREE } from './bg-3d.js?v=bg4';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
-export const MODEL_NAMES = ['chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'whale', 'panda', 'fish'];
+export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'whale', 'panda', 'fish'];
 const BASE = new URL('../assets/models/', import.meta.url);
 const cache = new Map();     // name → { scene, clips: Map(短名→clip) } 或 null（失敗）
 let allPromise = null;
@@ -14,7 +14,7 @@ let allPromise = null;
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg3', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg4', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });

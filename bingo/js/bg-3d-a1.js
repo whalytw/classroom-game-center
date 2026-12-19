@@ -1,12 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg3';
+import { THREE } from './bg-3d.js?v=bg4';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg3';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg3';
+} from './bg-3d-kit.js?v=bg4';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg4';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -472,7 +472,8 @@ function bull(X) {
    4. 母雞下蛋：用力 → 噗！蛋滾出來 → 裂縫透光 → 蛋殼彈開、號碼球升起 → 最後母雞累到昏倒
    ====================================================================== */
 function makeHen() {
-  const A = makeActor('chicken', { height: 1.55, yaw: Math.PI / 2 });
+  // 主角母雞：自製的 Meshy 母雞（綁好骨架，動作名稱同 Quaternius 小雞）；沒載到就用小雞模型，再不行用程式產生的
+  const A = makeActor('hen', { height: 1.6, yaw: Math.PI / 2 }) || makeActor('chicken', { height: 1.55, yaw: Math.PI / 2 });
   if (A) {
     const h = new THREE.Group(), body = group(h); body.add(A.root);
     const head = group(body, 0.5, 1.2, 0), wings = [group(body), group(body)], legs = [group(h), group(h)], beak = group(head);

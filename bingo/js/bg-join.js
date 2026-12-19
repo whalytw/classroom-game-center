@@ -2,11 +2,11 @@
    流程：掃 QR Code → 選座號 → 排好賓果表、選美術風格 → 老師開始後表格與風格鎖定 →
    每輪：選希望號碼（全班同一個倒數）→ 一題數學實驗室的題目 → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
-import { connect, isPermissionError } from './bg-net.js?v=bg3';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg3';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg3';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg3';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg3';
+import { connect, isPermissionError } from './bg-net.js?v=bg4';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg4';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg4';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg4';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg4';
 
 const LG = window.LG, U = LG.util;
 const $ = id => document.getElementById(id);
