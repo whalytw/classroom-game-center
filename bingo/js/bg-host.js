@@ -5,15 +5,16 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg8';
+import { connect, isPermissionError } from './bg-net.js?v=bg9';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg8';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg8';
-import { STYLES } from './bg-board.js?v=bg8';
-import { loadBooks } from './bg-bank.js?v=bg8';
-import { Ink } from './bg-ink.js?v=bg8';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg8';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg8';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg9';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg9';
+import { STYLES } from './bg-board.js?v=bg9';
+import { loadBooks } from './bg-bank.js?v=bg9';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg9';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg9';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg9';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg9';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -660,7 +661,7 @@ function renderWrong() {
   box.innerHTML = head + wrongList.slice(0, 40).map((E, i) => `
     <button type="button" class="bh-witem" data-w="${i}">
       <span class="rk">${i + 1}</span>
-      <span class="wbody"><em>${esc(E.u)}</em><span class="wq">${esc(E.q)}</span></span>
+      <span class="wbody"><em>${esc(E.u)}</em><span class="wq">${mathHtml(E.q, E.u)}</span></span>
       <span class="wcnt"><b>${E.wrong}</b><small>人次答錯（${pct(E)}%）<br>共作答 ${E.seen}</small><i style="width:${Math.round(E.wrong / max * 100)}%"></i></span>
     </button>`).join('');
 }
@@ -726,7 +727,7 @@ function openWq(i) {
   $('wqMeta').innerHTML = `<span class="bv-rank">${wqIndex + 1}</span><span class="bv-unit">${esc(E.u)}</span><span class="bv-cnt">答錯 <b>${E.wrong}</b> 人次（${pct(E)}%，逾時 ${E.timeout}）・共作答 ${E.seen}・座號 ${E.seats.sort((a, b) => a - b).join('、') || '—'}</span>`;
   $('wqPrev').disabled = $('wqNext').disabled = wrongList.length < 2;
   $('wqShow').disabled = false;
-  $('wqPrompt').textContent = E.q;
+  $('wqPrompt').innerHTML = mathHtml(E.q, E.u);
   const picks = [...E.picks.entries()].sort((a, b) => b[1] - a[1]);
   $('wqChoices').innerHTML = (picks.length ? '<small>大家選的錯誤答案</small>' : '') + picks.map(([c, n]) => `<span class="pick">${esc(fmt(c))}<b>${n} 人次</b></span>`).join('') + `<span class="ans hidden">正解 <b>${esc(fmt(E.a))}</b></span>`;
   const wasHidden = $('wq').classList.contains('hidden');
