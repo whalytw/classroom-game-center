@@ -2,13 +2,13 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr21';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr21';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr21';
-import { ScreenFx } from './rr-fx.js?v=rr21';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr21';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr21';
-import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr21';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr22';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr22';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr22';
+import { ScreenFx } from './rr-fx.js?v=rr22';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr22';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr22';
+import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr22';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -170,7 +170,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr21`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr22`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {

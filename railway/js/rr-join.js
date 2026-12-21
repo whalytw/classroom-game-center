@@ -2,18 +2,18 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr21';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr21';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr21';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr21';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr21';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr21';
+import { connect, isPermissionError } from './rr-net.js?v=rr22';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr22';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr22';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr22';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr22';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr22';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr21';
-import { GEM_INFO } from './rr-rift-play.js?v=rr21';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr21';
-import { mathHtml } from './rr-math.js?v=rr21';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr21';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr22';
+import { GEM_INFO } from './rr-rift-play.js?v=rr22';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr22';
+import { mathHtml } from './rr-math.js?v=rr22';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr22';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -34,7 +34,8 @@ let itemFx = null;                    // 分組競賽：道具在 3D 畫面裡�
 const teamMode = () => S?.mode === 'team';
 const myTeam = () => teamMode() && seat ? teamOf(S, seat) : null;
 const ML = () => myTeam() ?? 1;
-const teamSize = g => Object.values(S?.teams || {}).filter(x => x === g).length;
+/* 隊伍人數只算現在登入的座號：分隊表會留著以前登入過的座號，不能直接數 */
+const teamSize = g => Object.entries(S?.teams || {}).filter(([k, x]) => x === g && (!lobby?.taken || lobby.taken[k.slice(1)] || Number(k.slice(1)) === seat)).length;
 const QUALITY = { auto: '自動', high: '高', mid: '中', low: '低' };
 let quality = 'auto';
 try { quality = Object.hasOwn(QUALITY, localStorage.getItem('cgcRailway.quality')) ? localStorage.getItem('cgcRailway.quality') : 'auto'; } catch { /* 略過 */ }
@@ -155,6 +156,7 @@ async function enterGame() {
   showDriver();
   buildPicker();
   if (!saved) openPicker();
+  unsubs.push(net.on(`mlLobby/${token}`, v => { lobby = v; showTeam(); }, () => {}));   // 目前登入的座號（隊伍人數用）
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
@@ -628,7 +630,7 @@ function watchRift(racing) {
   if (!theme || !race || !scene.raceLength) return;
   // 收集品：吸到一個就叮一聲、右上角的數字跳一下
   const got = myGems();
-  if (got > (race.gemSeen || 0)) { sfx('gem', got); screenFx.gems(GEM_INFO[theme], got); if (got >= 40 && race.joined) progress?.give('gems'); }
+  if (got > (race.gemSeen || 0)) { sfx('gem', got); screenFx.gems(GEM_INFO[theme], got); if (myGems(true) >= 40 && race.joined) progress?.give('gems'); }
   race.gemSeen = got;
   const p = (myState().distance / scene.raceLength - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
   // 主題大事件（畫面在 rr-rift-play.js）：放音效與字卡
@@ -650,11 +652,12 @@ function watchRift(racing) {
 }
 
 const WOW = { deepsea: ['🐋', '大鯨魚游過頭頂！'], dino: ['🦕', '長頸龍探頭看你！'], sky: ['🎈', '熱氣球升上來了！'], candy: ['🍬', '下糖果雨了！'], space: ['☄️', '彗星劃過眼前！'] };
-/* 這場吸到幾個收集品（分組時算全組的車） */
-function myGems() {
+/* 這場吃到幾個收集品（分組時算全組的車）；jet：只算噴射中吃到的（徽章用） */
+function myGems(jet = false) {
   const sim = race?.team && teamSim();
-  if (sim && race.team.g !== null) return sim.state(race.team.g, race.lane?.clock ?? Math.max(0, (net.now() - race.goAt) / 1000)).gems || 0;
-  return race?.lane?.gemCount || 0;
+  const key = jet ? 'gemJet' : 'gems';
+  if (sim && race.team.g !== null) return sim.state(race.team.g, race.lane?.clock ?? Math.max(0, (net.now() - race.goAt) / 1000))[key] || 0;
+  return race?.lane?.[jet ? 'gemJet' : 'gemCount'] || 0;
 }
 
 /* 自己的車（中間車道）＋左右兩位同學 */

@@ -4,7 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
-import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr21';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr22';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;
@@ -263,7 +263,7 @@ export class ScreenFx {
   enterRift(theme, gem = null) {
     const [icon, name] = RIFT_CARDS[theme] || ['✨', '異次元'];
     this.flash('white');
-    this.card.innerHTML = `<i>${icon}</i><small>進入異次元</small><b>${name}</b>` + (gem ? `<em>噴射中經過 ${gem.icon} ${gem.name}就吸得到，每個都能加速！</em>` : '');
+    this.card.innerHTML = `<i>${icon}</i><small>進入異次元</small><b>${name}</b>` + (gem ? `<em>經過就能吃到 ${gem.icon} ${gem.name}，噴射中吃到還會加速！</em>` : '');
     this.gems(gem, 0);
     this.card.className = 'rj-fxcard'; void this.card.offsetWidth;
     this.card.className = 'rj-fxcard show';

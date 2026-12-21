@@ -1,18 +1,18 @@
 /* 礦車競速 — 異次元裡的小玩法（第三包）
    - 收集品：每個主題一種（深海金幣、糖果、恐龍蛋、羽毛、星星碎片），沿著每條漂浮軌道排成一排排；
-     車子噴射（JET）中經過就吸走（變大一下再消失），沒噴射就從身邊溜過。加速的規則在 rr-lane.js 的 gemLayout／pickGems
+     車子經過就吃掉（變大一下再消失）。噴射中吃到才加速，規則在 rr-lane.js 的 gemLayout／pickGems
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
      深海：大鯨魚從頭頂游過　恐龍：長頸龍把頭伸到軌道上方　天空：熱氣球從身邊升上來
      糖果：糖果雨　宇宙：兩顆彗星劃過眼前
-   畫面只看每台車的里程與噴射等級，平板與大螢幕各自算 */
+   畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr21';
-import { UP } from './rr-rift-kit.js?v=rr21';
-import { whaleGeometry } from './rr-deepsea.js?v=rr21';
-import { sauropodGeometry } from './rr-dino.js?v=rr21';
-import { balloonGeometry } from './rr-sky.js?v=rr21';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr21';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr22';
+import { UP } from './rr-rift-kit.js?v=rr22';
+import { whaleGeometry } from './rr-deepsea.js?v=rr22';
+import { sauropodGeometry } from './rr-dino.js?v=rr22';
+import { balloonGeometry } from './rr-sky.js?v=rr22';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr22';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -112,10 +112,10 @@ export class RiftPlay {
       set.last = d;
       return;
     }
-    const jet = (lane.tier || 0) >= 1 && !lane.finished;
+    const on = !lane.finished;
     for (let i = 0; i < got.length; i++) {
       const g = this.gems[i];
-      if (g > set.last && g <= d && got[i] === -1 && jet) got[i] = seconds;
+      if (g > set.last && g <= d && got[i] === -1 && on) got[i] = seconds;
     }
     set.last = d;
   }

@@ -11,7 +11,7 @@ export const BADGES = [
   { id: 'ghost', icon: '👻', name: '超越自己', desc: '同樣長度的賽道，比上一場更快到終點' },
   { id: 'rift', icon: '🌀', name: '異次元旅人', desc: '第一次穿過傳送門進入異次元' },
   { id: 'rift5', icon: '🗺️', name: '五界探險家', desc: '宇宙、深海、糖果王國、恐龍時代、天空之城都去過', goal: 5, count: p => p.rifts.length },
-  { id: 'gems', icon: '💰', name: '收集達人', desc: '一趟異次元吸到 40 個以上的收集品' },
+  { id: 'gems', icon: '💰', name: '收集達人', desc: '一趟異次元在噴射中吃到 40 個以上的收集品' },
   { id: 'items', icon: '🎁', name: '道具高手', desc: '在分組競賽用掉 5 張道具卡', goal: 5, count: p => p.items }
 ];
 const BY_ID = Object.fromEntries(BADGES.map(b => [b.id, b]));

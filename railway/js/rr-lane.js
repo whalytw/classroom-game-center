@@ -24,7 +24,7 @@ function penalise(lane) { lane.dropLeft = (lane.dropLeft || 0) + PENALTY_KMH; la
 /* 答對（或火箭蘑菇）：結束「慢慢回復」，用一般的加速度衝回該 JET 等級的速度（已經是 JET 3 時答對也一樣） */
 function recover(lane, rate = 12) { lane.dropLeft = 0; lane.slow = false; lane.rate = Math.max(lane.rate || 0, rate); }
 /* ---------- 異次元收集品（金幣、糖果、恐龍蛋、羽毛、星星碎片） ----------
-   軌道上每隔一段放一排 5 個；噴射（JET）中經過才吸得到，每吸一個加速 +3 km/h（最多 +15），持續 2.5 秒。
+   軌道上每隔一段放一排 5 個；經過就吃得到（算個數、有音效）。噴射（JET）中吃到的，每個再加速 +3 km/h（最多 +15），持續 2.5 秒。
    位置只看賽道長度，平板與大螢幕算的一樣；分組時每台組車也照同一個規則重算 */
 export const RIFT_EVENT_AT = .55;   // 異次元走到幾成時來一個主題大事件（鯨魚、長頸龍…）
 export const GEM_GROUPS = 12, GEM_ROW = 5, GEM_GAP = 5;
@@ -39,7 +39,7 @@ export function gemLayout(length) {
 }
 /* 這台車要不要收集品（進不進異次元由頁面決定）；中途接上（重新整理）時，已經過的不算 */
 export function setGems(lane, gems) {
-  lane.gems = gems || null; lane.gemCount = lane.gemCount || 0;
+  lane.gems = gems || null; lane.gemCount = lane.gemCount || 0; lane.gemJet = lane.gemJet || 0;
   lane.gi = gems ? gems.findIndex(d => d > lane.distance) : 0;
   if (lane.gi < 0) lane.gi = gems.length;
 }
@@ -48,8 +48,10 @@ function pickGems(lane) {
   if (!gems) return;
   while (lane.gi < gems.length && gems[lane.gi] <= lane.distance) {
     lane.gi++;
-    if (lane.finished !== null || lane.boostTier < 1) continue;
+    if (lane.finished !== null) continue;
     lane.gemCount++;
+    if (lane.boostTier < 1) continue;   // 沒噴射也吃得到，只是不加速
+    lane.gemJet++;
     const cur = lane.cloudBonus;
     lane.grantCloudBoost(cur >= GEM_MAX ? cur : Math.min(GEM_MAX, cur + GEM_KMH), Math.max(GEM_SECS, cur ? lane.cloudUntil - lane.clock : 0));
   }
@@ -532,7 +534,7 @@ export class TeamRace {
     const c = this.carts[g];
     const extra = c.finished === null ? Math.max(0, Math.min(TEAM_STEP * 2, t - c.clock)) * c.speed / 3.6 : 0;
     return {
-      distance: Math.min(this.length + 60, c.distance + c.coastDistance + extra), speed: c.speed, tier: c.boostTier, gems: c.gemCount || 0,
+      distance: Math.min(this.length + 60, c.distance + c.coastDistance + extra), speed: c.speed, tier: c.boostTier, gems: c.gemCount || 0, gemJet: c.gemJet || 0,
       finished: c.finished, coast: c.coastTime
     };
   }
