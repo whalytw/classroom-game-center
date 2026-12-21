@@ -3,11 +3,11 @@
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
    - 氣泡與海雪：跟著鏡頭的粒子
    - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊
-   - 巨型標誌物：沉沒的海盜船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
+   - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
    - 魚群、水母、鯨魚；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr20';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr21';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -94,95 +94,58 @@ function turtleGeometry(own) {
   return merge([shell, belly, head, ...fins], own, ['#5f7d3a', '#c8c48a', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e']);
 }
 
-/* ---------- 巨型標誌物：沉沒的海盜船（軌道從船身中間穿過，船艙裡有寶藏） ---------- */
-function pirateShip(scene, own, course, random, clock) {
+/* ---------- 巨型標誌物：斷成兩截的海盜沉船（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
+   船橫躺在軌道上，中間的軌道從斷口穿過，兩旁的軌道直接撞穿船身；船艙裡有寶藏 ---------- */
+function shipwreck(scene, own, course, random, clock, model) {
   const between = (a, b) => a + (b - a) * random();
-  const site = landmarkSite(course, .17, 70);
-  const C = site.centre;
-  const HL = Math.max(72, site.spreadX / 2 + 46), B = 15;
-  let keel = site.minY - C.y - 9, deck = site.maxY - C.y + 10;
-  if (deck - keel < 26) { const add = (26 - (deck - keel)) / 2; keel -= add; deck += add; }
-  // 船身橫躺在軌道上（船的長邊和軌道方向垂直），稍微歪一點
-  const ship = new THREE.Matrix4().makeTranslation(C.x, C.y, C.z).multiply(new THREE.Matrix4().makeRotationY(.16)).multiply(new THREE.Matrix4().makeRotationX(.09));
-  const half = x => B * Math.sqrt(Math.max(0, 1 - Math.abs(x / HL) ** 2.6));
-  const flare = y => .3 + .7 * Math.sin(Math.min(1, (y - keel) / (deck - keel) * 1.15) * Math.PI / 2);
-  const local = new THREE.Matrix4(), world = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), centre = new THREE.Vector3();
-  const pieces = [];
-  const put = (x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0, colour = '#6b4a2f', hole = 6.2) => {
-    local.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.set(sx, sy, sz));
-    world.multiplyMatrices(ship, local);
-    centre.setFromMatrixPosition(world);
-    if (hole && (site.clear(centre, hole) || (site.clear(centre, hole + 1.6) && random() < .55))) return;   // 車子要穿過的地方開洞（邊緣參差）
-    pieces.push({ matrix: world.clone(), colour });
-  };
-  const wood = () => random() < .08 ? '#4f6a3a' : ['#6b4a2f', '#5a3d26', '#7a5636', '#634328'][Math.floor(random() * 4)];
-  // 船殼：一列一列的木板（有些掉了）
-  for (let y = keel; y <= deck; y += 1.5) for (let x = -HL; x < HL; x += 3.6) {
-    const xc = x + 1.8, w = half(xc) * flare(y);
-    if (w < .8 || random() < .04) continue;
-    const slope = (half(xc + 1) - half(xc - 1)) * flare(y) / 2;
-    for (const side of [-1, 1]) put(xc, y, side * w, 3.75, 1.45, .4, -side * Math.atan(slope), 0, 0, wood());
+  const site = landmarkSite(course, .17, 80);
+  const C = site.centre, xs = site.near.map(p => p.x).sort((a, b) => a - b), midX = xs[Math.floor(xs.length / 2)];
+  const L = Math.max(150, site.spreadX + 100), S = L / 40, HL = L / 2, B = L * .095, GAP = 3.7;   // 模型長 40 公尺、斷口在 x = 3.7
+  const base = site.minY - L * .085;
+  const ship = new THREE.Matrix4().makeTranslation(midX, base, C.z).multiply(new THREE.Matrix4().makeRotationY(.14)).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(new THREE.Matrix4().makeTranslation(-GAP, 0, 0));
+  if (model) for (const part of model.parts) {
+    const matrix = new THREE.Matrix4().multiplyMatrices(ship, part.matrix), src = part.geometry, P = src.getAttribute('position'), n = P.count;
+    const world = new Float32Array(n * 3), near = new Uint8Array(n), v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(matrix); v.toArray(world, i * 3); near[i] = site.clear(v, 6) ? 1 : 0; }
+    // 車子要穿過的地方把木板拿掉，自然形成參差的破洞
+    const keep = [], idx = src.index.array;
+    for (let i = 0; i < idx.length; i += 3) {
+      const [p, q, r] = [idx[i], idx[i + 1], idx[i + 2]];
+      if (near[p] || near[q] || near[r]) continue;
+      c.set((world[p * 3] + world[q * 3] + world[r * 3]) / 3, (world[p * 3 + 1] + world[q * 3 + 1] + world[r * 3 + 1]) / 3, (world[p * 3 + 2] + world[q * 3 + 2] + world[r * 3 + 2]) / 3);
+      if (!site.clear(c, 6.4)) keep.push(p, q, r);
+    }
+    const g = own(new THREE.BufferGeometry());
+    for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.getAttribute(k));
+    g.setIndex(keep); g.computeBoundingSphere();
+    const material = own(part.material.clone());
+    material.side = THREE.DoubleSide; material.metalness = 0; material.metalnessMap = null;
+    material.color.set('#e8f2ee'); material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = .1;   // 海底光線暗，木頭提亮一點
+    const hull = new THREE.Mesh(g, material);
+    hull.name = 'Shipwreck'; hull.matrixAutoUpdate = false; hull.matrix.copy(matrix); hull.matrixWorld.copy(matrix);
+    scene.add(hull);
   }
-  // 船底、甲板（破了好幾個洞）
-  for (let x = -HL; x < HL; x += 3.6) { const xc = x + 1.8, w = half(xc) * flare(keel); if (w > .5) put(xc, keel, 0, 3.7, .5, w * 2 + .6, 0, 0, 0, '#4a3220'); }
-  for (let x = -HL; x < HL; x += 1.4) { const w = half(x) * flare(deck); if (w > 1 && random() > .18) put(x, deck, 0, 1.25, .35, w * 2, 0, 0, 0, wood()); }
-  // 船尾樓（亮著窗）、桅杆（一根斷了）、帆桁、大砲、船首斜桅
-  put(-HL * .78, deck + 4.5, 0, 15, 9, half(-HL * .78) * 1.7, 0, 0, 0, '#5a3d26', 0);
-  for (const z of [-1, 1]) for (let k = -1; k <= 1; k++) put(-HL * .78 + k * 4, deck + 5.5, z * half(-HL * .78) * .86, 1.6, 1.6, .2, 0, 0, 0, '#ffcf6b', 0);
-  const masts = [[-HL * .42, 40, .06], [0, 21, .5], [HL * .42, 34, -.08]];
-  masts.forEach(([x, h, tilt]) => {
-    put(x, deck + h / 2, 0, 1, h, 1, 0, 0, tilt, '#4a3220', 0);
-    if (h > 25) { put(x, deck + h * .62, 0, 1, .7, 22, 0, 0, tilt, '#4a3220', 0); put(x, deck + h * .92, 0, 1, .6, 14, 0, 0, tilt, '#4a3220', 0); }
-  });
-  for (let x = -HL * .6; x < HL * .6; x += 9) for (const side of [-1, 1]) {
-    const y = keel + (deck - keel) * .62, w = half(x) * flare(y);
-    put(x, y, side * (w + .9), 3.6, .9, .9, Math.PI / 2, 0, 0, '#2c2f33');
-  }
-  put(HL + 9, deck + 3, 0, 22, 1.1, 1.1, 0, 0, .28, '#4a3220', 0);
-  const hull = new THREE.InstancedMesh(own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .9 })), pieces.length);
-  const c = new THREE.Color();
-  pieces.forEach((it, i) => { hull.setMatrixAt(i, it.matrix); hull.setColorAt(i, c.set(it.colour)); });
-  hull.name = 'PirateShip';
-  hull.computeBoundingSphere();
-  scene.add(hull);
-
-  // 破帆：有破洞、會飄
-  const sails = [];
-  masts.forEach(([x, h, tilt]) => {
-    if (h < 25) return;
-    local.compose(p.set(x + 1.2, deck + h * .62 - 8, 0), q.setFromEuler(e.set(0, Math.PI / 2, tilt)), s.set(1, 1, 1));
-    world.multiplyMatrices(ship, local);
-    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), sc = new THREE.Vector3();
-    world.decompose(pos, quat, sc);
-    sails.push({ x: pos.x, y: pos.y, z: pos.z, q: quat, colour: '#d8cfb4' });
-  });
-  const sailMaterial = animate(own(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 })), clock,
-    'transformed.z += sin(clock * .8 + position.x * .25 + position.y * .2) * .9 * (1. - (position.y + 8.) / 16.);',
-    { varying: 'varying vec2 vSail;', vertex: 'vSail = uv;', body: `
-      vec2 g = vSail * vec2(9., 7.);
-      float n = fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453);
-      if (n > .82 || (vSail.y < .12 && fract(vSail.x * 5.3) > .55)) discard;` });
-  instanced(scene, own(new THREE.PlaneGeometry(20, 16, 8, 6)), sailMaterial, sails, 'Sails');
 
   // 寶藏：每條軌道穿過船艙的地方，兩旁有木地板、寶箱、金幣堆、寶石，還有暖色的光
   const chests = [], coins = [], gems = [], floors = [], lights = [];
   const inverse = new THREE.Matrix4().copy(ship).invert();
-  const inShip = pt => { const v = pt.clone().applyMatrix4(inverse); return Math.abs(v.z) < B * .85 && Math.abs(v.x) < HL * .85; };
-  site.near.forEach(mid => {
-    for (const side of [-1, 1]) {
-      const fx = mid.x + side * 5.2, fy = mid.y - .35;
-      floors.push({ x: fx, y: fy, z: mid.z, sx: 4.2, sy: .3, sz: B * 1.6, colour: '#5a3d26' });
-      for (let k = 0; k < 2; k++) {
-        const cz = mid.z + (k ? 1 : -1) * between(3, 8) * side;
-        if (!inShip(new THREE.Vector3(fx, fy, cz))) continue;
-        chests.push({ x: fx + side * .4, y: fy + .15, z: cz, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, s: 1.15 });
-        for (let n = 0; n < 70; n++) {
-          const r = Math.sqrt(random()) * 2.6, a = random() * TAU;
-          coins.push({ x: fx + Math.cos(a) * r, y: fy + .2 + (2.6 - r) * .55 * random(), z: cz + (side > 0 ? 2.4 : -2.4) + Math.sin(a) * r * .8, rx: between(-.6, .6), rz: between(-.6, .6) });
-        }
-        for (let n = 0; n < 5; n++) gems.push({ x: fx + between(-1.6, 1.6), y: fy + .5 + random() * .6, z: cz + between(-2, 2), ry: random() * TAU, s: between(.8, 1.3), colour: ['#ff3b5c', '#3ddc84', '#3fa9ff', '#c77dff'][n % 4] });
+  const inShip = pt => { const v = pt.clone().applyMatrix4(inverse); return Math.abs(v.z) * S < B * .9 && Math.abs(v.x) * S < HL * .85; };
+  site.near.forEach((middle, lane) => {
+    for (const side of [-1, 1]) for (const k of [0, 1]) {
+      if (side > 0 && !k) lights.push(new THREE.Vector3(middle.x, middle.y + 4, middle.z));
+      // 軌道是彎的：地板和寶箱要跟著那一小段軌道的位置放，才不會擋在車子前面
+      const cz = middle.z + (k ? 1 : -1) * between(4, 8) * side, mid = site.paths[lane].reduce((a, p) => Math.abs(p.z - cz) < Math.abs(a.z - cz) ? p : a);
+      const fx = mid.x + side * 6, fy = mid.y - .35;
+      const at = new THREE.Vector3(fx, fy, mid.z);
+      if (!inShip(at) || site.clear(at, 4.6)) continue;
+      floors.push({ x: fx, y: fy, z: mid.z, sx: 4.2, sy: .3, sz: 8, colour: '#5a3d26' });
+      for (const pz of [-1, 1]) floors.push({ x: fx + side * 1.4, y: (fy + base) / 2, z: mid.z + pz * 3.4, sx: .5, sy: fy - base, sz: .5, rx: pz * .05, rz: side * .04, colour: '#4a3220' });   // 撐住地板的木樁
+      chests.push({ x: fx + side * .4, y: fy + .15, z: mid.z - side * 1.2, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, s: 1.15 });
+      for (let n = 0; n < 70; n++) {
+        const r = Math.sqrt(random()) * 2.4, a = random() * TAU;
+        coins.push({ x: fx + Math.cos(a) * r * .85, y: fy + .2 + (2.4 - r) * .55 * random(), z: mid.z + side * 1.6 + Math.sin(a) * r * .8, rx: between(-.6, .6), rz: between(-.6, .6) });
       }
-      if (side > 0) lights.push(new THREE.Vector3(mid.x, mid.y + 4, mid.z));
+      for (let n = 0; n < 5; n++) gems.push({ x: fx + between(-1.6, 1.6), y: fy + .5 + random() * .6, z: mid.z + between(-2, 2), ry: random() * TAU, s: between(.8, 1.3), colour: ['#ff3b5c', '#3ddc84', '#3fa9ff', '#c77dff'][n % 4] });
     }
   });
   instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .9, color: '#ffffff' })), floors, 'TreasureFloors');
@@ -201,12 +164,11 @@ function pirateShip(scene, own, course, random, clock) {
   for (const at of lights) { const l = new THREE.PointLight('#ffc860', 140, 38, 1.2); l.position.copy(at); scene.add(l); }
 
   // 船底下把海床墊高，看起來是沉在海床上
-  const keelWorld = new THREE.Vector3(0, keel, 0).applyMatrix4(ship);
-  course.bumps.push({ x: C.x, z: C.z, rx: HL * 1.15, rz: B * 2.4, y: keelWorld.y - 1.5 });
+  course.bumps.push({ x: midX, z: C.z, rx: L * .62, rz: L * .42, y: base + L * .028 });
 }
 
 export const deepSeaEnvironment = {
-  build({ scene, tracks, own, random }) {
+  build({ scene, tracks, own, random, world }) {
     const clock = { value: 0 };
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
@@ -252,7 +214,7 @@ export const deepSeaEnvironment = {
     scene.add(dome);
 
     /* ---- 巨型標誌物（先放，海床才會在船底下墊高） ---- */
-    pirateShip(scene, own, course, random, clock);
+    shipwreck(scene, own, course, random, clock, world.store.cache.get('RR_Shipwreck'));
 
     // 光柱
     const shaftTop = maxY + 140;

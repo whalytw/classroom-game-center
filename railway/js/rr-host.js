@@ -1,17 +1,18 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr20';
-import { Ink } from './rr-ink.js?v=rr20';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr20';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr20';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr20';
-import { Confetti } from './rr-fx.js?v=rr20';
-import { Podium } from './rr-podium.js?v=rr20';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr20';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr20';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr20';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr20';
+import { connect, isPermissionError } from './rr-net.js?v=rr21';
+import { mathHtml } from './rr-math.js?v=rr21';
+import { Ink } from './rr-ink.js?v=rr21';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr21';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr21';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr21';
+import { Confetti } from './rr-fx.js?v=rr21';
+import { Podium } from './rr-podium.js?v=rr21';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr21';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr21';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr21';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr21';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -891,7 +892,7 @@ function renderWrong() {
   box.innerHTML = head + wrongList.slice(0, 40).map((E, i) => `
     <button type="button" class="rh-witem" data-w="${i}">
       <span class="rk">${i + 1}</span>
-      <span class="wbody"><em>${esc(E.u)}</em><span class="wq">${esc(E.q)}</span></span>
+      <span class="wbody"><em>${esc(E.u)}</em><span class="wq">${mathHtml(E.q, E.u)}</span></span>
       <span class="wcnt"><b>${E.wrong}</b><small>人次答錯<br>共作答 ${E.seen}</small><i style="width:${Math.round(E.wrong / max * 100)}%"></i></span>
     </button>`).join('');
 }
@@ -942,7 +943,7 @@ function openWq(i) {
   $('wqMeta').innerHTML = `<span class="rv-rank">${wqIndex + 1}</span><span class="rv-unit">${esc(E.u)}</span><span class="rv-cnt">答錯 <b>${E.wrong}</b> 人次（逾時 ${E.timeout}）・共作答 ${E.seen}・座號 ${E.seats.sort((a, b) => a - b).join('、') || '—'}</span>`;
   $('wqPrev').disabled = $('wqNext').disabled = wrongList.length < 2;
   $('wqShow').disabled = false;
-  $('wqPrompt').textContent = E.q;
+  $('wqPrompt').innerHTML = mathHtml(E.q, E.u);
   const picks = [...E.picks.entries()].sort((a, b) => b[1] - a[1]);
   $('wqChoices').innerHTML = (picks.length ? '<small>大家選的錯誤答案</small>' : '') + picks.map(([c, n]) => `<span class="pick">${esc(c)}<b>${n} 人次</b></span>`).join('') + `<span class="ans hidden">正解 <b>${esc(E.a)}</b></span>`;
   const wasHidden = $('wq').classList.contains('hidden');

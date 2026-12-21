@@ -2,17 +2,18 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr20';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr20';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr20';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr20';
-import { ScreenFx, Confetti } from './rr-fx.js?v=rr20';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr20';
+import { connect, isPermissionError } from './rr-net.js?v=rr21';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr21';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr21';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr21';
+import { ScreenFx, Confetti } from './rr-fx.js?v=rr21';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr21';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr20';
-import { GEM_INFO } from './rr-rift-play.js?v=rr20';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr20';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr20';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP } from './rr-lane.js?v=rr21';
+import { GEM_INFO } from './rr-rift-play.js?v=rr21';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr21';
+import { mathHtml } from './rr-math.js?v=rr21';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr21';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -143,6 +144,7 @@ async function enterGame() {
   progress.onBadge = showBadge;
   updateQualBtn();
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
+  scene.onSlow = tooSlow;
   updateCamBtn();
   try {
     await scene.init();
@@ -217,7 +219,7 @@ function applyFocus() {
 }
 /* 讀取畫面：還沒有賽道、或比賽中等新賽道時蓋住整個畫面；其他時候（老師在調設定）只在角落顯示進度，舊賽道照常看得到 */
 function loadingMode() { $('loading').classList.toggle('mini', !!scene?.world && gs?.status !== 'racing'); }
-/* 地圖或畫質改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖）
+/* 地圖改了就重鋪軌道（比賽中也照做：晚到的平板要先有地圖）；換畫質不必重鋪
    老師在調設定時（不在比賽中）等他停手 2.5 秒才重鋪，連改好幾項也只鋪一次 */
 const SETTLE_MS = 2500;
 let settleKey = null, settleTimer = 0;
@@ -225,13 +227,14 @@ async function ensureWorld(settled = false) {
   if (!scene?.renderer || !S) return;
   if (scene.resolution !== S.res) scene.setResolution(S.res);
   const key = mapKey(mapOf(S));
-  // 換畫質要開關陰影也得重鋪；比賽中先不鋪，等這場結束
-  const shadowsChanged = !!scene.shadows !== scene.wantShadows && !(race?.joined && !race.ended && gs?.status === 'racing');
-  if ((key === builtKey && !shadowsChanged) || building === key + scene.wantShadows) {
-    if (settleKey && key === builtKey) { clearTimeout(settleTimer); settleKey = null; $('loading').classList.add('hidden'); }   // 老師又改回原本的設定
+  if (key === builtKey) {   // 已經是這張地圖（包含老師改了又改回來）：放棄還沒鋪完的，載入畫面一定要關掉
+    clearTimeout(settleTimer); settleKey = null;
+    if (building) { building = null; scene.cancelBuild(); }
+    $('loading').classList.add('hidden');
     return;
   }
-  if (!settled && scene.world && key !== builtKey && gs?.status !== 'racing') {
+  if (building === key) return;
+  if (!settled && scene.world && gs?.status !== 'racing') {
     if (settleKey !== key) {
       settleKey = key; clearTimeout(settleTimer);
       settleTimer = setTimeout(() => { if (settleKey === key) { settleKey = null; ensureWorld(true); } }, SETTLE_MS);
@@ -243,13 +246,13 @@ async function ensureWorld(settled = false) {
     return;
   }
   clearTimeout(settleTimer); settleKey = null;
-  building = key + scene.wantShadows;
+  building = key;
   $('loading').classList.remove('hidden'); loadingMode();
   $('loadTitle').textContent = scene.world ? '正在換新的賽道…' : '正在鋪設今天的賽道…';
   const drivers = [scene.lanes[0]?.driverId || driverForSeat(scene.manifest, seat + 1), myDriver, scene.lanes[2]?.driverId || driverForSeat(scene.manifest, seat + 2)];
   try {
-    const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key + scene.wantShadows) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
-    if (!ok || building !== key + scene.wantShadows) return;
+    const ok = await scene.build(mapOf(S), drivers, (p, text) => { if (building === key) { $('loadBar').style.width = Math.max(3, p * 100) + '%'; $('loadText').textContent = text; } });
+    if (!ok || building !== key) return;
     builtKey = key; building = null;
     rivals = { 0: null, 2: null };
     applyFocus();
@@ -257,6 +260,7 @@ async function ensureWorld(settled = false) {
     sendPos(true);
     render();
   } catch (e) {
+    if (building !== key) return;   // 已經改鋪別張了，舊的失敗不用管
     building = null;
     $('loadTitle').textContent = '賽道載入失敗';
     $('loadText').textContent = (e?.message || '') + '　請重新整理頁面再試一次。';
@@ -519,7 +523,7 @@ function makeLane() {
 
 function endRace() {
   if (!race) return;
-  setTimeout(ensureWorld, 0);   // 比賽中換了畫質（陰影）：現在重鋪
+
   race.ended = true;
   screenFx?.reset();
   drawItems();
@@ -943,13 +947,13 @@ function drawQuiz(force) {
   $('hintBtn').classList.toggle('hidden', !asking);
   $('hintBtn').disabled = lane.hinted;
   if (asking) {
-    $('qPrompt').textContent = lane.question.prompt;
-    $('qNote').textContent = lane.hinted ? '提示：' + lane.question.hint : lane.trimmed ? '💡 提示卡刪掉了錯誤選項' : '';
+    $('qPrompt').innerHTML = mathHtml(lane.question.prompt, lane.unit);
+    $('qNote').innerHTML = lane.hinted ? '提示：' + mathHtml(lane.question.hint, lane.unit) : lane.trimmed ? '💡 提示卡刪掉了錯誤選項' : '';
     answerBtns.forEach((b, j) => { b.hidden = j >= lane.options.length; b.textContent = b.hidden ? '' : lane.options[j]; delete b.dataset.mark; b.disabled = false; });
     $('qAnswers').style.setProperty('--n', lane.options.length);
   } else if (fb) {
     $('qPrompt').textContent = lane.feedback;
-    $('qNote').textContent = lane.question.hint + '　下一題即將進站。';
+    $('qNote').innerHTML = mathHtml(lane.question.hint, lane.unit) + '　下一題即將進站。';
     answerBtns.forEach(b => { b.disabled = true; if (lane.result?.choice !== null && b.textContent == String(lane.result.choice)) b.dataset.mark = lane.result.ok ? 'correct' : 'wrong'; else if (b.textContent == String(lane.question.answer)) b.dataset.mark = 'answer'; });
   } else if (lane.phase === 'finished') {
     $('qPrompt').textContent = `抵達終點！用時 ${lane.finished.toFixed(2)} 秒`;
@@ -1105,16 +1109,21 @@ $('qualPop').addEventListener('click', e => {
   e.stopPropagation();
   const b = e.target.closest('[data-q]');
   if (!b) return;
-  quality = b.dataset.q;
+  setQuality(b.dataset.q);
+});
+function setQuality(q) {
+  quality = q;
   try { localStorage.setItem('cgcRailway.quality', quality); } catch { /* 略過 */ }
   scene?.setQuality(quality);
-  if (screenFx) screenFx.level = scene.fxLevel;
-  if (scene?.world && !!scene.shadows !== scene.wantShadows) {
-    if (race?.joined && !race.ended && gs?.status === 'racing') toast(quality === 'high' ? '陰影會在這場比賽結束後開啟' : '陰影會在這場比賽結束後關閉');
-    else ensureWorld();
-  }
+  if (screenFx && scene) screenFx.level = scene.fxLevel;
   updateQualBtn(); drawQual();
-});
+}
+/* 「高」畫質跑不動（連續好幾秒不到 28 FPS）：自動改回「自動」，免得整場都卡 */
+function tooSlow() {
+  if (quality !== 'high') return;
+  setQuality('auto');
+  toast('這台平板跑「高」畫質會卡，已改成「自動」');
+}
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#qualPop, #qualBtn')) { $('qualPop').classList.add('hidden'); clearInterval(qualTimer); } });
 
 /* ---------- 選動物駕駛 ---------- */

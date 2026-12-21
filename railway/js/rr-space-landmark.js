@@ -1,12 +1,49 @@
 /* 礦車競速 — 「宇宙」異次元的巨型標誌物
    - 一顆有光環的巨大行星掛在遠方
+   - 一艘四百多公尺長的宇宙戰艦跟軌道並行，引擎發光（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
    - 一座巨大的環形太空站閘門：三條軌道從環中間穿過，兩圈環各自慢慢轉，邊上有閃燈
    供 engine/rift-world.js 的 RaceRift({ extras: spaceLandmark }) 使用（宇宙沒有自訂 environment，只加東西）。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr20';
+import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr21';
+
+/* 引擎噴口（模型座標，艦長 240 公尺、艦尾朝 +X）：[y, z, 半徑] */
+const ENGINES = [[1.3, 19.2, 5], [1.3, -19.2, 5], [-13.8, 28.7, 6.2], [-13.8, -28.7, 6.2], [-13.8, 11.4, 6.2], [-13.8, -11.4, 6.2], [-25.7, 19.2, 5], [-25.7, -19.2, 5]];
+function battleship({ scene, own, course, clock, side, model }) {
+  if (!model) return null;
+  const L = Math.min(460, course.length * .35), S = L / 240, z = course.along(.52).z, half = 42 * S;
+  // 貼著軌道外側：那一段軌道最靠外的地方再往外留空間，高度略低，俯瞰時看得到整片甲板
+  let edge = -Infinity, low = Infinity;
+  for (const t of course.tracks) for (const p of t.points) if (Math.abs(p.z - z) < L / 2 + 40) { edge = Math.max(edge, p.x * side); low = Math.min(low, p.y); }
+  const ship = new THREE.Group();
+  ship.name = 'Battleship';
+  ship.position.set(side * (edge + half + 26), low - 16, z);
+  ship.rotation.set(0, Math.PI / 2, 0); ship.scale.setScalar(S);   // 艦首朝前進方向：先看到發光的引擎，再一路超過它
+  for (const part of model.parts) {
+    const material = own(part.material.clone());
+    material.fog = false; material.color.setScalar(1.35); material.emissive.set('#9fc0ff'); material.emissiveMap = material.map; material.emissiveIntensity = .3;
+    const mesh = new THREE.Mesh(part.geometry, material);
+    mesh.applyMatrix4(part.matrix); ship.add(mesh);
+  }
+  // 噴口的光盤＋尾焰
+  const flame = own(new THREE.CylinderGeometry(.25, 1, 1, 14, 1, true).translate(0, .5, 0).rotateZ(-Math.PI / 2));
+  const jet = animate(own(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, color: '#58c8ff' })), clock,
+    'float fk = position.x; transformed.x *= 1. + .12 * sin(clock * 17. + float(gl_InstanceID) * 2.1); vFlame = fk;',
+    { varying: 'varying float vFlame;' });
+  const compile = jet.onBeforeCompile;
+  jet.onBeforeCompile = s => { compile(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(1. - vFlame, 1.6) * .8;\n#include <opaque_fragment>'); };
+  instanced(ship, flame, jet, ENGINES.map(([y, zz, r]) => ({ x: 117, y, z: zz, sx: 46, sy: r * .82, sz: r * .82 })), 'EngineFlames');
+  instanced(ship, own(new THREE.CircleGeometry(1, 20).rotateY(Math.PI / 2)), own(new THREE.MeshBasicMaterial({ color: '#d8f6ff', fog: false, toneMapped: false })), ENGINES.map(([y, zz, r]) => ({ x: 116.5, y, z: zz, s: r * .72 })), 'EngineGlow');
+  // 航行燈：左紅右綠、艦橋白燈，輪流閃
+  const lamps = [];
+  for (const k of [-1, 1]) for (const x of [-40, -12, 18, 45]) lamps.push({ x, y: -4, z: k * 41, s: 1.1, colour: k > 0 ? '#ff4d5e' : '#4dff9a' });
+  lamps.push({ x: 33, y: 35, z: 0, s: 1.3 }, { x: -119, y: 0, z: 0, s: 1.6, colour: '#7fe0ff' });
+  instanced(ship, own(new THREE.SphereGeometry(1, 8, 6)), animate(own(new THREE.MeshBasicMaterial({ fog: false, toneMapped: false })), clock, 'transformed *= .35 + 1.1 * pow(.5 + .5 * sin(clock * 3. - float(gl_InstanceID) * .8), 8.);'), lamps, 'ShipLamps');
+  scene.add(ship);
+  return ship;
+}
 
 export const spaceLandmark = {
-  build({ scene, tracks, own, random }) {
+  build({ scene, tracks, own, random, world }) {
     const clock = { value: 0 };
     const between = (a, b) => a + (b - a) * random();
     const course = courseOf(tracks, 0);
@@ -105,9 +142,14 @@ export const spaceLandmark = {
     ring.renderOrder = -49;
     planet.add(ring);
 
+    // 戰艦停在行星的另一側，兩個標誌物不會疊在一起
+    const ship = battleship({ scene, own, course, clock, side: -side, model: world.store.cache.get('RR_Battleship') });
+    const shipY = ship?.position.y;
+
     return {
       update(seconds) {
         clock.value = seconds;
+        if (ship) { ship.position.y = shipY + Math.sin(seconds * .35) * 3; ship.rotation.x = Math.sin(seconds * .22) * .02; ship.updateMatrixWorld(true); }
         ringA.rotation.z = seconds * .05;
         spinner.rotation.z = -seconds * .08;
         lampRing.rotation.z = seconds * .05;

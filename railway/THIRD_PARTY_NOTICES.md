@@ -108,3 +108,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 | RiftProbeLens.glb | 透鏡飛碟 | 610 | [Agile Reaction 的 Low Poly 3D Flying Saucer](https://opengameart.org/content/low-poly-3d-flying-saucer-model) |
 
 遊戲版已減面或沿用適合即時繪製的低面數原型。模型已縮減大型貼圖並保留來源與授權欄位。
+
+## 異次元巨型標誌物（沉船、宇宙戰艦）
+
+以 Meshy AI 生成（Generated with Meshy AI，https://www.meshy.ai/ ），由本專案作者以 Meshy Pro 方案產生。詳見 `assets/models/CREDITS.md`。

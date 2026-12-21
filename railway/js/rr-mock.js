@@ -49,6 +49,7 @@ function prune(n) {
   if (!n || typeof n !== 'object') return;
   for (const k of Object.keys(n)) { prune(n[k]); if (n[k] && typeof n[k] === 'object' && !Object.keys(n[k]).length) delete n[k]; }
 }
+/* 寫入前先重讀一次（tree = load()），免得忙碌的分頁拿舊資料蓋掉別的分頁剛寫的 */
 function commit() {
   localStorage.setItem(KEY, JSON.stringify(tree));
   chan.postMessage('changed');
@@ -71,9 +72,9 @@ export function mockNet() {
     mock: true,
     async signIn() { await delay(); return uid; },
     async get(p) { checkPath(p); await delay(); const v = getAt(tree, p); return v == null ? null : JSON.parse(JSON.stringify(v)); },
-    async set(p, v) { checkPath(p); checkKeys(v, p); await delay(); setAt(p, v); commit(); },
-    async update(p, obj) { checkPath(p, true); for (const [k, v] of Object.entries(obj)) { checkPath(k); checkKeys(v, k); } await delay(); for (const [k, v] of Object.entries(obj)) setAt(parts(p).concat(parts(k)).join('/'), v); commit(); },
-    async remove(p) { checkPath(p); await delay(); setAt(p, null); commit(); },
+    async set(p, v) { checkPath(p); checkKeys(v, p); await delay(); tree = load(); setAt(p, v); commit(); },
+    async update(p, obj) { checkPath(p, true); for (const [k, v] of Object.entries(obj)) { checkPath(k); checkKeys(v, k); } await delay(); tree = load(); for (const [k, v] of Object.entries(obj)) setAt(parts(p).concat(parts(k)).join('/'), v); commit(); },
+    async remove(p) { checkPath(p); await delay(); tree = load(); setAt(p, null); commit(); },
     on(p, cb) {
       checkPath(p);
       const l = { path: p, cb, last: undefined };
