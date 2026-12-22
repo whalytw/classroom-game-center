@@ -27,7 +27,7 @@ import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=r
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
 const RIFT_EXTRAS = { space: spaceLandmark };
-const RIFT_MODELS = { deepsea: 'RR_Shipwreck', space: 'RR_Battleship' };   // 巨型標誌物的模型：要進那個異次元時才下載
+const RIFT_MODELS = { deepsea: 'RR_Shipwreck', space: 'RR_Battleship', sky: 'RR_Sky-Islands' };   // 巨型標誌物的模型：要進那個異次元時才下載
 import { Airshow } from '../engine/airshow.js?v=30';
 
 /* ---------- 模型來源 ---------- */

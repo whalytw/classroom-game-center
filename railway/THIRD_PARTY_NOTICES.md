@@ -109,6 +109,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 遊戲版已減面或沿用適合即時繪製的低面數原型。模型已縮減大型貼圖並保留來源與授權欄位。
 
-## 異次元巨型標誌物（沉船、宇宙戰艦）
+## 異次元巨型標誌物（沉船、宇宙戰艦、三座浮空島）
 
 以 Meshy AI 生成（Generated with Meshy AI，https://www.meshy.ai/ ），由本專案作者以 Meshy Pro 方案產生。詳見 `assets/models/CREDITS.md`。
+
+浮空島上的獨角獸、靈鹿、九尾狐、獅鷲、鳳凰、蘑菇屋來自 Grab3D（https://grab3d.com/ ），授權 CC0 1.0；各模型網址見 `assets/models/CREDITS.md`。

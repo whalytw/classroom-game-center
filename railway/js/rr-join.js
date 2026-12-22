@@ -41,7 +41,7 @@ const QUALITY = { auto: '自動', high: '高', mid: '中', low: '低' };
 let quality = 'auto';
 try { quality = Object.hasOwn(QUALITY, localStorage.getItem('cgcRailway.quality')) ? localStorage.getItem('cgcRailway.quality') : 'auto'; } catch { /* 略過 */ }
 /* 巨型標誌物在異次元的哪裡（0～1）：快到的時候放音效 */
-const LANDMARK_AT = { dino: .15, deepsea: .13, sky: .17, candy: .17, space: .19 };
+const LANDMARK_AT = { dino: .15, deepsea: .13, sky: .14, candy: .17, space: .19 };
 const unsubs = [];
 
 /* ---------- 小工具 ---------- */

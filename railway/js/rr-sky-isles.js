@@ -1,0 +1,333 @@
+/* 礦車競速 — 「天空之城」的三座浮空島（模型見 assets/models/CREDITS.md）
+   - skyIsland(...)：把三條軌道改鋪在最大的浮空島上：從右前方進島、穿過中央山谷、由後方兩道瀑布間的隘口離開
+   - plantIsland(...)：島上的稀有植物、奇幻動物、蘑菇屋
+   - farIslands(...)：天空城堡島、風車草原島（近的放在離島後的軌道旁，遠的散在天邊）
+   島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
+import * as THREE from 'three';
+import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr24';
+
+const { lerp, clamp } = THREE.MathUtils;
+const LANE_GAP = 24, SQUASH = .8;
+const FRONT = -172, BACK = 188;   // 軌道進島、出島的 Z
+/* 三條軌道的中線：避開河、大石頭和樹，最後從隘口出去 */
+const ROUTE = [[-230, 74], [-150, 70], [-90, 56], [-40, 24], [20, -4], [70, -8], [120, -3], [145, 0], [230, 2]];
+const RIVER = [[-78, -175], [-60, -138], [-38, -132], [-20, -110], [-10, -80], [-25, -58], [-50, -38], [-72, 10]];
+const hill = t => Math.sin(Math.PI * clamp(t, 0, 1)) ** 4;
+const ease = u => u ** 3 * (10 + u * (-15 + 6 * u));
+const hermite = (t, w, a, ma, b, mb) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * w * ma + (3 * t2 - 2 * t3) * b + (t3 - t2) * w * mb; };
+
+function blur(src, sigma) {
+  const r = Math.max(1, Math.ceil(sigma * 2.5)), k = Array.from({ length: r + 1 }, (_, i) => Math.exp(-i * i / (2 * sigma * sigma))), n = src.length;
+  return Float64Array.from(src, (_, i) => { let v = 0, w = 0; for (let j = -r; j <= r; j++) { const q = k[Math.abs(j)]; v += q * src[clamp(i + j, 0, n - 1)]; w += q; } return v / w; });
+}
+const ROUTE_X = (() => {   // 每 2 單位一點，再平滑
+  const raw = []; let k = 0;
+  for (let z = -230; z <= 230; z += 2) { while (k < ROUTE.length - 2 && z > ROUTE[k + 1][0]) k++; const [a, xa] = ROUTE[k], [b, xb] = ROUTE[k + 1]; raw.push(lerp(xa, xb, (z - a) / (b - a))); }
+  return blur(raw, 9);
+})();
+const routeX = Z => { const f = clamp((Z + 230) / 2, 0, ROUTE_X.length - 1.001), i = Math.floor(f); return lerp(ROUTE_X[i], ROUTE_X[i + 1], f - i); };
+function toLine(line, x, z) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz)); }
+  return best;
+}
+
+/* 從模型表面算出「某個位置的地面有多高」（取最上面那一層） */
+function heightField(pos, index, half, cell) {
+  const n = Math.ceil(2 * half / cell) + 1, h = new Float32Array(n * n).fill(NaN);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3, ax = pos[a], az = pos[a + 2], bx = pos[b], bz = pos[b + 2], cx = pos[c], cz = pos[c + 2];
+    const d = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+    if (Math.abs(d) < 1e-9) continue;
+    const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) + half) / cell)), i1 = Math.min(n - 1, Math.floor((Math.max(ax, bx, cx) + half) / cell));
+    const k0 = Math.max(0, Math.ceil((Math.min(az, bz, cz) + half) / cell)), k1 = Math.min(n - 1, Math.floor((Math.max(az, bz, cz) + half) / cell));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+      const x = i * cell - half, z = k * cell - half, u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / d, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / d;
+      if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+      const y = pos[a + 1] + u * (pos[b + 1] - pos[a + 1]) + v * (pos[c + 1] - pos[a + 1]), q = k * n + i;
+      if (!(h[q] >= y)) h[q] = y;
+    }
+  }
+  return (x, z) => {
+    const fx = (x + half) / cell, fz = (z + half) / cell, i = Math.floor(fx), k = Math.floor(fz);
+    if (i < 0 || k < 0 || i >= n - 1 || k >= n - 1) return NaN;
+    const u = fx - i, v = fz - k, q = k * n + i;
+    const y = (h[q] * (1 - u) + h[q + 1] * u) * (1 - v) + (h[q + n] * (1 - u) + h[q + n + 1] * u) * v;
+    return Number.isNaN(y) ? h[Math.round(fz) * n + Math.round(fx)] : y;
+  };
+}
+
+/* 模型包裡某個名字的所有零件：[{ geometry, material }]，座標已經套好 */
+function partsOf(root, name) {
+  const node = root.getObjectByName(name), out = [];
+  node?.traverse(m => { if (m.isMesh) out.push({ geometry: m.geometry, material: m.material, matrix: m.matrixWorld }); });
+  return out;
+}
+
+export function skyIsland({ scene, own, tracks, model }) {
+  const part = partsOf(model.root, 'Plateau')[0];
+  if (!part) return null;
+  const L = tracks[0].length, D = clamp(L * .36, 330, 760), s = D / 400, sy = s * SQUASH;
+
+  /* 島上座標的模型頂點（轉半圈，讓瀑布那一側朝前） */
+  const P = part.geometry.getAttribute('position'), index = part.geometry.index.array, v = new THREE.Vector3(), pos = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(part.matrix); pos[i * 3] = -v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = -v.z; }
+  const raw = heightField(pos, index, 202, 2);
+
+  /* ---- 路線 ---- */
+  const zIn = L * .14, cz = zIn - FRONT * s, zOut = cz + BACK * s, cx = -30 * s;
+  const mid = (tracks.length - 1) / 2, gap = clamp(14 * s, 11.5, 18);
+  const lanes = tracks.map((_, i) => {   // 島上每條軌道的地面高度（左右 3 公尺平均，再平滑）
+    const g = [];
+    for (let Z = FRONT; Z <= BACK; Z += 2) {
+      let sum = 0, n = 0;
+      for (const o of [-3, 0, 3]) { const y = raw(routeX(Z) + ((i - mid) * gap + o) / s, Z); if (!Number.isNaN(y)) { sum += y; n++; } }
+      g.push(n ? sum / n : NaN);
+    }
+    const first = g.findIndex(y => !Number.isNaN(y)); for (let k = 0; k < first; k++) g[k] = g[first];
+    for (let k = 1; k < g.length; k++) if (Number.isNaN(g[k])) g[k] = g[k - 1];
+    return blur(g, 11 / 2 / s);
+  });
+  const oy = 9 * s - lanes[Math.floor(mid)][0] * sy;   // 島底的高度：讓軌道進島時比起點高一點
+  const onLane = (i, z) => { const g = lanes[i], f = clamp(((z - cz) / s - FRONT) / 2, 0, g.length - 1.001), k = Math.floor(f); return oy + sy * lerp(g[k], g[k + 1], f - k) + .55; };
+  const centre = z => cx + s * routeX((z - cz) / s);
+  const slope = (f, z, dir) => dir * (f(z + dir * 6) - f(z)) / 6;
+  const N = Math.ceil(L / 2.5);
+  const build = (i, Z, spread) => {
+    const angle = 7 * Math.PI / 6 - TAU * i / tracks.length, r0 = tracks.length === 1 ? 0 : 18, post = Z - zOut, points = [], distances = new Float64Array(N + 1), lane = z => onLane(i, z);
+    for (let k = 0; k <= N; k++) {
+      const z = Z * k / N, p = { x: 0, y: 0, z, bank: 0 };
+      if (z < zIn) {
+        const t = z / zIn;
+        p.x = hermite(t, zIn, 0, 0, centre(zIn), slope(centre, zIn, 1)) - .1 * zIn * hill(t) + (i - mid) * lerp(LANE_GAP, gap, ease(t));
+        p.y = hermite(t, zIn, 0, 0, lane(zIn), slope(lane, zIn, 1));
+      } else if (z <= zOut) { p.x = centre(z) + (i - mid) * gap; p.y = lane(z); }
+      else {
+        const t = (z - zOut) / post, h = hill(t), radius = r0 + post * spread * h, bearing = angle + TAU * ease(t);
+        p.x = hermite(t, post, centre(zOut), slope(centre, zOut, -1), 0, 0) + (i - mid) * lerp(gap, LANE_GAP, ease(t)) + radius * Math.cos(bearing) - r0 * Math.cos(angle);
+        p.y = hermite(t, post, lane(zOut), slope(lane, zOut, -1), 0, 0) + radius * Math.sin(bearing) - r0 * Math.sin(angle);
+        p.bank = .55 * h * Math.sin(bearing + .55);
+      }
+      points.push(p);
+      if (k) { const a = points[k - 1]; distances[k] = distances[k - 1] + Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z); }
+    }
+    return { points, distances, length: distances[N] };
+  };
+  // 全長要和原來一樣（比賽只看走了幾公尺）：先決定總長，再逐條微調後段繞圈的大小
+  let Z = L * .9;
+  for (let n = 0; n < 12; n++) { const m = Math.max(...tracks.map((_, i) => build(i, Z, .1).length)); Z += (L - m) * .85; }
+  tracks.forEach((track, i) => {
+    let lo = .1, hi = .5, path = build(i, Z, lo);
+    for (let n = 0; n < 24 && Math.abs(path.length - L) > .02; n++) { const m = (lo + hi) / 2; path = build(i, Z, m); if (path.length < L) lo = m; else hi = m; }
+    const { points, distances } = path, k = L / path.length;
+    for (let j = 0; j <= N; j++) distances[j] *= k;
+    distances[N] = L;
+    // 轉彎時車身往內側傾（島上傾得少一點）
+    const bend = blur(points.map((p, j) => { const a = points[Math.max(0, j - 1)], b = points[Math.min(N, j + 1)], h = Z / N; return j && j < N ? (a.x + b.x - 2 * p.x) / (h * h) : 0; }), 6);
+    points.forEach((p, j) => { if (p.z <= zOut + 20) p.bank += clamp(-bend[j] * 40, -.2, .2) * clamp(p.z / 30, 0, 1) * clamp((zOut + 20 - p.z) / 40, 0, 1); });
+    track.points = points;
+    const route = routeFromPolyline(points, distances, L, L, {}, { closed: false });
+    track.sample = (distance, out = {}) => {
+      const metres = distance - track.start, t = clamp(metres, 0, L);
+      route.sample(t, out);
+      const extra = metres - t;
+      out.x += extra * out.tx3; out.y += extra * out.ty; out.z += extra * out.tz3;
+      const f = clamp(out.z / Z, 0, 1) * N, j = Math.min(N - 1, Math.floor(f));
+      out.roll = lerp(points[j].bank, points[j + 1].bank, f - j);
+      return out;
+    };
+  });
+
+  /* ---- 島的模型：軌道兩旁高出來的地方往下切成路塹，不會擋到車子 ---- */
+  const laneAt = (i, z) => ({ x: centre(z) + (i - mid) * gap, y: onLane(i, z) });
+  const g = own(part.geometry.clone()), edit = g.getAttribute('position'), inverse = new THREE.Matrix4().copy(part.matrix).invert();
+  for (let i = 0; i < P.count; i++) {
+    const x = cx + s * pos[i * 3], z = cz + s * pos[i * 3 + 2]; let y = oy + sy * pos[i * 3 + 1];
+    if (z < zIn - 20 || z > zOut + 20) continue;
+    const before = y;
+    for (let k = 0; k < tracks.length; k++) {
+      const p = laneAt(k, z), c = 1 / Math.hypot(1, slope(centre, z, 1)), d = Math.abs(x - p.x) * c;
+      if (y > p.y - 25 * s) y = Math.min(y, p.y - .9 + Math.max(0, d - 5 - 4 * s) * .95);
+    }
+    if (y === before) continue;
+    pos[i * 3 + 1] = (y - oy) / sy;
+    v.set(-pos[i * 3], pos[i * 3 + 1], -pos[i * 3 + 2]).applyMatrix4(inverse); edit.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeBoundingSphere();
+  const material = own(part.material.clone());
+  material.side = THREE.FrontSide; material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = .12;
+  const mesh = new THREE.Mesh(g, material);
+  mesh.name = 'SkyPlateau'; mesh.matrixAutoUpdate = false;
+  mesh.matrix.makeTranslation(cx, oy, cz).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(s, sy, s)).multiply(part.matrix);
+  mesh.matrixWorld.copy(mesh.matrix);
+  scene.add(mesh);
+  const field = heightField(pos, index, 202, 1.5);
+  const ground = (x, z) => oy + sy * field((x - cx) / s, (z - cz) / s);
+
+  /* ---- 路基：碎石堤，兩側斜坡接到草地 ---- */
+  const position = [], colour = [], tri = [], c = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), right = new THREE.Vector3(), f = {};
+  for (const track of tracks) {
+    let last = -1;
+    for (let m = 0; m <= L; m += 2.5) {
+      track.sample(track.start + m, f);
+      if (f.z < zIn - 25 || f.z > zOut + 25) { last = -1; continue; }
+      const here = ground(f.x, f.z);
+      if (Number.isNaN(here)) { last = -1; continue; }
+      right.set(1, 0, 0).applyQuaternion(q.setFromEuler(e.set(f.pitch, f.yaw, f.roll, 'YXZ')));
+      const base = position.length / 3, flat = Math.hypot(right.x, right.z);
+      for (const side of [-1, 1]) {
+        const ex = f.x + right.x * 2 * side, ey = f.y - .04 + right.y * 2 * side, ez = f.z + right.z * 2 * side;
+        const under = ground(ex + right.x * 2 * side, ez + right.z * 2 * side), deep = ey - under + 1, drop = deep < 9 ? Math.max(.8, deep) : 1.6;   // 懸崖邊不要伸出長長的斜坡
+        const foot = [ex + right.x / flat * drop * side, ey - drop, ez + right.z / flat * drop * side], top = [ex, ey, ez];
+        for (const [p, tint] of side < 0 ? [[foot, '#7d8f4c'], [top, '#a39a8a']] : [[top, '#a39a8a'], [foot, '#7d8f4c']]) { position.push(...p); c.set(tint); colour.push(c.r, c.g, c.b); }
+      }
+      if (last >= 0) for (let k = 0; k < 3; k++) tri.push(last + k, base + k, last + k + 1, last + k + 1, base + k, base + k + 1);
+      last = base;
+    }
+  }
+  const bed = own(new THREE.BufferGeometry());
+  bed.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); bed.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); bed.setIndex(tri); bed.computeVertexNormals();
+  const bank = new THREE.Mesh(bed, animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })), { value: 0 }, '', {   // 碎石的顆粒
+    varying: 'varying vec3 vBed;', vertex: 'vBed = position;', head: 'float bedHash(vec3 p) { return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.72))) * 43758.55); }',
+    body: 'diffuseColor.rgb *= .8 + .24 * bedHash(vBed * 8.) + .12 * bedHash(vBed * 3.7 + 7.);'
+  }));
+  bank.name = 'SkyTrackBed'; scene.add(bank);
+
+  const toLane = (x, z) => Math.min(...tracks.map((_, i) => Math.abs(x - laneAt(i, z).x) / Math.hypot(1, slope(centre, z, 1))));
+  return { D, s, sy, cx, cz, oy, zIn, zOut, bottom: oy, ground, toLane, centre, laneAt, river: (x, z) => toLine(RIVER, (x - cx) / s, (z - cz) / s) * s, half: mid * gap };
+}
+
+/* ---------- 稀有植物（程式產生） ---------- */
+const stick = (r0, r1, len, tilt, turn, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(r1, r0, len, 6).translate(0, len / 2, 0).rotateZ(tilt).rotateY(turn).translate(x, y, z);
+function dragonTree(own) {   // 龍血樹：像撐開的傘
+  const parts = [new THREE.CylinderGeometry(.32, .55, 3.2, 8).translate(0, 1.6, 0)], colours = ['#a08262'];
+  for (let i = 0; i < 9; i++) { parts.push(stick(.2, .1, 2.9, -.95 + (i % 2) * .25, i / 9 * TAU, 0, 3, 0)); colours.push('#a08262'); }
+  parts.push(new THREE.SphereGeometry(3.6, 14, 4, 0, TAU, 0, Math.PI / 2).scale(1, .42, 1).translate(0, 4.7, 0), new THREE.ConeGeometry(3.6, .9, 14, 1, true).rotateX(Math.PI).translate(0, 4.27, 0)); colours.push('#3f8a4c', '#2f6a3c');
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3; parts.push(new THREE.IcosahedronGeometry(1, 1).scale(1.1, .5, 1.1).translate(Math.cos(a) * 2.7, 5.1, Math.sin(a) * 2.7)); colours.push(i % 2 ? '#56a35a' : '#4a9652'); }
+  return merge(parts, own, colours);
+}
+function baobab(own) {   // 猴麵包樹：大肚子樹幹、樹冠小小的
+  const trunk = new THREE.LatheGeometry([[1.75, 0], [1.6, .6], [1.75, 2], [1.7, 3.8], [1.2, 5.2], [.7, 5.9], [0, 6.1]].map(p => new THREE.Vector2(...p)), 14), parts = [trunk], colours = ['#b59a80'];
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU, tilt = .75 - (i % 3) * .2, len = 2.4 + (i % 2) * .5;
+    parts.push(stick(.38, .12, len, -tilt, a, 0, 5.2, 0)); colours.push('#a88c72');
+    const r = Math.sin(tilt) * len; parts.push(new THREE.IcosahedronGeometry(.95, 1).scale(1.25, .55, 1.25).translate(Math.cos(a) * r, 5.4 + Math.cos(tilt) * len, -Math.sin(a) * r)); colours.push(i % 2 ? '#7fae4a' : '#6c9c40');
+  }
+  return merge(parts, own, colours);
+}
+function travellersPalm(own) {   // 旅人蕉：葉子排成一把大扇子
+  const parts = [new THREE.CylinderGeometry(.28, .4, 2.6, 8).translate(0, 1.3, 0)], colours = ['#9a8460'];
+  for (let i = 0; i < 13; i++) {
+    const a = (i - 6) / 6 * 1.35, len = 2.5;
+    parts.push(new THREE.CylinderGeometry(.05, .1, len, 3, 1, true).translate(0, len / 2, 0).rotateZ(a).translate(0, 2.4, 0), new THREE.SphereGeometry(1, 6, 4).scale(.44, 1.38, .07).translate(0, len + 1.2, 0).rotateZ(a).translate(0, 2.4, (i % 2) * .1));
+    colours.push('#c9cf7a', i % 2 ? '#3fa05a' : '#58b566');
+  }
+  return merge(parts, own, colours);
+}
+function titanArum(own) {   // 巨花魔芋：世界上最高的花
+  const petal = new THREE.LatheGeometry([[.25, 0], [.55, .5], [.9, 1.2], [1.6, 1.9], [2.3, 2.1]].map(p => new THREE.Vector2(...p)), 22), p = petal.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > .8) p.setY(i, p.getY(i) + Math.sin(Math.atan2(z, x) * 9) * .16 * r); }
+  petal.computeVertexNormals();
+  const back = petal.clone().scale(1.03, .99, 1.03).translate(0, -.05, 0);
+  return merge([new THREE.CylinderGeometry(.3, .42, .7, 9).translate(0, .1, 0), petal, back, new THREE.CylinderGeometry(.16, .42, 4.2, 9).translate(0, 2.7, 0), new THREE.SphereGeometry(.17, 8, 6).translate(0, 4.8, 0)], own, ['#7aa04a', '#8e1f4e', '#9fbf5a', '#f0d264', '#f0d264']);
+}
+function glowShroom(own) {   // 會發光的巨菇
+  const parts = [new THREE.LatheGeometry([[.5, 0], [.36, .8], [.3, 2], [.42, 2.8]].map(p => new THREE.Vector2(...p)), 10), new THREE.SphereGeometry(1.7, 14, 5, 0, TAU, 0, Math.PI / 2).scale(1, .75, 1).translate(0, 2.6, 0), new THREE.CircleGeometry(1.7, 14).rotateX(Math.PI / 2).translate(0, 2.62, 0)], colours = ['#f6efe0', '#ffffff', '#fff0d8'];
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, t = .3 + (i % 3) * .33; parts.push(new THREE.IcosahedronGeometry(.24, 0).translate(Math.sin(t) * Math.cos(a) * 1.68, 2.6 + Math.cos(t) * 1.26, Math.sin(t) * Math.sin(a) * 1.68)); colours.push('#fffbe6'); }
+  return merge(parts, own, colours);
+}
+
+export function plantIsland({ scene, own, isle, model, random, clock }) {
+  const between = (a, b) => a + (b - a) * random(), taken = [];
+  /* 找位置：離最近的軌道 near～far 公尺、地面夠平、不在河裡、不擠在一起 */
+  const spots = (count, near, far, radius, make = () => ({})) => {
+    const out = [];
+    for (let tries = 0; out.length < count && tries < count * 40; tries++) {
+      const z = lerp(isle.zIn + 6, isle.zOut - 6, (tries * .618034 + random() * .1) % 1), side = random() < .5 ? -1 : 1, x = isle.centre(z) + side * (isle.half + near + (far - near) * random() ** 1.5);
+      const y = isle.ground(x, z);
+      if (Number.isNaN(y) || isle.toLane(x, z) < near || isle.river(x, z) < 11 * isle.s + radius) continue;
+      let lo = y, hi = y;
+      for (let k = 0; k < 6; k++) { const h = isle.ground(x + Math.cos(k * 1.05) * radius, z + Math.sin(k * 1.05) * radius); if (Number.isNaN(h)) { hi = Infinity; break; } lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      if (hi - lo > radius * 1.1 || taken.some(t => Math.hypot(t.x - x, t.z - z) < t.radius + radius)) continue;
+      taken.push({ x, z, radius });
+      out.push({ x, y: lo - .05, z, ry: random() * TAU, side, ...make(side) });
+    }
+    return out;
+  };
+  const many = clamp(isle.s, .8, 1.7), n = k => Math.round(k * many);
+  const put = (name, items, sway = null) => {
+    for (const p of partsOf(model.root, name)) {
+      const m = own(p.material.clone()); m.side = THREE.DoubleSide; if (!m.emissiveMap) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .14; }
+      instanced(scene, own(p.geometry.clone().applyMatrix4(p.matrix)), sway ? animate(m, clock, sway) : m, items, 'Sky' + name);
+    }
+  };
+  // 動物、蘑菇屋先放（要在軌道旁看得清楚的地方），臉大致朝軌道
+  const face = side => ({ ry: (side < 0 ? 1 : -1) * Math.PI / 2 + between(-.9, .9) });
+  const breathe = 'float bi = float(gl_InstanceID) * 1.9; transformed.y *= 1. + .018 * sin(clock * 2.1 + bi); transformed.x += sin(clock * .9 + bi) * .02 * position.y;';
+  put('MushroomHouse', spots(n(6), 14, 46, 5, side => ({ ...face(side), s: between(1.15, 1.6) })));
+  put('Unicorn', spots(n(8), 6.5, 18, 2, side => ({ ...face(side), s: between(1.5, 1.9) })), breathe);
+  put('Stag', spots(n(6), 6.5, 20, 2, side => ({ ...face(side), s: between(1.6, 2) })), breathe);
+  put('Kitsune', spots(n(6), 6, 16, 1.8, side => ({ ...face(side), s: between(1.8, 2.3) })), breathe);
+  put('Griffin', spots(n(4), 9, 24, 3, side => ({ ...face(side), s: between(1.7, 2.1) })), breathe);
+
+  const leafy = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }));
+  const tint = list => ({ colour: list[Math.floor(random() * list.length)] });
+  instanced(scene, baobab(own), leafy, spots(n(12), 11, 60, 3.4, () => ({ s: between(1.3, 2.1), ...tint(['#ffffff', '#f2ead8', '#e6f2dc']) })), 'Baobabs');
+  instanced(scene, dragonTree(own), leafy, spots(n(18), 11, 60, 4, () => ({ s: between(1.1, 1.8), ...tint(['#ffffff', '#e2f5e0', '#f4f0d8']) })), 'DragonTrees');
+  instanced(scene, travellersPalm(own), leafy, spots(n(18), 9, 50, 2.5, () => ({ s: between(1.1, 1.7), ry: between(-.6, .6), ...tint(['#ffffff', '#e8ffe8']) })), 'TravellersPalms');
+  instanced(scene, titanArum(own), leafy, spots(n(16), 6, 30, 1.8, () => ({ s: between(.9, 1.5), ...tint(['#ffffff', '#ffe6f2']) })), 'TitanArums');
+  instanced(scene, glowShroom(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: '#5a7cff', emissiveIntensity: .22, side: THREE.DoubleSide })), clock, ''), spots(n(34), 5.5, 40, 1.2, () => ({ s: between(.6, 1.6), ...tint(['#7fd8ff', '#c79bff', '#ff9ed2', '#8affc9']) })), 'GlowShrooms');
+
+  /* 鳳凰：在島的上空盤旋 */
+  const flying = [0, 1, 2].map(i => ({ r: isle.D * (.16 + .07 * i), a: i * 2.1, speed: (i % 2 ? -1 : 1) * 16 / (isle.D * (.16 + .07 * i)), up: 26 + 9 * i, z: isle.cz + (i - 1) * isle.D * .2 }));
+  const birds = partsOf(model.root, 'Phoenix').map(p => {
+    const m = own(p.material.clone()); m.side = THREE.DoubleSide; m.emissive.set('#ff8a3a'); m.emissiveMap = m.map; m.emissiveIntensity = .5;
+    const mesh = new THREE.InstancedMesh(own(p.geometry.clone().applyMatrix4(p.matrix).translate(0, -1.2, 0)), animate(m, clock, 'transformed.y += sin(clock * 3.2 + float(gl_InstanceID)) * max(0., abs(position.x) - .25) * .55;'), flying.length);
+    mesh.name = 'Phoenixes'; mesh.frustumCulled = false; scene.add(mesh); return mesh;
+  });
+  const m = new THREE.Matrix4(), at = new THREE.Vector3(), eye = new THREE.Vector3(), size = new THREE.Vector3();
+  const top = isle.laneAt(0, isle.cz).y;
+  return seconds => {
+    flying.forEach((f, i) => {
+      const a = f.a + seconds * f.speed; at.set(isle.centre(f.z) + Math.cos(a) * f.r, top + f.up + 3 * Math.sin(seconds * .7 + i), f.z + Math.sin(a) * f.r);
+      eye.set(at.x - Math.sin(a) * Math.sign(f.speed), at.y + .15, at.z + Math.cos(a) * Math.sign(f.speed));
+      m.lookAt(eye, at, UP).scale(size.setScalar(4.2)).setPosition(at);
+      for (const mesh of birds) mesh.setMatrixAt(i, m);
+    });
+    for (const mesh of birds) mesh.instanceMatrix.needsUpdate = true;
+  };
+}
+
+/* ---------- 另外兩座浮空島 ---------- */
+export function farIslands({ scene, own, isle, model, course, random }) {
+  const between = (a, b) => a + (b - a) * random(), zones = [{ x: isle.cx, z: isle.cz, r: isle.D * .56 }], near = { Citadel: [], Meadow: [] }, far = { Citadel: [], Meadow: [] };
+  const edge = (z, reach, side) => { let x = -Infinity, y = 0, n = 0; for (const t of course.tracks) for (const p of t.points) if (Math.abs(p.z - z) < reach) { x = Math.max(x, p.x * side); y += p.y; n++; } return n ? { x: x * side, y: y / n } : null; };
+  const end = course.length, post = end - isle.zOut, big = clamp(isle.D * .42, 150, 290);
+  // 離島之後的軌道旁：每隔一段放一座近的，城堡、草原輪流，左右輪流
+  const count = clamp(Math.round(post / 420), 2, 7), flip = random() < .5 ? 1 : -1;
+  for (let k = 0; k < count; k++) {
+    const kind = k % 2 ? 'Meadow' : 'Citadel', side = k % 2 ? -flip : flip, size = big * between(.9, 1.1), z = isle.zOut + post * (k + .75) / (count + .25), e = edge(z, size * .55, side);
+    if (!e) continue;
+    const x = e.x + side * (size * .5 + between(22, 40));
+    if (zones.some(q => Math.hypot(q.x - x, q.z - z) < q.r + size * .55)) continue;
+    near[kind].push({ x, y: e.y - size * (kind === 'Citadel' ? .46 : .5), z, s: size / 110, ry: random() * TAU });
+    zones.push({ x, z, r: size * .56 });
+  }
+  // 天邊：從頭到尾、左右兩側，遠近大小不一
+  const sky = clamp(Math.round(end / 130), 10, 26);
+  for (let k = 0; k < sky; k++) {
+    const kind = k % 2 ? 'Meadow' : 'Citadel', side = k % 4 < 2 ? 1 : -1, size = between(90, 230), z = -100 + (end + 500) * (k + random()) / sky, p = course.along(clamp(z / end, 0, 1));
+    const x = p.x + side * (isle.D * .5 + between(160, 620)), y = p.y + between(-110, 90);
+    if (zones.some(q => Math.hypot(q.x - x, q.z - z) < q.r + size * .7)) continue;
+    far[kind].push({ x, y, z, s: size / 110, ry: random() * TAU }); zones.push({ x, z, r: size * .56 });
+  }
+  for (const kind of ['Citadel', 'Meadow']) {
+    const [part] = partsOf(model.root, kind), [low] = partsOf(model.root, kind + 'Far');
+    if (!part) continue;
+    const m = own(part.material.clone()); m.side = THREE.FrontSide; m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .14;
+    instanced(scene, own(part.geometry.clone().applyMatrix4(part.matrix)), m, near[kind], 'Sky' + kind);
+    if (low) instanced(scene, own(low.geometry.clone().applyMatrix4(low.matrix)), m, far[kind], 'Sky' + kind + 'Far');
+  }
+  return zones;
+}
