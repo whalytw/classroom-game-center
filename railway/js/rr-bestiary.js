@@ -3,16 +3,17 @@
    形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、DINO_LIFE、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr28';
+import { VEHICLES } from './rr-scene.js?v=rr29';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr28';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr28';
-import { DINO_LIFE, DINO } from './rr-dino.js?v=rr28';
-import { skyBird } from './rr-sky.js?v=rr28';
-import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr28';
-import { landAnimal, landBird } from './rr-landscape.js?v=rr28';
-import { makeWhale } from './rr-whale.js?v=rr28';
-import { emojiTexture } from './rr-items.js?v=rr28';
+import { instanced } from './rr-rift-kit.js?v=rr29';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr29';
+import { DINO_LIFE, DINO } from './rr-dino.js?v=rr29';
+import { skyBird } from './rr-sky.js?v=rr29';
+import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr29';
+import { landAnimal, landBird } from './rr-landscape.js?v=rr29';
+import { makeWhale } from './rr-whale.js?v=rr29';
+import { skeletonView } from './rr-skeleton.js?v=rr29';
+import { emojiTexture } from './rr-items.js?v=rr29';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {
@@ -93,7 +94,7 @@ export class Bestiary {
     this.hemi = new THREE.HemisphereLight(); this.sun = new THREE.DirectionalLight(); this.scene.add(this.hemi, this.sun);
     this.camera = new THREE.PerspectiveCamera(34, 1, .05, 2000);
     this.clock = { value: 0 }; this.time = 0; this.rate = 1; this.paused = false;
-    this.built = new Map(); this.current = null; this.many = false; this.showCart = true; this.clip = null; this.clipAt = 0;
+    this.built = new Map(); this.current = null; this.many = false; this.showCart = true; this.showBones = false; this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.clip = null; this.clipAt = 0;
     this.grid = null; this.epoch = 0;
     const own = o => o;   // 圖鑑開著就一直留著，不必登記釋放
     this.ctx = { own, clock: this.clock, model: id => raceScene.store.cache.get(id) };
@@ -113,6 +114,9 @@ export class Bestiary {
       if (b.custom === 'driver') await this.S.store.load([b.asset]);
       const o = b.custom ? this[b.custom](b) : this.plain(b);
       o.root.visible = false; this.scene.add(o.root);
+      o.skeleton = skeletonView(THREE, o.root); if (o.skeleton) this.scene.add(o.skeleton.group);   // 有綁骨的才有
+      // 動作從哪裡來：模型檔裡的骨架動作／模型檔裡的分塊動作／遊戲程式
+      o.motion = o.skeleton ? `模型檔內的骨架動作（${o.skeleton.count} 根骨頭）` : b.custom === 'driver' ? '模型檔內建（身體、腳等分塊轉動，沒有綁骨）' : '程式碼控制（沒有綁骨）';
       b.size ??= o.size; o.triangles = 0;
       o.root.traverse(n => { if (n.isMesh) o.triangles += (n.geometry.index?.count ?? n.geometry.attributes.position.count) / 3; });
       if (b.custom === 'driver') { o.triangles = 0; o.root.getObjectByName('AnimalDriver').traverse(n => { if (n.isMesh) o.triangles += (n.geometry.index?.count ?? n.geometry.attributes.position.count) / 3; }); }
@@ -166,7 +170,7 @@ export class Bestiary {
   async show(b) {
     const epoch = ++this.epoch, o = await this.build(b);
     if (epoch !== this.epoch) return false;
-    if (this.current) this.current.o.root.visible = false;
+    if (this.current) { this.current.o.root.visible = false; this.current.o.skeleton?.show(false); }
     this.current = { b, o }; this.clip = b.clips?.[0][0] || null; this.clipAt = this.time; this.many = false; this.recentre(); this.floor();
     return true;
   }
@@ -179,33 +183,44 @@ export class Bestiary {
     this.grid = new THREE.GridHelper(this.step * 40, 40, c, c); this.grid.material.transparent = true; this.grid.material.opacity = .55; this.scene.add(this.grid);
   }
 
+  /* 大小 size 的東西要完整放進扣掉 inset 的空間，鏡頭要多遠（當成直立圓柱算，左右轉方向時遠近不會跳動） */
+  distance(size, inset, pitch) {
+    const W = this.S.canvas.clientWidth, H = this.S.canvas.clientHeight, half = Math.tan(this.camera.fov * Math.PI / 360), round = Math.hypot(size.x, size.z) / 2, tilt = Math.abs(pitch);
+    const across = half * Math.max(W * .3, W - inset.l - inset.r) / H, up = half * Math.max(H * .3, H - inset.t - inset.b) / H;
+    return 1.06 * Math.max(round * Math.hypot(1, 1 / across), (size.y / 2 * Math.cos(tilt) + round * Math.sin(tilt)) / up + round * Math.cos(tilt) * .6);
+  }
   /* 擺好一隻、鏡頭對準它，畫到目前的畫布區域 */
   pose(b, o, t, clip, at, thumb) {
     this.clock.value = t; o.update(t, clip, at); o.root.visible = true;
-    const mv = !thumb && b.move ? b.move(t) : {}, box = !thumb && this.many && o.all || o.box, size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    const mv = !thumb && b.move ? b.move(t) : {}, box = (!thumb && this.many && o.all || o.box).clone(), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     o.root.position.set(mv.x || 0, mv.y || 0, 0); o.root.quaternion.setFromEuler(_e.set(-(mv.pitch || 0), 0, 0));
+    if (o.rides && !thumb && this.showCart) { box.union(_box.set(_v.set(-this.cartSize.x / 2, this.cartLow, -this.cartSize.z / 2), new THREE.Vector3(this.cartSize.x / 2, this.cartLow + this.cartSize.y, this.cartSize.z / 2))); box.getSize(size); box.getCenter(centre); }   // 站在車上：連車一起入鏡
     const cart = !thumb && this.showCart || o.rides, low = o.rides ? this.cartLow : box.min.y - (b.fly ? Math.max(1.5, size.y * .5) : 0);
     this.cart.visible = !!cart && (!thumb && this.showCart || !!thumb);
     this.cart.position.set(o.rides ? 0 : box.min.x - this.cartSize.x / 2 - Math.max(1, size.x * .15), o.rides ? 0 : low - this.cartLow, 0);
     if (this.grid) { this.grid.visible = !thumb; this.grid.position.set(0, low, -((t * (b.pace || 0)) % this.step)); }
-    const r = size.length() / 2 * (o.rides ? 1.35 : 1);
-    const cam = this.camera, fit = Math.tan(cam.fov * Math.PI / 360) * Math.min(1, cam.aspect), yaw = thumb ? .85 : this.yaw, pitch = thumb ? (b.fly && size.x > size.z ? .5 : .2) : this.pitch;
-    const d = r / fit * (thumb ? .92 : 1.12) / (thumb ? 1 : this.zoom);
+    const r = size.length() / 2 * (o.rides && thumb ? 1.35 : 1);
+    if (!thumb && !o.rides) { size.y += box.min.y - low; centre.y -= (box.min.y - low) / 2; }   // 地板和礦車也要入鏡
+    if (!thumb) this.frameSize = size;
+    const cam = this.camera, { l, t: top, r: right, b: bottom } = this.inset, W = this.S.canvas.clientWidth, H = this.S.canvas.clientHeight, yaw = thumb ? .85 : this.yaw, pitch = thumb ? (b.fly && size.x > size.z ? .5 : .2) : this.pitch;
+    const d = thumb ? r / (Math.tan(cam.fov * Math.PI / 360) * Math.min(1, cam.aspect)) * .92 : this.distance(size, this.inset, pitch) / this.zoom;
     cam.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d).add(centre);
-    cam.lookAt(centre); cam.near = Math.max(.02, d / 200); cam.far = d * 30 + 400; cam.updateProjectionMatrix();
+    cam.lookAt(centre); cam.near = Math.max(.02, d / 200); cam.far = d * 30 + 400;
+    if (thumb) cam.clearViewOffset(); else cam.setViewOffset(W, H, (right - l) / 2, (bottom - top) / 2, W, H);   // 移到資料卡和按鈕沒有蓋住的地方正中央
+    cam.updateProjectionMatrix();
   }
   frame(dt) {
     if (!this.current) return;
     if (!this.paused) this.time += dt * this.rate;
     const { S } = this, { b, o } = this.current, r = S.renderer, w = S.canvas.clientWidth, h = S.canvas.clientHeight;
     this.light(b.scene); o.many(this.many); this.camera.aspect = w / Math.max(1, h);
-    this.pose(b, o, this.time, this.clip, this.clipAt, false);
+    this.pose(b, o, this.time, this.clip, this.clipAt, false); o.skeleton?.show(this.showBones); o.skeleton?.update();
     r.setScissorTest(false); r.setViewport(0, 0, w, h); r.render(this.scene, this.camera);
   }
   /* 縮圖：借主畫布的一角畫一次，馬上抄到卡片上的小畫布（同一幀接著就會被大圖蓋掉） */
   async thumb(b, canvas) {
     const o = await this.build(b), r = this.S.renderer, shown = this.current?.o, w = Math.min(220, this.S.canvas.clientWidth), h = Math.round(w * canvas.height / canvas.width), k = r.getPixelRatio();
-    if (shown) shown.root.visible = false;
+    if (shown) { shown.root.visible = false; shown.skeleton?.show(false); }
     this.light(b.scene); o.many(false); this.camera.aspect = w / h;
     const clock = this.clock.value; this.pose(b, o, .35, b.clips?.[0][0], 0, true);
     r.setScissorTest(true); r.setScissor(0, 0, w, h); r.setViewport(0, 0, w, h); r.render(this.scene, this.camera); r.setScissorTest(false);

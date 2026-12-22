@@ -6,25 +6,25 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr28';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr29';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr28';
+import { RaceRift } from '../engine/rift-world.js?v=rr29';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr28';
-import { candyEnvironment } from './rr-candy.js?v=rr28';
-import { dinoEnvironment } from './rr-dino.js?v=rr28';
-import { skyEnvironment } from './rr-sky.js?v=rr28';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr28';
-import { CartFx } from './rr-fx.js?v=rr28';
-import { RiftPlay } from './rr-rift-play.js?v=rr28';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr28';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr28';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr28';
-import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr28';
-import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr28';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr28';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr29';
+import { candyEnvironment } from './rr-candy.js?v=rr29';
+import { dinoEnvironment } from './rr-dino.js?v=rr29';
+import { skyEnvironment } from './rr-sky.js?v=rr29';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr29';
+import { CartFx } from './rr-fx.js?v=rr29';
+import { RiftPlay } from './rr-rift-play.js?v=rr29';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr29';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr29';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr29';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr29';
+import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr29';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr29';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -58,7 +58,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr28', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr29', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {

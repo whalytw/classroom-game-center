@@ -8,8 +8,8 @@
    - 魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr28';
-import { makeWhale } from './rr-whale.js?v=rr28';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr29';
+import { makeWhale } from './rr-whale.js?v=rr29';
 
 /* 每場換一種水色 */
 const WATERS = {

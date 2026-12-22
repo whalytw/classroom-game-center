@@ -3,15 +3,15 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr28';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr28';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr28';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr28';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr28';
-import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr28';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr28';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr28';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr28';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr29';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr29';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr29';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr29';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr29';
+import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr29';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr29';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr29';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr29';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -279,15 +279,28 @@ async function zooShow(b) {
   try { if (!await zoo.show(b)) return; } catch (e) { console.warn(e); $('note').textContent = `⚠ 「${b.name}」的模型讀不到，請檢查網路後再點一次。`; return; }
   zooPanel();
 }
+let zooOpen = false;   // 詳細資料平常收起來，只留一行名字，不擋模型
 function zooPanel() {
-  const { b, o } = zoo.current, k = (b.s[0] + b.s[1]) / 2, [w, h, l] = b.size.map(v => metres(v * k)), S = sceneOf(b);
-  $('zooInfo').innerHTML = `<em>${b.code}｜${S.icon} ${S.name}</em><h3>${b.name}</h3><strong>長 ${lengthText(b)}</strong><dl><dt>種類</dt><dd>${b.what}</dd><dt>寬×高×長</dt><dd>${w} × ${h} × ${l} 公尺${b.s[0] === b.s[1] ? '' : '（中間大小）'}</dd><dt>動作</dt><dd>${b.action}</dd><dt>出現</dt><dd>${b.where}</dd><dt>模型</dt><dd>${b.from}${o.triangles ? `，${Math.round(o.triangles).toLocaleString()} 個三角形` : ''}</dd></dl><button type="button" id="zooCopy">📋 複製編號和名字</button>`;
-  $('zooClips').innerHTML = (b.clips || []).map(([id, name, note]) => `<button type="button" data-clip="${id}" class="${zoo.clip === id ? 'on' : ''}">${name} <small>${note}</small></button>`).join('');
+  const { b, o } = zoo.current, k = (b.s[0] + b.s[1]) / 2, [w, h, l] = b.size.map(v => metres(v * k)), S = sceneOf(b), row = (t, d) => `<dt>${t}</dt><dd>${d}</dd>`;
+  $('zooInfo').classList.toggle('open', zooOpen);
+  $('zooInfo').innerHTML = `<div class="bar"><b>${b.name}</b><strong>${lengthText(b)}</strong><button type="button" id="zooMore" aria-expanded="${zooOpen}">${zooOpen ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (zooOpen ? `<dl>${row('編號', `${b.code}（${S.icon} ${S.name}）`)}${row('種類', b.what)}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l} 公尺${b.s[0] === b.s[1] ? '' : '（中間大小）'}`)}${row('動作', b.action)}${row('來源', o.motion)}${row('出現', b.where)}${row('模型', b.from + (o.triangles ? `，${Math.round(o.triangles).toLocaleString()} 個三角形` : ''))}</dl><button type="button" id="zooCopy">📋 複製編號和名字</button>` : '');
+  const idle = (b.clips || []).some(c => /沒用到/.test(c[2]));
+  $('zooClips').innerHTML = (b.clips || []).map(([id, name, note]) => `<button type="button" data-clip="${id}" title="${note}" class="${zoo.clip === id ? 'on' : ''} ${/沒用到/.test(note) ? 'spare' : ''}">${name}</button>`).join('') + (idle ? '<span>斜線底＝遊戲沒用到</span>' : '');
   $('zooMany').classList.toggle('hidden', !(b.crowd?.length > 1)); $('zooMany').textContent = zoo.many ? '👤 看一隻' : '👥 看一群';
+  $('zooBones').classList.toggle('hidden', !o.skeleton); $('zooBones').classList.toggle('on', zoo.showBones); $('zooBones').textContent = `🦴 ${zoo.showBones ? '隱藏' : '顯示'}骨骼`;
   $('zooCart').classList.toggle('on', zoo.showCart); $('zooSlow').classList.toggle('on', zoo.rate < 1);
   $('zooPause').textContent = zoo.paused ? '▶ 繼續' : '⏸ 暫停'; $('zooPause').classList.toggle('on', zoo.paused);
   $('note').textContent = `${S.icon} ${b.name}：地板每格 ${zoo.step} 公尺。按住滑鼠拖曳轉方向，滾輪拉近拉遠，點兩下回正，左右鍵換一隻。`;
+  zoo.frame(0); zooInset();
 }
+/* 量資料卡和按鈕列佔掉多少地方，模型擺在剩下的空間正中央 */
+function zooInset() {
+  if (mode !== 'zoo' || !zoo?.current) return;
+  const s = $('stage').getBoundingClientRect(), c = $('zooInfo').getBoundingClientRect(), b = document.querySelector('.iv-zbar').getBoundingClientRect();
+  const under = { l: 0, t: c.bottom - s.top, r: 0, b: s.bottom - b.top }, beside = { ...under, l: c.right - s.left, t: 0 };   // 擺在卡片下方或右邊，看哪邊能放得比較大
+  zoo.inset = zooOpen && zoo.frameSize && zoo.distance(zoo.frameSize, beside, .3) < zoo.distance(zoo.frameSize, under, .3) ? beside : under;
+}
+addEventListener('resize', () => requestAnimationFrame(zooInset));
 function zooStep(d) { const list = zooList().filter(b => !b.broken); if (list.length) zooShow(list[(list.indexOf(zooAt) + d + list.length) % list.length]); }
 
 function tick(dt) {
@@ -311,7 +324,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr28`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr29`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {
@@ -370,10 +383,12 @@ $('zooSort').onclick = e => { const b = e.target.closest('[data-sort]'); if (b) 
 $('zooClips').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) { zoo.play(b.dataset.clip); zooPanel(); } };
 $('zooMany').onclick = () => { zoo.many = !zoo.many; zoo.floor(); zooPanel(); };
 $('zooCart').onclick = () => { zoo.showCart = !zoo.showCart; zooPanel(); };
+$('zooBones').onclick = () => { zoo.showBones = !zoo.showBones; zooPanel(); };
 $('zooSlow').onclick = () => { zoo.rate = zoo.rate < 1 ? 1 : .25; zooPanel(); };
 $('zooPause').onclick = () => { zoo.paused = !zoo.paused; zooPanel(); };
 $('zooPrev').onclick = () => zooStep(-1); $('zooNext').onclick = () => zooStep(1);
 $('zooInfo').onclick = async e => {
+  if (e.target.id === 'zooMore') { zooOpen = !zooOpen; zooPanel(); return; }
   if (e.target.id !== 'zooCopy') return;
   const { b } = zoo.current, text = `${b.code} ${b.name}（${sceneOf(b).name}，長 ${lengthText(b)}）`;
   try { await navigator.clipboard.writeText(text); e.target.textContent = '✅ 已複製'; } catch { e.target.textContent = text; }   // 不能用剪貼簿時直接顯示，讓人自己選取
