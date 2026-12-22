@@ -2,19 +2,20 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr30';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr30';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr30';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr30';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr30';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr30';
+import { connect, isPermissionError } from './rr-net.js?v=rr31';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr31';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr31';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr31';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr31';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr31';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr30';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr30';
-import { GEM_INFO } from './rr-rift-play.js?v=rr30';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr30';
-import { mathHtml } from './rr-math.js?v=rr30';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr30';
+import { dragonCue } from './rr-dragon.js?v=rr31';
+import { pteroCue } from './rr-dinosaurs.js?v=rr31';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr31';
+import { GEM_INFO } from './rr-rift-play.js?v=rr31';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr31';
+import { mathHtml } from './rr-math.js?v=rr31';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr31';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -658,9 +659,10 @@ function watchRift(racing) {
   race.gemSeen = got;
   const p = (myState().distance / scene.raceLength - RIFT_ENTRY) / (RIFT_EXIT - RIFT_ENTRY);
   // 主題大事件（畫面在 rr-rift-play.js）：放音效與字卡
-  if (!race.eventDone && p >= RIFT_EVENT_AT) {
+  const giant = lane.rift?.vessels?.giant?.ahead(lane) ?? null;   // 恐龍時代的地標雷龍：照牠站的地方，不照進度
+  if (!race.eventDone && (giant === null ? p >= RIFT_EVENT_AT : giant < 300)) {
     race.eventDone = true;
-    if (p < RIFT_EVENT_AT + .05) {
+    if (giant === null ? p < RIFT_EVENT_AT + .05 : giant > 40) {
       const [icon, text] = WOW[theme] || [];
       if (icon) screenFx.wow(icon, text);
       sfx('event:' + theme);
@@ -683,7 +685,10 @@ dragonCue.fn = (lane, name) => {
   if (name === 'dive') screenFx.wow('🔥', '魔龍從後面追來了！');
 };
 
-const WOW = { deepsea: ['🐋', '大鯨魚游過頭頂！'], dino: ['🦕', '長頸龍探頭看你！'], sky: ['🎈', '熱氣球升上來了！'], candy: ['🍬', '下糖果雨了！'], space: ['☄️', '彗星劃過眼前！'] };
+/* 伴飛翼龍張嘴叫（畫面在 rr-dinosaurs.js）：只放自己那台車旁邊的 */
+pteroCue.fn = (lane, n) => { if (lane === scene?.lanes?.[ML()]) sfx('ptero', n); };
+
+const WOW = { deepsea: ['🐋', '大鯨魚游過頭頂！'], dino: ['🦕', '雷龍低頭看你！'], sky: ['🎈', '熱氣球升上來了！'], candy: ['🍬', '下糖果雨了！'], space: ['☄️', '彗星劃過眼前！'] };
 /* 這場吃到幾個收集品（分組時算全組的車）；jet：只算噴射中吃到的（徽章用） */
 function myGems(jet = false) {
   const sim = race?.team && teamSim();

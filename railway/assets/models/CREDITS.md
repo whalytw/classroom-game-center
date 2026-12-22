@@ -1,6 +1,6 @@
 # 異次元與賽道旁的模型
 
-下列模型以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者以 Meshy Pro 方案產生（沉船、戰艦 2026-12-21；三座浮空島、藍鯨、六款熱氣球、獄炎魔龍 2026-12-22），權利屬於作者；
+下列模型以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者以 Meshy Pro 方案產生（沉船、戰艦 2026-12-21；三座浮空島、藍鯨、六款熱氣球、獄炎魔龍、翼龍、雷龍、長頸龍 2026-12-22），權利屬於作者；
 本專案再置中、設定尺寸、縮小貼圖後使用。請勿單獨轉載模型檔。
 
 | 檔案 | 模型 | 三角面 | 遊戲用途 |
@@ -12,9 +12,13 @@
 | sky-islands.glb（Meadow、MeadowFar） | 風語草原浮空島 | 8,000／1,799 | 「天空之城」：軌道旁與遠方天空的小島 |
 | blue-whale.glb | 藍鯨（14 根骨頭的骨架、5 組動作為本專案自行製作） | 4,358 | 「深海」異次元：軌道旁的鯨魚與主題大事件 |
 | inferno-dragon.glb | 獄炎魔龍（Meshy 自動綁骨；下顎骨骼與 23 組動作為本專案自行製作，共 88 根骨頭） | 21,849 | 「天空之城」異次元：橫越天空、從礦車後方俯衝噴火；生物圖鑑 |
+| pterosaur.glb | 翼龍（Meshy 自動綁骨；切開的嘴巴、下顎骨骼與 3 組動作為本專案自行製作，共 35 根骨頭） | 6,316 | 「恐龍時代」異次元：每台礦車左右的伴飛翼龍，邊飛邊張嘴叫 |
+| brontosaurus.glb | 超長脖子的雷龍（Meshy 自動綁骨；4 組動作為本專案自行製作） | 1,908 | 「恐龍時代」：站在軌道旁的巨型標誌物，仰頭長鳴、低頭探看 |
+| sauropod.glb | 長頸龍（Meshy 自動綁骨；3 組動作為本專案自行製作） | 2,012 | 「恐龍時代」：地面上走動、吃草 |
+| dino-herd.glb（PteroFar） | 上面那隻翼龍的減面版 | 500 | 「恐龍時代」：高空成群盤旋 |
 | balloons.glb（Castle、Celestial、Faceted、Owl、Rainbow、Steampunk，各有 Far 遠看版） | 城堡、日月星辰、彩色拼片、貓頭鷹、彩虹、蒸汽龐克熱氣球 | 各約 3,500～4,600／900 | 「天空之城」：軌道旁、遠方天空與主題大事件；地球賽道旁 |
 
-原始檔與製作腳本保存在作者本機素材庫（Environment_Landmark_Shipwreck_001、Vehicle_Spaceship_Battleship_001、Environment_FloatingIsland_Skyplateau_001、Environment_FloatingIsland_SkyrootCitadel_001、Environment_FloatingIsland_WhisperingMeadow_001、Creature_BlueWhale_Rigged_001、Creature_InfernoDragon_Rigged_001、Vehicle_HotAirBalloon_*_001）。
+原始檔與製作腳本保存在作者本機素材庫（Environment_Landmark_Shipwreck_001、Vehicle_Spaceship_Battleship_001、Environment_FloatingIsland_Skyplateau_001、Environment_FloatingIsland_SkyrootCitadel_001、Environment_FloatingIsland_WhisperingMeadow_001、Creature_BlueWhale_Rigged_001、Creature_InfernoDragon_Rigged_001、Creature_Pterosaur_Rigged_001、Creature_Brontosaurus_Rigged_001、Creature_Sauropod_Rigged_001、Vehicle_HotAirBalloon_*_001）。
 
 ## 浮空島上的動物與蘑菇屋
 
@@ -30,6 +34,18 @@
 | MushroomHouse | 奇幻蘑菇屋 | https://grab3d.com/models/buildings/fantasy-mushroom-house/ |
 
 龍血樹、猴麵包樹、旅人蕉、巨花魔芋、發光巨菇由程式產生（js/rr-sky-isles.js）。
+
+## 恐龍時代地面上的恐龍
+
+下列 **Grab3D**（https://grab3d.com/）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；本專案減面、縮小貼圖後使用，走路的動作由程式產生（js/rr-dinosaurs.js）。
+
+| 檔案（節點） | 模型 | 來源 |
+|---|---|---|
+| dino-herd.glb（Triceratops、TriceratopsFar） | 三角龍 | https://grab3d.com/models/creatures/triceratops/ |
+| dino-herd.glb（Stegosaurus、StegosaurusFar） | 劍龍 | https://grab3d.com/models/creatures/stegosaurus/ |
+| dino-herd.glb（Spinosaurus、SpinosaurusFar） | 棘龍 | https://grab3d.com/models/creatures/spinosaurus/ |
+| dino-herd.glb（Velociraptor） | 迅猛龍 | https://grab3d.com/models/creatures/velociraptor/ |
+| trex.glb | 暴龍（骨架與 5 組動作為本專案自行製作，和賓果連線同一隻） | https://grab3d.com/models/creatures/t-rex/ |
 
 ## 糖果王國的糖果與食物
 

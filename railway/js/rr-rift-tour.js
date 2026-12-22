@@ -3,12 +3,12 @@
    軌道、風景、收集品、主題大事件、跟車鏡頭都用比賽那一套（RaceRift、RiftPlay、RaceScene.updateCamera），所以看到的就是遊戲裡的樣子。
    比賽裡異次元占全程 65%～95%，所以「異次元路線 L 公里」＝「L ÷ 0.3 公里的比賽」。 */
 import * as THREE from 'three';
-import { RaceRift } from '../engine/rift-world.js?v=rr30';
+import { RaceRift } from '../engine/rift-world.js?v=rr31';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 import { randomGenerator } from '../engine/core.js?v=13.0.0';
-import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, loadRiftModels } from './rr-scene.js?v=rr30';
-import { RiftPlay } from './rr-rift-play.js?v=rr30';
-import { cartDetail } from './rr-lod.js?v=rr30';
+import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, loadRiftModels } from './rr-scene.js?v=rr31';
+import { RiftPlay } from './rr-rift-play.js?v=rr31';
+import { cartDetail } from './rr-lod.js?v=rr31';
 
 const { clamp } = THREE.MathUtils;
 const RIGHT = new THREE.Vector3(1, 0, 0);

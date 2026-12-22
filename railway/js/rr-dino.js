@@ -2,12 +2,13 @@
    和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生：
    - 暖色霧氣的天空、遠方冒煙噴岩漿的火山、往上飄的火星
    - 跟著軌道起伏的叢林地面：蕨類、蘇鐵、針葉樹、岩石、岩漿池
-   - 慢慢走動的長頸龍（腳會邁步、脖子尾巴會擺）、成群盤旋的翼龍
-   - 伴飛：每台車旁邊兩隻翼龍
+   - 地上走走停停的長頸龍、暴龍、三角龍、劍龍、棘龍、迅猛龍，成群盤旋的翼龍，伴飛的翼龍，站在軌道旁的巨大雷龍：
+     模型與動作在 rr-dinosaurs.js；模型載不到時，改用這裡程式產生的長頸龍與翼龍
    - 巨型標誌物：巨大的恐龍骨骸，軌道從肋骨底下穿過，脖子和頭骨垂到一旁、尾巴拖在另一旁
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr30';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr31';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr31';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -168,8 +169,8 @@ function giantSkeleton(scene, own, course, random) {
 }
 
 export const dinoEnvironment = {
-  build({ scene, tracks, own, random }) {
-    const clock = { value: 0 };
+  build({ scene, tracks, own, random, world }) {
+    const clock = { value: 0 }, cache = world?.store?.cache ?? new Map();
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
     const course = courseOf(tracks, 40);
@@ -218,6 +219,7 @@ export const dinoEnvironment = {
 
     /* ---- 巨型標誌物 ---- */
     giantSkeleton(scene, own, course, random);
+    const bronto = cache.get(BRONTO_ID) ? brontoLandmark(scene, own, course, cache.get(BRONTO_ID)) : null;   // 先放，地面才會在牠腳下墊平
 
     /* ---- 遠方的火山（會噴煙、山坡上有岩漿流） ---- */
     const volcanoes = [], craters = [], smoke = [];
@@ -286,20 +288,23 @@ export const dinoEnvironment = {
     instanced(scene, own(new THREE.IcosahedronGeometry(1, 0)), own(new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true })), rocks, 'Rocks');
     instanced(scene, own(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2)), animate(own(new THREE.MeshBasicMaterial({ color: '#ff5a10', toneMapped: false })), clock, '', null), pools, 'LavaPools');
 
-    /* ---- 長頸龍（在軌道旁的地上繞圈慢慢走） ---- */
-    const herdCount = Math.round(THREE.MathUtils.clamp(length / 380, 5, 16));
+    /* ---- 地上的恐龍 ---- */
+    const herds = new DinoHerds({ scene, own, course, random, clock, cache, avoid: bronto ? [{ x: bronto.site.x, z: bronto.site.z, r: 7 * bronto.site.S }] : [] });
+    /* 長頸龍模型載不到時的代替品：在軌道旁的地上繞圈慢慢走 */
+    const herdCount = cache.get(SAUROPOD_ID) ? 0 : Math.round(THREE.MathUtils.clamp(length / 380, 5, 16));
     const herd = Array.from({ length: herdCount }, (_, k) => {
       const p = along((k + .2 + .6 * random()) / herdCount), s = random() < .5 ? -1 : 1;
       return { centre: new THREE.Vector3(p.x + s * between(70, 230), 0, p.z + between(-40, 40)), radius: between(40, 110), speed: between(1.2, 1.9) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(.8, 1.35) };
     });
-    const sauropods = new THREE.InstancedMesh(...DINO_LIFE.sauropod(own, clock), herd.length);
+    const sauropods = new THREE.InstancedMesh(...DINO_LIFE.sauropod(own, clock), Math.max(1, herd.length));
+    sauropods.count = herd.length;
     sauropods.name = 'Sauropods';
     sauropods.frustumCulled = false;
     { const c = new THREE.Color(); herd.forEach((d, i) => sauropods.setColorAt(i, c.set(pick(DINO)))); }
     scene.add(sauropods);
 
     /* ---- 翼龍：成群盤旋，另外每台車旁邊兩隻伴飛 ---- */
-    const [pteroGeometry, pteroMaterial] = DINO_LIFE.pterosaur(own, clock);
+    const flockModel = cache.get(HERD_ID), [pteroGeometry, pteroMaterial] = flockModel ? flockLook(flockModel, own, clock)[0] : DINO_LIFE.pterosaur(own, clock);
     const flockCount = Math.round(THREE.MathUtils.clamp(length / 500, 4, 12)), perFlock = 6;
     const flocks = Array.from({ length: flockCount }, (_, k) => {
       const p = along((k + .3 + .4 * random()) / flockCount), s = random() < .5 ? -1 : 1;
@@ -309,9 +314,10 @@ export const dinoEnvironment = {
     const pteros = new THREE.InstancedMesh(pteroGeometry, pteroMaterial, flockCount * perFlock);
     pteros.name = 'Pterosaurs';
     pteros.frustumCulled = false;
-    { const c = new THREE.Color(); for (let i = 0; i < pteros.count; i++) pteros.setColorAt(i, c.set(pick(['#b9785a', '#a8845e', '#8f6a58', '#c08a5a']))); }
+    { const c = new THREE.Color(); for (let i = 0; i < pteros.count; i++) pteros.setColorAt(i, c.set(pick(flockModel ? ['#ffffff', '#ffe2c8', '#e0ecf0', '#ffd0b8'] : ['#b9785a', '#a8845e', '#8f6a58', '#c08a5a']))); }
     scene.add(pteros);
-    const escorts = new Escorts(scene, pteroGeometry, pteroMaterial,
+    const wingmen = cache.get(PTERO_ID) ? new PteroEscorts(scene, cache.get(PTERO_ID), own) : null;
+    const escorts = wingmen ? null : new Escorts(scene, pteroGeometry, pteroMaterial,
       [{ side: -9, up: 5, ahead: 4, ph: 0, scale: 1.7, colour: '#c08a5a' }, { side: 10, up: 7, ahead: -3, ph: 2.1, scale: 1.9, colour: '#b9785a' }], 'PterosaurEscorts');
 
     /* ---- 每格畫面 ---- */
@@ -332,6 +338,7 @@ export const dinoEnvironment = {
         place(sauropods, i, at, dir, d.scale);
       });
       sauropods.instanceMatrix.needsUpdate = true;
+      herds.update(seconds, views); bronto?.update(seconds, views); wingmen?.update(seconds, views);
       let i = 0;
       for (const f of flocks) {
         const a = seconds * f.speed + f.phase;
@@ -340,7 +347,7 @@ export const dinoEnvironment = {
         for (const b of f.birds) place(pteros, i++, spot.copy(at).add(b.offset).add(eye.set(0, Math.sin(seconds + b.wobble), 0)), dir, b.scale);
       }
       pteros.instanceMatrix.needsUpdate = true;
-      escorts.update(seconds, views, (e, t) => ({ side: e.side + 1.5 * Math.sin(t * .4 + e.ph), up: e.up + 1.8 * Math.sin(t * .9 + e.ph), ahead: e.ahead + 4 * Math.sin(t * .3 + e.ph), pitch: .15 * Math.cos(t * .9 + e.ph) }));
+      escorts?.update(seconds, views, (e, t) => ({ side: e.side + 1.5 * Math.sin(t * .4 + e.ph), up: e.up + 1.8 * Math.sin(t * .9 + e.ph), ahead: e.ahead + 4 * Math.sin(t * .3 + e.ph), pitch: .15 * Math.cos(t * .9 + e.ph) }));
     }
     update(0, []);
 
@@ -348,6 +355,7 @@ export const dinoEnvironment = {
       palette: ['#ffb347', '#8fd16a', '#e86a4a'],
       sky: { clock, pixelRatio, show, prepare: async () => {} },
       life: {
+        giant: bronto, herds,
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},

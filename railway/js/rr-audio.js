@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr30';
+import { assetUrl } from './rr-scene.js?v=rr31';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -90,6 +90,16 @@ function whale(t, peak, out = master) {
   o.connect(g); g.connect(out); o.start(t); lfo.start(t); o.stop(t + 3.2); lfo.stop(t + 3.2);
   o.onended = () => { o.disconnect(); lfo.disconnect(); lg.disconnect(); g.disconnect(); };
 }
+/* 翼龍的叫聲：沙啞的高音，先往上衝再滑下來；n 是一輪裡的第幾聲 */
+function squawk(t, peak, n = 0) {
+  const base = [980, 1120, 900][n % 3], long = [.42, .36, .6][n % 3], f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+  f.type = 'bandpass'; f.frequency.setValueAtTime(1500, t); f.frequency.linearRampToValueAtTime(2700, t + long * .3); f.frequency.linearRampToValueAtTime(1300, t + long); f.Q.value = 1.3;
+  lfo.type = 'square'; lfo.frequency.value = 58; lg.gain.value = 75; lfo.connect(lg);
+  env(g, t, .035, peak, long); f.connect(g); g.connect(master);
+  const parts = [1, 1.51, .5].map((k, i) => { const o = ctx.createOscillator(); o.type = i === 2 ? 'square' : 'sawtooth'; o.frequency.setValueAtTime(base * k * .72, t); o.frequency.exponentialRampToValueAtTime(base * k * 1.25, t + long * .28); o.frequency.exponentialRampToValueAtTime(base * k * .62, t + long); lg.connect(o.frequency); o.connect(f); o.start(t); o.stop(t + long + .1); return o; });
+  lfo.start(t); lfo.stop(t + long + .1); hiss(t, long * .9, peak * .5, 'bandpass', 3400, 1700, 1.2);
+  lfo.onended = () => { [...parts, lfo, lg, f, g].forEach(x => x.disconnect()); };
+}
 function chirp(t, peak, out = master) {
   const f = 2400 + Math.random() * 1400;
   for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) tone('sine', f, t + i * .11, .07, peak, out, f * 1.35);
@@ -126,6 +136,7 @@ export function sfx(name, n = 0) {
     case 'event:space': hiss(t, 1.6, .45, 'bandpass', 2400, 300, 2); tone('sine', 1800, t, 1.4, .06, master, 200); hiss(t + 1.6, 1.6, .35, 'bandpass', 2400, 300, 2); break;
     /* 獄炎魔龍：遠方的吼聲、橫越時的咆哮、從後方俯衝、噴火、掠過頭頂 */
     case 'dragon:far': roar(t, .16); hiss(t, 2.4, .18, 'lowpass', 160, 500, .8); break;
+    case 'ptero': squawk(t, .2, n); break;
     case 'dragon:roar': dragonRoar(t, .6); break;
     case 'dragon:dive': tone('sine', 41, t, 1.6, .4, master, 36); tone('sine', 41, t + .8, 1.6, .4, master, 34); hiss(t + .4, 2.2, .45, 'bandpass', 220, 1500, .9); break;
     case 'dragon:fire': dragonRoar(t, .3); hiss(t, 4.6, .6, 'lowpass', 500, 1500, .5); hiss(t + .1, 4.4, .3, 'bandpass', 900, 420, .7); for (let i = 0; i < 26; i++) hiss(t + .3 + i * .16 + Math.random() * .1, .06, .16, 'highpass', 1800 + Math.random() * 2500); break;

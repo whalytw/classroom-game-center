@@ -2,21 +2,22 @@
    - 收集品：每個主題一種（深海金幣、糖果、恐龍蛋、羽毛、星星碎片），沿著每條漂浮軌道排成一排排；
      車子經過就吃掉（變大一下再消失）。噴射中吃到才加速，規則在 rr-lane.js 的 gemLayout／pickGems
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
-     深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：長頸龍把頭伸到軌道上方　天空：六款熱氣球從身邊升上來
+     深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：地標雷龍低頭看車子（rr-dinosaurs.js）　天空：六款熱氣球從身邊升上來
      糖果：糖果雨　宇宙：兩顆彗星劃過眼前
    - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr30';
-import { UP } from './rr-rift-kit.js?v=rr30';
-import { whaleGeometry } from './rr-deepsea.js?v=rr30';
-import { DINO_LIFE } from './rr-dino.js?v=rr30';
-import { balloonGeometry } from './rr-sky.js?v=rr30';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr30';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr30';
-import { dragonScene } from './rr-dragon.js?v=rr30';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr30';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr31';
+import { UP } from './rr-rift-kit.js?v=rr31';
+import { whaleGeometry } from './rr-deepsea.js?v=rr31';
+import { DINO_LIFE } from './rr-dino.js?v=rr31';
+import { BRONTO_ID } from './rr-dinosaurs.js?v=rr31';
+import { balloonGeometry } from './rr-sky.js?v=rr31';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr31';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr31';
+import { dragonScene } from './rr-dragon.js?v=rr31';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr31';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -156,6 +157,7 @@ function buildEvent(theme, rift, own) {
   const make = EVENTS[theme];
   if (!make) return null;
   const spec = make(own, rift.world.store?.cache);   // cache：下載好的模型
+  if (!spec) return null;
   const per = new Map();   // rig → { start, anchor, objects }
   for (const [rig] of rift.tracks) {
     const objects = spec.objects();
@@ -239,8 +241,10 @@ const EVENTS = {
       }
     };
   },
-  /* 長頸龍：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去（軌道多高，牠就長多大） */
-  dino(own) {
+  /* 有雷龍模型時，由固定站在那裡的地標雷龍低頭（rr-dinosaurs.js），這裡不必再放一隻。
+     沒有模型時：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去（軌道多高，牠就長多大） */
+  dino(own, cache) {
+    if (cache?.get(BRONTO_ID)) return null;
     const [geometry, material] = DINO_LIFE.giant(own);
     return {
       ahead: 90, lead: 3.4, duration: 14,
