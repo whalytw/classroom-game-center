@@ -3,7 +3,7 @@
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg13';
+import { THREE } from './bg-3d.js?v=bg14';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
@@ -15,7 +15,7 @@ let allPromise = null;
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg13', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg14', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
@@ -135,5 +135,5 @@ export function bakeParts(name, opts = {}) {
   return parts;
 }
 
-/* 依序找第一個存在的動作名稱（不同模型的動作名稱不一樣），都沒有就用第一個 */
-export const clipOf = (A, ...names) => names.find(n => A.clips.includes(n)) || A.clips[0];
+/* 依序找第一個存在的動作名稱（不同模型的動作名稱不一樣），都沒有就站著；連 Idle 都沒有才用第一個（不挑「倒下」） */
+export const clipOf = (A, ...names) => [...names, 'Idle'].find(n => A.clips.includes(n)) || A.clips.find(n => !/Death/.test(n)) || A.clips[0];

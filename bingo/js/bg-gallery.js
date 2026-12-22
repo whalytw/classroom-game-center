@@ -3,12 +3,12 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES 加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg13';
-import { lights } from './bg-3d-kit.js?v=bg13';
-import { MODEL_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg13';
-import { makeWhale } from './bg-3d-a3.js?v=bg13';
-import { META } from './bg-anim-meta.js?v=bg13';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg13';
+import { THREE, Engine } from './bg-3d.js?v=bg14';
+import { lights } from './bg-3d-kit.js?v=bg14';
+import { MODEL_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg14';
+import { makeWhale } from './bg-3d-a3.js?v=bg14';
+import { META } from './bg-anim-meta.js?v=bg14';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg14';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -34,7 +34,7 @@ export const ACTORS = [
   { code: '賓果-06', id: 'trex', icon: '🦖', name: '卡通暴龍', opts: { height: 1 }, ...quaternius('T-Rex', 'UYtneO5FpF'),
     uses: [['dinoegg', '2', '從蛋裡孵出的暴龍寶寶，高 1']], clips: { TRex_Idle: 'dinoegg', TRex_Attack: 'dinoegg', TRex_Jump: 'dinoegg' }, note: '也是寫實暴龍沒載到時的備用' },
   { code: '賓果-07', id: 'cow', icon: '🐮', name: '乳牛', opts: { length: 1.65 }, ...quaternius('Cow', '5XSc2Fka3F'),
-    uses: [['ufo', '', '農場的牛，長 1.65'], ['dinoegg', '1', '從蛋裡孵出，高 0.75'], ['magic', '1', '從帽子跳出，高 0.75']], clips: { Idle: 'dinoegg magic ufo', Death: 'dinoegg magic', Jump: 'dinoegg magic', Run: 'ufo' } },
+    uses: [['ufo', '', '農場的牛，長 1.65'], ['dinoegg', '1', '從蛋裡孵出，高 0.75'], ['magic', '1', '從帽子跳出，高 0.75']], clips: { Idle: 'dinoegg magic ufo', Jump: 'dinoegg magic', Run: 'ufo' } },
   { code: '賓果-08', id: 'alien', icon: '👽', name: '外星人', opts: { height: 1.1 }, ...quaternius('Alien', 'sUTLXji0aL'),
     uses: [['ufo', '', '坐在飛碟裡，高 0.62；第 2 種演出另有一隻下來跳舞，高 1.1'], ['dinoegg', '1', '從蛋裡孵出，高 0.9'], ['magic', '1', '從帽子跳出，高 0.9']],
     clips: { Idle: 'magic ufo', Dance: 'magic ufo', HitRecieve: 'dinoegg', Jump: 'dinoegg magic ufo', Yes: 'dinoegg magic ufo' } },

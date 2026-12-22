@@ -1,11 +1,11 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg13';
+import { THREE } from './bg-3d.js?v=bg14';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg13';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg13';
+} from './bg-3d-kit.js?v=bg14';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg14';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -417,7 +417,7 @@ function dinoegg(X) {
           if (t < T0 + 0.45) A.pose(clipOf(A, 'Jump_Land', 'TRex_Jump', 'Jump'), (t - T0) * 0.8, false);
           else if (t > roar) {
             if (V === 2) A.pose('TRex_Attack', (t - roar) * 0.9, false);   // 小暴龍跟著媽媽一起吼
-            else A.pose(clipOf(A, 'Duck', 'HitReact', 'HitRecieve', 'Idle_HitReact_Left', 'No'), (t - roar) * 1.5, false);   // 媽媽一吼，寶寶縮頭
+            else A.pose(clipOf(A, 'Duck', 'HitReact', 'HitRecieve', 'Idle_HitReact_Left', 'No', 'Jump'), (t - roar) * 1.5, false);   // 媽媽一吼，寶寶縮頭（乳牛沒有這類動作，改成嚇得跳一下）
           }
           else if (t < T0 + 2.1) A.pose(clipOf(A, 'Yes', 'TRex_Idle', 'Idle'), t - T0);
           else A.pose(V === 1 ? clipOf(A, 'Dance', 'Wave', 'Idle') : clipOf(A, 'Idle', 'TRex_Idle'), t - T0);
@@ -600,7 +600,7 @@ function magic(X) {
           if (up < 1) A.pose(clipOf(A, 'Jump'), up * A.dur(clipOf(A, 'Jump')), false);
           else if (hop > 0 && hop < 1) A.pose(clipOf(A, 'Jump_Idle', 'Jump', 'Walk'), t - T0);
           else if (hop >= 1 && t < T0 + 2.6) A.pose(clipOf(A, 'Yes', 'Idle'), t - (T0 + 1.3));
-          else if (t > last + 0.7) A.pose(clipOf(A, 'Wave', 'Dance', 'Yes'), t - (last + 0.7));
+          else if (t > last + 0.7) A.pose(clipOf(A, 'Wave', 'Dance', 'Yes', 'Jump'), t - (last + 0.7));   // 乳牛不會揮手，改成開心地跳
           else A.pose(clipOf(A, 'Idle'), t);
         }
       });

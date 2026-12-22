@@ -6,10 +6,10 @@
      o.onEach(結果, 題目, rest)  每題回報一次：o 答對、x 答錯、t 逾時；rest＝剩下的題目都算這個結果
      o.onClose()     這輪答完或被結束
    forceEnd()：時間到（大螢幕要開獎了）：作答中的題目算逾時，馬上關閉。 */
-import { sfx } from './bg-audio.js?v=bg13';
-import { fmtNum } from './bg-bank.js?v=bg13';
-import { OK_POINTS, WRONG_POINTS, esc } from './bg-common.js?v=bg13';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg13';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { sfx } from './bg-audio.js?v=bg14';
+import { fmtNum } from './bg-bank.js?v=bg14';
+import { OK_POINTS, WRONG_POINTS, esc } from './bg-common.js?v=bg14';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg14';   // 向量加半邊箭號（只轉換「平面向量」單元）
 
 const FB_OK = 1800, FB_BAD = 3200;   // 看結果（答錯要看正解與提示，久一點）
 
