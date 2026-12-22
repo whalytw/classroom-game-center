@@ -464,7 +464,9 @@ export class RaceScene {
     const realDt = dt;
     dt = Math.min(dt, 0.1);
     this.clock += dt;
-    this.raceSeconds = Math.max(0, raceSeconds);
+    const at = Math.max(0, raceSeconds);
+    if (at < this.raceSeconds - 1) this.world.airshow?.reset();   // 比賽時間歸零（結束、清除紀錄）：飛機全部收掉，連排隊中的也不飛
+    this.raceSeconds = at;
     if (this.mode === 'preview') this.previewTime += dt;
     for (const lane of this.lanes) this.placeLane(lane, this.clock);
     for (const lane of this.lanes) if (lane.fx) {
@@ -613,6 +615,8 @@ export class RaceScene {
     const racing = this.mode === 'race';
     const updateVis = split || this.visibilityElapsed > 0.18;
     const seconds = this.raceSeconds;
+    // 飛行時間不可以是負的（對時微調時可能倒退一點點），否則每一格都出錯、畫面停住
+    for (const f of world.airshow?.flights || []) if (f.plan && !f.preparing && seconds < f.startsAt) f.clear();
     if (this.views.some(v => !v.riftTrack)) world.airshow?.draw(seconds, r.domElement.height);
     for (const v of this.views) this.updateCamera(v, dt);
     if (updateVis) for (const l of this.lanes) if (l.present) cartDetail(l.rig, this.views.reduce((a, b) => (a.camera.position.distanceToSquared(l.rig.root.position) < b.camera.position.distanceToSquared(l.rig.root.position) ? a : b)).camera, 24 * this.detail);
