@@ -7,8 +7,8 @@
    - 巨型標誌物：巨大的恐龍骨骸，軌道從肋骨底下穿過，脖子和頭骨垂到一旁、尾巴拖在另一旁
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr31';
-import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr31';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr32';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr32';
 
 /* 每場換一種天色 */
 const SKIES = [

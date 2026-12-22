@@ -5,8 +5,8 @@
    長頸龍、暴龍有骨架；三角龍、劍龍、棘龍、迅猛龍沒有骨架，腳步寫在頂點程式裡，一次畫一整群。
    所有模型頭朝 +z、原點在腳底的地面。生物圖鑑（rr-bestiary.js）共用這裡的材質與動作 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr31';
-import { TAU, UP } from './rr-rift-kit.js?v=rr31';
+import { rigged } from './rr-whale.js?v=rr32';
+import { TAU, UP } from './rr-rift-kit.js?v=rr32';
 
 export const PTERO_ID = 'RR_Pterosaur', BRONTO_ID = 'RR_Brontosaurus', SAUROPOD_ID = 'RR_Sauropod', TREX_ID = 'RR_TRex', HERD_ID = 'RR_Dino-Herd';
 export const DINO_MODELS = [PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID];

@@ -3,8 +3,8 @@
    ItemFx：道具在 3D 場景裡的樣子（平板、大螢幕共用）。要畫什麼全部由 TeamRace 的 visual／flights 時間線決定，
            所以每台機器看到的一樣，重新整理也接得上。 */
 import * as THREE from 'three';
-import { Pool } from './rr-fx.js?v=rr31';
-import { ITEM_SHOW, PEEL_AHEAD } from './rr-lane.js?v=rr31';
+import { Pool } from './rr-fx.js?v=rr32';
+import { ITEM_SHOW, PEEL_AHEAD } from './rr-lane.js?v=rr32';
 
 export const ITEMS = {
   mushroom: { icon: '🍄', name: '火箭蘑菇', desc: '從目前速度再快 15 km/h，持續 3 秒', aim: 'self' },

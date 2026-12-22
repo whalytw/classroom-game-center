@@ -1,15 +1,17 @@
 /* 礦車競速 — 「深海」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了沉船和藍鯨，全部用程式產生：
+   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了沉船、藍鯨、海豚、海龜，全部用程式產生：
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
    - 氣泡與海雪：跟著鏡頭的粒子
-   - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊
+   - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊；軌道附近也有自由游的海豚群與海龜（Meshy 模型＋骨架動作，見 rr-sealife.js；
+     模型載不到時，伴游改用這裡程式產生的海豚與海龜）
    - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
    - 藍鯨（Meshy 模型＋骨架動作，見 rr-whale.js）：在軌道旁繞圈游，有的帶著小鯨魚
    - 魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr31';
-import { makeWhale } from './rr-whale.js?v=rr31';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr32';
+import { makeWhale } from './rr-whale.js?v=rr32';
+import { SeaEscorts, SeaFriends, DOLPHIN_ID, TURTLE_ID } from './rr-sealife.js?v=rr32';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -355,10 +357,13 @@ export const deepSeaEnvironment = {
       'float wp = float(gl_InstanceID) * 2.1; float tail = smoothstep(0., -12.5, position.z); transformed.y += sin(clock * 1.25 + wp) * 1.7 * tail * tail;'), whales.length);
     if (whaleMesh) { whaleMesh.name = 'Whales'; whaleMesh.frustumCulled = false; scene.add(whaleMesh); }
 
-    /* ---- 伴游：每台車左邊三隻海豚、右邊一隻海龜 ---- */
-    const dolphins = new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
+    /* ---- 伴游：每台車右邊三隻海豚、左邊一隻海龜 ---- */
+    const dolphinModel = world.store.cache.get(DOLPHIN_ID), turtleModel = world.store.cache.get(TURTLE_ID), wreck = along(.17);
+    const escorts = new SeaEscorts(scene, own, dolphinModel, turtleModel);
+    const friends = new SeaFriends({ scene, own, course, random, dolphin: dolphinModel, turtle: turtleModel, avoid: [{ x: wreck.x, z: wreck.z, r: 80 }] });
+    const dolphins = dolphinModel ? null : new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
       [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
-    const turtles = new Escorts(scene, ...SEA_LIFE.turtle(own, clock),
+    const turtles = turtleModel ? null : new Escorts(scene, ...SEA_LIFE.turtle(own, clock),
       [{ side: 8.5, up: -1.2, ahead: 2, ph: .5, scale: 1.7 }], 'SeaTurtles');
 
     /* ---- 每格畫面 ---- */
@@ -403,8 +408,9 @@ export const deepSeaEnvironment = {
         w.calf.pose([['Swim', seconds * 1.5 + w.phase, 1]]);
       });
       if (whaleMesh) whaleMesh.instanceMatrix.needsUpdate = true;
-      dolphins.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
-      turtles.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
+      escorts.update(seconds, views); friends.update(seconds, views);
+      dolphins?.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
+      turtles?.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
     }
     update(0, []);
 
@@ -412,6 +418,7 @@ export const deepSeaEnvironment = {
       palette: ['#7fe3d4', '#ffd39a', '#a8c5ff'],
       sky: { clock, pixelRatio, show, prepare: async () => {} },
       life: {
+        friends,
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},

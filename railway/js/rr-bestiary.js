@@ -1,20 +1,21 @@
 /* 礦車競速 — 生物圖鑑（items.html 的「生物圖鑑」）
    把遊戲裡所有會動的動物集中起來看：外觀、動作、長度（公尺）、出現在哪裡、模型從哪裡來。
-   形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、rr-dinosaurs.js、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
+   形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、rr-sealife.js、rr-dinosaurs.js、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr31';
+import { VEHICLES } from './rr-scene.js?v=rr32';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr31';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr31';
-import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr31';
-import { skyBird } from './rr-sky.js?v=rr31';
-import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr31';
-import { landAnimal, landBird } from './rr-landscape.js?v=rr31';
-import { makeWhale } from './rr-whale.js?v=rr31';
-import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr31';
-import { skeletonView } from './rr-skeleton.js?v=rr31';
-import { emojiTexture } from './rr-items.js?v=rr31';
+import { instanced } from './rr-rift-kit.js?v=rr32';
+import { DOLPHIN_ID, TURTLE_ID, makeDolphin, makeTurtle, dolphinPose, turtlePose } from './rr-sealife.js?v=rr32';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr32';
+import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr32';
+import { skyBird } from './rr-sky.js?v=rr32';
+import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr32';
+import { landAnimal, landBird } from './rr-landscape.js?v=rr32';
+import { makeWhale } from './rr-whale.js?v=rr32';
+import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr32';
+import { skeletonView } from './rr-skeleton.js?v=rr32';
+import { emojiTexture } from './rr-items.js?v=rr32';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {
@@ -53,8 +54,10 @@ export const BEASTS = [
   { code: '深海-02', id: 'calf', scene: 'deepsea', name: '小小藍鯨', what: '小藍鯨', s: [.5, .68], load: WHALE, from: MESHY + '（和滄海藍鯨同一個模型）', where: '游在部分藍鯨媽媽的鰭旁邊', action: '尾巴擺得比媽媽快', pace: 4.7, fly: true, custom: 'whale', clips: [['Swim', '游泳', '遊戲中']] },
   { code: '深海-03', id: 'fish', scene: 'deepsea', name: '彩鱗小魚', what: '小魚', s: [.72, 2.42], from: MADE, where: '軌道旁成群繞圈，3 公里路線約 29 群、每群 22 條，共 7 組配色', action: '擺尾巴', pace: 3.6, fly: true,
     parts: c => [SEA_LIFE.fish(c.own, c.clock)], tints: FISH_COLOURS.flat(), crowd: flock(22, 4.5, 2.4, 6.5) },
-  { code: '深海-04', id: 'dolphin', scene: 'deepsea', name: '伴游海豚', what: '海豚', s: [1.2, 1.5], from: MADE, where: '每台車左邊三隻，一路跟著', action: '擺尾、上下起伏', pace: 16, fly: true, move: bob(1.6, 1.6, .35, .8), parts: c => [SEA_LIFE.dolphin(c.own, c.clock)], crowd: [[0, 0, 0], [-3, -1.6, -6], [.5, -3, -12]] },
-  { code: '深海-05', id: 'turtle', scene: 'deepsea', name: '伴游海龜', what: '海龜', s: [1.7, 1.7], from: MADE, where: '每台車右邊一隻，一路跟著', action: '划動四隻鰭', pace: 16, fly: true, move: bob(.8, .7, .08), parts: c => [SEA_LIFE.turtle(c.own, c.clock)] },
+  { code: '深海-04', id: 'dolphin', scene: 'deepsea', name: '伴游海豚', what: '海豚', s: [1.05, 2.1], load: DOLPHIN_ID, from: MESHY + '＋自製動作', where: '每台車右邊三隻，一路跟著；軌道附近也有兩大一小的海豚群，3 公里路線約 2～3 群', action: '擺尾、轉圈、轉頭點頭', pace: 8.5, fly: true, custom: 'actor', make: makeDolphin, loops: ['Swim', 'Glide'], mix: dolphinPose,
+    clips: [['mix', '伴游', '遊戲中'], ['Swim', '擺尾游泳', '遊戲中'], ['Glide', '滑行', '遊戲中'], ['Spin', '轉圈', '遊戲中'], ['Greet', '點頭打招呼', '遊戲中']] },
+  { code: '深海-05', id: 'turtle', scene: 'deepsea', name: '伴游海龜', what: '海龜', s: [2.6, 3.8], load: TURTLE_ID, from: MESHY + '＋自製動作', where: '每台車左邊一隻，一路跟著；軌道附近也有自己慢慢游的，3 公里路線約 8 隻', action: '划鰭、滑行、轉頭看人', pace: 2.6, fly: true, custom: 'actor', make: makeTurtle, loops: ['Swim', 'Glide'], mix: turtlePose,
+    clips: [['mix', '伴游', '遊戲中'], ['Swim', '划鰭游泳', '遊戲中'], ['Glide', '滑行', '遊戲中'], ['Look', '轉頭看人', '遊戲中']] },
   { code: '深海-06', id: 'jelly', scene: 'deepsea', name: '鈴鐺水母', what: '水母', s: [1.1, 3], axis: 'y', from: MADE, where: '軌道兩旁，3 公里路線約 110 隻，共 6 種顏色', action: '傘一張一縮、觸手飄動', fly: true,
     parts: c => [SEA_LIFE.jellyBell(c.own, c.clock), SEA_LIFE.jellyTentacles(c.own, c.clock)], tints: JELLY_COLOURS, crowd: flock(6, 9, 5, 9) },
   { code: '恐龍-01', id: 'sauropod', scene: 'dino', name: '漫步長頸龍', what: '長頸龍', s: [1.1, 3.1], load: SAUROPOD_ID, from: MESHY + '＋自製動作', where: '軌道旁的地上，兩隻一組（一大一小）走走停停，3 公里路線約 10 隻', action: '走一段、停下來低頭吃草', pace: { Walk: 2 }, custom: 'actor', make: makeSauropod, loops: ['Idle', 'Walk'],
@@ -62,7 +65,7 @@ export const BEASTS = [
   { code: '恐龍-02', id: 'giant', scene: 'dino', name: '擎天雷龍', what: '雷龍（巨型標誌物）', s: [5, 5.4], load: BRONTO_ID, from: MESHY + '＋自製動作', where: '站在軌道旁的巨型標誌物，脖子跨在軌道上方，車子從牠脖子底下鑽過去（軌道多高，牠就長多大）；車子靠近時先仰頭長鳴，再低頭看', action: '仰頭長鳴、低頭探看', pace: { Walk: 8 }, custom: 'actor', make: makeBrontosaurus, loops: ['Idle', 'Walk'],
     clips: [['Idle', '站立張望', '遊戲中'], ['Call', '仰頭長鳴', '遊戲中'], ['LookDown', '低頭探看', '遊戲中'], ['Walk', '慢步走', '礦車競速沒用到']] },
   { code: '恐龍-03', id: 'pterosaur', scene: 'dino', name: '盤旋翼龍', what: '翼龍', s: [1.4, 2.2], load: HERD_ID, from: MESHY + '（伴飛翼龍的減面版）', where: '高空盤旋，3 公里路線約 5 群、每群 6 隻', action: '拍翅膀', pace: 8, fly: true, parts: c => flockLook(c.model(HERD_ID), c.own, c.clock), tints: ['#ffffff', '#ffe2c8', '#e0ecf0', '#ffd0b8'], crowd: flock(6, 14, 4, 14) },
-  { code: '恐龍-04', id: 'pteroescort', scene: 'dino', name: '伴飛翼龍', what: '翼龍', s: [1.55, 1.75], load: PTERO_ID, from: MESHY + '＋自製下顎骨骼與動作', where: '每台車左右各一隻，一路跟著；大約每 7 秒就有一隻張嘴叫三聲', action: '拍翅、滑翔、邊飛邊叫', pace: 16, fly: true, custom: 'actor', make: makePterosaur, loops: ['Fly', 'Glide'],
+  { code: '恐龍-04', id: 'pteroescort', scene: 'dino', name: '伴飛翼龍', what: '翼龍', s: [1.55, 1.75], load: PTERO_ID, from: MESHY + '＋自製下顎骨骼與動作', where: '每台車左右各一隻，一路跟著；大約每 7 秒就有一隻張嘴叫三聲', action: '拍翅、滑翔、邊飛邊叫', pace: 16, fly: true, custom: 'actor', make: makePterosaur, loops: ['Fly', 'Glide'], mix: u => pteroPose(u).list,
     clips: [['mix', '伴飛', '遊戲中'], ['Fly', '拍翅飛翔', '遊戲中'], ['Glide', '滑翔', '遊戲中'], ['FlyCall', '邊飛邊叫', '遊戲中']] },
   { code: '恐龍-05', id: 'trex', scene: 'dino', name: '霸主暴龍', what: '暴龍', s: [2.4, 3.9], load: TREX_ID, from: GRAB3D + '＋自製骨架動作（賓果連線的同一隻）', where: '軌道旁的地上，單獨行動，3 公里路線約 4 隻', action: '走一段、停下來吼一聲', pace: { TRex_Walk: 4.7, TRex_Run: 17 }, custom: 'actor', make: makeTRex, loops: ['TRex_Idle', 'TRex_Walk', 'TRex_Run'],
     clips: [['TRex_Walk', '走路', '遊戲中'], ['TRex_Attack', '大吼', '遊戲中'], ['TRex_Idle', '待機', '遊戲中'], ['TRex_Run', '奔跑', '礦車競速沒用到'], ['TRex_Death', '倒下', '礦車競速沒用到']] },
@@ -181,7 +184,7 @@ export class Bestiary {
     if (!b.fly) all.min.y = 0; const root = new THREE.Group(); root.add(w.root); w.root.scale.setScalar(k);
     return { root, size: still.getSize(new THREE.Vector3()).toArray(), box: scaled(all, k), many: () => {}, update: (t, clip, at) => {
       clip ||= b.clips[0][0]; const u = Math.max(0, t - at);
-      if (clip === 'mix') w.pose(pteroPose(u).list); else w.pose([b.loops.includes(clip) ? [clip, u, 1] : [clip, u % (long[clip] + (clip === 'TRex_Death' || clip === 'LookDown' ? 1.6 : .5)), 1, false]]);
+      if (clip === 'mix') w.pose(b.mix(u)); else w.pose([b.loops.includes(clip) ? [clip, u, 1] : [clip, u % (long[clip] + (clip === 'TRex_Death' || clip === 'LookDown' ? 1.6 : .5)), 1, false]]);
     } };
   }
   eagle(b) {

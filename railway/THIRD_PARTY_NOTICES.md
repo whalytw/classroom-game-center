@@ -109,7 +109,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 遊戲版已減面或沿用適合即時繪製的低面數原型。模型已縮減大型貼圖並保留來源與授權欄位。
 
-## 異次元與賽道旁的模型（沉船、宇宙戰艦、三座浮空島、藍鯨、六款熱氣球、獄炎魔龍、翼龍、雷龍、長頸龍）
+## 異次元與賽道旁的模型（沉船、宇宙戰艦、三座浮空島、藍鯨、六款熱氣球、獄炎魔龍、翼龍、雷龍、長頸龍、海豚、海龜）
 
 以 Meshy AI 生成（Generated with Meshy AI，https://www.meshy.ai/ ），由本專案作者以 Meshy Pro 方案產生。詳見 `assets/models/CREDITS.md`。
 

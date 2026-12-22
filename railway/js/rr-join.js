@@ -2,20 +2,20 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr31';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr31';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr31';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr31';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr31';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr31';
+import { connect, isPermissionError } from './rr-net.js?v=rr32';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr32';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr32';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr32';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr32';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr32';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr31';
-import { pteroCue } from './rr-dinosaurs.js?v=rr31';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr31';
-import { GEM_INFO } from './rr-rift-play.js?v=rr31';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr31';
-import { mathHtml } from './rr-math.js?v=rr31';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr31';
+import { dragonCue } from './rr-dragon.js?v=rr32';
+import { pteroCue } from './rr-dinosaurs.js?v=rr32';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr32';
+import { GEM_INFO } from './rr-rift-play.js?v=rr32';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr32';
+import { mathHtml } from './rr-math.js?v=rr32';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr32';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
