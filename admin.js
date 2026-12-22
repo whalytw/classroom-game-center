@@ -345,7 +345,7 @@ function renderRooms(rooms) {
     el.className = 'room';
     el.innerHTML = `
       <div class="room-head">
-        <div><div class="room-code">${safeText(room.roomCode)}</div><div>${safeText(room.gameName)}</div></div>
+        <div><div class="room-code">${safeText(room.roomCode)}</div><div class="room-game">${safeText(room.gameName)}</div></div>
         <span class="badge ${stateClass}">${stateLabel}</span>
       </div>
       <div class="room-meta">

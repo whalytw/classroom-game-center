@@ -4,7 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
-import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr27';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr28';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;

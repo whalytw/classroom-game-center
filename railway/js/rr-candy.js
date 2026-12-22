@@ -1,19 +1,20 @@
 /* 礦車競速 — 「糖果王國」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生：
+   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。地上與空中的糖果、食物模型見 rr-candy-foods.js（CC0），其餘用程式產生：
    - 粉彩天空＋彩虹、棉花糖雲、飄落的彩色糖粒
-   - 跟著軌道起伏的糖霜地面：棒棒糖樹、拐杖糖、軟糖山、杯子蛋糕、冰淇淋
+   - 跟著軌道起伏的地面（草莓、薄荷、檸檬、葡萄口味的糖霜，有深淺波紋和彩色糖粒，看得出高低）：棒棒糖樹、拐杖糖、軟糖山、杯子蛋糕、冰淇淋
    - 甜甜圈拱門（礦車從中間穿過）、漂在空中會轉的包裝糖果
    - 巨型標誌物：三層蛋糕城堡，軌道從第一層中間穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr27';
+import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr28';
+import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr28';
 
 /* 每場換一種天空 */
 const SKIES = [
-  { top: '#ff9fcf', mid: '#ffe3ef', low: '#bfeaff', fog: '#ffd9ec' },   // 草莓
-  { top: '#8fd9ff', mid: '#e8fbff', low: '#c8ffe4', fog: '#d9f4ff' },   // 薄荷汽水
-  { top: '#ffc46b', mid: '#fff3d6', low: '#ffd1e8', fog: '#ffe9cc' },   // 檸檬
-  { top: '#c7a0ff', mid: '#f3e6ff', low: '#ffd6f0', fog: '#ecdcff' }    // 葡萄
+  { top: '#ff9fcf', mid: '#ffe3ef', low: '#bfeaff', fog: '#ffb3d6' },   // 草莓
+  { top: '#8fd9ff', mid: '#e8fbff', low: '#c8ffe4', fog: '#a6dcf7' },   // 薄荷汽水
+  { top: '#ffc46b', mid: '#fff3d6', low: '#ffd1e8', fog: '#ffd294' },   // 檸檬
+  { top: '#c7a0ff', mid: '#f3e6ff', low: '#ffd6f0', fog: '#cfb4f7' }    // 葡萄
 ];
 const PASTELS = ['#ff8fc8', '#8fd8ff', '#ffe07a', '#a6f0b8', '#c9a6ff', '#ffb38a', '#ff6f91'];
 const BRIGHTS = ['#ff3b7f', '#20c4ff', '#ffd400', '#37d67a', '#9b5cff', '#ff8a00', '#ffffff'];
@@ -160,7 +161,7 @@ function cakeCastle(scene, own, course, random, clock) {
 }
 
 export const candyEnvironment = {
-  build({ scene, tracks, own, random }) {
+  build({ world, scene, tracks, own, random }) {
     const clock = { value: 0 };
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
@@ -170,7 +171,7 @@ export const candyEnvironment = {
     /* ---- 天空、光 ---- */
     const sky = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() } };
     scene.background = new THREE.Color();
-    scene.fog = new THREE.Fog('#ffd9ec', 140, 760);
+    scene.fog = new THREE.Fog('#ffb3d6', 180, 900);
     scene.environmentIntensity = .55;
     scene.add(new THREE.HemisphereLight('#fff6fb', '#ffc9e2', 2.1));
     const sun = new THREE.DirectionalLight('#fff1d6', 1.9);
@@ -240,15 +241,32 @@ export const candyEnvironment = {
     });
 
     /* ---- 糖霜地面 ---- */
-    const frostA = new THREE.Color('#ffd1e6'), frostB = new THREE.Color('#fff4e8'), frostC = new THREE.Color('#c9f3e6'), mix = new THREE.Color();
-    groundMesh(scene, own, course, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })), (x, z, c) => {
-      const t = .5 + .5 * Math.sin(x * .018 + Math.sin(z * .011) * 2.2), u = .5 + .5 * Math.sin(z * .014 - x * .009);
-      c.copy(frostA).lerp(frostB, t);
-      c.lerp(mix.copy(frostC), u * u * .7);
+    // 顏色要夠深：這裡的光很亮，淺色的地面會曬成一片白，看不出高低
+    const FLAVOURS = ['#df5596', '#3fab95', '#dd9238', '#8f63cf'].map(c => new THREE.Color(c));   // 草莓、薄荷、檸檬、葡萄
+    const frosting = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 })), clock, '', {
+      varying: 'varying vec3 vFrost;', vertex: 'vFrost = position;',
+      body: `{ vec2 fg = vFrost.xz; float fd = length(vViewPosition);
+        float wave = sin(fg.x * .11 + sin(fg.y * .043) * 2.4 + fg.y * .035); float soft = max(.1, fwidth(wave) * 1.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb * .8, diffuseColor.rgb * 1.06 + .015, smoothstep(-soft, soft, wave));   // 擠出來的糖霜波紋
+        vec2 sc = floor(fg / 2.6), sf = fract(fg / 2.6) - .5; float sh = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453), sa = sh * 47.;
+        vec2 sr = mat2(cos(sa), -sin(sa), sin(sa), cos(sa)) * sf; float sprinkle = length(vec2(max(abs(sr.x) - .2, 0.), sr.y)) - .085;
+        if (sh > .55) diffuseColor.rgb = mix(clamp(abs(mod(sh * 90. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.) * .9 + .08, diffuseColor.rgb, max(smoothstep(0., .03 + fwidth(sr.y), sprinkle), smoothstep(90., 190., fd))); }`
+    });
+    groundMesh(scene, own, course, frosting, (x, z, c) => {   // 沿著路線一段一段換口味，左右也不一樣
+      const f = ((z * .0042 + Math.sin(x * .011) * .55 + Math.sin(z * .013 + x * .006) * .35) % 4 + 4) % 4, i = Math.floor(f);
+      c.copy(FLAVOURS[i]).lerp(FLAVOURS[(i + 1) % 4], THREE.MathUtils.smoothstep(f - i, .62, 1));
     });
 
+    /* ---- 糖果與食物模型（沒有下載到時，下面程式產生的糖果會多放一些） ---- */
+    const foods = world.store?.cache.get(CANDY_FOODS_ID), points = tracks.flatMap(t => t.points);
+    const gap = (x, z) => { let d = Infinity; for (const p of points) if (Math.abs(p.z - z) < 130) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };   // 離最近的軌道幾公尺（水平）
+    if (foods) {
+      const cake = course.bumps[0];
+      plantCandyFoods({ scene, own, course, model: foods, random, clock, gap, clear: (x, z, r) => !cake || Math.hypot(x - cake.x, z - cake.z) > cake.rx + r });
+    }
+
     const lollies = [], canes = [], drops = [], cakes = [], cones = [];
-    const clusters = Math.round(THREE.MathUtils.clamp(length / 14, 90, 420));
+    const clusters = Math.round(THREE.MathUtils.clamp(length / (foods ? 30 : 14), foods ? 45 : 90, foods ? 200 : 420));
     for (let k = 0; k < clusters; k++) {
       const p = along(random()), x0 = p.x + (random() < .5 ? -1 : 1) * between(28, 230), z0 = p.z + between(-60, 60), type = random(), n = 2 + Math.floor(random() * 5);
       for (let i = 0; i < n; i++) {
@@ -304,10 +322,11 @@ export const candyEnvironment = {
         vec3 sprinkle = h > .86 ? clamp(abs(mod(h * 60. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.) : diffuseColor.rgb;
         diffuseColor.rgb = mix(dough, sprinkle, ice);`
     }), rings, 'DonutGates');
-    const candyCount = Math.round(THREE.MathUtils.clamp(length / 14, 60, 320));
+    const candyCount = Math.round(THREE.MathUtils.clamp(length / (foods ? 28 : 14), foods ? 30 : 60, foods ? 160 : 320));
     for (let k = 0; k < candyCount; k++) {
-      const p = along(random()), side = random() < .5 ? -1 : 1;
-      candies.push({ x: p.x + side * between(9, 55), y: p.y + between(-10, 24), z: p.z + between(-30, 30), s: between(1, 2.6), ry: random() * TAU, rz: between(-.6, .6), colour: pick(BRIGHTS.slice(0, 6)) });
+      const p = along(random()), side = random() < .5 ? -1 : 1, x = p.x + side * between(9, 55), z = p.z + between(-30, 30);
+      if (gap(x, z) < 9) continue;   // 不能飄到車道上
+      candies.push({ x, y: p.y + between(-10, 24), z, s: between(1, 2.6), ry: random() * TAU, rz: between(-.6, .6), colour: pick(BRIGHTS.slice(0, 6)) });
     }
     instanced(scene, wrappedCandyGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .15 })), clock,
       `float cp = float(gl_InstanceID) * 1.93; float ca = clock * (.8 + fract(cp) * .9) + cp;

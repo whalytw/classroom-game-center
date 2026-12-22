@@ -114,3 +114,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 以 Meshy AI 生成（Generated with Meshy AI，https://www.meshy.ai/ ），由本專案作者以 Meshy Pro 方案產生。詳見 `assets/models/CREDITS.md`。
 
 浮空島上的獨角獸、靈鹿、九尾狐、獅鷲、鳳凰、蘑菇屋來自 Grab3D（https://grab3d.com/ ），授權 CC0 1.0；各模型網址見 `assets/models/CREDITS.md`。
+
+## 糖果王國的糖果與食物模型
+
+`assets/models/candy-foods.glb` 收錄 Grab3D（Candy Set、Jelly Beans、Lollipop、Wrapped Candy，https://grab3d.com/ ）、tevy.dev（Candy Cane，https://tevy.dev/models/candy-cane ）與 Kenney（Food Kit，https://kenney.nl/assets/food-kit ）的模型，皆為 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。署名為自願保留來源，不暗示原作者替此遊戲背書。逐項清單見 `assets/models/CREDITS.md`。

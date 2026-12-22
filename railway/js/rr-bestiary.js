@@ -3,16 +3,16 @@
    形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、DINO_LIFE、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr27';
+import { VEHICLES } from './rr-scene.js?v=rr28';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr27';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr27';
-import { DINO_LIFE, DINO } from './rr-dino.js?v=rr27';
-import { skyBird } from './rr-sky.js?v=rr27';
-import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr27';
-import { landAnimal, landBird } from './rr-landscape.js?v=rr27';
-import { makeWhale } from './rr-whale.js?v=rr27';
-import { emojiTexture } from './rr-items.js?v=rr27';
+import { instanced } from './rr-rift-kit.js?v=rr28';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr28';
+import { DINO_LIFE, DINO } from './rr-dino.js?v=rr28';
+import { skyBird } from './rr-sky.js?v=rr28';
+import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr28';
+import { landAnimal, landBird } from './rr-landscape.js?v=rr28';
+import { makeWhale } from './rr-whale.js?v=rr28';
+import { emojiTexture } from './rr-items.js?v=rr28';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {
@@ -24,7 +24,7 @@ export const BEAST_SCENES = {
   sky: { icon: '🏰', name: '天空之城', colour: '#5fb0ff', bg: '#a9d2fb', floor: '#6d92c4', hemi: ['#ffffff', '#b8c8e0', 2.1], sun: ['#fff6e0', 2.3, -50, 110, 60], env: .6 }
 };
 
-const MADE = '程式產生', KENNEY = 'Kenney「Cube Pets」（CC0）', MESHY = 'Meshy 模型', ISLES = 'RR_Sky-Islands', WHALE = 'RR_Blue-Whale';
+const MADE = '程式產生', KENNEY = 'Kenney「Cube Pets」（CC0）', MESHY = 'Meshy 模型', GRAB3D = 'Grab3D（CC0）', ISLES = 'RR_Sky-Islands', WHALE = 'RR_Blue-Whale';
 const noise = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };   // 固定的亂數 -1～1
 const flock = (n, dx, dy, dz) => Array.from({ length: n }, (_, i) => [i ? noise(i, 1) * dx : 0, i ? noise(i, 2) * dy : 0, i ? noise(i, 3) * dz : 0]);
 const herd = n => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 2.6 * Math.sqrt(i); return [Math.cos(a) * r, 0, Math.sin(a) * r * 1.2]; });   // 站在地上的一群：彼此不重疊
@@ -33,7 +33,7 @@ const bob = (up, rate, pitch, side = 0) => t => ({ y: up * Math.sin(t * rate), x
 /* s：遊戲裡的縮放範圍；axis：長度量哪個方向（z 頭到尾、y 高度、max 最長邊）；pace：前進速度（公尺／秒，用地面格線往後退表示）
    parts(ctx)：[[形狀, 材質], …]；crowd：一群的排法；move(t)：遊戲裡身體的起伏；load：要先下載的模型 */
 const land = (code, kind, name, what, s, where, group, axis) => ({ code, id: kind, scene: 'earth', name, what, s, where, axis, from: MADE, action: '站在路邊，頭和身體輕輕擺動（不會走路）', parts: c => [landAnimal(kind, c.own, c.clock)], crowd: herd(group) });
-const beast = (code, node, name, what, s, count) => ({ code, id: node.toLowerCase(), scene: 'sky', name, what, s, load: ISLES, from: MESHY, where: `浮空島的軌道旁，3 公里路線約 ${count} 隻`, action: '站在原地呼吸、輕輕擺動（不會走路）', parts: c => islandBeast(c.model(ISLES), node, c.own, c.clock) });
+const beast = (code, node, name, what, s, count) => ({ code, id: node.toLowerCase(), scene: 'sky', name, what, s, load: ISLES, from: GRAB3D, where: `浮空島的軌道旁，3 公里路線約 ${count} 隻`, action: '站在原地呼吸、輕輕擺動（不會走路）', parts: c => islandBeast(c.model(ISLES), node, c.own, c.clock) });
 export const BEASTS = [
   land('地表-01', 'sheep', '棉雲綿羊', '綿羊', [1.15, 1.45], '丘陵、田園、鄉村、湖畔的軌道旁，3～7 隻一群', 5),
   land('地表-02', 'cow', '花斑乳牛', '乳牛', [1.15, 1.45], '田園、鄉村的軌道旁，3～7 隻一群（有白、棕兩色）', 5),
@@ -60,7 +60,7 @@ export const BEASTS = [
   beast('天空-02', 'Stag', '雲島神鹿', '鹿', [1.6, 2], 10),
   beast('天空-03', 'Kitsune', '九尾靈狐', '狐狸', [1.8, 2.3], 10),
   beast('天空-04', 'Griffin', '雲島獅鷲', '獅鷲', [1.7, 2.1], 7),
-  { code: '天空-05', id: 'phoenix', scene: 'sky', name: '烈焰鳳凰', what: '鳳凰', s: [4.2, 4.2], load: ISLES, from: MESHY, where: '浮空島上空盤旋，共 3 隻', action: '拍翅膀', pace: 16, fly: true, parts: c => phoenixParts(c.model(ISLES), c.own, c.clock) },
+  { code: '天空-05', id: 'phoenix', scene: 'sky', name: '烈焰鳳凰', what: '鳳凰', s: [4.2, 4.2], load: ISLES, from: GRAB3D, where: '浮空島上空盤旋，共 3 隻', action: '拍翅膀', pace: 16, fly: true, parts: c => phoenixParts(c.model(ISLES), c.own, c.clock) },
   { code: '天空-06', id: 'whitebird', scene: 'sky', name: '雲端白鳥', what: '鳥', s: [.9, 1.4], from: MADE, where: '軌道旁盤旋，3 公里路線約 9 群、每群 9 隻', action: '拍翅膀', pace: 8, fly: true, parts: c => [skyBird(c.own, c.clock)], crowd: flock(9, 6, 2, 6) },
   { code: '天空-07', id: 'birdescort', scene: 'sky', name: '伴飛白鳥', what: '鳥', s: [1.4, 1.6], from: MADE + '（和雲端白鳥同一個模型）', where: '每台車左右各一隻，一路跟著', action: '拍翅膀、上下起伏', pace: 16, fly: true, move: bob(1.4, 1.1, .12, 1.2), parts: c => [skyBird(c.own, c.clock)] }
 ];

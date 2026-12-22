@@ -29,3 +29,18 @@
 | MushroomHouse | 奇幻蘑菇屋 | https://grab3d.com/models/buildings/fantasy-mushroom-house/ |
 
 龍血樹、猴麵包樹、旅人蕉、巨花魔芋、發光巨菇由程式產生（js/rr-sky-isles.js）。
+
+## 糖果王國的糖果與食物
+
+`candy-foods.glb` 全部是 **CC0 1.0** 的模型（不需標示，仍註明來源；2026-12-22 逐一查證）；本專案減面、把貼圖併成一張圖集、合成一個檔案後使用，每件都在 2,000 面以下。
+
+| 節點 | 模型 | 來源 |
+|---|---|---|
+| SwirlLollipop、CandyCane、CottonCandy、WrappedCandy、GummyBearRed、GummyBearYellow、Macaron、Praline、Marshmallow、Gumball（各有 Far 遠看版） | Grab3D Candy Set | https://grab3d.com/models/food/candy-set/ |
+| JellyBeans（有 Far） | Grab3D Jelly Beans | https://grab3d.com/models/food/jelly-beans/ |
+| BowLollipop（有 Far） | Grab3D Lollipop | https://grab3d.com/models/food/lollipop/ |
+| WrappedTrio（有 Far） | Grab3D Wrapped Candy | https://grab3d.com/models/food/wrapped-candy/ |
+| PeppermintCane（有 Far） | tevy.dev Candy Cane | https://tevy.dev/models/candy-cane |
+| 其餘 56 種食物（蛋糕、甜甜圈、冰淇淋、水果、漢堡等） | Kenney Food Kit | https://kenney.nl/assets/food-kit |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（08_Props 的 Grab3D_CandySet、Grab3D_CozySweetsKit、Tevy_CandyCane、Kenney_FoodKit_202206、_Shared_CandyKingdom）。

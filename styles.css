@@ -46,6 +46,8 @@ input, select { width:100%; min-height:44px; border:1px solid var(--border); bor
 .room { border:1px solid var(--border); border-radius:14px; padding:16px; background:#fff; }
 .room-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .room-code { font-size:1.35rem; font-weight:800; letter-spacing:.08em; }
+.room-game { margin-top:2px; font-size:1.6rem; font-weight:800; line-height:1.3; color:var(--primary-dark); word-break:keep-all; }
+.room-head .badge { flex:none; }
 .badge { display:inline-flex; padding:4px 9px; border-radius:999px; font-size:.82rem; font-weight:750; }
 .badge.active { background:#dcfce7; color:#166534; }
 .badge.scheduled { background:#dbeafe; color:#1d4ed8; }
