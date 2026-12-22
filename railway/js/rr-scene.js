@@ -6,30 +6,31 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr29';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr30';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr29';
+import { RaceRift } from '../engine/rift-world.js?v=rr30';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr29';
-import { candyEnvironment } from './rr-candy.js?v=rr29';
-import { dinoEnvironment } from './rr-dino.js?v=rr29';
-import { skyEnvironment } from './rr-sky.js?v=rr29';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr29';
-import { CartFx } from './rr-fx.js?v=rr29';
-import { RiftPlay } from './rr-rift-play.js?v=rr29';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr29';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr29';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr29';
-import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr29';
-import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr29';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr29';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr30';
+import { candyEnvironment } from './rr-candy.js?v=rr30';
+import { dinoEnvironment } from './rr-dino.js?v=rr30';
+import { skyEnvironment } from './rr-sky.js?v=rr30';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr30';
+import { CartFx } from './rr-fx.js?v=rr30';
+import { RiftPlay } from './rr-rift-play.js?v=rr30';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr30';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr30';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr30';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr30';
+import { DRAGON_ID } from './rr-dragon.js?v=rr30';
+import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr30';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr30';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
 export const RIFT_EXTRAS = { space: spaceLandmark };
-export const RIFT_MODELS = { deepsea: ['RR_Shipwreck', 'RR_Blue-Whale'], space: ['RR_Battleship'], sky: ['RR_Sky-Islands', BALLOON_ID], candy: [CANDY_FOODS_ID] };   // 沉船、藍鯨、戰艦、浮空島、熱氣球、糖果與食物：要進那個異次元時才下載
+export const RIFT_MODELS = { deepsea: ['RR_Shipwreck', 'RR_Blue-Whale'], space: ['RR_Battleship'], sky: ['RR_Sky-Islands', BALLOON_ID, DRAGON_ID], candy: [CANDY_FOODS_ID] };   // 沉船、藍鯨、戰艦、浮空島、熱氣球、獄炎魔龍、糖果與食物：要進那個異次元時才下載
 /* 載不到的就跳過（場景會用程式產生的代替） */
 export const loadRiftModels = (store, theme) => Promise.all((RIFT_MODELS[theme] || []).map(id => store.load([id]).catch(e => console.warn('異次元模型沒有載入', id, e))));
 import { Airshow } from '../engine/airshow.js?v=30';
@@ -58,7 +59,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr29', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr30', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -520,6 +521,7 @@ export class RaceScene {
       V.look.set(ahead.x, ahead.y, ahead.z).lerp(cart, .31);
       V.look.x += p.upX * 1.65; V.look.y += p.upY * 1.65; V.look.z += p.upZ * 1.65;
       if (!view.rift?.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
+      if (view.rift?.play?.dragon?.shot(view, V.desired, V.look)) camera.up.copy(UP);   // 魔龍來襲：鏡頭轉到車前往回看
       fov = 64; camera.far = 12000;
     } else if (view.shot && !preview) {
       // 導播特寫（大螢幕）
@@ -634,7 +636,7 @@ export class RaceScene {
       const renderView = rift?.cameraFor(v) ?? { camera: v.camera, space: false };
       const { camera, space } = renderView;
       const configure = (cam, inSpace, gate = null) => {
-        if (inSpace) { rift.selectTracks(v); return; }
+        if (inSpace) { rift.selectTracks(v); rift.play?.dragon?.focus(v); return; }
         if (!matricesReady) { this.scene.updateMatrixWorld(); matricesReady = true; }
         this.applyEnvironment(v, cam);
         world.updateTrackFilter(this.mode === 'race' ? v.motion.speed : 0, this.filteredFrame);

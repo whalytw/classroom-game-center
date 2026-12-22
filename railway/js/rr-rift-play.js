@@ -4,17 +4,19 @@
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
      深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：長頸龍把頭伸到軌道上方　天空：六款熱氣球從身邊升上來
      糖果：糖果雨　宇宙：兩顆彗星劃過眼前
+   - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr29';
-import { UP } from './rr-rift-kit.js?v=rr29';
-import { whaleGeometry } from './rr-deepsea.js?v=rr29';
-import { DINO_LIFE } from './rr-dino.js?v=rr29';
-import { balloonGeometry } from './rr-sky.js?v=rr29';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr29';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr29';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr29';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr30';
+import { UP } from './rr-rift-kit.js?v=rr30';
+import { whaleGeometry } from './rr-deepsea.js?v=rr30';
+import { DINO_LIFE } from './rr-dino.js?v=rr30';
+import { balloonGeometry } from './rr-sky.js?v=rr30';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr30';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr30';
+import { dragonScene } from './rr-dragon.js?v=rr30';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr30';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -92,6 +94,7 @@ export class RiftPlay {
       this.sets.push({ rig, track, mesh, base, got: new Float32Array(this.gems.length).fill(-1), last: null });
     }
     this.event = buildEvent(theme, rift, own);
+    this.dragon = theme === 'sky' ? dragonScene(rift, own) : null;
   }
 
   /* lanes：場景的三條車道；seconds：出發後幾秒 */
@@ -104,7 +107,9 @@ export class RiftPlay {
       this.collect(set, lane, seconds);
       this.drawGems(set, seconds);
     }
-    this.event?.update(lanes.filter(l => l.present && l.rift === this.rift), seconds, this);
+    const here = lanes.filter(l => l.present && l.rift === this.rift);
+    this.event?.update(here, seconds, this);
+    this.dragon?.update(here, seconds, l => riftProgress(l, this.length));
   }
 
   collect(set, lane, seconds) {

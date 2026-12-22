@@ -6,9 +6,9 @@
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr29';
-import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr29';
-import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr29';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr30';
+import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr30';
+import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr30';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -91,7 +91,8 @@ export const skyEnvironment = {
     scene.background = new THREE.Color();
     scene.fog = new THREE.Fog('#c4dcfa', 320, 1900);
     scene.environmentIntensity = .6;
-    scene.add(new THREE.HemisphereLight('#ffffff', '#b8c8e0', 2.1));
+    const hemi = new THREE.HemisphereLight('#ffffff', '#b8c8e0', 2.1); scene.add(hemi);
+    scene.userData.isle = isle;   // 魔龍要知道草地的高度（rr-dragon.js）
     const sun = new THREE.DirectionalLight('#fff6e0', 2.3);
     sun.position.set(-50, 110, 60);
     scene.add(sun);
@@ -103,12 +104,19 @@ export const skyEnvironment = {
       scene.fog.color.set(w.fog); scene.background.set(w.mid);
     };
     show('');
+    /* 魔龍來襲時天色變暗、變紅（0～1） */
+    const gloom = { value: 0 }, clear = new THREE.Color(), dusk = new THREE.Color('#5a2a20'), day = new THREE.Color('#fff6e0'), ember = new THREE.Color('#ff9a5c');
+    scene.userData.mood = k => {
+      if (k === gloom.value) return;
+      if (!gloom.value) clear.copy(scene.fog.color);
+      gloom.value = k; hemi.intensity = 2.1 - 1.05 * k; sun.intensity = 2.3 - .7 * k; sun.color.lerpColors(day, ember, k); scene.fog.color.lerpColors(clear, dusk, k * .7);
+    };
     const dome = new THREE.Mesh(own(new THREE.SphereGeometry(5200, 32, 16)), own(new THREE.ShaderMaterial({
-      uniforms: { clock, top: sky.top, mid: sky.mid, low: sky.low, sunColour: sky.sun },
+      uniforms: { clock, gloom, top: sky.top, mid: sky.mid, low: sky.low, sunColour: sky.sun },
       side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
       vertexShader: `varying vec3 vDir;
         void main() { vec4 w = modelMatrix * vec4(position, 1.); vDir = normalize(w.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float clock; uniform vec3 top, mid, low, sunColour; varying vec3 vDir;
+      fragmentShader: `uniform float clock, gloom; uniform vec3 top, mid, low, sunColour; varying vec3 vDir;
         ${NOISE}
         void main() {
           float y = vDir.y;
@@ -118,6 +126,7 @@ export const skyEnvironment = {
           c = mix(c, sunColour, smoothstep(.9985, .9995, d)) + sunColour * (pow(d, 40.) * .5 + pow(d, 4.) * .12);
           // 高空的薄雲
           if (y > .04) { vec2 uv = vDir.xz / y * 1.4 + vec2(clock * .004, 0.); float n = fbm(uv * 2.); c = mix(c, vec3(1.), smoothstep(.55, .85, n) * .5 * smoothstep(.04, .3, y)); }
+          c = mix(c, c * vec3(.42, .2, .17) + vec3(.09, .018, .008) * smoothstep(.5, 0., abs(y)), gloom);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`

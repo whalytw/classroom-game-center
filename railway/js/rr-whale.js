@@ -7,7 +7,14 @@ import * as THREE from 'three';
 export const BLOWHOLE = new THREE.Vector3(0, 1.8, 5.75);   // 噴氣孔的位置（模型座標）
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _eye = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
 
-export function makeWhale(model, own) {
+export const makeWhale = (model, own) => rigged(model, own, { name: 'BlueWhale', radius: 16, tune(m) {
+  // 海底光線暗，提亮一點；一律用透明材質，淡入時才不必重新編譯
+  m.metalness = 0; m.metalnessMap = null; m.roughness = .62; m.roughnessMap = null; m.side = THREE.FrontSide; m.transparent = true;
+  m.emissive.set('#bfe6ff'); m.emissiveMap = m.map; m.emissiveIntensity = .22;
+} });
+
+/* 有骨架的動物共用：name 名字、radius 比最大的動作再大一點的半徑（看不到時就不畫）、centre 球心、tune(材質)、clips 只用到的動作（不寫＝全部） */
+export function rigged(model, own, { name, radius, centre = [0, 0, 0], tune, clips = null }) {
   if (!model?.animations?.length) return null;
   const root = model.root.clone(true), twin = new Map();
   (function walk(a, b) { twin.set(a, b); a.children.forEach((c, i) => walk(c, b.children[i])); })(model.root, root);
@@ -15,16 +22,13 @@ export function makeWhale(model, own) {
   for (const [a, b] of twin) if (a.isSkinnedMesh) {
     b.skeleton = own(new THREE.Skeleton(a.skeleton.bones.map(bone => twin.get(bone)), a.skeleton.boneInverses));
     b.bindMatrix.copy(a.bindMatrix); b.bind(b.skeleton, b.bindMatrix);
-    b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 16);   // 比最大的動作再大一點，看不到時就不畫
-    const m = b.material = own(a.material.clone());
-    // 海底光線暗，提亮一點；一律用透明材質，淡入時才不必重新編譯
-    m.metalness = 0; m.metalnessMap = null; m.roughness = .62; m.roughnessMap = null; m.side = THREE.FrontSide; m.transparent = true;
-    m.emissive.set('#bfe6ff'); m.emissiveMap = m.map; m.emissiveIntensity = .22;
+    b.boundingSphere = new THREE.Sphere(new THREE.Vector3(...centre), radius);
+    const m = b.material = own(a.material.clone()); tune(m);
     materials.push(m);
   }
   const mixer = new THREE.AnimationMixer(root), actions = new Map();
-  for (const clip of model.animations) { const a = mixer.clipAction(clip); a.play(); a.setEffectiveWeight(0); actions.set(clip.name, a); }
-  const holder = new THREE.Group(); holder.name = 'BlueWhale'; holder.add(root);
+  for (const clip of model.animations) if (!clips || clips.includes(clip.name)) { const a = mixer.clipAction(clip); a.play(); a.setEffectiveWeight(0); actions.set(clip.name, a); }
+  const holder = new THREE.Group(); holder.name = name; holder.add(root);
   return {
     root: holder,
     pose(list) {

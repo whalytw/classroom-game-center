@@ -3,15 +3,16 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr29';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr29';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr29';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr29';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr29';
-import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr29';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr29';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr29';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr29';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr30';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr30';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr30';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr30';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr30';
+import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr30';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr30';
+import { dragonCue } from './rr-dragon.js?v=rr30';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr30';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr30';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -43,6 +44,7 @@ let cam = 'chase', cur = null, sim = null, clock = START, over = 0, gap = 0;
 let scene, itemFx, screenFx, bigShow;
 const quizInk = new QuizInk($('mockQuiz'));
 const seen = new Set(), play = name => { if (name && sound) sfx(name); };
+dragonCue.fn = (lane, name) => { if (mode === 'rift') play('dragon:' + name); };   // 異次元路線檢視：魔龍的音效
 const mine = () => view === 'hit' ? 1 : 0;   // 現在看的是哪一隊的平板
 
 function buttons() {
@@ -285,7 +287,9 @@ function zooPanel() {
   $('zooInfo').classList.toggle('open', zooOpen);
   $('zooInfo').innerHTML = `<div class="bar"><b>${b.name}</b><strong>${lengthText(b)}</strong><button type="button" id="zooMore" aria-expanded="${zooOpen}">${zooOpen ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (zooOpen ? `<dl>${row('編號', `${b.code}（${S.icon} ${S.name}）`)}${row('種類', b.what)}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l} 公尺${b.s[0] === b.s[1] ? '' : '（中間大小）'}`)}${row('動作', b.action)}${row('來源', o.motion)}${row('出現', b.where)}${row('模型', b.from + (o.triangles ? `，${Math.round(o.triangles).toLocaleString()} 個三角形` : ''))}</dl><button type="button" id="zooCopy">📋 複製編號和名字</button>` : '');
   const idle = (b.clips || []).some(c => /沒用到/.test(c[2]));
+  const slid = $('zooClips').dataset.of === b.id ? $('zooClips').scrollLeft : 0; $('zooClips').dataset.of = b.id;   // 手機上動作排成一列，重畫後停在原來滑到的地方
   $('zooClips').innerHTML = (b.clips || []).map(([id, name, note]) => `<button type="button" data-clip="${id}" title="${note}" class="${zoo.clip === id ? 'on' : ''} ${/沒用到/.test(note) ? 'spare' : ''}">${name}</button>`).join('') + (idle ? '<span>斜線底＝遊戲沒用到</span>' : '');
+  $('zooClips').scrollLeft = slid;
   $('zooMany').classList.toggle('hidden', !(b.crowd?.length > 1)); $('zooMany').textContent = zoo.many ? '👤 看一隻' : '👥 看一群';
   $('zooBones').classList.toggle('hidden', !o.skeleton); $('zooBones').classList.toggle('on', zoo.showBones); $('zooBones').textContent = `🦴 ${zoo.showBones ? '隱藏' : '顯示'}骨骼`;
   $('zooCart').classList.toggle('on', zoo.showCart); $('zooSlow').classList.toggle('on', zoo.rate < 1);
@@ -324,7 +328,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr29`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr30`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {

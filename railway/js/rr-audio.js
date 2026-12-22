@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr29';
+import { assetUrl } from './rr-scene.js?v=rr30';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -80,6 +80,8 @@ function roar(t, peak, out = master) {
   o.onended = () => { o.disconnect(); lfo.disconnect(); lg.disconnect(); f.disconnect(); g.disconnect(); };
   hiss(t, 1.8, peak * .5, 'bandpass', 500, 180, .8, out);
 }
+/* 魔龍的吼聲：兩層走音的低吼，加上沙啞的氣音 */
+function dragonRoar(t, peak) { roar(t, peak); roar(t + .09, peak * .6); tone('sawtooth', 62, t + .05, 2, peak * .3, master, 38); hiss(t + .1, 2, peak * .55, 'bandpass', 900, 260, .7); }
 function whale(t, peak, out = master) {
   const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.linearRampToValueAtTime(290, t + 1.2); o.frequency.linearRampToValueAtTime(150, t + 2.8);
@@ -122,6 +124,12 @@ export function sfx(name, n = 0) {
     case 'event:sky': hiss(t, 2.2, .3, 'bandpass', 400, 900, .7); [0, 4, 7, 4].forEach((s, i) => tone('triangle', NOTES[s], t + .3 + i * .22, .4, .09)); break;
     case 'event:candy': for (let i = 0; i < 14; i++) bell(NOTES[(i * 3) % 8] * 2, t + i * .09 + Math.random() * .05, .07); break;
     case 'event:space': hiss(t, 1.6, .45, 'bandpass', 2400, 300, 2); tone('sine', 1800, t, 1.4, .06, master, 200); hiss(t + 1.6, 1.6, .35, 'bandpass', 2400, 300, 2); break;
+    /* 獄炎魔龍：遠方的吼聲、橫越時的咆哮、從後方俯衝、噴火、掠過頭頂 */
+    case 'dragon:far': roar(t, .16); hiss(t, 2.4, .18, 'lowpass', 160, 500, .8); break;
+    case 'dragon:roar': dragonRoar(t, .6); break;
+    case 'dragon:dive': tone('sine', 41, t, 1.6, .4, master, 36); tone('sine', 41, t + .8, 1.6, .4, master, 34); hiss(t + .4, 2.2, .45, 'bandpass', 220, 1500, .9); break;
+    case 'dragon:fire': dragonRoar(t, .3); hiss(t, 4.6, .6, 'lowpass', 500, 1500, .5); hiss(t + .1, 4.4, .3, 'bandpass', 900, 420, .7); for (let i = 0; i < 26; i++) hiss(t + .3 + i * .16 + Math.random() * .1, .06, .16, 'highpass', 1800 + Math.random() * 2500); break;
+    case 'dragon:pass': hiss(t, 1.7, .6, 'bandpass', 1200, 180, 1.1); tone('sine', 70, t, 1.4, .45, master, 28); dragonRoar(t + .5, .45); break;
     case 'badge': [0, 2, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .09, .12)); tone('triangle', NOTES[7], t + .4, .6, .1); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
     default: if (ITEM_SFX[name]) ITEM_SFX[name](t);   // 道具卡、升級：見下面

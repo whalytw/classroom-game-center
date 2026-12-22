@@ -3,12 +3,12 @@
    軌道、風景、收集品、主題大事件、跟車鏡頭都用比賽那一套（RaceRift、RiftPlay、RaceScene.updateCamera），所以看到的就是遊戲裡的樣子。
    比賽裡異次元占全程 65%～95%，所以「異次元路線 L 公里」＝「L ÷ 0.3 公里的比賽」。 */
 import * as THREE from 'three';
-import { RaceRift } from '../engine/rift-world.js?v=rr29';
+import { RaceRift } from '../engine/rift-world.js?v=rr30';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 import { randomGenerator } from '../engine/core.js?v=13.0.0';
-import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, loadRiftModels } from './rr-scene.js?v=rr29';
-import { RiftPlay } from './rr-rift-play.js?v=rr29';
-import { cartDetail } from './rr-lod.js?v=rr29';
+import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, loadRiftModels } from './rr-scene.js?v=rr30';
+import { RiftPlay } from './rr-rift-play.js?v=rr30';
+import { cartDetail } from './rr-lod.js?v=rr30';
 
 const { clamp } = THREE.MathUtils;
 const RIGHT = new THREE.Vector3(1, 0, 0);
@@ -69,6 +69,7 @@ export class RiftTour {
     this.s = clamp(metres, 0, Math.max(0, this.length - 1));
     if (!this.view) return;
     this.rift.play.event?.update([], this.clock, this.rift.play);   // 主題大事件重新計時
+    this.rift.play.dragon?.reset();
     for (const set of this.rift.play.sets) set.last = null;          // 前面的收集品放回去
     this.view.snapped = false;
   }
@@ -94,7 +95,7 @@ export class RiftTour {
     rift.play.update([view], this.clock);
     rift.updateVisuals([view], this.clock, S.renderer.getPixelRatio());
     cartDetail(rig, camera, 40);
-    rift.selectTracks(view);
+    rift.selectTracks(view); rift.play.dragon?.focus(view);
     const r = S.renderer, w = S.canvas.clientWidth, h = S.canvas.clientHeight;
     r.setScissorTest(false); r.setViewport(0, 0, w, h);
     r.render(rift.scene, camera);
