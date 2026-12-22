@@ -95,7 +95,7 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-me .who small { color: var(--dim); font-weight: 700; }
 .rj-tool { border: 2px solid var(--line); background: transparent; color: var(--dim); border-radius: 10px; width: 60px; padding: 4px 0; font-size: 1.1rem; }
 
-.rj-quiz { display: flex; flex-direction: column; min-width: 0; }
+.rj-quiz { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .rj-qinfo { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-weight: 700; }
 .rj-qinfo b { font-size: 1.6rem; color: #fff; min-width: 3.5ch; text-align: right; }
 .rj-qinfo b.low { color: var(--bad); animation: rj-pulse .5s infinite alternate; }
@@ -236,10 +236,10 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-itemalert.show.bad, .rj-itemalert.show.warn { animation: rj-alert 2.2s ease-out forwards, rj-shake .45s linear 2; }
 @keyframes rj-alert { 0% { opacity: 0; top: 14%; } 10% { opacity: 1; top: 22%; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rj-shake { 25% { margin-left: -10px; } 75% { margin-left: 10px; } }
-.rj-ink { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.rj-ink i { position: absolute; width: calc(150px * var(--s)); height: calc(120px * var(--s)); transform: translate(-50%, -50%) scale(0); border-radius: 46% 54% 60% 40% / 50% 42% 58% 50%; background: radial-gradient(circle at 40% 40%, #2c1d3a, #0c0612 70%); box-shadow: 30px 20px 0 -18px #0c0612, -34px 26px 0 -22px #160d20, 10px -38px 0 -24px #0c0612; animation: rj-splat .25s ease-out forwards; animation-delay: var(--d); }
-.rj-ink.hidden i { animation: none; }
-@keyframes rj-splat { to { transform: translate(-50%, -50%) scale(1); } }
+/* 墨魚汁：噴在題目區上（擋住視線，但按鈕還是按得到） */
+.rj-inkbox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; border-radius: 14px; }
+.rj-splash svg { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)) scale(0); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); animation: rj-splat .28s cubic-bezier(.2,1.6,.5,1) forwards; animation-delay: var(--d); }
+@keyframes rj-splat { to { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); } }
 .rj-stage.rj-starred::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 14px hsl(var(--h, 0) 100% 60% / .65); animation: rj-rainbow 1s linear infinite; }
 @property --h { syntax: '<number>'; inherits: false; initial-value: 0; }
 @keyframes rj-rainbow { to { --h: 360; } }

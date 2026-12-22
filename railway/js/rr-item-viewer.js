@@ -2,13 +2,13 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr22';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr22';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr22';
-import { ScreenFx } from './rr-fx.js?v=rr22';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr22';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr22';
-import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr22';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr23';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr23';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr23';
+import { ScreenFx, QuizInk } from './rr-fx.js?v=rr23';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr23';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr23';
+import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr23';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -17,7 +17,7 @@ const BASE = [[1, 40], [2, 34], [3, 0]];            // 每隊先答對三題：J
 /* 示範清單：events 是額外的事件 [隊伍, 第幾秒, 內容]；黃隊 = 使用的人、藍隊 = 被打到的人 */
 const DEMOS = {};
 for (const [id, I] of Object.entries(ITEMS)) {
-  const show = { mushroom: ITEM_SHOW.boost, star: ITEM_SHOW.star, shield: 3, rewind: 2.5, magnet: ITEM_SHOW.magnet, ghost: 2.4, eagle: 3.4, slime: 7, warp: 3, double: 5, mirror: 7 }[id] ?? ITEM_SHOW[id] ?? 3;
+  const show = { mushroom: ITEM_SHOW.boost, star: ITEM_SHOW.star, shield: 3, rewind: 2.5, magnet: ITEM_SHOW.magnet, ghost: 2.4, eagle: 3.4, slime: 7, banana: 6.4, warp: 3, double: 5, mirror: 7 }[id] ?? ITEM_SHOW[id] ?? 3;
   DEMOS[id] = { box: 'cards', icon: I.icon, name: I.name, colour: ITEM_STYLE[id][0], note: I.desc, secs: show + (ITEM_DELAY[id] || 0) + 2.2, self: I.aim === 'self',
     events: [...(id === 'rewind' ? [[0, USE - 1, { ok: false, b: 0 }]] : []), [0, USE, { it: id, tg: I.aim === 'self' ? undefined : 1, tu: id === 'eagle' ? 'p1' : undefined }]] };
 }
@@ -38,6 +38,7 @@ for (const [id, dir, name] of [['lvup', 1, '難度升級'], ['lvdown', -1, '難�
 let view = ['use', 'hit', 'big'].includes(q.get('view')) ? q.get('view') : 'use', rate = 1, loop = false, sound = true;
 let cam = 'chase', cur = null, sim = null, clock = START, over = 0, gap = 0;
 let scene, itemFx, screenFx, bigShow;
+const quizInk = new QuizInk($('mockQuiz'));
 const seen = new Set(), play = name => { if (name && sound) sfx(name); };
 const mine = () => view === 'hit' ? 1 : 0;   // 現在看的是哪一隊的平板
 
@@ -71,7 +72,7 @@ function setView(v) {
 function start(id, picked = false) {
   const D = DEMOS[id];
   if (!D || !sim0) return;
-  cur = id;
+  cur = id; quizInk.sync([]);
   if (picked && D.view && view !== 'big') setView(D.view);   // 防守反應要看被打的人，噴射要看自己
   const raw = { p0: {}, p1: {}, p2: {} }, base = D.bare ? [1, 2] : [0, 1, 2];
   for (const g of base) BASE.forEach(([t, b], i) => { raw['p' + g]['a' + i] = { g, t, ok: true, b }; });
@@ -81,6 +82,7 @@ function start(id, picked = false) {
   clock = START; gap = 0; over = START + D.secs; seen.clear();
   itemFx.clear(); screenFx.reset(); screenFx.tier = D.bare ? 0 : 2; bigShow.clear(); $('pops').innerHTML = '';
   $('slot').textContent = '🍄';
+  $('mockQuiz').classList.toggle('hidden', !(id === 'ink' && view === 'hit'));
   scene.snapCameras();
   const who = view === 'big' ? '' : D.self || D.box === 'jets' ? '' : view === 'use' ? '（你是出手的黃隊，看命中的樣子請按「被打到的人」或「大螢幕三格」）' : '（你是藍隊）';
   $('note').textContent = `${D.icon} ${D.name}：${D.note}${who}`;
@@ -102,6 +104,9 @@ function tablet(t) {
     if (v.kind === 'eagle') {
       if (us) { screenFx.eagle('🍄', $('slot').getBoundingClientRect()); screenFx.show.play('eagle'); screenFx.alert('🦅 老鷹叼走了你的🍄火箭蘑菇！', 'bad'); play('item:eagle'); setTimeout(() => { $('slot').textContent = ''; play('item:snatch'); }, 850 / rate); }
       else if (byUs) { screenFx.feed(`🦅 老鷹叼走 <b style="color:${T.colour}">${T.name}</b> 的一張道具卡！`, true); play('item:snatch'); }
+    } else if (v.kind === 'ink') {
+      if (us) { screenFx.alert('🦑 你的題目區被噴墨汁了！', 'bad'); play('item:ink'); }
+      else if (byUs) screenFx.feed(`🦑 墨汁噴到 <b style="color:${T.colour}">${T.name}</b> 2 號的題目區！`, true);
     } else if (us && v.kind === 'guard') { screenFx.flash('ok'); play('item:shield'); }
     else if (us && v.kind === 'blocked') { screenFx.alert(`⭐ 無敵！${I.icon}${I.name}擋下來了`, 'ok'); screenFx.show.play('blocked'); play('item:blocked'); }
     else if (us && v.kind === 'pop') { screenFx.alert(`🛡️ 護盾擋下了${I.icon}${I.name}！`, 'ok'); screenFx.show.play('pop'); play('item:pop'); }
@@ -113,14 +118,20 @@ function tablet(t) {
       if (C.shake) scene.lanes[g]?.fx?.shake(...C.shake);
       if (v.back) screenFx.feed(`🪞 被 <b style="color:${TEAMS[v.from].colour}">${TEAMS[v.from].name}</b> 的反射鏡彈回來了！`, false);
     } else if (byUs && v.kind === 'reflect') { screenFx.feed(`🪞 <b style="color:${T.colour}">${T.name}</b> 用反射鏡把${I.icon}${I.name}彈回來了！`, false); screenFx.alert(`⚠ ${I.icon}${I.name}被反射回來了！`, 'warn'); play('item:reflect'); }
+    else if (byUs && v.kind === 'banana') screenFx.feed(`🍌 香蕉皮落在 <b style="color:${T.colour}">${T.name}</b> 前方 100 公尺`, true);
     else if (byUs && IMPACT[v.kind]?.bad) screenFx.feed(`🎯 ${I.icon}${I.name}${v.back ? '反射' : ''}命中 <b style="color:${T.colour}">${T.name}</b>！`, true);
   }
   for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + s.at + s.d)) {
     if (s.ignored) { screenFx.alert(s.ignored === 'shield' ? '🛡️ 護盾擋住黏液！' : '⭐ 無敵！直接壓過黏液', 'ok'); play('item:blocked'); }
     else { screenFx.alert('🟢 黏液纏住車輪！-5 km/h', 'bad'); screenFx.show.play('splat'); play('item:splat'); scene.lanes[g]?.fx?.shake(.15, .4); }
   }
+  for (let x = 0; x < 3; x++) for (const s of sim.carts[x].peels || []) if (s.hit !== null && s.hit <= t && (x === g || s.from === g) && once('peel' + x + s.at)) {
+    if (x !== g) screenFx.feed(`🎯 <b style="color:${TEAMS[x].colour}">${TEAMS[x].name}</b> 踩到你們的香蕉皮，打滑了！`, true);
+    else { screenFx.impact('slip', {}); screenFx.flash('bad'); play(IMPACT.slip.sfx); scene.lanes[g]?.fx?.shake(...IMPACT.slip.shake); }
+  }
+  quizInk.sync(sim.visual[g].filter(v => v.kind === 'ink' && v.at <= t && t < v.until).map(v => ({ key: v.at + v.uid, left: v.until - t })));
   const on = kind => sim.visual[g].some(v => v.kind === kind && v.at <= t && t < v.until);
-  screenFx.ink(on('ink')); screenFx.starred(on('star')); screenFx.cursed(on('curse')); screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
+  screenFx.starred(on('star')); screenFx.cursed(on('curse')); screenFx.frozen(on('freeze')); screenFx.shocked(on('lightning')); screenFx.rocket(on('boost'));
   screenFx.doubled(on('double')); screenFx.mirrored(on('mirror'));
 }
 /* ---------- 大螢幕：和 rr-host.js 的 hostItems 同一套 ---------- */
@@ -140,13 +151,17 @@ function host(t) {
     for (const v of sim.visual[g]) {
       if (v.at > t || !once(g + v.kind + v.at + v.uid) || !HIT_WORD[v.kind]) continue;
       if (v.kind === 'guard' && sim.visual[g].some(x => x.kind === 'pop' && x.at === v.at)) continue;
-      const [icon, word, snd] = HIT_WORD[v.kind], text = v.kind === 'eagle' ? '2 號的卡被叼走！' : v.kind === 'warp' ? `傳送 ${Math.round(v.m)} 公尺！` : word;
+      const [icon, word, snd] = HIT_WORD[v.kind], text = v.kind === 'eagle' ? '2 號的卡被叼走！' : v.kind === 'ink' ? '2 號被噴墨汁！' : v.kind === 'warp' ? `傳送 ${Math.round(v.m)} 公尺！` : word;
       pop(g, `<i>${icon}</i><b>${v.back ? '反射回來！' : ''}${text}</b>`, 'hit ' + v.kind, 1800);
       bigShow.play(v.kind, { rect, v }); play(snd);
     }
     for (const s of sim.carts[g].slimes || []) if (s.hit !== null && s.hit <= t && once('slime' + g + s.at + s.d)) {
       pop(g, s.ignored ? '<i>⭐</i><b>壓過去！</b>' : '<i>🟢</i><b>黏住！</b>', 'hit slime', 1200);
       if (!s.ignored) { play('item:splat'); bigShow.play('splat', { rect }); }
+    }
+    for (const s of sim.carts[g].peels || []) if (s.hit !== null && s.hit <= t && once('peel' + g + s.at)) {
+      const [icon, word, snd] = HIT_WORD.slip;
+      pop(g, `<i>${icon}</i><b>${word}</b>`, 'hit slip', 1800); play(snd); bigShow.play('slip', { rect });
     }
   }
 }
@@ -170,7 +185,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr22`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr23`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {

@@ -13,7 +13,8 @@ export const ITEM_STYLE = {
 /* 字幕與音效：bad = 自己隊被打到；say 可以是函式（要帶秒數的） */
 export const IMPACT = {
   shell: { bad: true, say: '🐢 被龜殼打中，翻車了！', sfx: 'item:hit', shake: [.5, 1.1] },
-  banana: { bad: true, say: '🍌 踩到香蕉皮，打滑！', sfx: 'item:banana', shake: [.2, .8] },
+  banana: { bad: true, say: '🍌 前方 100 公尺有香蕉皮，小心！', sfx: 'item:peel' },
+  slip: { bad: true, say: '🍌 踩到香蕉皮，打滑！', sfx: 'item:banana', shake: [.2, .8] },
   freeze: { bad: true, say: '🧊 變成冰塊了！用無敵星星可以解凍', sfx: 'item:freeze', shake: [.2, .5] },
   pull: { bad: true, say: '🧲 被磁力拉住了！', sfx: 'item:magnet', shake: [.3, 1] },
   lightning: { bad: true, say: '⚡ 被閃電打中，變小了！', sfx: 'item:zap', shake: [.45, .9] },
@@ -216,8 +217,8 @@ const SCENES = {
     draw(g, t, p, S, dt) { magnetField(g, t, S, dt, 1, smooth(t / .15) * (1 - smooth((t - 1.7) / .5))); } },
   pull: { dur: 1.9,
     draw(g, t, p, S, dt) { if (t < .2) flash(g, S.R, '#ff3d7f', .4 * (1 - t / .2)); magnetField(g, t, S, dt, -1, smooth(t / .1) * (1 - smooth((t - 1.4) / .5))); } },
-  /* 香蕉皮：滿天香蕉皮、頭暈星星打轉 */
-  banana: { dur: 1.9,
+  /* 壓到香蕉皮：滿天香蕉皮、頭暈星星打轉 */
+  slip: { dur: 1.9,
     init(S) {
       const { R, u } = S; burst(S, 16, around(S, R.cx, R.cy + 20 * u, 80, 210, () => ({ life: rnd(1, 1.7), s0: rnd(13, 26), s1: 12, sp: '🍌', c: '', g: 190, vr: rnd(-12, 12) })));
       burst(S, 36, around(S, R.cx, R.cy + 20 * u, 50, 200, () => ({ life: rnd(.4, .9), s0: rnd(5, 11), s1: 1, sp: 'glow', c: pick(['#ffd93b', '#fff6b0', '#ffb300']), drag: 2 })));
@@ -496,7 +497,7 @@ const HOLDS = {
 
 /* ---------- 播放器 ---------- */
 /* 大螢幕：每一格中間跳的字 [圖示, 文字, 音效] */
-export const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
+export const HIT_WORD = { shell: ['💥', '翻車！', 'item:hit'], banana: ['🍌', '前方有香蕉皮！', 'item:peel'], slip: ['🍌', '打滑！', 'item:banana'], freeze: ['🧊', '結冰！', 'item:freeze'], pull: ['🧲', '被拉住！', 'item:magnet'], lightning: ['⚡', '縮小！', 'item:zap'], ink: ['🦑', '墨汁！', 'item:ink'],
   ghosted: ['👻', '被偷走加速！', 'item:ghost'], steal: ['👻', '偷到加速！', null], slime: ['🟢', '黏液來了！', 'item:slime'],
   curse: ['😈', '降級！', 'item:curse'], eagle: ['🦅', '卡片被叼走！', 'item:snatch'], eaglemiss: ['🦅', '撲了個空', null], guard: ['🛡️', '護盾啟動！', 'item:shield'],
   blocked: ['⭐', '無敵擋下！', 'item:blocked'], pop: ['🛡️', '護盾擋下！', 'item:pop'], boost: ['🍄', '火箭衝刺！', 'item:boost'], star: ['⭐', '無敵！', 'item:star'], shield: ['🛡️', '護盾待命', 'item:shield'], rewind: ['⏪', '速度恢復！', 'item:rewind'], magnet: ['🧲', '磁力衝刺！', null],

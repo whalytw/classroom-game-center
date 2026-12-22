@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr22';
+import { assetUrl } from './rr-scene.js?v=rr23';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -196,6 +196,8 @@ const ITEM_FX = {
   // 幽靈：飄忽的哭聲、倒吸氣
   'item:ghost': t => { wail(720, 300, t, 1.6, .17, 6, 34); wail(905, 380, t + .08, 1.5, .11, 5.4, 40); wail(1220, 500, t + .25, 1.3, .06, 7, 50); H(t, 1.5, .22, 'bandpass', 500, 2600, 5); pad([220, 261.6, 311], t, 1.5, .05, 900, 300); for (let i = 0; i < 8; i++) bell(1900 - i * 150, t + .5 + i * .07, .035, bus); },
   'item:steal': t => { H(t, .5, .25, 'bandpass', 600, 3800, 3); for (let i = 0; i < 9; i++) bell(NOTES[Math.min(7, i)] * 2, t + .12 + i * .05, .09, bus); pad([523, 659, 784], t + .5, .7, .06, 1600, 6000); wail(520, 880, t, .7, .07, 8, 24); },
+  // 香蕉皮落地：啪嗒、彈兩下
+  'item:peel': t => { T('sine', 620, t, .16, .22, 180); H(t, .12, .3, 'lowpass', 1600, 300); T('sine', 420, t + .2, .12, .14, 160); T('sine', 340, t + .34, .1, .09, 150); },
   // 黏液：一坨一坨掉下來
   'item:slime': t => { for (let i = 0; i < 6; i++) { const d = i * .13 + Math.random() * .04; T('sine', 260 + Math.random() * 120, t + d, .2, .26, 55); H(t + d, .16, .36, 'lowpass', 1300, 220); } for (let i = 0; i < 6; i++) T('sine', 300 + Math.random() * 300, t + .7 + i * .11, .08, .09, 700 + Math.random() * 500); boom(t, .4, 45); },
   'item:splat': t => { T('sine', 320, t, .22, .3, 60); H(t, .2, .5, 'lowpass', 1500, 180); T('sine', 180, t + .1, .25, .14, 420); H(t + .12, .3, .18, 'bandpass', 900, 300, 4); },

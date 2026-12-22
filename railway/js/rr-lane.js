@@ -154,7 +154,7 @@ export const ITEM_DELAY = { shell: 1.2, banana: 1.5, freeze: 1, ink: .8, lightni
 export const CHARGE_SECS = 15;                             // 充電卡：自己隊加速秒數 +15 秒
 export const WARP_MIN = 80, WARP_MAX = 120;                // 蟲洞卡：往前傳送 80～120 公尺（第一名減半）
 export const DOUBLE_SECS = 20;                             // 雙倍卡：20 秒內全隊答對的加速秒數加倍
-export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6, eagle: 2.2, eaglemiss: 1.6, curse: 10,
+export const ITEM_SHOW = { boost: 3, star: 8, rewind: 1.5, magnet: 4, pull: 1.2, banana: 1.4, slip: 1.4, shell: 2.4, freeze: 5, lightning: 6, ink: 5, ghosted: 1.6, steal: 1.6, slime: 1.6, eagle: 2.2, eaglemiss: 1.6, curse: 10,
   charge: 2.2, warp: 2, hint: 1.6, lucky: 1.6, double: DOUBLE_SECS, reflect: 1.8 };
 export const ITEM_IDS = ['mushroom', 'star', 'magnet', 'shield', 'rewind', 'banana', 'shell', 'lightning', 'ink', 'freeze', 'ghost', 'slime', 'eagle', 'curse', 'charge', 'warp', 'hint', 'double', 'lucky', 'mirror'];
 const SELF_ITEMS = ['star', 'shield', 'rewind', 'charge', 'warp', 'hint', 'double', 'lucky', 'mirror'];
@@ -167,6 +167,20 @@ export const MUSHROOM_KMH = 15, MUSHROOM_SECS = 3;          // 火箭蘑菇：�
 export const FREEZE_SECS = 5, FREEZE_DROP = 15;            // 冰凍光線：5 秒內每秒掉 15 km/h（最低 0）
 export const STEAL_MIN = .1, STEAL_MAX = .2, KEEP_MIN = .3, KEEP_MAX = .5;   // 幽靈卡：偷走 10～20% 的加速秒數，偷到的 30～50% 加給自己隊（都隨機）
 export const SLIME_KMH = 5, SLIME_SECS = 1.5, SLIME_RANGE = 150, SLIME_GAP = 8;   // 黏黏卡
+export const PEEL_AHEAD = 100;                             // 香蕉皮：落在對方前方 100 公尺，壓到才打滑
+/* 答對的加速秒數折減（分組競賽）：這組還有 300 秒以上的加速、而且已經跑超過一半路線時，
+   乘上「還沒跑的路線比例」（無條件進位到 10%：剩 43.2% 就乘 50%），折減後不足 1 秒算 1 秒 */
+export const TRIM_LEFT = 300, TRIM_DONE = .5;
+export function trimBoost(secs, left, done) {
+  if (!(secs > 0) || left < TRIM_LEFT || done <= TRIM_DONE) return { secs, k: 1 };
+  const k = Math.min(1, Math.max(1, Math.ceil((1 - done) * 10 - 1e-9)) / 10);
+  return { secs: Math.max(1, secs * k), k };
+}
+/* 墨魚汁噴到誰：從那一組作答過的人裡面抽一位（只看作答紀錄與這張卡的代號，每台機器抽到同一人） */
+export function inkVictim(answers, use) {
+  const who = [...new Set(answers.filter(e => !e.kind && e.t <= use.t).map(e => e.uid))].sort();
+  return who.length ? who[Math.floor(seeded(use.id + ':ink')() * who.length)] : null;
+}
 /* 字串 → 0～1 的亂數產生器（每台機器算出一樣的黏液位置） */
 export function seeded(text) {
   let h = 2166136261;
@@ -209,6 +223,7 @@ class TeamCart extends RaceLane {
     this.armed = 0; this.shieldUntil = 0; this.touched = null;   // 護盾：待命幾個、啟動到何時、剛剛有沒有因為壓到黏液而啟動
     this.mods = [];     // 暫時的加減速 [{ k(km/h), until }]：火箭蘑菇 +15、黏液 -5（可疊加）
     this.slimes = [];   // 自己軌道上的黏液 [{ d, at, hit, ignored }]
+    this.peels = [];    // 自己軌道上的香蕉皮 [{ d, at, hit, ignored, from, uid }]
   }
   get boostTier() { return Math.max(0, super.boostTier - (this.clock < this.curseUntil ? 1 : 0)); }
   apply(ev) {
@@ -241,17 +256,22 @@ class TeamCart extends RaceLane {
         break;
       }
       case 'magnet': this.grantCloudBoost(20, 4); break;                         // 被磁力拉著跑：4 秒 +20 km/h
-      case 'pull': case 'banana': this.dropLeft = (this.dropLeft || 0) + 15; this.slow = true; break;
+      case 'pull': this.dropLeft = (this.dropLeft || 0) + 15; this.slow = true; break;
       case 'shell': this.stopUntil = t + 2; this.resumeRate = 20; break;           // 翻車停 2 秒，再正常出發
       case 'freeze': this.freezeUntil = t + FREEZE_SECS; this.iceSpeed = this.driveSpeed; this.cloudUntil = 0; break;   // 變冰塊：每秒掉 15 km/h
       case 'ghosted': this.ends = cutBoost(this.ends, t, ev.s || 0); break;        // 被幽靈偷走加速秒數（先偷最高等級）
       case 'steal': case 'charge': if (ev.s > .05) this.ends.push(Math.max(this.ends.at(-1) ?? t, t) + ev.s); break;   // 偷到的、充電的加速秒數
       case 'warp': {   // 蟲洞：往前傳送（不會直接傳過終點）；跳過的黏液不算
         const to = Math.min(this.distance + (ev.m || 0), (this.len || Infinity) - .5);
-        if (to > this.distance) { this.distance = to; this.slimes = this.slimes.filter(s => s.hit !== null || s.d > to); }
+        if (to > this.distance) { this.distance = to; for (const k of ['slimes', 'peels']) this[k] = this[k].filter(s => s.hit !== null || s.d > to); }
         break;
       }
       case 'slime': this.slimes.push(...slimeSpots(ev.seed, this.distance, this.len || Infinity).map(d => ({ d, at: t, hit: null, ignored: false }))); break;
+      case 'banana': {   // 香蕉皮落在前方 100 公尺（快到終點時落在終點前）
+        const d = Math.min(this.distance + PEEL_AHEAD, (this.len || Infinity) - 5);
+        if (d > this.distance) this.peels.push({ d, at: t, hit: null, ignored: false, from: ev.from, uid: ev.uid });
+        break;
+      }
       case 'lightning': this.capUntil = t + 6; break;                              // 6 秒最高 60 km/h
     }
   }
@@ -290,18 +310,19 @@ class TeamCart extends RaceLane {
         }
       }
     }
-    // 壓到黏液：-5 km/h 纏住 1.5 秒（可疊加）；無敵星星時直接壓過去
-    for (const s of this.slimes) {
+    // 壓到黏液：-5 km/h 纏住 1.5 秒（可疊加）；壓到香蕉皮：打滑掉 15 km/h；無敵星星時直接壓過去
+    for (const s of [...this.slimes, ...this.peels]) {
       if (s.hit !== null || s.d > this.distance) continue;
       s.hit = this.clock;
       if (this.clock < this.starUntil) s.ignored = 'star';
       else if (this.clock < this.shieldUntil) s.ignored = 'shield';
       else if (this.armed > 0) { this.armed--; this.shieldUntil = this.clock + SHIELD_SECS; this.touched = this.clock; s.ignored = 'shield'; }   // 黏液也算第一次攻擊：護盾啟動
+      else if (this.peels.includes(s)) { this.dropLeft = (this.dropLeft || 0) + 15; this.slow = true; }
       else this.mods.push({ k: -SLIME_KMH, until: this.clock + SLIME_SECS });
     }
   }
-  snapshot() { return { ...this, ends: this.ends.slice(), mods: this.mods.map(m => ({ ...m })), slimes: this.slimes.map(x => ({ ...x })) }; }
-  restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); this.mods = s.mods.map(m => ({ ...m })); this.slimes = s.slimes.map(x => ({ ...x })); }
+  snapshot() { return { ...this, ends: this.ends.slice(), mods: this.mods.map(m => ({ ...m })), slimes: this.slimes.map(x => ({ ...x })), peels: this.peels.map(x => ({ ...x })) }; }
+  restore(s) { Object.assign(this, s); this.ends = s.ends.slice(); this.mods = s.mods.map(m => ({ ...m })); this.slimes = s.slimes.map(x => ({ ...x })); this.peels = s.peels.map(x => ({ ...x })); }
 }
 
 /* 從作答與使用紀錄推算每個人手上有幾張卡：每答對 3 題一張、最多 2 張（滿了就不發），用掉就少一張 */
@@ -435,6 +456,8 @@ export class TeamRace {
         v.lead = a.use.tg === g;
       }
       if (a.kind === 'slime') imp.seed = a.use.id;
+      if (a.kind === 'banana') { imp.from = src; imp.uid = a.use.uid; }
+      if (a.kind === 'ink') v.victim = a.back ? a.use.uid : inkVictim(answers[g], a.use);   // 只噴到一個人；被反射就噴到出手的人
       impacts[g].push(imp);
       this.visual[g].push(v);
     }
@@ -544,6 +567,10 @@ export class TeamRace {
     for (let i = list.length - 1; i >= 0; i--) if (!list[i].kind && list[i].ok && list[i].t <= t) return list[i];
     return null;
   }
+  /* 第 g 組還剩幾秒加速、跑了幾成（答對的加速秒數要不要折減用） */
+  progress(g) { const c = this.carts[g]; return { left: boostLeft(c.ends, c.clock), done: c.distance / this.length }; }
+  /* 作答過的人 [{ uid, g }]（墨魚汁選目標用） */
+  players() { return [0, 1, 2].flatMap(g => [...new Set(this.parsed.lists[g].map(e => e.uid))].map(uid => ({ uid, g }))); }
   /* 每位組員答對幾題 */
   tally() {
     const m = new Map();

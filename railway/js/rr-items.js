@@ -3,18 +3,19 @@
    ItemFx：道具在 3D 場景裡的樣子（平板、大螢幕共用）。要畫什麼全部由 TeamRace 的 visual／flights 時間線決定，
            所以每台機器看到的一樣，重新整理也接得上。 */
 import * as THREE from 'three';
-import { Pool } from './rr-fx.js?v=rr22';
+import { Pool } from './rr-fx.js?v=rr23';
+import { ITEM_SHOW, PEEL_AHEAD } from './rr-lane.js?v=rr23';
 
 export const ITEMS = {
   mushroom: { icon: '🍄', name: '火箭蘑菇', desc: '從目前速度再快 15 km/h，持續 3 秒', aim: 'self' },
-  star: { icon: '⭐', name: '無敵星星', desc: '8 秒內不怕答錯、不怕任何攻擊；還能解凍、解除降級、壓過黏液', aim: 'self' },
+  star: { icon: '⭐', name: '無敵星星', desc: '8 秒內不怕答錯、不怕任何攻擊；還能解凍、解除降級、壓過黏液和香蕉皮', aim: 'self' },
   magnet: { icon: '🧲', name: '磁力拖拉', desc: '拉住前一隊：自己加速、對方減速', aim: 'ahead' },
   shield: { icon: '🛡️', name: '能量護盾', desc: '第一次被攻擊時自動啟動，3 秒內什麼攻擊都擋下；擋不住閃電', aim: 'self' },
   rewind: { icon: '⏪', name: '時光倒轉', desc: '答錯的減速一筆勾銷', aim: 'self' },
-  banana: { icon: '🍌', name: '香蕉皮', desc: '後面那隊打滑，掉 15 km/h', aim: 'behind' },
+  banana: { icon: '🍌', name: '香蕉皮', desc: '丟到後面那隊前方 100 公尺處，礦車壓到就打滑，掉 15 km/h', aim: 'behind' },
   shell: { icon: '🐢', name: '追蹤龜殼', desc: '打中前一隊，翻車停 2 秒', aim: 'ahead' },
   lightning: { icon: '⚡', name: '閃電', desc: '其他兩隊 6 秒最高 60 km/h', aim: 'others' },
-  ink: { icon: '🦑', name: '墨魚汁', desc: '前一隊的畫面被墨汁遮住 5 秒', aim: 'ahead' },
+  ink: { icon: '🦑', name: '墨魚汁', desc: '隨機挑別隊的一個人，三團墨汁噴在他的題目區，遮住 5 秒', aim: 'player' },
   freeze: { icon: '🧊', name: '冰凍光線', desc: '隨機一隊變冰塊：5 秒內每秒掉 15 km/h', aim: 'random' },
   ghost: { icon: '👻', name: '幽靈卡', desc: '隨機偷走一隊 10～15% 的加速秒數（先偷最高 JET 等級的），其中一半變成自己隊的', aim: 'random' },
   slime: { icon: '🟢', name: '黏黏卡', desc: '隨機一隊前方 150 公尺掉下 5～8 灘黏液，壓到掉 5 km/h、纏住 1.5 秒', aim: 'random' },
@@ -28,7 +29,7 @@ export const ITEMS = {
   mirror: { icon: '🪞', name: '反射鏡', desc: '下一次被攻擊時，把攻擊彈回給出手的那隊；擋不住閃電，彈回去的不會再被反射', aim: 'self' }
 };
 /* 道具說明頁 */
-const AIM_TEXT = { self: '自己用', ahead: '打前一隊', behind: '打後一隊', others: '打其他兩隊', random: '隨機打一隊', holder: '隨機找一人' };
+const AIM_TEXT = { self: '自己用', ahead: '打前一隊', behind: '打後一隊', others: '打其他兩隊', random: '隨機打一隊', holder: '隨機找一人', player: '隨機找一人' };
 export function itemGuide() {
   const card = ([id, I]) => `<div class="rj-gcard ${I.aim === 'self' ? 'self' : 'atk'}" data-item="${id}"><i>${I.icon}</i><div><b>${I.name}</b><em>${AIM_TEXT[I.aim]}</em><p>${I.desc}</p></div></div>`;
   const all = Object.entries(ITEMS), part = (title, list) => `<h3>${title}</h3><div class="rj-gcards">${list.map(card).join('')}</div>`;
@@ -63,7 +64,7 @@ export function pickTarget(it, g, ranked, random = Math.random) {
   return (ahead || behind)?.g ?? null;   // 第一名丟「前一隊」的道具就打第二名
 }
 
-/* 老鷹卡：從別隊（還在跑的優先）手上有卡的人裡面隨機挑一位；沒有人有卡就回傳 null */
+/* 老鷹卡（手上有卡的人）、墨魚汁（作答過的人）：從別隊（還在跑的優先）的人裡面隨機挑一位；沒有人就回傳 null */
 export function pickHolder(g, ranked, holders, random = Math.random) {
   const others = holders.filter(h => h.g !== g), live = others.filter(h => ranked.some(e => e.g === h.g && e.fin == null));
   return live.length ? live[Math.floor(random() * live.length)] : null;
@@ -116,7 +117,7 @@ const ICE_F = FRES + `void main() { vec3 n = normalize(cross(dFdx(vP), dFdy(vP))
   gl_FragColor = vec4(mix(vec3(.35, .74, 1.), vec3(.94, 1., 1.), clamp(k * .7 + f * .5 + s, 0., 1.)), (.42 + k * .2 + f * .4 + s * .3) * uAlpha); }`;
 const shellMat = (frag, add) => new THREE.ShaderMaterial({ vertexShader: SHELL_V, fragmentShader: frag, transparent: true, depthWrite: false, side: add ? THREE.DoubleSide : THREE.FrontSide,
   blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { uTime: { value: 0 }, uAlpha: { value: 1 }, uHit: { value: 0 } } });
-const SLIME_POOL = 24, RINGS = 4;
+const SLIME_POOL = 24, PEEL_POOL = 9, RINGS = 4;
 const RAINBOW = ['#ff4d6d', '#ff9f1a', '#ffe14d', '#5be37d', '#3fa9ff', '#c86bff'];
 /* 每種道具飛行時拖的光尾 */
 const TRAIL = { shell: ['#ff3b30', '#ffb03b'], banana: ['#ffd93b', '#fff6b0'], freeze: ['#7fe3ff', '#ffffff'], ink: ['#7a3cc0', '#3a1a66'], lightning: ['#ffe14d', '#bfe6ff'], ghost: ['#b28cff', '#eadfff'],
@@ -133,24 +134,27 @@ export class ItemFx {
       bubble: new THREE.SphereGeometry(2.6, 32, 20), ice: new THREE.IcosahedronGeometry(1, 1), spike: new THREE.ConeGeometry(.42, 2.1, 5), flame, ring, flat, plane: new THREE.PlaneGeometry(1, 1),
       shell: new THREE.SphereGeometry(.7, 16, 12), band: new THREE.TorusGeometry(.72, .12, 6, 20), banana: new THREE.TorusGeometry(.6, .18, 8, 16, Math.PI * .9),
       shard: new THREE.OctahedronGeometry(.8), beam: new THREE.CylinderGeometry(.12, .12, 1, 8, 1, true),
-      slime: new THREE.SphereGeometry(1.8, 18, 12)
+      slime: new THREE.SphereGeometry(1.8, 18, 12),
+      petal: new THREE.TorusGeometry(1.15, .3, 7, 10, Math.PI / 2), stub: new THREE.CylinderGeometry(.14, .2, .5, 7)   // 軌道上的香蕉皮：四片皮＋蒂頭
     };
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
     const spr = (map, o = {}) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, ...o });
     this.mat = {
       flame: new THREE.MeshBasicMaterial({ color: '#ff5a0a', opacity: .7, side: THREE.DoubleSide, ...add }), core: new THREE.MeshBasicMaterial({ color: '#ffe9a0', opacity: .95, side: THREE.DoubleSide, ...add }),
       shell: new THREE.MeshStandardMaterial({ color: '#e82a2a', emissive: '#7a0808', roughness: .35 }), band: new THREE.MeshStandardMaterial({ color: '#ffffff' }),
-      banana: new THREE.MeshStandardMaterial({ color: '#ffd93b', emissive: '#6b5200', roughness: .6 }), shard: new THREE.MeshBasicMaterial({ color: '#8fe6ff' }), ink: new THREE.MeshBasicMaterial({ color: '#1b1024' }),
+      banana: new THREE.MeshStandardMaterial({ color: '#ffd93b', emissive: '#6b5200', roughness: .6 }), stub: new THREE.MeshStandardMaterial({ color: '#7a5a1e', roughness: .8 }), shard: new THREE.MeshBasicMaterial({ color: '#8fe6ff' }), ink: new THREE.MeshBasicMaterial({ color: '#1b1024' }),
       beam: new THREE.MeshBasicMaterial({ color: '#c06bff', opacity: .8, side: THREE.DoubleSide, ...add }),
       ring: new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, ...add }),
       circle: new THREE.MeshBasicMaterial({ map: circleTexture(), side: THREE.DoubleSide, ...add }), clock: new THREE.MeshBasicMaterial({ map: clockTexture(), side: THREE.DoubleSide, ...add }),
       bolts: [0, 1, 2].map(() => spr(boltTexture(), { blending: THREE.AdditiveBlending })), glow: spr(glowTexture(), { blending: THREE.AdditiveBlending }),
-      ghost: spr(emojiTexture('👻')), eagle: spr(emojiTexture('🦅')), curse: spr(emojiTexture('😈')), star: spr(emojiTexture('⭐')),
+      ghost: spr(emojiTexture('👻')), eagle: spr(emojiTexture('🦅')), curse: spr(emojiTexture('😈')), star: spr(emojiTexture('⭐')), peel: spr(emojiTexture('🍌')),
       portal: new THREE.MeshBasicMaterial({ map: portalTexture(), side: THREE.DoubleSide, ...add }), badge: spr(null),
       icons: { charge: emojiTexture('🔋'), hint: emojiTexture('💡'), lucky: emojiTexture('🍀'), warp: emojiTexture('🌀'), mirror: emojiTexture('🪞'), x2: x2Texture() },
       slime: new THREE.MeshStandardMaterial({ color: '#57e03c', emissive: '#2fae1c', emissiveIntensity: .6, roughness: .18, metalness: 0 })
     };
     this.slimes = [];   // 軌道上的黏液（共用一池）
+    this.peels = [];    // 軌道上的香蕉皮
+    this.probe = new THREE.Object3D();
     this.purple = new Map();   // 原本的車身材質 → 發紫光的複本
     this.trail = new Pool(420, true); this.trail.points.name = 'ItemTrail';   // 飛行道具的光尾（世界座標）
   }
@@ -211,6 +215,31 @@ export class ItemFx {
     }
     for (let i = n; i < this.slimes.length; i++) this.slimes[i].visible = false;
   }
+  /* 軌道上的香蕉皮：落地後輕輕晃，被壓到就彈起來飛走 */
+  updatePeels(sim, t, lanes) {
+    let n = 0;
+    for (let g = 0; g < 3; g++) for (const s of (lanes[g]?.present && sim.carts[g]?.peels) || []) {
+      if (n >= PEEL_POOL) break;
+      if (t < s.at || (s.hit !== null && t > s.hit + .8)) continue;
+      let o = this.peels[n];
+      if (!o) {
+        o = this.peels[n] = new THREE.Group(); o.name = 'ItemPeel';
+        for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(this.geo.petal, this.mat.banana); m.rotation.y = i * TAU / 4 + .4; m.scale.set(1.25, .85, 1); o.add(m); }
+        const stub = new THREE.Mesh(this.geo.stub, this.mat.stub); stub.position.y = 1.2; o.add(stub);
+        const mark = o.userData.mark = new THREE.Sprite(this.mat.peel); mark.scale.set(3.4, 3.4, 1); o.add(mark);   // 浮在上方的 🍌，遠遠就看得到
+      }
+      if (!this.scene.trackPose(lanes[g], s.d, o, .1)) continue;
+      n++;
+      const hit = s.hit !== null && t >= s.hit ? (t - s.hit) / .8 : 0, land = Math.max(0, 1 - (t - s.at) / .4);
+      o.translateY(hit ? Math.sin(hit * Math.PI) * 6 : land * land * 5);
+      o.rotateY(t * (hit ? 14 : 0) + s.d); if (hit) o.rotateX(hit * 9);
+      o.scale.setScalar((1.25 + Math.sin(t * 7) * .06) * (hit ? 1 - hit * .8 : 1));
+      o.userData.mark.visible = !hit; o.userData.mark.position.y = 5 + Math.sin(t * 4) * .4;
+      o.visible = true;
+      o.updateMatrixWorld(true);
+    }
+    for (let i = n; i < this.peels.length; i++) this.peels[i].visible = false;
+  }
   kit(rig) {
     let k = this.rigs.get(rig);
     if (k) return k;
@@ -249,7 +278,7 @@ export class ItemFx {
     for (const c of this.purple.values()) c.dispose();
     this.purple.clear();
     for (const [key, o] of this.flying) { o.removeFromParent(); this.flying.delete(key); }
-    for (const o of this.slimes) o.removeFromParent();
+    for (const o of [...this.slimes, ...this.peels, this.probe]) o.removeFromParent();
   }
 
   /* 比賽結束或不是分組：全部收起來 */
@@ -259,7 +288,7 @@ export class ItemFx {
     for (const [rig, k] of this.rigs) { for (const o of k.all) o.visible = false; k.pool.count = 0; k.pool.update(0, 1); k.last = {}; k.hits.clear(); k.iced = false; this.curseBody(k, rig.root, false); rig.root.scale.setScalar(k.base); }
     this.trail.count = 0; this.trail.update(0, 1);
     for (const [key, o] of this.flying) { o.removeFromParent(); this.flying.delete(key); }
-    for (const o of this.slimes) o.visible = false;
+    for (const o of [...this.slimes, ...this.peels]) o.visible = false;
   }
   /* 從車子中間往四面八方噴一把光點 */
   spray(k, n, colours, v, size, life, opt = {}) {
@@ -283,12 +312,14 @@ export class ItemFx {
     if (this.trail.points.parent !== this.scene.scene) this.scene.scene.add(this.trail.points);
     this.trail.update(dt, px); this.trail.points.visible = this.trail.count > 0;
     this.updateSlimes(sim, t, lanes);
+    this.updatePeels(sim, t, lanes);
   }
   updateCart(sim, t, dt, lane, g, px) {
     const k = this.kit(lane.rig), root = lane.rig.root, here = lane.present;
     const on = kind => here ? sim.visual[g].find(v => v.kind === kind && v.at <= t && t < v.until) : null;
     const shield = on('shield'), guard = on('guard'), pop = on('pop'), blocked = on('blocked'), star = on('star'), boost = on('boost'), freeze = on('freeze');
-    const bolt = on('lightning'), shell = on('shell'), banana = on('banana'), pull = on('pull'), magnet = on('magnet'), rewind = on('rewind'), slime = on('slime'), ink = on('ink');
+    const slip = here ? sim.carts[g].peels.find(s => s.hit !== null && !s.ignored && s.hit <= t && t < s.hit + ITEM_SHOW.slip) : null;
+    const bolt = on('lightning'), shell = on('shell'), banana = slip ? { at: slip.hit, until: slip.hit + ITEM_SHOW.slip } : null, pull = on('pull'), magnet = on('magnet'), rewind = on('rewind'), slime = on('slime'), ink = on('ink');
     const ghosted = on('ghosted'), steal = on('steal'), eagle = on('eagle') || on('eaglemiss'), curse = on('curse');
     const charge = on('charge'), warp = on('warp'), hint = on('hint'), lucky = on('lucky'), double = on('double'), mirror = on('mirror'), reflect = on('reflect');
     const began = (kind, v) => { if (!v || k.last[kind] === v.at) return false; k.last[kind] = v.at; return t - v.at < .6; };
@@ -429,6 +460,7 @@ export class ItemFx {
       let o = this.flying.get(key);
       if (!o) { o = this.projectile(f.it); this.scene.scene.add(o); this.flying.set(key, o); }
       A.rig.root.getWorldPosition(V.a); B.rig.root.getWorldPosition(V.b);
+      if (f.it === 'banana' && this.scene.trackPose(B, (B.distance || 0) + PEEL_AHEAD, this.probe)) { this.probe.updateWorldMatrix(true, false); this.probe.getWorldPosition(V.b); V.b.y -= 1; }   // 飛到對方前方的落點
       const p = (t - f.launch) / Math.max(.01, f.at - f.launch), [c1, c2] = (TRAIL[f.it] || ['#ffffff', '#ffffff']).map(rgb);
       if (f.it === 'magnet') {   // 磁力：兩台車之間一道光束，光點沿著光束跑
         const len = V.a.distanceTo(V.b), w = 1.6 + Math.sin(t * 30) * .7;

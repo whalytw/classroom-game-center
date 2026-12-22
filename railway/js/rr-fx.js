@@ -4,7 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
-import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr22';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr23';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;
@@ -197,6 +197,45 @@ export class CartFx {
 /* ---------- 平面特效 ---------- */
 export const RIFT_CARDS = { space: ['🪐', '宇宙'], deepsea: ['🐋', '深海'], candy: ['🍭', '糖果王國'], dino: ['🦖', '恐龍時代'], sky: ['🏰', '天空之城'] };
 
+/* 墨魚汁：噴在題目區上的三團墨漬。host：題目區；sync([{ key, left }])：目前中了哪幾次、各剩幾秒（重新整理後也接得上） */
+export class QuizInk {
+  constructor(host) {
+    this.box = document.createElement('div'); this.box.className = 'rj-inkbox'; this.box.setAttribute('aria-hidden', 'true');
+    host.append(this.box); this.live = new Map();
+  }
+  sync(list) {
+    for (const { key, left } of list) {
+      let e = this.live.get(key);
+      if (!e) { e = this.splash(); this.live.set(key, e); }
+      e.style.opacity = Math.min(1, left / .5);
+    }
+    for (const [key, e] of this.live) if (!list.some(x => x.key === key)) { e.remove(); this.live.delete(key); }
+  }
+  splash() {
+    const g = document.createElement('div'), w = this.box.clientWidth || 600, h = this.box.clientHeight || 240, size = Math.max(130, Math.min(Math.sqrt(w * h) * .62, w * .7)), spots = [];
+    for (let i = 0; i < 3; i++) {   // 位置隨機，但三團不要疊在一起
+      let best = null;
+      for (let k = 0; k < 8; k++) {
+        const p = [w * (.12 + Math.random() * .76), h * (.16 + Math.random() * .68)], far = Math.min(1e9, ...spots.map(s => Math.hypot(s[0] - p[0], s[1] - p[1])));
+        if (!best || far > best[2]) best = [...p, far];
+      }
+      spots.push(best);
+    }
+    g.className = 'rj-splash';
+    g.innerHTML = spots.map(([x, y], i) => `<svg viewBox="-130 -130 260 260" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px;--r:${Math.floor(Math.random() * 360)}deg;--d:${i * 130}ms">${inkBlot()}</svg>`).join('');
+    this.box.append(g);
+    return g;
+  }
+}
+/* 一團墨漬：邊緣一凸一凹的大塊，外圍甩出幾滴 */
+function inkBlot() {
+  const n = 22, pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, r = i % 2 ? 56 + Math.random() * 10 : 74 + Math.random() * 30; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2].map(v => v.toFixed(1)).join(' ');
+  const d = 'M' + mid(pts[n - 1], pts[0]) + pts.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, pts[(i + 1) % n])}`).join('') + 'Z';
+  const drops = Array.from({ length: 9 }, () => { const a = Math.random() * Math.PI * 2, r = 96 + Math.random() * 26; return `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${(2.5 + Math.random() * 6).toFixed(1)}"/>`; }).join('');
+  return `<g fill="#120a1c"><path d="${d}"/>${drops}</g><path d="M-34 -30q16 -20 40 -18" fill="none" stroke="#6b4a92" stroke-width="7" stroke-linecap="round" opacity=".7"/>`;
+}
+
 export class ScreenFx {
   constructor(stage) {
     let after = stage.querySelector('canvas');   // 疊在 3D 畫面上、名次等文字底下
@@ -207,8 +246,7 @@ export class ScreenFx {
     this.combo = el('rj-fxcombo');
     this.card = el('rj-fxcard');
     this.feedEl = el('rj-fxfeed');
-    this.inkEl = el('rj-ink hidden');
-    this.inkEl.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;--s:${(1 + (i % 3) * .45).toFixed(2)};--d:${i * 40}ms"></i>`).join('');
+
     this.castEl = el('rj-itemcast');
     this.alertEl = el('rj-itemalert');
     this.gemEl = el('rj-gems');
@@ -326,7 +364,7 @@ export class ScreenFx {
   }
   doubled(on) { if (this.dblOn !== on) { this.dblOn = on; this.stage.classList.toggle('rj-doubled', on); this.show.hold('double', on); } }   // 雙倍時間：金色邊框
   mirrored(on) { if (this.mirOn !== on) { this.mirOn = on; this.show.hold('mirror', on); } }                                              // 反射鏡待命：淡淡的銀光
-  ink(on) { if (this.inkOn !== on) { this.inkOn = on; this.inkEl.classList.toggle('hidden', !on); } }
+
   starred(on) { if (this.starOn !== on) { this.starOn = on; this.stage.classList.toggle('rj-starred', on); this.show.hold('star', on); } }
   cursed(on) { if (this.curseOn !== on) { this.curseOn = on; this.stage.classList.toggle('rj-cursed', on); this.show.hold('curse', on); } }
   frozen(on) { if (this.iceOn !== on) { if (this.iceOn) this.show.play('shatter'); this.iceOn = on; this.show.hold('freeze', on); } }
@@ -353,7 +391,7 @@ export class ScreenFx {
       { transform: pos(to[0], to[1] + 100, 1.3) + ' rotate(-25deg)' }], fly).onfinish = () => d.remove();
     setTimeout(() => d.remove(), 3000);
   }
-  reset() { this.castEl.className = 'rj-itemcast'; this.alertEl.className = 'rj-itemalert'; this.iceOn = false; this.doubled(false); this.mirrored(false); this.shocked(false); this.rocket(false); this.show.clear(); this.bigEl.className = 'rj-bigword'; this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.ink(false); this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
+  reset() { this.castEl.className = 'rj-itemcast'; this.alertEl.className = 'rj-itemalert'; this.iceOn = false; this.doubled(false); this.mirrored(false); this.shocked(false); this.rocket(false); this.show.clear(); this.bigEl.className = 'rj-bigword'; this.cursed(false); this.gemEl.classList.remove('show'); this.gemN = 0; this.starred(false); this.combo.className = 'rj-fxcombo'; this.card.className = 'rj-fxcard'; this.power = this.kick = 0; }
 
   /* 速度線：噴射等級越高越密，答對時一陣 */
   update(dt, tier) {

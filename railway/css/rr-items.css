@@ -31,6 +31,10 @@ body.iv { height: 100vh; display: flex; flex-direction: column; overflow: hidden
 .iv-banks .sum { font-size: .85rem; color: #9fb6d6; }
 .iv-cards button.on { border-color: #fff; box-shadow: 0 0 18px var(--c, #4d8dff); }
 .iv-foot { padding: 10px 18px; background: var(--panel); border-top: 3px solid var(--line); font-weight: 700; min-height: 46px; }
+/* 墨魚汁示範：假的題目區 */
+.iv-quiz { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; padding: 12px 18px 16px; background: var(--panel); border-top: 3px solid var(--line); z-index: 5; }
+.iv-quiz.hidden { display: none; }
+.iv-quiz .rj-answers span { display: grid; place-items: center; border-radius: 16px; border: 2px solid #2f5488; background: #1c3558; font-size: 1.8rem; font-weight: 800; }
 .iv-cover { position: absolute; inset: 0; z-index: 20; background: #0c1626f2; display: grid; place-content: center; text-align: center; font-size: 1.3rem; }
 .iv-cover.hidden { display: none; }
 .iv-cover small { color: var(--dim); }
