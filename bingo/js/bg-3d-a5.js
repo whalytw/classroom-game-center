@@ -2,12 +2,12 @@
    恐龍模型：Grab3D CC0（棘龍、劍龍、三角龍、腕龍、迅猛龍、翼手龍、化石挖掘坑）；暴龍是以 Grab3D 暴龍自製骨架與動作的版本。
    三種演出：0 夜間博物館（展台上的恐龍一隻隻醒來送出號碼球）、1 化石挖掘（從挖掘坑刷出號碼球）、2 火山噴球（火山噴出火球落進恐龍巢、碎開變成號碼球）
    最後都是暴龍走進畫面大吼。模型還沒載好時，恐龍改用程式產生的簡單造型，暴龍改用 Quaternius 暴龍或省略。 */
-import { THREE } from './bg-3d.js?v=bg9';
+import { THREE } from './bg-3d.js?v=bg10';
 import {
   lerp, seg, ease, bell, rng, mat, glow, rbox, sphere, capsule, cyl, mesh, group,
   canvasTex, label, ball, halo, Particles, Debris, sky, ground, lights, spot, beamCone, shockRing, track, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg9';
-import { makeActor } from './bg-3d-models.js?v=bg9';
+} from './bg-3d-kit.js?v=bg10';
+import { makeActor } from './bg-3d-models.js?v=bg10';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

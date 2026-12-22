@@ -4,6 +4,7 @@ import {
   getDatabase, ref, get, set, update, onValue, onChildAdded, onChildChanged
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
+import { ask } from './ask.js?v=1';
 
 const app = initializeApp(firebaseConfig, 'host-control');
 const auth = getAuth(app);
@@ -414,8 +415,8 @@ function bindControls() {
   $('singleModeBtn').addEventListener('click', () => setGameMode('single'));
   $('coopModeBtn').addEventListener('click', () => setGameMode('coop'));
   $('startBtn').addEventListener('click', () => startRound(false));
-  $('restartBtn').addEventListener('click', () => {
-    if (confirm(gameMode === 'coop' ? `確定重新開始合作模式？本局參加學生分數會歸零，並重新計時 ${gameDurationSeconds} 秒。` : `確定重新開始？所有已加入學生分數會歸零，並重新計時 ${gameDurationSeconds} 秒。`)) startRound(true);
+  $('restartBtn').addEventListener('click', async () => {
+    if (await ask(gameMode === 'coop' ? `確定重新開始合作模式？本局參加學生分數會歸零，並重新計時 ${gameDurationSeconds} 秒。` : `確定重新開始？所有已加入學生分數會歸零，並重新計時 ${gameDurationSeconds} 秒。`)) startRound(true);
   });
   $('pauseBtn').addEventListener('click', pauseRound);
   $('resumeBtn').addEventListener('click', resumeRound);
@@ -440,9 +441,7 @@ function bindControls() {
   });
   $('selectAllBtn').addEventListener('click', () => setAllPlayersActive(true));
   $('selectNoneBtn').addEventListener('click', () => setAllPlayersActive(false));
-  $('resetAllScoresBtn').addEventListener('click', () => {
-    if (confirm('確定將所有已加入學生的分數歸零？')) resetAllScores();
-  });
+  $('resetAllScoresBtn').addEventListener('click', () => resetAllScores());
   $('qrBtn').addEventListener('click', () => {
     if ($('qrDialog').showModal) $('qrDialog').showModal();
     else $('qrDialog').setAttribute('open','');
@@ -600,7 +599,7 @@ function subscribeGameState() {
 async function startRound(resetScores) {
   const activeCount = activePlayerCount();
   if (!activeCount) {
-    const ok = confirm('目前尚未勾選任何「本局參加」學生。仍要開始遊戲嗎？');
+    const ok = await ask('目前尚未勾選任何「本局參加」學生。仍要開始遊戲嗎？');
     if (!ok) return;
   }
   stopEngine();
@@ -1368,7 +1367,8 @@ async function releasePlayerSeat(uid) {
   const p = players[uid];
   if (!p) return;
   const seatNumber = Number(p.seat);
-  if (!confirm(`確定釋放 ${seatNumber} 號座位？目前使用這個座號的手機會被移除，必須重新掃描 QR Code 才能再次加入。`)) return;
+  if (!await ask(`確定釋放 ${seatNumber} 號座位？目前使用這個座號的手機會被移除，必須重新掃描 QR Code 才能再次加入。\n（其他人的遊戲不受影響）`)) return;
+  if (!players[uid]) return;   // 詢問期間這支手機已經離開
   const writes = {};
   writes[`seatClaims/${roomCode}/${seatNumber}`] = null;
   writes[`playerAccess/${roomCode}/${uid}`] = null;
@@ -1391,8 +1391,8 @@ async function resetPlayerScore(uid) {
   });
 }
 
-async function resetAllScores(ask = true) {
-  if (ask && !confirm('確定將所有已加入學生的分數歸零？')) return;
+async function resetAllScores(confirmFirst = true) {
+  if (confirmFirst && !await ask('確定將所有已加入學生的分數歸零？')) return;
   const now = Date.now();
   coopPenaltyUntil = new Map();
   const newScores = {};

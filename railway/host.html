@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr23">
+<link rel="stylesheet" href="css/rr-host.css?v=rr24">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr23"></script>
+<script type="module" src="js/rr-host.js?v=rr24"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -20,7 +20,7 @@
     <div class="rh-actions">
       <button id="startBtn" class="rh-btn go" type="button">▶ 開始比賽</button>
       <button id="endBtn" class="rh-btn stop hidden" type="button">■ 結束比賽</button>
-      <button id="panelsBtn" class="rh-btn ghost" type="button" title="收合左右欄，讓轉播畫面更大">⇔</button>
+      <button id="panelsBtn" class="rh-btn ghost" type="button" title="左右兩欄一起收合或展開">⇔</button>
       <button id="fsBtn" class="rh-btn ghost" type="button">⛶ 全螢幕</button>
     </div>
   </header>
@@ -29,7 +29,8 @@
   <main class="rh-main">
     <!-- 左：設定 -->
     <aside id="setPanel" class="rh-panel rh-set">
-      <h2>比賽設定</h2>
+      <h2>比賽設定<button id="setFold" class="rh-fold" type="button" aria-expanded="true" title="收合設定，讓轉播畫面更大">◀ 收合</button></h2>
+      <button id="setOpen" class="rh-unfold" type="button" title="展開比賽設定"><b>▶</b><span>比賽設定</span></button>
       <div id="setForm" class="rh-form"></div>
       <footer class="rh-setfoot"><div id="draftNote" class="rh-note"></div></footer>
     </aside>

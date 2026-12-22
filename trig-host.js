@@ -4,6 +4,7 @@ import {
   getDatabase, ref, get, set, update, onValue, onChildAdded, onChildChanged
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
+import { ask, tell } from './ask.js?v=1';
 import { makeGraphSvg, computeYRange, evalTrig, normalizeGraphStyle } from './trig-graph.js?v=3.3';
 import { createFormula, formulaPlainText } from './trig-math.js?v=3.3';
 
@@ -158,7 +159,7 @@ function bindControls() {
   $('crosshairToggle').addEventListener('change',renderCrosshairs);
   $('selectAllBtn').addEventListener('click',()=>setAllPlayersActive(true));
   $('selectNoneBtn').addEventListener('click',()=>setAllPlayersActive(false));
-  $('resetAllScoresBtn').addEventListener('click',()=>{if(confirm('確定將所有已加入學生的總分歸零？'))resetAllScores();});
+  $('resetAllScoresBtn').addEventListener('click',async()=>{if(await ask('確定將所有已加入學生的總分歸零？'))resetAllScores();});
   $('qrBtn').addEventListener('click',()=>$('qrDialog').showModal?.());
   $('closeQrBtn').addEventListener('click',()=>$('qrDialog').close?.());
   $('copyJoinUrlBtn').addEventListener('click',async()=>{
@@ -311,9 +312,9 @@ async function startNewGame() {
   if(starting||settling||['countdown','running','paused','settling','round-ended'].includes(round.status))return;
   ensureAudio(); // The click unlocks audio before any asynchronous Firebase work.
   const types=selectedTypes();
-  if(!types.length){alert('請至少勾選 sin、cos、tan 其中一種題型。');return;}
+  if(!types.length){tell('請至少勾選 sin、cos、tan 其中一種題型。');return;}
   try{await applyPendingRoster();}catch(e){reportError(e);return;}
-  if(!activeCount()){alert('請先在右側學生名單勾選至少 1 位本局參加學生。');return;}
+  if(!activeCount()){tell('請先在右側學生名單勾選至少 1 位本局參加學生。');return;}
   starting=true;updateUI();
   try{
     stopAutoNext();sessionDurations=[...durationsByMode[sessionMode]];
@@ -428,7 +429,8 @@ async function resumeRound(){
 }
 async function stopWholeGame(){
   if(starting||settling)return;
-  if(!confirm('確定停止整場遊戲？已鎖定的本關答案仍會先結算，之後不再進入下一關。'))return;
+  if(!await ask('確定停止整場遊戲？已鎖定的本關答案仍會先結算，之後不再進入下一關。'))return;
+  if(starting||settling||round.status==='finished')return; // 詢問期間遊戲照常進行，狀況可能已改變
   stopAutoNext();
   if(['countdown','running','paused'].includes(round.status))await settleRound(true,'stopped');
   else await finishWholeGame();
@@ -616,7 +618,8 @@ async function resetActiveScores(){const now=Date.now(),writes={};for(const uid 
 async function resetOneScore(uid){if(rosterLocked())return;const p=players[uid];if(!p)return;await set(ref(db,`scores/${roomCode}/${uid}`),{seat:Number(p.seat),score:0,lastRoundScore:0,updatedAt:Date.now()});}
 async function releaseSeat(uid){
   if(rosterLocked())return;
-  const p=players[uid];if(!p)return;if(!confirm(`確定釋放 ${p.seat} 號座位？該手機必須重新掃 QR Code。`))return;
+  const p=players[uid];if(!p)return;if(!await ask(`確定釋放 ${p.seat} 號座位？該手機必須重新掃 QR Code。\n（其他人的遊戲不受影響）`))return;
+  if(rosterLocked()||!players[uid])return;
   const seat=Number(p.seat),writes={};
   for(const path of [`playerAccess/${roomCode}/${uid}`,`activePlayers/${roomCode}/${uid}`,`playerAim/${roomCode}/${uid}`,`playerShots/${roomCode}/${uid}`,`scores/${roomCode}/${uid}`,`trigAssignments/${roomCode}/${uid}`,`trigCandidates/${roomCode}/${uid}`,`trigAnswers/${roomCode}/${uid}`,`trigResults/${roomCode}/${uid}`])writes[path]=null;
   writes[`seatClaims/${roomCode}/${seat}`]=null;await update(ref(db),writes);

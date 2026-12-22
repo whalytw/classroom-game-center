@@ -5,16 +5,17 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg9';
+import { connect, isPermissionError } from './bg-net.js?v=bg10';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg9';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg9';
-import { STYLES } from './bg-board.js?v=bg9';
-import { loadBooks } from './bg-bank.js?v=bg9';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg9';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './bg-ink.js?v=bg9';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg9';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg9';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg10';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg10';
+import { STYLES } from './bg-board.js?v=bg10';
+import { ask, tell } from '../../ask.js?v=1';
+import { loadBooks } from './bg-bank.js?v=bg10';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg10';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg10';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg10';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg10';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -160,9 +161,10 @@ async function start() {
   }
   if (!activeCount() && joinedCount()) await setAll(true);
   const total = activeCount();
-  if (!total && !confirm('還沒有學生參加，確定要開始嗎？')) return;
+  if (!total && !await ask('還沒有學生參加，確定要開始嗎？')) return;
   const notReady = playerList().filter(p => active[p.uid] === true && !boardDone(p.uid)).length;
-  if (notReady && !confirm(`還有 ${notReady} 位同學的表格沒有填滿。\n開始後會自動幫他們把空格隨機填好，確定開始？`)) return;
+  if (notReady && !await ask(`還有 ${notReady} 位同學的表格沒有填滿。\n開始後會自動幫他們把空格隨機填好，確定開始？`)) return;
+  if (status() === 'playing') return;
   const s = sanitize(draft, BOOKS, READY_ANIMS);
   const now = net.now(), gid = gameId();
   await net.update('', { [`bgAns/${room}`]: null });
@@ -175,7 +177,9 @@ async function start() {
 let ending = false;
 async function endGame(auto = false) {
   if (ending || status() !== 'playing') return;
-  if (!auto && !confirm('確定結束這一局？\n還沒完成的同學依目前連線數排名。')) return;
+  const id = curGid();
+  if (!auto && !await ask('確定結束這一局？\n還沒完成的同學依目前連線數排名。')) return;
+  if (ending || status() !== 'playing' || curGid() !== id) return;   // 詢問期間這一局可能已經結束
   ending = true;
   try { await net.update(`gameState/${room}`, { status: 'finished', st: compactOf(currentStandings()), endedAt: net.TS, updatedAt: net.TS }); }
   finally { ending = false; }
@@ -587,7 +591,8 @@ async function setAll(on) {
 async function release(u) {
   const p = players[u];
   if (!p) return;
-  if (!confirm(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面。`)) return;
+  if (!await ask(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面。\n其他人的遊戲不受影響。`)) return;
+  if (!players[u]) return;   // 詢問期間這台平板已經離開
   await net.update('', { [`seatClaims/${room}/${p.seat}`]: null, [`playerAccess/${room}/${u}`]: null, [`activePlayers/${room}/${u}`]: null, [`bgBoard/${room}/${u}`]: null });
 }
 
@@ -764,11 +769,11 @@ function bindUI() {
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').addEventListener('click', () => setAll(true));
-  $('allOffBtn').addEventListener('click', () => { if (confirm('取消全部學生的參加？')) setAll(false); });
+  $('allOffBtn').addEventListener('click', async () => { if (await ask('取消全部學生的參加？')) setAll(false); });
   $('autoInc').addEventListener('change', e => { try { localStorage.setItem('cgcBingo.autoInclude', e.target.checked ? '1' : '0'); } catch { /* 略過 */ } if (e.target.checked) autoInclude(); });
   $('clearBtn').addEventListener('click', async () => {
-    if (status() === 'playing') { alert('遊戲中不能清除紀錄。'); return; }
-    if (!confirm('確定清除這個房間的全部賓果紀錄（作答紀錄與成績）？學生排好的表格會保留。此動作無法復原。')) return;
+    if (status() === 'playing') { tell('遊戲中不能清除紀錄。'); return; }
+    if (!await ask('確定清除這個房間的全部賓果紀錄（作答紀錄與成績）？學生排好的表格會保留。此動作無法復原。') || status() === 'playing') return;
     await net.update('', { [`bgAns/${room}`]: null });
     await net.update(`gameState/${room}`, { gid: '', status: 'setup', round: null, drawn: '', hist: '', st: null, updatedAt: net.TS });
   });

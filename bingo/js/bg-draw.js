@@ -1,5 +1,5 @@
 /* 賓果連線 — 開獎動畫共用的畫圖小工具（1600×900 虛擬畫布） */
-import { seeded } from './bg-common.js?v=bg9';
+import { seeded } from './bg-common.js?v=bg10';
 export { seeded };
 export const W = 1600, H = 900;
 export const SUMMARY_MS = 1900;   // 動畫結束後「本輪開出」字卡停留多久

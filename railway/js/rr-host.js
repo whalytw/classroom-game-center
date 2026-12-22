@@ -1,18 +1,19 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr23';
-import { mathHtml } from './rr-math.js?v=rr23';
-import { Ink } from './rr-ink.js?v=rr23';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr23';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr23';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr23';
-import { Confetti } from './rr-fx.js?v=rr23';
-import { Podium } from './rr-podium.js?v=rr23';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr23';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr23';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr23';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr23';
+import { connect, isPermissionError } from './rr-net.js?v=rr24';
+import { ask, tell } from '../../ask.js?v=1';
+import { mathHtml } from './rr-math.js?v=rr24';
+import { Ink } from './rr-ink.js?v=rr24';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr24';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr24';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr24';
+import { Confetti } from './rr-fx.js?v=rr24';
+import { Podium } from './rr-podium.js?v=rr24';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr24';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr24';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr24';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr24';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -175,11 +176,12 @@ async function start() {
   if (teamMode()) {
     ensureTeams();
     const empty = [0, 1, 2].filter(g => !teamSize(g));
-    if (joinedCount() >= 3 && empty.length && !confirm(`${empty.map(g => TEAMS[g].name).join('、')}沒有人。確定開始？`)) return;
+    if (joinedCount() >= 3 && empty.length && !await ask(`${empty.map(g => TEAMS[g].name).join('、')}沒有人。確定開始？`)) return;
   }
   const ready = readyStats();
-  if (!ready.total) { if (!confirm('還沒有學生參加，確定要開始嗎？（之後加入的學生要等下一場）')) return; }
-  else if (ready.loading && !confirm(`還有 ${ready.loading} 台平板正在載入賽道。\n確定開始？（載入完成後會自動跟上，但會比別人晚出發）`)) return;
+  if (!ready.total) { if (!await ask('還沒有學生參加，確定要開始嗎？（之後加入的學生要等下一場）')) return; }
+  else if (ready.loading && !await ask(`還有 ${ready.loading} 台平板正在載入賽道。\n確定開始？（載入完成後會自動跟上，但會比別人晚出發）`)) return;
+  if (status() === 'racing') return;
   await publish({ status: 'racing', rid: raceId(), startAt: net.now() + 6000, endedAt: null });
   setQR(false);
   setView('live');
@@ -188,7 +190,9 @@ async function start() {
 let ending = false;
 async function endRace(auto = false) {
   if (ending || status() !== 'racing') return;
-  if (!auto && !confirm('確定結束這場比賽？\n還沒到終點的同學依目前跑的距離排名。')) return;
+  const rid = curRid();
+  if (!auto && !await ask('確定結束這場比賽？\n還沒到終點的同學依目前跑的距離排名。')) return;
+  if (ending || status() !== 'racing' || curRid() !== rid) return;   // 詢問期間比賽可能已經自動結束
   ending = true;
   try { await net.update(`gameState/${room}`, { status: 'finished', endedAt: net.TS, updatedAt: net.TS }); setView('result'); }
   finally { ending = false; }
@@ -286,17 +290,17 @@ function onFormChange(e) {
     const rows = [0, 1, 2, 3].map(i => ({ biome: document.querySelector(`[data-mixb="${i}"]`).value, percent: Number(document.querySelector(`[data-mixp="${i}"]`).value) || 0 }));
     const i = Number(t.dataset.mixb ?? -1);
     if (i >= 0 && rows[i].biome && !rows[i].percent) rows[i].percent = 25;
-    if (i >= 0 && rows.some((r, j) => j !== i && r.biome && r.biome === rows[i].biome)) { alert('每一列請選不同的地形。'); renderForm(); return; }
+    if (i >= 0 && rows.some((r, j) => j !== i && r.biome && r.biome === rows[i].biome)) { tell('每一列請選不同的地形。'); renderForm(); return; }
     mixRows = rows.filter(r => r.biome);
     const mix = cleanMix(mixRows);
-    if (!mix.length) { alert('至少要有一種地形，比例大於 0。'); renderForm(); return; }
+    if (!mix.length) { tell('至少要有一種地形，比例大於 0。'); renderForm(); return; }
     draft.mix = mix;
     changed(true);
     return;
   } else if (t.dataset.cap != null) {
     const caps = [0, 1, 2, 3, 4].map(i => Number(document.querySelector(`[data-cap="${i}"]`).value));
     if (caps.every((x, i) => Number.isInteger(x) && x > (i ? caps[i - 1] : 60) && x <= CAP_MAX)) draft.caps = caps;
-    else { alert(`五級速度要一級比一級快，介於 61 到 ${CAP_MAX} km/h。`); renderForm(); return; }
+    else { tell(`五級速度要一級比一級快，介於 61 到 ${CAP_MAX} km/h。`); renderForm(); return; }
   }
   if (k === 'mode') { ensureTeams(true); renderTeams(); }
   changed(k === 'book' || k === 'route' || k === 'rift');
@@ -725,7 +729,8 @@ async function setAll(on) {
 async function release(u) {
   const p = players[u];
   if (!p) return;
-  if (!confirm(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面。`)) return;
+  if (!await ask(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面。\n其他人的比賽不受影響。`)) return;
+  if (!players[u]) return;   // 詢問期間這台平板已經離開
   await net.update('', { [`seatClaims/${room}/${p.seat}`]: null, [`playerAccess/${room}/${u}`]: null, [`activePlayers/${room}/${u}`]: null, [`rrPos/${room}/${u}`]: null });
 }
 
@@ -1006,7 +1011,16 @@ function bindUI() {
   $('startBtn').addEventListener('click', start);
   $('endBtn').addEventListener('click', () => endRace(false));
   $('fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); });
-  $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); setTimeout(() => { scene?.resize(); makeQR(); }, 350); });
+  const relayout = () => setTimeout(() => { scene?.resize(); makeQR(); }, 350);
+  $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); relayout(); });
+  const foldSet = (on, save = true) => {
+    document.body.classList.toggle('noset', on);
+    $('setFold').setAttribute('aria-expanded', String(!on));
+    if (save) { try { localStorage.setItem('cgcRailway.setFolded', on ? '1' : '0'); } catch { /* 略過 */ } relayout(); }
+  };
+  $('setFold').addEventListener('click', () => foldSet(true));
+  $('setOpen').addEventListener('click', () => foldSet(false));
+  foldSet(localStorage.getItem('cgcRailway.setFolded') === '1', false);
   $('setForm').addEventListener('change', onFormChange);
   $('setForm').addEventListener('click', onFormClick);
   $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);
@@ -1031,11 +1045,11 @@ function bindUI() {
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').addEventListener('click', () => setAll(true));
-  $('allOffBtn').addEventListener('click', () => { if (confirm('取消全部學生的參加？')) setAll(false); });
+  $('allOffBtn').addEventListener('click', async () => { if (await ask('取消全部學生的參加？')) setAll(false); });
   $('autoInc').addEventListener('change', e => { try { localStorage.setItem('cgcRailway.autoInclude', e.target.checked ? '1' : '0'); } catch { /* 略過 */ } if (e.target.checked) autoInclude(); });
   $('clearBtn').addEventListener('click', async () => {
-    if (status() === 'racing') { alert('比賽中不能清除紀錄。'); return; }
-    if (!confirm('確定清除這個房間的全部比賽紀錄與作答紀錄？此動作無法復原。')) return;
+    if (status() === 'racing') { tell('比賽中不能清除紀錄。'); return; }
+    if (!await ask('確定清除這個房間的全部比賽紀錄與作答紀錄？此動作無法復原。') || status() === 'racing') return;
     await net.update('', { [`rrPos/${room}`]: null, [`rrLog/${room}`]: null, [`rrTeam/${room}`]: null });
     await net.update(`gameState/${room}`, { rid: '', status: 'setup', updatedAt: net.TS });
   });

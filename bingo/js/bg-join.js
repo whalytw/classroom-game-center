@@ -2,15 +2,16 @@
    流程：掃 QR Code → 選座號 → 排好賓果表、選美術風格 → 老師開始後表格與風格鎖定 →
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
-import { connect, isPermissionError } from './bg-net.js?v=bg9';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg9';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg9';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg9';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg9';
-import { WaitPets } from './bg-pets.js?v=bg9';
-import { QuizPanel } from './bg-quiz.js?v=bg9';
-import { deckFor } from './bg-bank.js?v=bg9';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg9';
+import { ask } from '../../ask.js?v=1';
+import { connect, isPermissionError } from './bg-net.js?v=bg10';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg10';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg10';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg10';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg10';
+import { WaitPets } from './bg-pets.js?v=bg10';
+import { QuizPanel } from './bg-quiz.js?v=bg10';
+import { deckFor } from './bg-bank.js?v=bg10';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg10';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -519,7 +520,7 @@ function pickStyle(id) {
   render();
 }
 let lastRandom = 0;
-function onTool(e) {
+async function onTool(e) {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
@@ -527,7 +528,7 @@ function onTool(e) {
     if (Date.now() - lastRandom < 500) return;
     lastRandom = Date.now(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 500);
     cells = fillRandom([], N()); board.setCells(cells); writeBoard(false); sfx('roll'); render(); board.grid.classList.remove('shuffle'); void board.grid.offsetWidth; board.grid.classList.add('shuffle'); }
-  if (act === 'clear' && !locked()) { if (!cells.some(Boolean) || confirm('確定把表格全部清空？')) { cells = Array(N() * N()).fill(0); board.setCells(cells); writeBoard(false); render(); } }
+  if (act === 'clear' && !locked()) { if (!cells.some(Boolean) || (await ask('確定把表格全部清空？') && !locked())) { cells = Array(N() * N()).fill(0); board.setCells(cells); writeBoard(false); render(); } }
   if (act === 'confirm') confirmWishes(false);
 }
 /* 每 0.2 秒：倒數、自動確定希望號碼、進入／結束作答 */

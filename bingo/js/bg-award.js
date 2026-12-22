@@ -2,7 +2,7 @@
    流程：畫面變暗＋「頒獎典禮」片名 → 頒獎台升起 → 第 3、2、1 名依序揭曉（每次都有煙火）→
          彩帶雨＋滿天煙火 → 其餘有名次的同學一起登場 → 淡出（大螢幕接排行榜）。
    時間全部由 startAt（伺服器時間）算出，中途加入的平板會從對應的地方接著播。 */
-import { sfx, music, stopMusic } from './bg-audio.js?v=bg9';
+import { sfx, music, stopMusic } from './bg-audio.js?v=bg10';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const MEDAL = ['🥇', '🥈', '🥉'];

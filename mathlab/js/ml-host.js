@@ -3,6 +3,7 @@
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
 import { connect, isPermissionError } from './ml-net.js?v=ml14';
 import { createReview } from './ml-review.js?v=ml14';
+import { ask, tell } from '../../ask.js?v=1';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -142,7 +143,8 @@ async function start() {
 let locking = false;
 async function lock(auto = false) {
   if (locking || status() !== 'running') return;
-  if (!auto && !confirm('確定結束遊戲並鎖定所有學生的平板？\n（每位學生目前這一局的分數會保留在排行榜上）')) return;
+  if (!auto && !await ask('確定結束遊戲並鎖定所有學生的平板？\n（每位學生目前這一局的分數會保留在排行榜上）')) return;
+  if (locking || status() !== 'running') return;   // 詢問期間時間可能已經到了
   locking = true;
   try {
     await net.update(`gameState/${room}`, { status: 'locked', lockedAt: net.TS, updatedAt: net.TS });
@@ -163,8 +165,8 @@ async function sweepPlaying() {
 
 async function unlock() {
   const min = draft.sessionMin;
-  const ask = min ? `解除鎖定並讓學生繼續玩？\n全場時間重新計時 ${min} 分鐘。` : '解除鎖定並讓學生繼續玩？';
-  if (!confirm(ask)) return;
+  const text = min ? `解除鎖定並讓學生繼續玩？\n全場時間重新計時 ${min} 分鐘。` : '解除鎖定並讓學生繼續玩？';
+  if (!await ask(text) || status() !== 'locked') return;
   await publish({ status: 'running', endsAt: min ? net.now() + min * 60000 : 0, lockedAt: null });
   setView('board');
 }
@@ -228,7 +230,7 @@ function onFormClick(e) {
   else if (b.dataset.mech) {
     const m = b.dataset.mech;
     const off = draft.mechOff.includes(m) ? draft.mechOff.filter(x => x !== m) : draft.mechOff.concat(m);
-    if (Object.keys(LG.MECH).filter(x => LG.bank.levels[x] && !off.includes(x)).length < 2) { alert('至少要保留 2 種玩法。'); return; }
+    if (Object.keys(LG.MECH).filter(x => LG.bank.levels[x] && !off.includes(x)).length < 2) { tell('至少要保留 2 種玩法。'); return; }
     draft.mechOff = off;
   } else return;
   changed(true);
@@ -354,7 +356,8 @@ async function setAll(on) {
 async function release(u) {
   const p = players[u];
   if (!p) return;
-  if (!confirm(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面（已玩的成績保留在排行榜）。`)) return;
+  if (!await ask(`確定釋放 ${p.seat} 號？這台平板會回到選座號畫面（已玩的成績保留在排行榜）。\n其他人的遊戲不受影響。`)) return;
+  if (!players[u]) return;   // 詢問期間這台平板已經離開
   await net.update('', { [`seatClaims/${room}/${p.seat}`]: null, [`playerAccess/${room}/${u}`]: null, [`activePlayers/${room}/${u}`]: null });
 }
 
@@ -722,7 +725,7 @@ function bindUI() {
   $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); setTimeout(renderCenter, 350); });
   $('applyBtn').addEventListener('click', () => publish().then(updateDraftNote));
   $('restartBtn').addEventListener('click', async () => {
-    if (!confirm('以新設定讓全班重新開始？\n正在玩的那一局會結束（分數保留在排行榜），平板立刻用新設定開新局。')) return;
+    if (!await ask('以新設定讓全班重新開始？\n正在玩的那一局會結束（分數保留在排行榜），平板立刻用新設定開新局。')) return;
     await publish({ restartSeq: (Number(gs.restartSeq) || 0) + 1 });
   });
   $('setForm').addEventListener('change', onFormChange);
@@ -738,10 +741,10 @@ function bindUI() {
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').addEventListener('click', () => setAll(true));
-  $('allOffBtn').addEventListener('click', () => { if (confirm('取消全部學生的參加？正在玩的平板會停止這一局。')) setAll(false); });
+  $('allOffBtn').addEventListener('click', async () => { if (await ask('取消全部學生的參加？正在玩的平板會停止這一局。')) setAll(false); });
   $('autoInc').addEventListener('change', e => { try { localStorage.setItem('cgcMathLab.autoInclude', e.target.checked ? '1' : '0'); } catch { /* 略過 */ } if (e.target.checked) autoInclude(); });
   $('clearBtn').addEventListener('click', async () => {
-    if (!confirm('確定清除這個房間的全部成績與錯題紀錄？此動作無法復原。')) return;
+    if (!await ask('確定清除這個房間的全部成績與錯題紀錄？此動作無法復原。')) return;
     await net.remove(`mlRuns/${room}`);
     nodes.clear(); lastRank.clear(); previewCache.clear(); $('board').innerHTML = ''; FX.lastLeader = undefined;
   });
