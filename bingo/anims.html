@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>賓果連線｜開獎動畫檢視</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg12">
+<title>賓果連線｜檢視工具（開獎動畫、角色圖鑑）</title>
+<link rel="stylesheet" href="css/bg-show.css?v=bg13">
+<link rel="stylesheet" href="css/bg-gallery.css?v=bg13">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -21,8 +22,8 @@
   header > * { flex: none; }
   header button { white-space: nowrap; }
   header .sp { flex: 1 1 0; min-width: 0; }
-  #hint { color: #7f98b8; font-size: .85rem; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 1280px) { #hint { display: none; } header h1 { font-size: 1.05rem; } input[type=text] { width: 7.5em; } }
+  #hint, .tip { color: #7f98b8; font-size: .85rem; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1280px) { #hint, .tip { display: none; } header h1 { font-size: 1.05rem; } input[type=text] { width: 7.5em; } }
   aside { position: fixed; left: 0; top: var(--top); bottom: 0; width: var(--side); overflow-y: auto; padding: 10px; background: #0d192c; border-right: 1px solid #1f3352; z-index: 5; }
   aside button { display: flex; width: 100%; align-items: center; gap: 10px; margin-bottom: 6px; padding: .55em .8em; background: #16294a; text-align: left; }
   aside button .ic { font-size: 1.4rem; width: 1.6em; text-align: center; }
@@ -48,24 +49,27 @@
 </head>
 <body>
 <header>
-  <h1>🎬 開獎動畫檢視</h1>
-  <label>號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-  <label>表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
-  <label>演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
-  <label>運鏡 <select id="ac"><option value="r">隨機</option></select></label>
-  <label>前景 <select id="hf"><option value="r">隨機</option></select></label>
-  <label>配樂 <select id="sg"><option value="r">隨機</option><option value="0">第 1 首</option><option value="1">第 2 首</option><option value="2">第 3 首</option></select></label>
-  <label>號碼 <input id="nums" type="text" placeholder="隨機（可填 7,18,100）"></label>
-  <button id="again" type="button" title="空白鍵">↻ 重播</button>
-  <button id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
-  <button id="sheet" type="button" title="一次看 8 個畫格">🎞 分鏡</button>
-  <button id="mute" type="button">🔊</button>
-  <button id="dim" type="button" title="切換 3D／舊版 2D 動畫">3D</button>
+  <h1>🎬 賓果連線檢視工具</h1>
+  <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button></div>
+  <label class="only-an">號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+  <label class="only-an">表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
+  <label class="only-an">演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+  <label class="only-an">運鏡 <select id="ac"><option value="r">隨機</option></select></label>
+  <label class="only-an">前景 <select id="hf"><option value="r">隨機</option></select></label>
+  <label class="only-an">配樂 <select id="sg"><option value="r">隨機</option><option value="0">第 1 首</option><option value="1">第 2 首</option><option value="2">第 3 首</option></select></label>
+  <label class="only-an">號碼 <input id="nums" type="text" placeholder="隨機（可填 7,18,100）"></label>
+  <button class="only-an" id="again" type="button" title="空白鍵">↻ 重播</button>
+  <button class="only-an" id="auto" type="button" title="播完自動換下一種">▶ 連播全部</button>
+  <button class="only-an" id="sheet" type="button" title="一次看 8 個畫格">🎞 分鏡</button>
+  <button class="only-an" id="mute" type="button">🔊</button>
+  <button class="only-an" id="dim" type="button" title="切換 3D／舊版 2D 動畫">3D</button>
   <span class="sp"></span>
-  <span id="hint">← → 換動畫｜點一下畫面才有聲音</span>
+  <span id="hint" class="only-an">← → 換動畫｜點一下畫面才有聲音</span>
+  <span class="only-gl tip">拖曳：旋轉｜滾輪：縮放｜點兩下：回正｜← →：換模型｜空白鍵：暫停</span>
 </header>
-<aside id="list"></aside>
-<main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div></main>
+<aside id="list" class="only-an"></aside>
+<aside id="actors" class="only-gl"></aside>
+<main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div><div id="gallery" class="only-gl"></div></main>
 <script>
   /* 直接點兩下開檔（file://）時，瀏覽器會擋掉 JS 模組，整頁不會動：改顯示說明與網址 */
   if (!/^https?:$/.test(location.protocol)) {
@@ -82,8 +86,9 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg12';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg12';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg13';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg13';
+  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg13';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
@@ -116,7 +121,7 @@
     while (out.length < k) { const f = forSheet && fixed.find(n => !out.includes(n)); out.push(f || pool.find(n => !out.includes(n))); }
     return out;
   };
-  const syncURL = () => { fillVars(); const u = new URL(location.href); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); for (const id of ['av', 'ac', 'hf', 'sg']) { if ($(id).value === 'r') u.searchParams.delete(id); else u.searchParams.set(id, $(id).value); } history.replaceState(null, '', u); };
+  const syncURL = () => { fillVars(); const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.set('a', cur); u.searchParams.set('k', K()); u.searchParams.set('max', MAX()); for (const id of ['av', 'ac', 'hf', 'sg']) { if ($(id).value === 'r') u.searchParams.delete(id); else u.searchParams.set(id, $(id).value); } history.replaceState(null, '', u); };
   const play = () => {
     clearTimeout(timer);
     if (frames.classList.contains('on')) { drawSheet(); return; }
@@ -168,8 +173,27 @@
   $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); $('auto').textContent = auto ? '⏸ 連播中' : '▶ 連播全部'; if (auto && frames.classList.contains('on')) toggleSheet(false); });
   $('sheet').addEventListener('click', () => toggleSheet(!frames.classList.contains('on')));
   $('mute').addEventListener('click', () => { muted = !muted; setVolume(muted ? 0 : 0.6); $('mute').textContent = muted ? '🔇' : '🔊'; });
+  /* 角色圖鑑：網址 ?m=bunny 直接開某一個模型 */
+  let mode = 'anims';
+  const gallery = new Gallery({ root: $('gallery'), list: $('actors'),
+    go: (a, v) => { cur = a; fillVars(); $('av').value = v; setMode('anims'); },
+    onShow: b => { const u = new URL(location.href); u.search = '?m=' + b.id; history.replaceState(null, '', u); } });
+  const setMode = (m, id) => {
+    mode = m; document.body.classList.toggle('gallery', m === 'gallery');
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    if (m === 'gallery') { clearTimeout(timer); sheetSeq++; frames.classList.remove('on'); $('sheet').classList.remove('on'); show.stop(); gallery.start(id); }
+    else { gallery.stop(); play(); }
+  };
+  $('mode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); });
+  window.addEventListener('keyup', e => { if (mode === 'gallery' && e.key === ' ') e.preventDefault(); });   // 按鈕有焦點時，空白鍵不要再按一次
+
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (mode === 'gallery') {
+      if (/^Arrow/.test(e.key)) { e.preventDefault(); gallery.step(/Right|Down/.test(e.key) ? 1 : -1); }
+      else if (e.key === ' ') { e.preventDefault(); gallery.pause(); }
+      return;
+    }
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === ' ') { e.preventDefault(); play(); }
@@ -178,8 +202,9 @@
   $('dim').textContent = is2d ? '2D 舊版' : '3D';
   $('dim').addEventListener('click', () => { try { localStorage.setItem('cgcBingo.anim2d', is2d ? '0' : '1'); } catch { /* 略過 */ } location.reload(); });
   window.addEventListener('pointerup', unlockAudio, { capture: true });
-  window.__show = show;
-  if (Q.get('sheet')) toggleSheet(true); else play();
+  window.__show = show; window.__gallery = gallery;
+  if (ACTORS.some(b => b.id === Q.get('m'))) setMode('gallery', Q.get('m'));
+  else { document.querySelector('[data-mode=anims]').classList.add('on'); if (Q.get('sheet')) toggleSheet(true); else play(); }
 </script>
 </body>
 </html>

@@ -5,17 +5,17 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg12';
+import { connect, isPermissionError } from './bg-net.js?v=bg13';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg12';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg12';
-import { STYLES } from './bg-board.js?v=bg12';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg13';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg13';
+import { STYLES } from './bg-board.js?v=bg13';
 import { ask, tell } from '../../ask.js?v=1';
-import { loadBooks } from './bg-bank.js?v=bg12';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg12';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './bg-ink.js?v=bg12';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg12';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg12';
+import { loadBooks } from './bg-bank.js?v=bg13';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg13';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg13';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg13';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg13';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

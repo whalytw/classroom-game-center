@@ -1,0 +1,230 @@
+/* 賓果連線 — 角色圖鑑（anims.html 的「角色圖鑑」）
+   把開獎動畫會載入的模型一個一個拿出來看：外觀、每個動作、骨骼、大小、用在哪支動畫、來源與授權。
+   模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
+   新增模型：bg-3d-models.js 的 MODEL_NAMES 加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用），name 不可以重複。
+   uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
+import { THREE, Engine } from './bg-3d.js?v=bg13';
+import { lights } from './bg-3d-kit.js?v=bg13';
+import { MODEL_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg13';
+import { makeWhale } from './bg-3d-a3.js?v=bg13';
+import { META } from './bg-anim-meta.js?v=bg13';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg13';
+
+const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
+const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
+const grab3d = (title, slug) => ({ from: `Grab3D「${title}」，本專案減面`, page: 'https://grab3d.com/models/creatures/' + slug + '/', licence: CC0, motion: '沒有動作、沒有綁骨；遊戲裡由程式讓整隻輕輕晃動' });
+const NO_CARROT = { 'Material.024': 'hide', 'Material.011': 'hide' };
+
+/* opts：給 makeActor 的尺寸（取主要出場的那一支）；uses：[動畫, 用在第幾種演出（0～2，空字串＝全部）, 做什麼]
+   clips：遊戲用到的動作 → 用在哪些動畫；沒列到的動作在按鈕上畫斜線底 */
+export const ACTORS = [
+  { code: '賓果-01', id: 'hen', icon: '🐔', name: '母雞', opts: { height: 1.6 }, from: 'Meshy AI 生成，本專案作者以免費方案產生', page: 'https://www.meshy.ai/', licence: BY4, motion: '本專案自製的骨架動作',
+    uses: [['hen', '', '下蛋的主角，高 1.6']], clips: { Idle: 'hen', Dance: 'hen', Death: 'hen', Jump: 'hen', No: 'hen' } },
+  { code: '賓果-02', id: 'chicken', icon: '🐤', name: '小雞', opts: { height: .85 }, ...quaternius('Chicken', 'ineV9pU5VL'),
+    uses: [['hen', '2', '蛋裡孵出的小雞，高 0.34'], ['dinoegg', '1', '從蛋裡孵出，高 0.85'], ['magic', '1', '從帽子跳出，高 0.85'], ['claw', '2', '娃娃，高 0.85'], ['ufo', '2', '被飛碟吸走的母雞，高 0.8'], ['dive', '', '評審，高 0.9']],
+    clips: { Idle: 'magic claw ufo dive', Dance: 'hen dinoegg magic', HitRecieve: 'dinoegg ufo', Jump: 'hen dinoegg magic', No: 'dive', Yes: 'hen dinoegg magic claw dive' }, note: '也是母雞模型沒載到時的備用' },
+  { code: '賓果-03', id: 'cat', icon: '🐱', name: '貓咪', opts: { height: .85 }, ...quaternius('Cat', '2f54vbV0In'),
+    uses: [['cat', '0', '推杯子的主角，高 0.85'], ['dinoegg', '1', '從蛋裡孵出，高 0.78'], ['magic', '1', '從帽子跳出，高 0.78'], ['claw', '2', '娃娃，高 0.78'], ['dive', '', '評審，高 0.9']],
+    clips: { Idle: 'magic claw cat dive', Bite_Front: 'cat', Dance: 'dinoegg magic cat', HitRecieve: 'dinoegg', Jump: 'dinoegg magic', No: 'dive', Walk: 'cat', Yes: 'dinoegg magic claw dive' } },
+  { code: '賓果-04', id: 'bull', icon: '🐂', name: '公牛', opts: { length: 2.5 }, ...quaternius('Bull', 'a8PIIYwF7r'),
+    uses: [['bull', '02', '衝刺的主角，長 2.5']], clips: { Attack_Kick: 'bull', Death: 'bull', Gallop: 'bull', Idle_Headlow: 'bull' } },
+  { code: '賓果-05', id: 'dino', icon: '🦎', name: '小恐龍', opts: { height: .95 }, ...quaternius('Dino', 'wuerCFCWNR'),
+    uses: [['dinoegg', '01', '從蛋裡孵出的寶寶，高 0.95'], ['magic', '1', '從帽子跳出，高 0.95'], ['claw', '2', '娃娃，高 0.95'], ['cat', '2', '推杯子的主角，高 0.9'], ['dive', '', '評審，高 0.95']],
+    clips: { Idle: 'dinoegg magic claw cat dive', Jump_Idle: 'magic', Duck: 'dinoegg', Jump: 'magic', Jump_Land: 'dinoegg', No: 'dive', Punch: 'cat', Walk: 'cat', Wave: 'dinoegg magic cat', Yes: 'dinoegg magic claw dive' }, note: '遊戲裡會換身體顏色，這裡是模型原色' },
+  { code: '賓果-06', id: 'trex', icon: '🦖', name: '卡通暴龍', opts: { height: 1 }, ...quaternius('T-Rex', 'UYtneO5FpF'),
+    uses: [['dinoegg', '2', '從蛋裡孵出的暴龍寶寶，高 1']], clips: { TRex_Idle: 'dinoegg', TRex_Attack: 'dinoegg', TRex_Jump: 'dinoegg' }, note: '也是寫實暴龍沒載到時的備用' },
+  { code: '賓果-07', id: 'cow', icon: '🐮', name: '乳牛', opts: { length: 1.65 }, ...quaternius('Cow', '5XSc2Fka3F'),
+    uses: [['ufo', '', '農場的牛，長 1.65'], ['dinoegg', '1', '從蛋裡孵出，高 0.75'], ['magic', '1', '從帽子跳出，高 0.75']], clips: { Idle: 'dinoegg magic ufo', Death: 'dinoegg magic', Jump: 'dinoegg magic', Run: 'ufo' } },
+  { code: '賓果-08', id: 'alien', icon: '👽', name: '外星人', opts: { height: 1.1 }, ...quaternius('Alien', 'sUTLXji0aL'),
+    uses: [['ufo', '', '坐在飛碟裡，高 0.62；第 2 種演出另有一隻下來跳舞，高 1.1'], ['dinoegg', '1', '從蛋裡孵出，高 0.9'], ['magic', '1', '從帽子跳出，高 0.9']],
+    clips: { Idle: 'magic ufo', Dance: 'magic ufo', HitRecieve: 'dinoegg', Jump: 'dinoegg magic ufo', Yes: 'dinoegg magic ufo' } },
+  { code: '賓果-09', id: 'bunny', icon: '🐰', name: '兔子', opts: { height: 1.15, tint: NO_CARROT }, ...quaternius('Bunny', 'irZjWFARyl'),
+    uses: [['magic', '01', '從帽子跳出的主角，高 1.15（第 2 種演出高 0.95）'], ['dinoegg', '1', '從蛋裡孵出，高 0.95'], ['claw', '2', '娃娃，高 0.95'], ['dive', '', '評審，高 1']],
+    clips: { Idle: 'magic claw dive', Jump_Idle: 'magic', Duck: 'dinoegg', Jump: 'magic', Jump_Land: 'dinoegg', No: 'dive', Wave: 'dinoegg magic', Yes: 'dinoegg magic claw dive' }, note: '遊戲裡把手上的紅蘿蔔藏起來，這裡也一樣' },
+  { code: '賓果-10', id: 'bluewhale', icon: '🐋', name: '藍鯨', whale: true, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: '本專案自製的骨架動作',
+    uses: [['whale', '', '噴水的主角，長 9.4；第 3 種演出多一隻小鯨魚'], ['octopus', '2', '從背景和章魚前面游過，長約 8～11.8']], clips: { Blow: 'whale', Breach: 'whale', Swim: 'whale octopus', TailSlap: 'whale' }, note: '和礦車競速的藍鯨是同一個檔案；膚色照遊戲壓暗' },
+  { code: '賓果-11', id: 'panda', icon: '🐼', name: '熊貓', opts: { height: 1.95 }, ...quaternius('Panda', 'q1uJ28Hs8T'),
+    uses: [['pizza', '2', '披薩師傅，高 1.95'], ['dive', '', '評審，高 1.05；第 3 種演出是跳水選手，高 1.6'], ['cat', '1', '推杯子的主角，高 0.95'], ['dinoegg', '1', '從蛋裡孵出，高 0.95'], ['magic', '1', '從帽子跳出，高 0.95'], ['claw', '2', '娃娃，高 0.95']],
+    clips: { Idle: 'magic claw cat dive', Jump_Idle: 'magic dive', Duck: 'dinoegg', HitReact: 'pizza dive', Idle_Holding: 'pizza', Jump: 'magic dive', Jump_Land: 'dinoegg', No: 'pizza dive', Pan_Loop: 'pizza', Punch: 'cat', Walk: 'cat', Wave: 'dinoegg magic cat', Yes: 'dinoegg magic claw dive' } },
+  { code: '賓果-12', id: 'fish', icon: '🐟', name: '小魚', opts: { height: .6 }, ...quaternius('Fish', '7V4gaDMQV8'),
+    uses: [['octopus', '', '小魚群，長 0.36（固定姿勢，不播動作）'], ['claw', '1', '海洋機台的魚，長 0.32'], ['dinoegg', '1', '從蛋裡孵出，高 0.6']], clips: { Idle: 'claw', Dance: 'dinoegg', HitRecieve: 'dinoegg', Jump: 'dinoegg', Yes: 'dinoegg' } },
+  { code: '賓果-13', id: 'grex', icon: '🦖', name: '寫實暴龍', opts: { length: 9 }, from: 'Grab3D「T-Rex」，本專案減面、綁骨架', page: 'https://grab3d.com/models/creatures/t-rex/', licence: CC0, motion: '本專案自製的骨架動作',
+    uses: [['bull', '1', '衝刺的主角，長 3.6'], ['dinoegg', '', '恐龍媽媽，高 3.6'], ['dinopark', '', '結尾大吼，長 8～9']], clips: { TRex_Idle: 'bull dinoegg dinopark', TRex_Attack: 'bull dinoegg dinopark', TRex_Death: 'bull', TRex_Run: 'bull', TRex_Walk: 'dinoegg dinopark' } },
+  { code: '賓果-14', id: 'spino', icon: '🦕', name: '棘龍', opts: { length: 3.4 }, ...grab3d('Spinosaurus', 'spinosaurus'), uses: [['dinopark', '02', '展品、吃草的恐龍，長 3.7～5.1']], clips: {} },
+  { code: '賓果-15', id: 'stego', icon: '🦕', name: '劍龍', opts: { length: 3 }, ...grab3d('Stegosaurus', 'stegosaurus'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.3～3.9'], ['dinoegg', '', '遠方背景，長 4.2']], clips: {} },
+  { code: '賓果-16', id: 'trice', icon: '🦕', name: '三角龍', opts: { length: 2.8 }, ...grab3d('Triceratops', 'triceratops'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.1～3.2']], clips: {} },
+  { code: '賓果-17', id: 'brachio', icon: '🦕', name: '腕龍', opts: { length: 3.4 }, ...grab3d('Brachiosaurus', 'brachiosaurus'), uses: [['dinopark', '', '展品、遠方的恐龍，長 3.6～9.5'], ['dinoegg', '', '遠方背景，長 10']], clips: {} },
+  { code: '賓果-18', id: 'raptor', icon: '🦖', name: '迅猛龍', opts: { length: 2.2 }, ...grab3d('Velociraptor', 'velociraptor'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 2～2.4']], clips: {} },
+  { code: '賓果-19', id: 'ptero', icon: '🦅', name: '翼手龍', opts: { length: 2.6 }, ...grab3d('Pterodactyl', 'pterodactyl'), uses: [['dinopark', '02', '站在石柱或岩石上，長 1.6～2']], clips: {} },
+  { code: '賓果-20', id: 'digsite', icon: '⛏️', name: '化石挖掘坑', opts: { length: 6.4 }, from: 'Grab3D「Dig Site Pit Tile」，未修改', page: 'https://grab3d.com/models/nature/dig-site-pit-module/', licence: CC0, motion: '場景物件，沒有動作、沒有綁骨', uses: [['dinopark', '1', '挖出號碼球的坑，寬 6.4']], clips: {} }
+];
+const CLIP_ZH = {
+  Idle: '待機', Idle_2: '待機二', Idle_Headlow: '低頭待機', Idle_HitReact_Left: '左側被打', Idle_HitReact_Right: '右側被打', Idle_Holding: '端著待機', Walk: '走路', WalkSlow: '慢走', Walk_Holding: '端著走', Run: '跑步', Run_Holding: '端著跑',
+  Gallop: '奔跑', Gallop_Jump: '奔跑跳躍', Jump: '跳起', Jump_Idle: '騰空', Jump_Land: '落地', Jump_toIdle: '跳完站定', Duck: '蹲下', HitReact: '被打到', HitRecieve: '被打到', Death: '倒下', Yes: '點頭', No: '搖頭', Wave: '揮手', Dance: '跳舞',
+  Punch: '出拳', Weapon: '揮武器', Sword: '揮劍', Bite_Front: '往前咬', Attack: '攻擊', Attack_Headbutt: '頭槌', Attack_Kick: '踢腿', Eating: '吃草', Swim: '游泳', Blow: '噴水', TailSlap: '拍尾', Breach: '躍出',
+  Assembly_Start: '組裝：開始', Assembly_Loop: '組裝：持續', Assembly_End: '組裝：結束', Chop_Start: '切菜：開始', Chop_Loop: '切菜：持續', Chop_End: '切菜：結束', Pan_Start: '甩鍋：開始', Pan_Loop: '甩鍋：持續', Pan_End: '甩鍋：結束',
+  Sitting_Start: '坐下', Sitting_Idle: '坐著', Sitting_Eating: '坐著吃', Sitting_End: '站起來'
+};
+const clipName = c => CLIP_ZH[c.replace(/^TRex_/, '')] || c;
+const LOOPS = /Idle|Walk|Run|Gallop$|Swim|Dance|Loop|Eating|Yes|No$|Wave/;   // 會一直重複的動作；其他的演完停一下再重來
+const REST = .7;                                                               // 停多久（秒）
+
+const _v = new THREE.Vector3(), UNIT = 2;   // 每個模型都縮放成最長邊 2，燈光、影子、鏡頭就不用一個一個調
+
+/* ---------- 3D 畫面 ---------- */
+class Viewer {
+  constructor(canvas) {
+    this.canvas = canvas; this.engine = new Engine(canvas);
+    const S = this.scene = new THREE.Scene(); S.background = new THREE.Color('#3c4656'); S.environment = this.engine.env; S.environmentIntensity = .6;
+    lights(S, { keyI: 2.4, keyPos: [3, 6, 4], size: 3, rimI: 1.2, hemiI: .8 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .35 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.002; ground.receiveShadow = true; S.add(ground);
+    this.camera = new THREE.PerspectiveCamera(32, 16 / 9, .05, 200); this.camera.userData.fov = 32;
+    this.built = new Map(); this.current = null; this.clip = null; this.time = 0; this.rate = 1; this.paused = false; this.bones = false; this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.epoch = 0; this.recentre();
+  }
+  recentre() { this.yaw = .7; this.pitch = .18; this.zoom = 1; }
+  look(dx, dy) { this.yaw -= dx; this.pitch = THREE.MathUtils.clamp(this.pitch + dy, -.4, 1.45); }
+  async build(b) {
+    if (this.built.has(b.id)) return this.built.get(b.id);
+    const rec = await loadModel(b.id);
+    if (!rec) throw new Error('讀不到 ' + b.id + '.glb');
+    if (this.built.has(b.id)) return this.built.get(b.id);
+    const A = b.whale ? makeWhale().A : makeActor(b.id, b.opts);
+    A.root.position.set(0, 0, 0); A.root.children[0].rotation.y = 0;   // 面向鏡頭（遊戲裡有些轉成側面）
+    let triangles = 0, hidden = 0; const meshes = [];
+    A.root.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();   // 顯示骨骼會改透明度，不能動到遊戲共用的材質
+      const n = (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3, off = [o.material].flat().every(m => !m.visible);
+      triangles += n; if (off) hidden += n; else meshes.push(o);
+    });
+    const holder = new THREE.Group(), size = A.size.toArray(), k = UNIT / Math.max(...size); holder.scale.setScalar(k); holder.add(A.root); holder.visible = false; this.scene.add(holder);
+    const step = [.1, .5, 1, 2].find(s => Math.max(...size) / s < 9) || 5, grid = new THREE.GridHelper(40 * step * k, 40, '#c3ccd8', '#939fb0'); grid.material.transparent = true; grid.material.opacity = .4; grid.visible = false; this.scene.add(grid);
+    const skeleton = skeletonView(THREE, holder); if (skeleton) this.scene.add(skeleton.group);   // 有綁骨的才有
+    const o = { A, holder, grid, step, size, skeleton, triangles, hidden, meshes, boxes: new Map(), repeats: rec.total - A.clips.length };
+    this.built.set(b.id, o); return o;
+  }
+  /* 換一個模型；回傳 false = 載入途中又換了別的 */
+  async show(b) {
+    const epoch = ++this.epoch, o = await this.build(b);
+    if (epoch !== this.epoch) return false;
+    if (this.current) { const p = this.current.o; p.holder.visible = p.grid.visible = false; p.skeleton?.show(false); }
+    this.current = { b, o }; o.holder.visible = o.grid.visible = true; this.recentre();
+    const calm = r => o.A.clips.find(c => r.test(c) && c in b.clips);
+    this.play(calm(/(^|_)Idle$/) || calm(/Idle|Swim/) || o.A.clips[0] || null);   // 先播遊戲裡平常的樣子
+    return true;
+  }
+  play(clip) { this.clip = clip; this.time = 0; this.box = this.clipBox(this.current.o, clip); this.box.getSize(this.size ??= new THREE.Vector3()); this.pose(); }
+  pose() {
+    const { o } = this.current; if (!this.clip) return;
+    const d = o.A.dur(this.clip), loop = LOOPS.test(this.clip); o.A.pose(this.clip, loop ? this.time : this.time % (d + REST), loop);
+  }
+  /* 整個動作會用到的空間（取 9 個畫格量），跳起來、倒下去都不會跑出畫面 */
+  clipBox(o, clip) {
+    if (o.boxes.has(clip)) return o.boxes.get(clip);
+    const box = new THREE.Box3(), n = clip ? 9 : 1;
+    for (let i = 0; i < n; i++) {
+      if (clip) o.A.pose(clip, o.A.dur(clip) * i / (n - 1), false);
+      o.holder.updateMatrixWorld(true);
+      for (const m of o.meshes) { const count = m.geometry.attributes.position.count, jump = Math.max(1, Math.floor(count / 1500)); for (let j = 0; j < count; j += jump) box.expandByPoint(m.getVertexPosition(j, _v).applyMatrix4(m.matrixWorld)); }
+    }
+    o.boxes.set(clip, box); return box;
+  }
+  /* 大小 size 的東西要完整放進扣掉 inset 的空間，鏡頭要多遠（同礦車競速 rr-bestiary.js：當成直立圓柱算，轉方向時遠近不會跳動） */
+  distance(size, inset, pitch) {
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight, half = Math.tan(this.camera.fov * Math.PI / 360), round = Math.hypot(size.x, size.z) / 2, tilt = Math.abs(pitch);
+    const across = half * Math.max(W * .3, W - inset.l - inset.r) / H, up = half * Math.max(H * .3, H - inset.t - inset.b) / H;
+    return 1.08 * Math.max(round * Math.hypot(1, 1 / across), (size.y / 2 * Math.cos(tilt) + round * Math.sin(tilt)) / up + round * Math.cos(tilt) * .6);
+  }
+  frame(dt) {
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight; if (!this.current || !W || !H) return;
+    if (!this.paused) this.time += dt * this.rate;
+    const { o } = this.current, cam = this.camera, { l, t, r, b } = this.inset;
+    this.pose(); o.skeleton?.show(this.bones); o.skeleton?.update();
+    this.engine.resize(W, H); this.engine.fitCamera(cam);
+    const d = this.distance(this.size, this.inset, this.pitch) / this.zoom, centre = this.box.getCenter(_v);
+    cam.position.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(d).add(centre); cam.lookAt(centre);
+    cam.near = Math.max(.02, d / 100); cam.far = d * 10 + 60; cam.setViewOffset(W, H, (r - l) / 2, (b - t) / 2, W, H);   // 移到資料卡和按鈕沒有蓋住的地方正中央
+    this.engine.render(this.scene, cam, { bloom: .15, vignette: .2, grain: 0, ca: 0, exposure: 1, sat: 1.05 }, null, 0);
+  }
+}
+
+/* ---------- 頁面 ---------- */
+/* root：畫面區的容器；list：左邊清單；go(動畫, 演出)：跳去看那支開獎動畫；onShow(模型)：換了模型（改網址用） */
+export class Gallery {
+  constructor({ root, list, go, onShow }) {
+    Object.assign(this, { root, list, go, onShow }); this.at = ACTORS[0]; this.open = false; this.on = false; this.raf = 0;
+    const lost = MODEL_NAMES.filter(n => !ACTORS.some(b => b.id === n)); if (lost.length) console.warn('角色圖鑑還沒有登記這些模型：', lost.join('、'));
+    root.innerHTML = '<canvas></canvas><div class="gl-info"></div><button type="button" class="gl-go" data-step="-1" aria-label="上一個">‹</button><button type="button" class="gl-go next" data-step="1" aria-label="下一個">›</button><div class="gl-bar"><div class="gl-clips"></div><div class="gl-tools"><button type="button" data-t="bones"></button><button type="button" data-t="slow">🐢 慢動作</button><button type="button" data-t="pause"></button></div></div><div class="gl-wait"></div>';
+    const $ = s => root.querySelector(s); this.info = $('.gl-info'); this.clips = $('.gl-clips'); this.bar = $('.gl-bar'); this.wait = $('.gl-wait'); this.canvas = $('canvas');
+    list.innerHTML = ACTORS.map((b, i) => `<button type="button" data-m="${b.id}"><span class="no">${i + 1}</span><span class="ic">${b.icon}</span><span class="nm">${b.name}</span></button>`).join('');
+    list.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) this.show(b.dataset.m); });
+    root.addEventListener('click', e => this.click(e));
+    this.drag();
+    new ResizeObserver(() => this.layout()).observe(root);
+  }
+  start(id) {
+    if (this.on) return; this.on = true;
+    if (!this.view) { try { this.view = new Viewer(this.canvas); } catch (e) { console.error(e); this.wait.textContent = '⚠ 這台電腦無法顯示 3D 畫面'; this.wait.classList.add('on'); return; } }
+    this.show(id || this.at.id);
+    let last = performance.now(); const loop = now => { if (!this.on) return; this.raf = requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; this.view.frame(dt); }; this.raf = requestAnimationFrame(loop);
+  }
+  stop() { this.on = false; cancelAnimationFrame(this.raf); }
+  step(d) { this.show(ACTORS[(ACTORS.indexOf(this.at) + d + ACTORS.length) % ACTORS.length].id); }
+  async show(id) {
+    const b = ACTORS.find(x => x.id === id) || ACTORS[0]; this.at = b; this.onShow?.(b);
+    for (const e of this.list.children) { e.classList.toggle('on', e.dataset.m === b.id); if (e.dataset.m === b.id) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (!this.view) return;
+    this.wait.textContent = `正在載入「${b.name}」…`; this.wait.classList.toggle('on', !this.view.built.has(b.id));
+    try { if (!await this.view.show(b)) return; } catch (e) { if (this.at === b) { console.warn(e); this.wait.textContent = `⚠ 「${b.name}」的模型讀不到，請檢查網路後重新整理`; this.wait.classList.add('on'); } return; }
+    this.wait.classList.remove('on'); this.panel();
+  }
+  panel() {
+    const { b, o } = this.view.current, V = this.view, A = o.A, used = A.clips.filter(c => c in b.clips), num = v => String(Math.round(v * 100) / 100), row = (t, d) => `<dt>${t}</dt><dd>${d}</dd>`, link = (text, url) => url ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : text;
+    const where = b.uses.map(([id, vs, what]) => `<button type="button" data-anim="${id}" data-v="${vs[0] || 0}" title="去看這支開獎動畫">${META[id].icon} ${META[id].name}</button><span>${vs ? `${[...vs].map(v => META[id].vars[v]).join('、')}：` : ''}${what}</span>`).join('');
+    const [w, h, l] = o.size.map(num);
+    this.info.classList.toggle('open', this.open);
+    this.info.innerHTML = `<div class="bar"><b>${b.name}</b><button type="button" data-t="more" aria-expanded="${this.open}">${this.open ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (this.open ? `<dl>${row('編號', b.code)}${row('檔案', b.id + '.glb')}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l}（遊戲場景的單位，地板每格 ${o.step}）`)}`
+      + row('模型', `${Math.round(o.triangles).toLocaleString()} 個三角形${o.hidden ? `（其中 ${Math.round(o.hidden).toLocaleString()} 個在遊戲裡藏起來）` : ''}`)
+      + row('骨架', o.skeleton ? `${o.skeleton.count} 根骨頭` : '沒有綁骨') + (A.clips.length ? row('動作', `${A.clips.length} 個，遊戲用到 ${used.length} 個${o.repeats ? `；檔案另有 ${o.repeats} 個同名的重複動作，遊戲讀不到` : ''}`) : '') + row('動作來源', b.motion)
+      + row('模型來源', link(b.from, b.page)) + row('授權', link(...b.licence)) + (b.note ? row('備註', b.note) : '') + `</dl><h3>用在這些開獎動畫</h3><div class="gl-uses">${where}</div><button type="button" data-t="copy">📋 複製編號和名字</button>` : '');
+    this.clips.innerHTML = [...used, ...A.clips.filter(c => !(c in b.clips))].map(c => { const at = (b.clips[c] || '').split(' ').filter(Boolean).map(id => META[id].name); return `<button type="button" data-clip="${c}" class="${V.clip === c ? 'on' : ''}${c in b.clips ? '' : ' spare'}" title="${c}｜${at.length ? '用在：' + at.join('、') : '遊戲沒用到'}">${clipName(c)}</button>`; }).join('') + (used.length < A.clips.length ? '<span>斜線底＝遊戲沒用到</span>' : '') || '<span>這個模型沒有動作</span>';
+    const tool = (t, on, text) => { const e = this.bar.querySelector(`[data-t="${t}"]`); e.classList.toggle('on', on); if (text) e.textContent = text; return e; };
+    tool('bones', V.bones, `🦴 ${V.bones ? '隱藏' : '顯示'}骨骼`).hidden = !o.skeleton; tool('slow', V.rate < 1).hidden = !A.clips.length; tool('pause', V.paused, V.paused ? '▶ 繼續' : '⏸ 暫停').hidden = !A.clips.length;
+    this.layout();
+  }
+  /* 量資料卡和按鈕列佔掉多少地方，模型擺在剩下的空間正中央 */
+  layout() {
+    const V = this.view; if (!this.on || !V?.current) return;
+    this.root.style.setProperty('--bar', this.bar.offsetHeight + 'px');   // 展開的資料卡只到按鈕列上面
+    const s = this.root.getBoundingClientRect(), c = this.info.getBoundingClientRect(), b = this.bar.getBoundingClientRect();
+    const under = { l: 0, t: c.bottom - s.top, r: 0, b: s.bottom - b.top }, beside = { ...under, l: c.right - s.left, t: 0 };   // 擺在卡片下方或右邊，看哪邊能放得比較大
+    V.inset = this.open && V.distance(V.size, beside, V.pitch) < V.distance(V.size, under, V.pitch) ? beside : under;
+    V.frame(0);
+  }
+  click(e) {
+    const el = e.target.closest('button'), V = this.view; if (!el || !V) return;
+    if (el.dataset.step) { this.step(Number(el.dataset.step)); return; }
+    if (el.dataset.anim) { this.go(el.dataset.anim, el.dataset.v); return; }
+    if (!V.current) return;
+    if (el.dataset.clip) V.play(el.dataset.clip);
+    else if (el.dataset.t === 'bones') V.bones = !V.bones;
+    else if (el.dataset.t === 'slow') V.rate = V.rate < 1 ? 1 : .25;
+    else if (el.dataset.t === 'pause') V.paused = !V.paused;
+    else if (el.dataset.t === 'more') this.open = !this.open;
+    else if (el.dataset.t === 'copy') { this.copy(el); return; }
+    this.panel();
+  }
+  pause() { if (this.view?.current) { this.view.paused = !this.view.paused; this.panel(); } }
+  async copy(el) {
+    const { b } = this.view.current, text = `${b.code} ${b.name}`;
+    try { await navigator.clipboard.writeText(text); el.textContent = `✅ 已複製「${text}」`; } catch { el.textContent = text; }   // 不能用剪貼簿時直接顯示，讓人自己抄
+  }
+  drag() {
+    const c = this.canvas; let last = null;
+    c.addEventListener('pointerdown', e => { if (e.button > 0) return; last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.classList.add('drag'); });
+    c.addEventListener('pointermove', e => { if (!last) return; this.view?.look((e.clientX - last[0]) * .008, (e.clientY - last[1]) * .008); last = [e.clientX, e.clientY]; });
+    const end = () => { last = null; c.classList.remove('drag'); }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('dblclick', () => this.view?.recentre());
+    c.addEventListener('wheel', e => { e.preventDefault(); const V = this.view; if (V) V.zoom = Math.min(6, Math.max(.35, V.zoom * Math.exp(-e.deltaY * .0012))); }, { passive: false });
+  }
+}

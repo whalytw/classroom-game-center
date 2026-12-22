@@ -3,7 +3,7 @@
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg12';
+import { THREE } from './bg-3d.js?v=bg13';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
@@ -15,18 +15,22 @@ let allPromise = null;
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg12', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg13', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
-    const rec = { scene: g.scene, clips };
+    const rec = { scene: g.scene, clips, total: g.animations.length };
     cache.set(name, rec); return rec;
   }).catch(e => { console.warn('動物模型載入失敗，改用程式產生的版本：', name, e); cache.set(name, null); return null; });
 }
 
+/* 載入一個模型（同一個只下載一次；失敗回傳 null）。角色圖鑑點到哪個就先載哪個 */
+const jobs = new Map();
+export function loadModel(name) { if (!jobs.has(name)) jobs.set(name, load(name)); return jobs.get(name); }
+
 /* 背景載入全部（一次一個，不和開獎畫面搶頻寬太兇） */
 export function preloadModels() {
-  if (!allPromise) allPromise = MODEL_NAMES.reduce((p, n) => p.then(() => load(n)), Promise.resolve()).then(() => modelsReady());
+  if (!allPromise) allPromise = MODEL_NAMES.reduce((p, n) => p.then(() => loadModel(n)), Promise.resolve()).then(() => modelsReady());
   return allPromise;
 }
 export const modelsReady = () => MODEL_NAMES.every(n => cache.has(n));
