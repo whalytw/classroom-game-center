@@ -8,7 +8,7 @@ import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr27';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -344,6 +344,25 @@ function dressMaterial(clock) {
   return m;
 }
 
+/* 生物圖鑑（檢視工具）用：單獨一隻路邊的動物，形狀、顏色、擺動都和遊戲裡一樣 */
+let bestiaryProtos = null;
+export function landAnimal(kind, own, clock, tint = '#f6efe4') {
+  bestiaryProtos ??= protos();
+  return [own(bake([{ id: kind, x: 0, y: .06, z: 0, yaw: 0, scale: 1, sy: 1, tint: rgb(tint) }], bestiaryProtos)), own(dressMaterial(clock))];
+}
+const BIRD_FLAP = 'b.y += abs(b.x) * .75 * sin(dressTime * 7. + bi * 1.9);', BIRD_SHAPE = [0, 0, .5, 0, 0, -.45, -1.3, 0, -.1, 0, 0, .5, 1.3, 0, -.1, 0, 0, -.45];
+/* 一隻在原地拍翅膀的飛雁 */
+export function landBird(own, clock) {
+  const g = own(new THREE.BufferGeometry()), m = own(new THREE.MeshBasicMaterial({ color: '#39424d', side: THREE.DoubleSide }));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(BIRD_SHAPE, 3));
+  m.onBeforeCompile = s => {
+    s.uniforms.dressTime = clock;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float dressTime;').replace('#include <begin_vertex>', `float bi = float(gl_InstanceID); vec3 b = position; ${BIRD_FLAP} vec3 transformed = b;`);
+  };
+  m.customProgramCacheKey = () => 'rr-bird-still';
+  return [g, m];
+}
+
 /* ---------- 熱氣球、鳥、風車葉片（會動、數量少，用 InstancedMesh） ---------- */
 function balloonGeometry() {
   const pos = [], col = [], idx = [], n = 12;
@@ -378,7 +397,7 @@ function sailGeometry() {
 /* 九群鳥排成人字形繞圈飛，全部在顯示卡上算 */
 function flocks(world, own, clock, random) {
   const n = 9, each = 9, g = own(new THREE.BufferGeometry());
-  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .5, 0, 0, -.45, -1.3, 0, -.1, 0, 0, .5, 1.3, 0, -.1, 0, 0, -.45], 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(BIRD_SHAPE, 3));
   const mesh = new THREE.InstancedMesh(g, own(new THREE.MeshBasicMaterial({ color: '#39424d', side: THREE.DoubleSide })), n * each), m = new THREE.Matrix4();
   for (let f = 0; f < n; f++) {
     const a = world.route.sample((f + random()) / n * world.route.length), x = a.x + a.nx * (random() - .5) * 120, z = a.z + a.nz * (random() - .5) * 120, y = Math.max(a.y, world.heightAt(x, z)) + 26 + random() * 22;
@@ -390,7 +409,7 @@ function flocks(world, own, clock, random) {
       float bi = mod(float(gl_InstanceID), 9.), fl = floor(float(gl_InstanceID) / 9.);
       float row = floor((bi + 1.) * .5), wing = mod(bi, 2.) * 2. - 1., dir = mod(fl, 2.) * 2. - 1., rad = 46. + 9. * mod(fl, 4.);
       float ang = dir * (dressTime * .16 - row * 2.6 / rad) + fl * 2.1;
-      vec3 b = position; b.y += abs(b.x) * .75 * sin(dressTime * 7. + bi * 1.9);
+      vec3 b = position; ${BIRD_FLAP}
       float yaw = -ang + (dir > 0. ? 0. : 3.14159), cy = cos(yaw), sy = sin(yaw);
       vec3 transformed = vec3(cy * b.x + sy * b.z, b.y, -sy * b.x + cy * b.z) + vec3(cos(ang), 0., sin(ang)) * (rad + wing * row * 2.2);`);
   };

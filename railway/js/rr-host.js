@@ -1,19 +1,19 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr26';
+import { connect, isPermissionError } from './rr-net.js?v=rr27';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr26';
-import { Ink } from './rr-ink.js?v=rr26';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr26';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr26';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr26';
-import { Confetti } from './rr-fx.js?v=rr26';
-import { Podium } from './rr-podium.js?v=rr26';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr26';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr26';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr26';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr26';
+import { mathHtml } from './rr-math.js?v=rr27';
+import { Ink } from './rr-ink.js?v=rr27';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr27';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr27';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr27';
+import { Confetti } from './rr-fx.js?v=rr27';
+import { Podium } from './rr-podium.js?v=rr27';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr27';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr27';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr27';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr27';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -264,8 +264,7 @@ function renderForm() {
       <small class="rh-hint">平板跑不順就把物件數、可視距離、解析度調低。大螢幕至少用 2,000 物件、550 公尺。</small>`)}
     ${sec('jet', '噴射加速速度（km/h）', `
       <div class="rh-caps">${[0, 1, 2, 3, 4].map(i => `<label class="t${i + 1}">JET ${i + 1}<input type="number" min="61" max="${CAP_MAX}" data-cap="${i}" value="${d.caps[i]}"></label>`).join('')}</div>
-      <small class="rh-hint">平常 60 km/h。答對時，剩餘秒數的 35～50%（隨機）接成加速時間；同時累積幾段就是 JET 幾，最高 JET 5。</small>`)}
-    <a class="rh-toollink" href="items.html" target="_blank" rel="noopener">🎬 道具卡效果、異次元路線檢視工具</a>`;
+      <small class="rh-hint">平常 60 km/h。答對時，剩餘秒數的 35～50%（隨機）接成加速時間；同時累積幾段就是 JET 幾，最高 JET 5。</small>`)}`;
   updateDraftNote();
 }
 const BIOME_DOT = { Forest: '#58816a', Hills: '#9eac71', Pastoral: '#d0b662', Desert: '#d4a879', Rural: '#a68162', Lakeside: '#6da7b4', Snow: '#c6dcdf', Volcano: '#897389' };

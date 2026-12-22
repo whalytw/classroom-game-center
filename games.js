@@ -1,3 +1,5 @@
+/* 每個遊戲的欄位：hostPage 教師大螢幕、joinPage 學生頁；
+   viewer（可省略）：給開發者檢視畫面、確認要不要修正的工具 { page, label }，按鈕只出現在大廳「目前房間」已建立的房間卡右下角 */
 export const games = [
   {
     id: "rational-shooter",
@@ -29,7 +31,8 @@ export const games = [
     description: "全班同時出發的 3D 礦車心算競速：學生用平板各自作答、答對換噴射加速，左右車道看得到身邊的同學超車；大螢幕轉播前三名與全班賽況。",
     enabled: true,
     hostPage: "./railway/host.html",
-    joinPage: "./railway/join.html"
+    joinPage: "./railway/join.html",
+    viewer: { page: "./railway/items.html", label: "🎬 礦車競速檢視工具" }
   },
   {
     id: "bingo",
@@ -37,6 +40,7 @@ export const games = [
     description: "全班平板各自排好賓果表，每輪先選希望號碼、再答一題數學實驗室的題目；答對的人越容易開出自己想要的號碼。全班同步看開獎動畫，先達到指定連線數的前幾名獲勝。",
     enabled: true,
     hostPage: "./bingo/host.html",
-    joinPage: "./bingo/join.html"
+    joinPage: "./bingo/join.html",
+    viewer: { page: "./bingo/anims.html", label: "🎬 賓果連線檢視工具" }
   }
 ];

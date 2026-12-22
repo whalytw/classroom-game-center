@@ -1,0 +1,217 @@
+/* 礦車競速 — 生物圖鑑（items.html 的「生物圖鑑」）
+   把遊戲裡所有會動的動物集中起來看：外觀、動作、長度（公尺）、出現在哪裡、模型從哪裡來。
+   形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、DINO_LIFE、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
+   新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
+import * as THREE from 'three';
+import { VEHICLES } from './rr-scene.js?v=rr27';
+import { createStandingDriver } from '../engine/drivers.js?v=23';
+import { instanced } from './rr-rift-kit.js?v=rr27';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr27';
+import { DINO_LIFE, DINO } from './rr-dino.js?v=rr27';
+import { skyBird } from './rr-sky.js?v=rr27';
+import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr27';
+import { landAnimal, landBird } from './rr-landscape.js?v=rr27';
+import { makeWhale } from './rr-whale.js?v=rr27';
+import { emojiTexture } from './rr-items.js?v=rr27';
+
+/* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
+export const BEAST_SCENES = {
+  earth: { icon: '🌍', name: '地表', colour: '#5fae4a', bg: '#9fcbe8', floor: '#4d7a4a', hemi: ['#e8f0e2', '#6c7652', 2.2], sun: ['#fff0cf', 3.1, -160, 240, 90], env: .55 },
+  space: { icon: '🪐', name: '宇宙', colour: '#8a6bff', bg: '#0b0f2a', floor: '#3a3f7a', hemi: ['#9fb4ff', '#20203a', 1.4], sun: ['#ffffff', 1.5, 40, 90, 60], env: .4 },
+  deepsea: { icon: '🐳', name: '深海', colour: '#2fa8d8', bg: '#0d5578', floor: '#4fa3c0', hemi: ['#cdf3ff', '#0d3346', 1.75], sun: ['#e0f8ff', 1.55, 30, 120, -20], env: .32 },
+  candy: { icon: '🍭', name: '糖果王國', colour: '#ff7fb8', bg: '#ffe3ef', floor: '#e08ab5', hemi: ['#ffffff', '#ffd0e6', 2], sun: ['#fff4e8', 2, 60, 110, 70], env: .5 },
+  dino: { icon: '🦖', name: '恐龍時代', colour: '#7fbf4a', bg: '#ecd6a4', floor: '#8a7a4a', hemi: ['#fff1d6', '#6a5a3a', 1.9], sun: ['#ffe2b0', 2.1, 70, 60, 110], env: .45 },
+  sky: { icon: '🏰', name: '天空之城', colour: '#5fb0ff', bg: '#a9d2fb', floor: '#6d92c4', hemi: ['#ffffff', '#b8c8e0', 2.1], sun: ['#fff6e0', 2.3, -50, 110, 60], env: .6 }
+};
+
+const MADE = '程式產生', KENNEY = 'Kenney「Cube Pets」（CC0）', MESHY = 'Meshy 模型', ISLES = 'RR_Sky-Islands', WHALE = 'RR_Blue-Whale';
+const noise = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };   // 固定的亂數 -1～1
+const flock = (n, dx, dy, dz) => Array.from({ length: n }, (_, i) => [i ? noise(i, 1) * dx : 0, i ? noise(i, 2) * dy : 0, i ? noise(i, 3) * dz : 0]);
+const herd = n => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 2.6 * Math.sqrt(i); return [Math.cos(a) * r, 0, Math.sin(a) * r * 1.2]; });   // 站在地上的一群：彼此不重疊
+const bob = (up, rate, pitch, side = 0) => t => ({ y: up * Math.sin(t * rate), x: side * Math.sin(t * .5), pitch: pitch * Math.cos(t * rate) });
+
+/* s：遊戲裡的縮放範圍；axis：長度量哪個方向（z 頭到尾、y 高度、max 最長邊）；pace：前進速度（公尺／秒，用地面格線往後退表示）
+   parts(ctx)：[[形狀, 材質], …]；crowd：一群的排法；move(t)：遊戲裡身體的起伏；load：要先下載的模型 */
+const land = (code, kind, name, what, s, where, group, axis) => ({ code, id: kind, scene: 'earth', name, what, s, where, axis, from: MADE, action: '站在路邊，頭和身體輕輕擺動（不會走路）', parts: c => [landAnimal(kind, c.own, c.clock)], crowd: herd(group) });
+const beast = (code, node, name, what, s, count) => ({ code, id: node.toLowerCase(), scene: 'sky', name, what, s, load: ISLES, from: MESHY, where: `浮空島的軌道旁，3 公里路線約 ${count} 隻`, action: '站在原地呼吸、輕輕擺動（不會走路）', parts: c => islandBeast(c.model(ISLES), node, c.own, c.clock) });
+export const BEASTS = [
+  land('地表-01', 'sheep', '棉雲綿羊', '綿羊', [1.15, 1.45], '丘陵、田園、鄉村、湖畔的軌道旁，3～7 隻一群', 5),
+  land('地表-02', 'cow', '花斑乳牛', '乳牛', [1.15, 1.45], '田園、鄉村的軌道旁，3～7 隻一群（有白、棕兩色）', 5),
+  land('地表-03', 'deer', '林間長角鹿', '鹿', [1.15, 1.45], '森林、丘陵、湖畔、雪地的軌道旁，3～7 隻一群', 5),
+  land('地表-04', 'camel', '沙漠單峰駝', '駱駝', [1.15, 1.45], '沙漠的軌道旁，3～7 隻一群', 5),
+  land('地表-05', 'penguin', '雪地小企鵝', '企鵝', [1.15, 1.45], '雪地的軌道旁，3～7 隻一群', 6, 'y'),
+  { code: '地表-06', id: 'geese', scene: 'earth', name: '人字飛雁', what: '鳥', s: [1, 1], from: MADE, where: '天空，整張地圖 9 群、每群 9 隻，排成人字形繞圈飛', action: '拍翅膀', pace: 7, fly: true,
+    parts: c => [landBird(c.own, c.clock)], crowd: Array.from({ length: 9 }, (_, i) => { const row = Math.floor((i + 1) / 2); return [(i % 2 * 2 - 1) * row * 2.2, i % 3 * .7, -row * 2.6]; }) },
+  { code: '地表-07', id: 'eagle', scene: 'earth', name: '搶卡老鷹', what: '鳥（老鷹卡）', s: [1, 1], axis: 'max', from: '表情符號圖片 🦅（平面，不是立體模型）', where: '使用老鷹卡時，俯衝到對手車上叼走卡片', action: '拍翅膀（整張圖上下壓扁）', fly: true, custom: 'eagle' },
+  { code: '深海-01', id: 'whale', scene: 'deepsea', name: '滄海藍鯨', what: '藍鯨', s: [1.25, 1.7], load: WHALE, from: MESHY + '＋自製骨架動作', where: '軌道旁繞圈游，3 公里路線約 5 隻；主題大事件時從頭頂游過並噴出氣泡', action: '游一段、滑一段', pace: 4.7, fly: true, custom: 'whale',
+    clips: [['cruise', '巡游', '遊戲中'], ['Blow', '噴氣', '大事件'], ['TailSlap', '拍尾', '礦車競速沒用到'], ['Breach', '躍出', '礦車競速沒用到']] },
+  { code: '深海-02', id: 'calf', scene: 'deepsea', name: '小小藍鯨', what: '小藍鯨', s: [.5, .68], load: WHALE, from: MESHY + '（和滄海藍鯨同一個模型）', where: '游在部分藍鯨媽媽的鰭旁邊', action: '尾巴擺得比媽媽快', pace: 4.7, fly: true, custom: 'whale', clips: [['Swim', '游泳', '遊戲中']] },
+  { code: '深海-03', id: 'fish', scene: 'deepsea', name: '彩鱗小魚', what: '小魚', s: [.72, 2.42], from: MADE, where: '軌道旁成群繞圈，3 公里路線約 29 群、每群 22 條，共 7 組配色', action: '擺尾巴', pace: 3.6, fly: true,
+    parts: c => [SEA_LIFE.fish(c.own, c.clock)], tints: FISH_COLOURS.flat(), crowd: flock(22, 4.5, 2.4, 6.5) },
+  { code: '深海-04', id: 'dolphin', scene: 'deepsea', name: '伴游海豚', what: '海豚', s: [1.2, 1.5], from: MADE, where: '每台車左邊三隻，一路跟著', action: '擺尾、上下起伏', pace: 16, fly: true, move: bob(1.6, 1.6, .35, .8), parts: c => [SEA_LIFE.dolphin(c.own, c.clock)], crowd: [[0, 0, 0], [-3, -1.6, -6], [.5, -3, -12]] },
+  { code: '深海-05', id: 'turtle', scene: 'deepsea', name: '伴游海龜', what: '海龜', s: [1.7, 1.7], from: MADE, where: '每台車右邊一隻，一路跟著', action: '划動四隻鰭', pace: 16, fly: true, move: bob(.8, .7, .08), parts: c => [SEA_LIFE.turtle(c.own, c.clock)] },
+  { code: '深海-06', id: 'jelly', scene: 'deepsea', name: '鈴鐺水母', what: '水母', s: [1.1, 3], axis: 'y', from: MADE, where: '軌道兩旁，3 公里路線約 110 隻，共 6 種顏色', action: '傘一張一縮、觸手飄動', fly: true,
+    parts: c => [SEA_LIFE.jellyBell(c.own, c.clock), SEA_LIFE.jellyTentacles(c.own, c.clock)], tints: JELLY_COLOURS, crowd: flock(6, 9, 5, 9) },
+  { code: '恐龍-01', id: 'sauropod', scene: 'dino', name: '漫步長頸龍', what: '長頸龍', s: [.8, 1.35], from: MADE, where: '軌道旁的地上繞圈走，3 公里路線約 6 隻，共 6 種顏色', action: '邁步、脖子和尾巴擺動', pace: 1.5, parts: c => [DINO_LIFE.sauropod(c.own, c.clock)], tints: DINO },
+  { code: '恐龍-02', id: 'giant', scene: 'dino', name: '探頭巨龍', what: '巨大長頸龍', s: [2.45, 4.5], from: MADE, where: '主題大事件：站在軌道旁，把頭伸到軌道正上方讓車子鑽過去', action: '慢慢點頭（腳和尾巴不動）', move: t => ({ pitch: .04 * Math.sin(t * 1.1) }), parts: c => [DINO_LIFE.giant(c.own)] },
+  { code: '恐龍-03', id: 'pterosaur', scene: 'dino', name: '盤旋翼龍', what: '翼龍', s: [1.4, 2.2], from: MADE, where: '高空盤旋，3 公里路線約 5 群、每群 6 隻', action: '拍翅膀', pace: 8, fly: true, parts: c => [DINO_LIFE.pterosaur(c.own, c.clock)], tints: ['#b9785a', '#a8845e', '#8f6a58', '#c08a5a'], crowd: flock(6, 8, 3, 8) },
+  { code: '恐龍-04', id: 'pteroescort', scene: 'dino', name: '伴飛翼龍', what: '翼龍', s: [1.7, 1.9], from: MADE + '（和盤旋翼龍同一個模型）', where: '每台車左右各一隻，一路跟著', action: '拍翅膀、上下起伏', pace: 16, fly: true, move: bob(1.8, .9, .15), parts: c => [DINO_LIFE.pterosaur(c.own, c.clock)], tints: ['#c08a5a', '#b9785a'] },
+  beast('天空-01', 'Unicorn', '雲島獨角獸', '獨角獸', [1.5, 1.9], 14),
+  beast('天空-02', 'Stag', '雲島神鹿', '鹿', [1.6, 2], 10),
+  beast('天空-03', 'Kitsune', '九尾靈狐', '狐狸', [1.8, 2.3], 10),
+  beast('天空-04', 'Griffin', '雲島獅鷲', '獅鷲', [1.7, 2.1], 7),
+  { code: '天空-05', id: 'phoenix', scene: 'sky', name: '烈焰鳳凰', what: '鳳凰', s: [4.2, 4.2], load: ISLES, from: MESHY, where: '浮空島上空盤旋，共 3 隻', action: '拍翅膀', pace: 16, fly: true, parts: c => phoenixParts(c.model(ISLES), c.own, c.clock) },
+  { code: '天空-06', id: 'whitebird', scene: 'sky', name: '雲端白鳥', what: '鳥', s: [.9, 1.4], from: MADE, where: '軌道旁盤旋，3 公里路線約 9 群、每群 9 隻', action: '拍翅膀', pace: 8, fly: true, parts: c => [skyBird(c.own, c.clock)], crowd: flock(9, 6, 2, 6) },
+  { code: '天空-07', id: 'birdescort', scene: 'sky', name: '伴飛白鳥', what: '鳥', s: [1.4, 1.6], from: MADE + '（和雲端白鳥同一個模型）', where: '每台車左右各一隻，一路跟著', action: '拍翅膀、上下起伏', pace: 16, fly: true, move: bob(1.4, 1.1, .12, 1.2), parts: c => [skyBird(c.own, c.clock)] }
+];
+/* 還沒有生物的場景：說明目前有什麼 */
+export const NO_BEASTS = {
+  space: '宇宙目前沒有生物，只有太空站、太空船、戰艦、探測器和彗星。', candy: '糖果王國目前沒有生物，只有糖果、甜點和蛋糕城堡。'
+};
+const DRIVER_CLIPS = { idle: '待機', walk: '走路', run: '跑步', eat: '吃東西', dance: '跳舞', 'gesture-positive': '點頭', 'gesture-negative': '搖頭' };
+
+/* 展開成完整清單（動物駕駛從模型清單讀，固定照清單順序編號） */
+export function beastList(manifest) {
+  const out = BEASTS.map(b => ({ ...b }));
+  (manifest.drivers || []).forEach((id, i) => {
+    const m = manifest.models[id], d = m.dimensions, k = Math.min(1.3 / d[0], 1.86 / d[2]);   // 和 engine/drivers.js 站上車的縮放一樣
+    out.push({ code: '地表-' + String(i + 8).padStart(2, '0'), id: 'pet-' + id.split('_')[2].toLowerCase(), scene: 'earth', name: m.name, what: '動物駕駛', s: [1, 1], from: KENNEY, where: '站在礦車上，學生自己選（五個異次元也會跟著進去）；頒獎台也有', action: '站著不動（下面是模型內建、遊戲沒用到的動作）',
+      custom: 'driver', asset: id, preview: m.preview, size: d.map(v => v * k), clips: [['static', '站姿', '遊戲中'], ...(m.animations || []).filter(a => DRIVER_CLIPS[a]).map(a => [a, DRIVER_CLIPS[a], '遊戲沒用到'])] });
+  });
+  return out;
+}
+const beastLength = b => { const [x, y, z] = b.size || [0, 0, 0]; return b.axis === 'max' ? Math.max(x, y, z) : b.axis === 'y' ? y : z; };   // 縮放 1 時的長度
+export const beastRange = b => b.s.map(k => k * beastLength(b));
+export const metres = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
+
+const _box = new THREE.Box3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+
+export class Bestiary {
+  constructor(raceScene) {
+    this.S = raceScene; this.list = beastList(raceScene.manifest);
+    this.scene = new THREE.Scene(); this.scene.environment = raceScene.scene.environment;
+    this.hemi = new THREE.HemisphereLight(); this.sun = new THREE.DirectionalLight(); this.scene.add(this.hemi, this.sun);
+    this.camera = new THREE.PerspectiveCamera(34, 1, .05, 2000);
+    this.clock = { value: 0 }; this.time = 0; this.rate = 1; this.paused = false;
+    this.built = new Map(); this.current = null; this.many = false; this.showCart = true; this.clip = null; this.clipAt = 0;
+    this.grid = null; this.epoch = 0;
+    const own = o => o;   // 圖鑑開著就一直留著，不必登記釋放
+    this.ctx = { own, clock: this.clock, model: id => raceScene.store.cache.get(id) };
+    this.cart = raceScene.store.get(VEHICLES[1]).root.clone(true); this.cart.updateMatrixWorld(true);
+    const box = _box.setFromObject(this.cart), size = box.getSize(new THREE.Vector3());
+    this.cartSize = size; this.cartLow = box.min.y; this.scene.add(this.cart);
+    this.recentre();
+  }
+  recentre() { this.yaw = .85; this.pitch = .2; this.zoom = 1; }
+  look(dx, dy) { this.yaw -= dx; this.pitch = THREE.MathUtils.clamp(this.pitch + dy, -1.2, 1.45); }
+
+  /* 建立一隻（第一次看時才做），並量出長寬高 */
+  async build(b) {
+    if (this.built.has(b.id)) return this.built.get(b.id);
+    const job = (async () => {
+      if (b.load && !this.ctx.model(b.load)) await this.S.store.load([b.load]);
+      if (b.custom === 'driver') await this.S.store.load([b.asset]);
+      const o = b.custom ? this[b.custom](b) : this.plain(b);
+      o.root.visible = false; this.scene.add(o.root);
+      b.size ??= o.size; o.triangles = 0;
+      o.root.traverse(n => { if (n.isMesh) o.triangles += (n.geometry.index?.count ?? n.geometry.attributes.position.count) / 3; });
+      if (b.custom === 'driver') { o.triangles = 0; o.root.getObjectByName('AnimalDriver').traverse(n => { if (n.isMesh) o.triangles += (n.geometry.index?.count ?? n.geometry.attributes.position.count) / 3; }); }
+      return o;
+    })();
+    this.built.set(b.id, job);
+    job.catch(() => this.built.delete(b.id));
+    return job;
+  }
+  plain(b) {
+    const root = new THREE.Group(), n = b.crowd?.length || 1, tints = b.tints || ['#ffffff'], k = (b.s[0] + b.s[1]) / 2, parts = b.parts(this.ctx);
+    const box = new THREE.Box3(); for (const [g] of parts) { g.computeBoundingBox(); box.union(g.boundingBox); }
+    // 一群：遊戲裡大小不一、顏色混著出現
+    const place = Array.from({ length: n }, (_, i) => { const [x, y, z] = b.crowd?.[i] || [0, 0, 0]; return { x, y, z, s: i ? THREE.MathUtils.lerp(b.s[0], b.s[1], .5 + .5 * noise(i, 5)) : k, colour: tints[i % tints.length] }; });
+    const meshes = parts.map(([g, m]) => instanced(root, g, m, place, b.id, false));
+    const all = new THREE.Box3(); for (const p of place) { const one = scaled(box, p.s); one.translate(_v.set(p.x, p.y, p.z)); all.union(one); }
+    return { root, size: box.getSize(new THREE.Vector3()).toArray(), box: scaled(box, k), all, many: v => { for (const m of meshes) m.count = v ? n : 1; }, update: () => {} };
+  }
+  whale(b) {
+    const w = makeWhale(this.ctx.model(WHALE), this.ctx.own), k = (b.s[0] + b.s[1]) / 2, box = new THREE.Box3();
+    w.pose([['Idle', 0, 1]]); w.root.updateMatrixWorld(true);
+    w.root.traverse(n => { if (n.isSkinnedMesh) { const P = n.geometry.attributes.position; for (let i = 0; i < P.count; i++) box.expandByPoint(n.getVertexPosition(i, _v).applyMatrix4(n.matrixWorld)); } });
+    const root = new THREE.Group(); root.add(w.root); w.root.scale.setScalar(k);
+    return { root, size: box.getSize(new THREE.Vector3()).toArray(), box: scaled(box, k), many: () => {}, update: (t, clip, at) => {
+      if (clip === 'Swim') w.pose([['Swim', t * 1.5, 1]]);
+      else if (!clip || clip === 'cruise') { const glide = .5 + .5 * Math.sin(t * .21); w.pose([['Swim', t * .8, 1 - glide * .6], ['Idle', t * .8, glide * .6]]); }
+      else { const u = (t - at) % 6, on = THREE.MathUtils.smoothstep(u, 0, .4) * (1 - THREE.MathUtils.smoothstep(u, 4.4, 5)); w.pose([['Swim', t * .8, 1 - on], [clip, u, on, false]]); }   // 每 6 秒做一次
+    } };
+  }
+  eagle(b) {
+    const root = new THREE.Group(), sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture('🦅'), transparent: true })), h = 3.25; root.add(sprite);
+    return { root, size: [6.5, 6.5, .1], box: new THREE.Box3(new THREE.Vector3(-h, -h, -h), new THREE.Vector3(h, h, h)), many: () => {}, update: t => sprite.scale.set(6.5, 6.5 * (.78 + .22 * Math.sin(t * 22)), 1) };
+  }
+  driver(b) {
+    const root = new THREE.Group(), asset = this.S.store.get(b.asset), still = asset.animations.find(c => c.name === 'static');
+    const holder = createStandingDriver(asset.root, VEHICLES[1], { id: b.asset, staticClip: still }), model = holder.children[0], mixer = new THREE.AnimationMixer(model); root.add(holder);
+    const { min, max } = holder.userData.driver.bounds, box = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)); let now = null, action = null;
+    return { root, size: box.getSize(new THREE.Vector3()).toArray(), box, rides: true, many: () => {}, update: (t, clip, at) => {
+      clip ||= 'static';
+      if (clip !== now) { mixer.stopAllAction(); action = mixer.clipAction(asset.animations.find(c => c.name === clip)); action.play(); now = clip; }
+      action.time = clip === 'static' ? 0 : (t - at) % action.getClip().duration; mixer.update(0);
+    } };
+  }
+
+  light(id) {
+    const c = BEAST_SCENES[id]; this.scene.background = new THREE.Color(c.bg); this.scene.environmentIntensity = c.env;
+    this.hemi.color.set(c.hemi[0]); this.hemi.groundColor.set(c.hemi[1]); this.hemi.intensity = c.hemi[2];
+    this.sun.color.set(c.sun[0]); this.sun.intensity = c.sun[1]; this.sun.position.set(...c.sun.slice(2));
+  }
+  /* 換一隻來看；回傳 false = 載入途中又換了別隻 */
+  async show(b) {
+    const epoch = ++this.epoch, o = await this.build(b);
+    if (epoch !== this.epoch) return false;
+    if (this.current) this.current.o.root.visible = false;
+    this.current = { b, o }; this.clip = b.clips?.[0][0] || null; this.clipAt = this.time; this.many = false; this.recentre(); this.floor();
+    return true;
+  }
+  play(clip) { this.clip = clip; this.clipAt = this.time; }
+  floor() {
+    const { b, o } = this.current, L = Math.max(...(this.many && o.all || o.box).getSize(_v).toArray());
+    this.step = L < 12 ? 1 : L < 45 ? 5 : 10;
+    this.grid?.geometry.dispose(); this.grid?.removeFromParent();
+    const c = new THREE.Color(BEAST_SCENES[b.scene].floor);
+    this.grid = new THREE.GridHelper(this.step * 40, 40, c, c); this.grid.material.transparent = true; this.grid.material.opacity = .55; this.scene.add(this.grid);
+  }
+
+  /* 擺好一隻、鏡頭對準它，畫到目前的畫布區域 */
+  pose(b, o, t, clip, at, thumb) {
+    this.clock.value = t; o.update(t, clip, at); o.root.visible = true;
+    const mv = !thumb && b.move ? b.move(t) : {}, box = !thumb && this.many && o.all || o.box, size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    o.root.position.set(mv.x || 0, mv.y || 0, 0); o.root.quaternion.setFromEuler(_e.set(-(mv.pitch || 0), 0, 0));
+    const cart = !thumb && this.showCart || o.rides, low = o.rides ? this.cartLow : box.min.y - (b.fly ? Math.max(1.5, size.y * .5) : 0);
+    this.cart.visible = !!cart && (!thumb && this.showCart || !!thumb);
+    this.cart.position.set(o.rides ? 0 : box.min.x - this.cartSize.x / 2 - Math.max(1, size.x * .15), o.rides ? 0 : low - this.cartLow, 0);
+    if (this.grid) { this.grid.visible = !thumb; this.grid.position.set(0, low, -((t * (b.pace || 0)) % this.step)); }
+    const r = size.length() / 2 * (o.rides ? 1.35 : 1);
+    const cam = this.camera, fit = Math.tan(cam.fov * Math.PI / 360) * Math.min(1, cam.aspect), yaw = thumb ? .85 : this.yaw, pitch = thumb ? (b.fly && size.x > size.z ? .5 : .2) : this.pitch;
+    const d = r / fit * (thumb ? .92 : 1.12) / (thumb ? 1 : this.zoom);
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d).add(centre);
+    cam.lookAt(centre); cam.near = Math.max(.02, d / 200); cam.far = d * 30 + 400; cam.updateProjectionMatrix();
+  }
+  frame(dt) {
+    if (!this.current) return;
+    if (!this.paused) this.time += dt * this.rate;
+    const { S } = this, { b, o } = this.current, r = S.renderer, w = S.canvas.clientWidth, h = S.canvas.clientHeight;
+    this.light(b.scene); o.many(this.many); this.camera.aspect = w / Math.max(1, h);
+    this.pose(b, o, this.time, this.clip, this.clipAt, false);
+    r.setScissorTest(false); r.setViewport(0, 0, w, h); r.render(this.scene, this.camera);
+  }
+  /* 縮圖：借主畫布的一角畫一次，馬上抄到卡片上的小畫布（同一幀接著就會被大圖蓋掉） */
+  async thumb(b, canvas) {
+    const o = await this.build(b), r = this.S.renderer, shown = this.current?.o, w = Math.min(220, this.S.canvas.clientWidth), h = Math.round(w * canvas.height / canvas.width), k = r.getPixelRatio();
+    if (shown) shown.root.visible = false;
+    this.light(b.scene); o.many(false); this.camera.aspect = w / h;
+    const clock = this.clock.value; this.pose(b, o, .35, b.clips?.[0][0], 0, true);
+    r.setScissorTest(true); r.setScissor(0, 0, w, h); r.setViewport(0, 0, w, h); r.render(this.scene, this.camera); r.setScissorTest(false);
+    canvas.getContext('2d').drawImage(this.S.canvas, 0, this.S.canvas.height - h * k, w * k, h * k, 0, 0, canvas.width, canvas.height);
+    o.root.visible = false; if (shown) shown.root.visible = true;
+    this.clock.value = clock; this.frame(0);
+  }
+}
+const scaled = (box, k) => new THREE.Box3(box.min.clone().multiplyScalar(k), box.max.clone().multiplyScalar(k));

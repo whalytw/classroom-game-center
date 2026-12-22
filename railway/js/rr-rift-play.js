@@ -7,14 +7,14 @@
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr26';
-import { UP } from './rr-rift-kit.js?v=rr26';
-import { whaleGeometry } from './rr-deepsea.js?v=rr26';
-import { sauropodGeometry } from './rr-dino.js?v=rr26';
-import { balloonGeometry } from './rr-sky.js?v=rr26';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr26';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr26';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr27';
+import { UP } from './rr-rift-kit.js?v=rr27';
+import { whaleGeometry } from './rr-deepsea.js?v=rr27';
+import { DINO_LIFE } from './rr-dino.js?v=rr27';
+import { balloonGeometry } from './rr-sky.js?v=rr27';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr27';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr27';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr27';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -236,8 +236,7 @@ const EVENTS = {
   },
   /* 長頸龍：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去（軌道多高，牠就長多大） */
   dino(own) {
-    const geometry = sauropodGeometry(own);
-    const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#8fae6b', roughness: .8, flatShading: true }));
+    const [geometry, material] = DINO_LIFE.giant(own);
     return {
       ahead: 90, lead: 3.4, duration: 14,
       objects: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(geometry, material)); return [g]; },

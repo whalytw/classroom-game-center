@@ -3,7 +3,7 @@
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg11';
+import { THREE } from './bg-3d.js?v=bg12';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
@@ -15,7 +15,7 @@ let allPromise = null;
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg11', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg12', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });

@@ -7,7 +7,7 @@
    - 巨型標誌物：巨大的恐龍骨骸，軌道從肋骨底下穿過，脖子和頭骨垂到一旁、尾巴拖在另一旁
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr26';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr27';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -17,7 +17,7 @@ const SKIES = [
   { top: '#6c6f7c', mid: '#b9aa98', low: '#5a4f4a', fog: '#a89a8a', sun: '#ffcf9a' }    // 火山灰
 ];
 const LEAF = ['#4f8a2f', '#6a9a34', '#3f7a3a', '#7fa83c', '#5c8f45'];
-const DINO = ['#7d8f5a', '#8a7a58', '#6f8a7a', '#9a8460', '#6c7d4a', '#8f6f52'];
+export const DINO = ['#7d8f5a', '#8a7a58', '#6f8a7a', '#9a8460', '#6c7d4a', '#8f6f52'];
 const BONE = '#e6d8b8';
 
 /* ---------- 形狀 ---------- */
@@ -41,7 +41,7 @@ const FROND = {
 };
 const SWAY = 'vec3 io = vec3(instanceMatrix[3]); float sw = sin(clock * 1.2 + io.x * .07 + io.z * .05); transformed.x += sw * .05 * position.y * position.y; transformed.z += cos(clock * .9 + io.z * .06) * .03 * position.y * position.y;';
 
-export function sauropodGeometry(own) {
+function sauropodGeometry(own) {
   const parts = [new THREE.IcosahedronGeometry(1, 2).scale(3.2, 2.8, 5.5).translate(0, 8, 0)];
   for (const [x, z] of [[2, 3.2], [-2, 3.2], [2, -3.2], [-2, -3.2]]) parts.push(new THREE.CylinderGeometry(.95, .8, 7, 7).translate(x, 3.5, z));
   const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 9.5, 4.2), new THREE.Vector3(0, 13.5, 7.5), new THREE.Vector3(0, 17.5, 10.5), new THREE.Vector3(0, 19, 12.4)]);
@@ -67,6 +67,18 @@ function pterosaurGeometry(own) {
   };
   return merge([...parts, wing(1), wing(-1)], own, ['#ffffff', '#f0d890', '#c8644a', '#ffffff', '#ffffff']);
 }
+/* 會動的生物：[形狀, 材質]。遊戲場景與檢視工具的生物圖鑑共用 */
+export const DINO_LIFE = {
+  giant: own => [sauropodGeometry(own), own(new THREE.MeshStandardMaterial({ vertexColors: true, color: '#8fae6b', roughness: .8, flatShading: true }))],   // 主題大事件：把頭伸到軌道上方的巨大長頸龍
+  sauropod: (own, clock) => [sauropodGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true })), clock,
+      `float did = float(gl_InstanceID) * 1.3; float gait = clock * 1.7 + did;
+       if (position.y < 4.6) { float leg = sign(position.x) * sign(position.z); transformed.z += sin(gait + (leg > 0. ? 0. : 3.14159)) * (4.6 - position.y) * .22; }
+       if (position.z > 4.) { float nk = (position.z - 4.) / 9.5; transformed.x += sin(clock * .6 + did * 2.) * nk * nk * 1.8; transformed.y += sin(clock * 1.7 + did) * nk * .3; }
+       if (position.z < -5.) { float tk = (-5. - position.z) / 18.; transformed.x += sin(clock * 1.1 + did) * tk * tk * 2.4; }
+       transformed.y += abs(sin(gait)) * .18;`)],
+  pterosaur: (own, clock) => [pterosaurGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide, flatShading: true })), clock,
+    'float pp = float(gl_InstanceID) * 1.71; transformed.y += sin(clock * 5.2 + pp) * abs(position.x) * .38;')]
+};
 function conifer(own) {
   const parts = [new THREE.CylinderGeometry(.25, .4, 3, 6).translate(0, 1.5, 0)];
   for (let i = 0; i < 4; i++) parts.push(new THREE.ConeGeometry(2.2 - i * .45, 3, 8).translate(0, 3 + i * 1.9, 0));
@@ -280,32 +292,26 @@ export const dinoEnvironment = {
       const p = along((k + .2 + .6 * random()) / herdCount), s = random() < .5 ? -1 : 1;
       return { centre: new THREE.Vector3(p.x + s * between(70, 230), 0, p.z + between(-40, 40)), radius: between(40, 110), speed: between(1.2, 1.9) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(.8, 1.35) };
     });
-    const sauropods = new THREE.InstancedMesh(sauropodGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true })), clock,
-      `float did = float(gl_InstanceID) * 1.3; float gait = clock * 1.7 + did;
-       if (position.y < 4.6) { float leg = sign(position.x) * sign(position.z); transformed.z += sin(gait + (leg > 0. ? 0. : 3.14159)) * (4.6 - position.y) * .22; }
-       if (position.z > 4.) { float nk = (position.z - 4.) / 9.5; transformed.x += sin(clock * .6 + did * 2.) * nk * nk * 1.8; transformed.y += sin(clock * 1.7 + did) * nk * .3; }
-       if (position.z < -5.) { float tk = (-5. - position.z) / 18.; transformed.x += sin(clock * 1.1 + did) * tk * tk * 2.4; }
-       transformed.y += abs(sin(gait)) * .18;`), herd.length);
+    const sauropods = new THREE.InstancedMesh(...DINO_LIFE.sauropod(own, clock), herd.length);
     sauropods.name = 'Sauropods';
     sauropods.frustumCulled = false;
     { const c = new THREE.Color(); herd.forEach((d, i) => sauropods.setColorAt(i, c.set(pick(DINO)))); }
     scene.add(sauropods);
 
     /* ---- 翼龍：成群盤旋，另外每台車旁邊兩隻伴飛 ---- */
-    const flap = 'float pp = float(gl_InstanceID) * 1.71; transformed.y += sin(clock * 5.2 + pp) * abs(position.x) * .38;';
-    const pteroMaterial = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide, flatShading: true })), clock, flap);
+    const [pteroGeometry, pteroMaterial] = DINO_LIFE.pterosaur(own, clock);
     const flockCount = Math.round(THREE.MathUtils.clamp(length / 500, 4, 12)), perFlock = 6;
     const flocks = Array.from({ length: flockCount }, (_, k) => {
       const p = along((k + .3 + .4 * random()) / flockCount), s = random() < .5 ? -1 : 1;
       return { centre: new THREE.Vector3(p.x + s * between(30, 120), maxY + between(10, 60), p.z), radius: between(30, 70), speed: between(.12, .2) * (random() < .5 ? -1 : 1), phase: random() * TAU,
         birds: Array.from({ length: perFlock }, () => ({ offset: new THREE.Vector3(between(-8, 8), between(-3, 3), between(-8, 8)), wobble: random() * TAU, scale: between(1.4, 2.2) })) };
     });
-    const pteros = new THREE.InstancedMesh(pterosaurGeometry(own), pteroMaterial, flockCount * perFlock);
+    const pteros = new THREE.InstancedMesh(pteroGeometry, pteroMaterial, flockCount * perFlock);
     pteros.name = 'Pterosaurs';
     pteros.frustumCulled = false;
     { const c = new THREE.Color(); for (let i = 0; i < pteros.count; i++) pteros.setColorAt(i, c.set(pick(['#b9785a', '#a8845e', '#8f6a58', '#c08a5a']))); }
     scene.add(pteros);
-    const escorts = new Escorts(scene, pterosaurGeometry(own), pteroMaterial,
+    const escorts = new Escorts(scene, pteroGeometry, pteroMaterial,
       [{ side: -9, up: 5, ahead: 4, ph: 0, scale: 1.7, colour: '#c08a5a' }, { side: 10, up: 7, ahead: -3, ph: 2.1, scale: 1.9, colour: '#b9785a' }], 'PterosaurEscorts');
 
     /* ---- 每格畫面 ---- */

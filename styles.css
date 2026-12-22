@@ -57,6 +57,9 @@ input, select { width:100%; min-height:44px; border:1px solid var(--border); bor
 .linkrow { display:flex; gap:8px; align-items:stretch; }
 .linkrow input { flex:1; min-width:0; }
 .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+/* 檢視工具：房間卡右下角 */
+.viewer-btn { margin-left:auto; display:inline-flex; align-items:center; background:#6a3fd0; color:#fff; text-decoration:none; }
+.viewer-btn:hover { background:#5a32b8; }
 .qr-wrap { margin-top:12px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
 .qr { width:150px; min-height:150px; background:white; border:1px solid var(--border); padding:7px; }
 .muted { color:var(--muted); }

@@ -6,9 +6,9 @@
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr26';
-import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr26';
-import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr27';
+import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr27';
+import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr27';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -63,6 +63,10 @@ function birdGeometry(own) {
   const out = merge([g], own);
   return out;
 }
+
+/* 白鳥：[形狀, 材質]。遊戲場景與檢視工具的生物圖鑑共用 */
+export const skyBird = (own, clock) => [birdGeometry(own), animate(own(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .6, side: THREE.DoubleSide })), clock,
+  'float bp2 = float(gl_InstanceID) * 1.37; transformed.y += sin(clock * 7. + bp2) * abs(position.x) * .4;')];
 
 export const skyEnvironment = {
   build({ scene, tracks, world, own, random }) {
@@ -229,19 +233,18 @@ export const skyEnvironment = {
       }), balloons, 'Balloons', false);
 
     /* ---- 白鳥：成群盤旋，另外每台車旁邊兩隻伴飛 ---- */
-    const birdMaterial = animate(own(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .6, side: THREE.DoubleSide })), clock,
-      'float bp2 = float(gl_InstanceID) * 1.37; transformed.y += sin(clock * 7. + bp2) * abs(position.x) * .4;');
+    const [birdShape, birdMaterial] = skyBird(own, clock);
     const flockCount = Math.round(THREE.MathUtils.clamp(length / 300, 6, 20)), perFlock = 9;
     const flocks = Array.from({ length: flockCount }, (_, k) => {
       const p = along((k + .3 + .4 * random()) / flockCount), s = random() < .5 ? -1 : 1;
       return { centre: new THREE.Vector3(p.x + s * between(25, 110), p.y + (blocked(p.x, p.z, 0) ? between(30, 60) : between(-10, 40)), p.z), radius: between(18, 50), speed: between(.18, .3) * (random() < .5 ? -1 : 1), phase: random() * TAU,
         birds: Array.from({ length: perFlock }, () => ({ offset: new THREE.Vector3(between(-6, 6), between(-2, 2), between(-6, 6)), wobble: random() * TAU, scale: between(.9, 1.4) })) };
     });
-    const birds = new THREE.InstancedMesh(birdGeometry(own), birdMaterial, flockCount * perFlock);
+    const birds = new THREE.InstancedMesh(birdShape, birdMaterial, flockCount * perFlock);
     birds.name = 'Birds';
     birds.frustumCulled = false;
     scene.add(birds);
-    const escorts = new Escorts(scene, birdGeometry(own), birdMaterial,
+    const escorts = new Escorts(scene, birdShape, birdMaterial,
       [{ side: -7, up: 3.5, ahead: 3, ph: 0, scale: 1.6 }, { side: 8, up: 4.5, ahead: -2, ph: 1.9, scale: 1.4 }], 'BirdEscorts');
 
     /* ---- 每格畫面 ---- */

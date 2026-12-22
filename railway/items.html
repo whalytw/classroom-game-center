@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>礦車競速｜道具與異次元檢視工具</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr26">
-<link rel="stylesheet" href="css/rr-items.css?v=rr26">
+<title>礦車競速｜檢視工具（道具、異次元、生物圖鑑）</title>
+<link rel="stylesheet" href="css/rr-join.css?v=rr27">
+<link rel="stylesheet" href="css/rr-items.css?v=rr27">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-item-viewer.js?v=rr26"></script>
+<script type="module" src="js/rr-item-viewer.js?v=rr27"></script>
 </head>
 <body class="iv">
 <header class="iv-bar">
   <b>🎬 礦車競速檢視工具</b>
-  <div class="iv-seg" id="modeSeg"><button data-mode="items">🎴 道具卡效果</button><button data-mode="rift">🌌 異次元路線檢視</button></div>
+  <div class="iv-seg" id="modeSeg"><button data-mode="items">🎴 道具卡效果</button><button data-mode="rift">🌌 異次元路線檢視</button><button data-mode="zoo">🐾 生物圖鑑</button></div>
   <div class="iv-seg only-items" id="viewSeg"><button data-view="use">🙋 使用的人（平板）</button><button data-view="hit">🎯 被打到的人（平板）</button><button data-view="big">🖥️ 大螢幕三格</button></div>
   <div class="iv-seg only-items" id="rateSeg"><button data-rate="1">原速</button><button data-rate="0.5">0.5 倍</button><button data-rate="0.25">0.25 倍</button></div>
   <button id="camBtn" class="only-items">🎥 換鏡頭</button>
@@ -25,6 +25,9 @@
     <div id="mockQuiz" class="iv-quiz rj-quiz hidden"><p class="rj-prompt">（示範題目）數線上從 3 向左走 1 格，停在哪個數？</p><div class="rj-answers"><span>0</span><span>2</span><span>3</span><span>1</span></div></div>
     <div id="tourHud" class="iv-tourhud only-rift"><b id="hudSpeed">60</b><small>km/h</small><span id="hudAt"></span></div>
     <div class="iv-tourtip only-rift">按住滑鼠拖曳：轉鏡頭　滾輪：拉近拉遠　點兩下：鏡頭回正　空白鍵：暫停</div>
+    <div id="zooInfo" class="iv-zinfo only-zoo"></div>
+    <div class="iv-zbar only-zoo"><div id="zooClips" class="iv-seg"></div><button id="zooMany">👥 看一群</button><button id="zooCart">🛒 對照礦車</button><button id="zooSlow">🐢 慢動作</button><button id="zooPause">⏸ 暫停</button></div>
+    <button id="zooPrev" class="iv-zgo only-zoo" aria-label="上一隻">‹</button><button id="zooNext" class="iv-zgo next only-zoo" aria-label="下一隻">›</button>
     <div id="cover" class="iv-cover"><p>正在鋪設示範賽道…</p><small></small></div></div>
   <aside class="iv-side iv-tour only-rift">
     <h2>異次元主題</h2><div id="themes" class="iv-cards"></div>
@@ -33,6 +36,12 @@
     <h2>目前位置 <b id="atOut"></b></h2><input type="range" id="at" min="0" max="1000" step="1" value="0" aria-label="目前位置"><p class="iv-hint">拖曳可以直接跳到路線上任何一處；走到出口會從頭再走一遍。</p>
     <div class="iv-tourbtns"><button id="pauseBtn">⏸ 暫停</button><button id="againBtn">⏮ 從頭走</button><button id="seatBtn">🎥 跟在車後</button><button id="centreBtn">🎯 鏡頭回正</button><button id="diceBtn" class="wide">🎲 換一個代號（換風景）</button></div>
     <p class="iv-hint">代號 <b id="seedOut"></b>：同代號、同長度，看到的都一樣。<span id="seedNote"></span></p>
+  </aside>
+  <aside class="iv-side iv-zoo only-zoo">
+    <h2>場景</h2><div id="zooScenes" class="iv-chips"></div>
+    <h2>排序</h2><div class="iv-seg" id="zooSort"><button type="button" data-sort="down">長度：大 → 小</button><button type="button" data-sort="up">長度：小 → 大</button></div>
+    <p id="zooNote" class="iv-hint"></p>
+    <div id="zooList" class="iv-zlist"></div>
   </aside>
   <aside class="iv-side only-items">
     <h2>道具卡</h2><div id="cards" class="iv-cards"></div>

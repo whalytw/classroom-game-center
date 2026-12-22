@@ -8,8 +8,8 @@
    - 魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr26';
-import { makeWhale } from './rr-whale.js?v=rr26';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr27';
+import { makeWhale } from './rr-whale.js?v=rr27';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -21,9 +21,9 @@ const WATERS = {
   emerald:   { top: '#97e6b2', mid: '#1c6c56', deep: '#02211b' },
   silver:    { top: '#b4dff0', mid: '#3e7189', deep: '#0b1b26' }
 };
-const FISH_COLOURS = [['#ffd23f', '#ff9f1c'], ['#ff7b54', '#fff4e6'], ['#4cc9f0', '#4361ee'], ['#d6dde4', '#8a9aa8'],
+export const FISH_COLOURS = [['#ffd23f', '#ff9f1c'], ['#ff7b54', '#fff4e6'], ['#4cc9f0', '#4361ee'], ['#d6dde4', '#8a9aa8'],
   ['#f72585', '#ffc8dd'], ['#80ed99', '#38a3a5'], ['#ffb703', '#219ebc']];
-const JELLY_COLOURS = ['#ff8ad8', '#b98bff', '#7ee8fa', '#ffb38a', '#9dffcf', '#ffe66d'];
+export const JELLY_COLOURS = ['#ff8ad8', '#b98bff', '#7ee8fa', '#ffb38a', '#9dffcf', '#ffe66d'];
 const KELP_COLOURS = ['#3f8f3a', '#5f8f2a', '#86782a', '#2f6f4f', '#4f9a52'];
 const CORAL_COLOURS = ['#ff9f68', '#ff70a6', '#c77dff', '#ff595e', '#ffca3a', '#f4a261', '#4dd6c4'];
 const ROCK_COLOURS = ['#6f6a62', '#5d6470', '#7d725f', '#4f5a5e'];
@@ -95,6 +95,31 @@ function turtleGeometry(own) {
   const fins = [[1, .62], [-1, .62], [1, -.75], [-1, -.75]].map(([s, z]) => new THREE.BoxGeometry(z > 0 ? 1.4 : .7, .08, z > 0 ? .45 : .35).translate(s * (z > 0 ? 1.25 : .85), -.02, z));
   return merge([shell, belly, head, ...fins], own, ['#5f7d3a', '#c8c48a', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e', '#a8b56e']);
 }
+
+/* 會動的生物：[形狀, 材質]。遊戲場景與檢視工具的生物圖鑑共用，改這裡兩邊一起變 */
+const lively = (own, options) => own(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, ...options }));
+const JELLY_BOB = 'float jp = float(gl_InstanceID) * 2.39; float jb = sin(clock * .55 + jp) * .45;';
+export const SEA_LIFE = {
+  fish: (own, clock) => [fishGeometry(own), animate(lively(own, { roughness: .45, metalness: .25 }), clock,
+    'float fp = float(gl_InstanceID) * 1.618; transformed.x += sin(clock * 9. + fp) * .14 * smoothstep(.15, -.5, position.z);')],
+  dolphin: (own, clock) => [dolphinGeometry(own), animate(lively(own, { roughness: .35, metalness: .1 }), clock,
+    'float dp = float(gl_InstanceID) * 1.9; float dt = smoothstep(0., -1.4, position.z); transformed.y += sin(clock * 6. + dp) * .2 * dt * dt;')],
+  turtle: (own, clock) => [turtleGeometry(own), animate(lively(own, { roughness: .6 }), clock,
+    'float tp = float(gl_InstanceID) * 2.3; float fl = smoothstep(.7, 1.6, abs(position.x)); transformed.y += sin(clock * 2.4 + tp + (position.z > 0. ? 0. : 1.6)) * .45 * fl;')],
+  jellyBell: (own, clock) => [own(new THREE.LatheGeometry([[0, 1], [.42, .96], [.78, .78], [.98, .45], [1.04, .12], [.88, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 12)),
+    animate(own(new THREE.MeshStandardMaterial({ transparent: true, opacity: .62, roughness: .25, side: THREE.DoubleSide, depthWrite: false })), clock,
+      `${JELLY_BOB} float pulse = sin(clock * 2.1 + jp); transformed.xz *= 1. + .15 * pulse; transformed.y *= 1. - .1 * pulse; transformed.y += jb;`,
+      { body: 'totalEmissiveRadiance += vColor.rgb * .55;' })],
+  jellyTentacles: (own, clock) => {
+    const ribbons = [];
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU, r = i === 6 ? 0 : .55;
+      ribbons.push(new THREE.PlaneGeometry(.13, 3.4, 1, 10).translate(0, -1.75, 0).rotateY(a).translate(Math.cos(a) * r, .05, Math.sin(a) * r));
+    }
+    return [merge(ribbons, own), animate(own(new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })), clock,
+      `${JELLY_BOB} float hang = -position.y; transformed.x += sin(hang * 1.8 - clock * 2.4 + jp) * .16 * hang; transformed.z += cos(hang * 1.4 - clock * 2. + jp) * .11 * hang; transformed.y += jb;`)];
+  }
+};
 
 /* ---------- 巨型標誌物：斷成兩截的海盜沉船（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
    船橫躺在軌道上，中間的軌道從斷口穿過，兩旁的軌道直接撞穿船身；船艙裡有寶藏 ---------- */
@@ -291,19 +316,8 @@ export const deepSeaEnvironment = {
       const p = along(random()), side = random() < .5 ? -1 : 1;
       return { x: p.x + side * between(7, 50), y: p.y + between(-14, 20), z: p.z + between(-20, 20), s: between(1.1, 3), ry: random() * TAU, colour: pick(JELLY_COLOURS) };
     });
-    const bob = 'float jp = float(gl_InstanceID) * 2.39; float jb = sin(clock * .55 + jp) * .45;';
-    instanced(scene, own(new THREE.LatheGeometry([[0, 1], [.42, .96], [.78, .78], [.98, .45], [1.04, .12], [.88, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 12)),
-      animate(own(new THREE.MeshStandardMaterial({ transparent: true, opacity: .62, roughness: .25, side: THREE.DoubleSide, depthWrite: false })), clock,
-        `${bob} float pulse = sin(clock * 2.1 + jp); transformed.xz *= 1. + .15 * pulse; transformed.y *= 1. - .1 * pulse; transformed.y += jb;`,
-        { body: 'totalEmissiveRadiance += vColor.rgb * .55;' }), jellies, 'JellyBells', false);
-    const ribbons = [];
-    for (let i = 0; i < 7; i++) {
-      const a = i / 7 * TAU, r = i === 6 ? 0 : .55;
-      ribbons.push(new THREE.PlaneGeometry(.13, 3.4, 1, 10).translate(0, -1.75, 0).rotateY(a).translate(Math.cos(a) * r, .05, Math.sin(a) * r));
-    }
-    instanced(scene, merge(ribbons, own), animate(own(new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })), clock,
-      `${bob} float hang = -position.y; transformed.x += sin(hang * 1.8 - clock * 2.4 + jp) * .16 * hang; transformed.z += cos(hang * 1.4 - clock * 2. + jp) * .11 * hang; transformed.y += jb;`),
-      jellies, 'JellyTentacles', false);
+    instanced(scene, ...SEA_LIFE.jellyBell(own, clock), jellies, 'JellyBells', false);
+    instanced(scene, ...SEA_LIFE.jellyTentacles(own, clock), jellies, 'JellyTentacles', false);
 
     /* ---- 魚群 ---- */
     const schoolCount = Math.round(THREE.MathUtils.clamp(length / 85, 12, 60)), perSchool = 22;
@@ -319,8 +333,7 @@ export const deepSeaEnvironment = {
         }))
       };
     });
-    const fish = new THREE.InstancedMesh(fishGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25, flatShading: true, side: THREE.DoubleSide })), clock,
-      'float fp = float(gl_InstanceID) * 1.618; transformed.x += sin(clock * 9. + fp) * .14 * smoothstep(.15, -.5, position.z);'), schoolCount * perSchool);
+    const fish = new THREE.InstancedMesh(...SEA_LIFE.fish(own, clock), schoolCount * perSchool);
     fish.name = 'FishSchools';
     fish.frustumCulled = false;
     { const c = new THREE.Color(); let i = 0; for (const s of schools) for (const f of s.fish) fish.setColorAt(i++, c.set(f.colour)); }
@@ -343,11 +356,9 @@ export const deepSeaEnvironment = {
     if (whaleMesh) { whaleMesh.name = 'Whales'; whaleMesh.frustumCulled = false; scene.add(whaleMesh); }
 
     /* ---- 伴游：每台車左邊三隻海豚、右邊一隻海龜 ---- */
-    const dolphins = new Escorts(scene, dolphinGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .1, flatShading: true, side: THREE.DoubleSide })), clock,
-      'float dp = float(gl_InstanceID) * 1.9; float dt = smoothstep(0., -1.4, position.z); transformed.y += sin(clock * 6. + dp) * .2 * dt * dt;'),
+    const dolphins = new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
       [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
-    const turtles = new Escorts(scene, turtleGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, flatShading: true, side: THREE.DoubleSide })), clock,
-      'float tp = float(gl_InstanceID) * 2.3; float fl = smoothstep(.7, 1.6, abs(position.x)); transformed.y += sin(clock * 2.4 + tp + (position.z > 0. ? 0. : 1.6)) * .45 * fl;'),
+    const turtles = new Escorts(scene, ...SEA_LIFE.turtle(own, clock),
       [{ side: 8.5, up: -1.2, ahead: 2, ph: .5, scale: 1.7 }], 'SeaTurtles');
 
     /* ---- 每格畫面 ---- */

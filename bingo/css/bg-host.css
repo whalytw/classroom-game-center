@@ -57,7 +57,6 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-chipbtn { border: 1px solid var(--line); background: #1a2e4b; border-radius: 99px; padding: 2px 10px; font-size: .82rem; }
 .bh-hint { color: var(--dim); font-size: .8rem; line-height: 1.5; }
 .bh-hint b { color: var(--gold); }
-.bh-link { color: #8fd0ff; font-size: .85rem; }
 .bh-est { padding: 8px 10px; border-radius: 10px; background: #13294a; font-size: .92rem; }
 .bh-est b { color: var(--gold); font-size: 1.15rem; }
 .bh-est small { display: block; color: var(--dim); font-size: .78rem; }

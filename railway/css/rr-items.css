@@ -57,8 +57,8 @@ body.iv { height: 100vh; display: flex; flex-direction: column; overflow: hidden
 @keyframes rh-hit { 0% { opacity: 0; transform: translateX(-50%) scale(2.2); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 20% { transform: translateX(-50%) scale(1.12) rotate(-4deg); } 28% { transform: translateX(-50%) scale(1) rotate(3deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px); } }
 .rh-itempop.hit.charge b, .rh-itempop.hit.warp b, .rh-itempop.hit.double b, .rh-itempop.hit.mirror b, .rh-itempop.hit.reflect b { -webkit-text-stroke: 2px #1d7a3a; }
 /* 異次元路線檢視 */
-body.iv:not(.rift) .only-rift, body.iv.rift .only-items { display: none !important; }
-body.rift #scene { cursor: grab; touch-action: none; } body.rift #scene.drag { cursor: grabbing; }
+body.iv:not(.rift) .only-rift, body.iv:not(.zoo) .only-zoo, body.iv.rift .only-items, body.iv.zoo .only-items { display: none !important; }
+body:is(.rift, .zoo) #scene { cursor: grab; touch-action: none; } body:is(.rift, .zoo) #scene.drag { cursor: grabbing; }
 .iv-tour h2 b { float: right; color: var(--gold); font-variant-numeric: tabular-nums; }
 .iv-tour .iv-seg button { flex: 1; border: 0; padding: .6em 0; font-weight: 800; background: #2b4a72; color: #fff; }
 .iv-tour .iv-seg button.on { background: var(--gold); color: #2b1d00; }
@@ -74,3 +74,24 @@ body.rift #scene { cursor: grab; touch-action: none; } body.rift #scene.drag { c
 .iv-tourtip { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; padding: 5px 14px; border-radius: 999px; background: #0c1626b0; font-size: .9rem; white-space: nowrap; pointer-events: none; }
 @media (max-width: 900px) { .iv-tourtip { display: none; } .iv-tourhud { left: 8px; top: 8px; padding: 2px 10px; font-size: .85rem; } .iv-tourhud b { font-size: 1.3rem; } }
 @media (max-width: 560px) { .iv-bar { padding: 6px 10px; gap: 6px; } .iv-bar > b { font-size: 1rem; } .iv-bar button { padding: .4em .6em; font-size: .85rem; } .iv-cards { grid-template-columns: repeat(2, 1fr); } .iv-foot { font-size: .8rem; padding: 6px 10px; } }
+/* 生物圖鑑 */
+.iv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.iv-chips button { border: 2px solid color-mix(in srgb, var(--c, #4d8dff) 60%, transparent); border-radius: 999px; padding: .35em .8em; background: color-mix(in srgb, var(--c, #4d8dff) 16%, #13233b); color: #fff; font-weight: 800; }
+.iv-chips button.on { border-color: #fff; background: color-mix(in srgb, var(--c, #4d8dff) 45%, #13233b); }
+.iv-chips small { opacity: .75; }
+.iv-zoo .iv-seg button { flex: 1; border: 0; padding: .55em 0; font-weight: 800; background: #2b4a72; color: #fff; }
+.iv-zoo .iv-seg button.on, .iv-zbar button.on { background: var(--gold); color: #2b1d00; }
+.iv-zlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.iv-zlist button { display: block; padding: 0 0 7px; overflow: hidden; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); background: #13233b; color: #fff; text-align: center; }
+.iv-zlist button.on { border-color: #fff; box-shadow: 0 0 16px var(--c); }
+.iv-zlist canvas, .iv-zlist img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: color-mix(in srgb, var(--c) 30%, #13233b); }
+.iv-zlist b { display: block; margin-top: 5px; line-height: 1.3; } .iv-zlist span { color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; } .iv-zlist small { display: block; color: #9fb6d6; }
+.iv-zinfo { position: absolute; left: 14px; top: 12px; z-index: 3; width: min(330px, 46%); padding: 10px 14px; border-radius: 14px; background: #0c1626d9; line-height: 1.5; }
+.iv-zinfo h3 { margin: 0; font-size: 1.45rem; line-height: 1.3; } .iv-zinfo em { font-style: normal; color: #9fb6d6; font-weight: 700; }
+.iv-zinfo strong { display: block; margin: 2px 0 6px; color: var(--gold); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.iv-zinfo dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: .92rem; } .iv-zinfo dt { color: #9fb6d6; white-space: nowrap; } .iv-zinfo dd { margin: 0; }
+.iv-zinfo button { margin-top: 8px; border: 0; border-radius: 10px; padding: .5em .9em; font-weight: 800; background: #2b4a72; color: #fff; }
+.iv-zbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); }
+.iv-zbar button { border: 0; border-radius: 10px; padding: .55em .9em; font-weight: 800; background: #2b4a72ee; color: #fff; } .iv-zbar .iv-seg { flex-wrap: wrap; } .iv-zbar .iv-seg:empty { display: none; } .iv-zbar .iv-seg button { border-radius: 0; } .iv-zbar small { opacity: .75; font-weight: 700; }
+.iv-zgo { position: absolute; top: 12px; right: 62px; z-index: 3; width: 42px; height: 42px; border: 0; border-radius: 12px; background: #0c1626d9; color: #fff; font-size: 1.9rem; line-height: 1; } .iv-zgo.next { right: 12px; }
+@media (max-width: 900px) { .iv-zlist { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } .iv-zinfo { width: auto; max-width: 74%; padding: 6px 10px; } .iv-zinfo h3 { font-size: 1.05rem; } .iv-zinfo strong { font-size: 1rem; margin: 0; } .iv-zinfo dl { display: none; } .iv-zbar { gap: 5px; } .iv-zbar button { padding: .35em .6em; font-size: .85rem; } }

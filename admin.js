@@ -364,6 +364,7 @@ function renderRooms(rooms) {
         </select>
         <button class="btn success extend-btn">延長</button>
         <button class="btn danger close-btn">立即關閉</button>
+        ${gameConfig?.viewer ? `<a class="btn viewer-btn" href="${safeText(baseUrl(gameConfig.viewer.page))}" target="_blank" rel="noopener">${safeText(gameConfig.viewer.label)}</a>` : ''}
       </div>`;
     const qr = el.querySelector('.qr');
     if (window.QRCode) new QRCode(qr, { text: studentUrl, width: 134, height: 134 });

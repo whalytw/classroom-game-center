@@ -3,8 +3,8 @@
    ItemFx：道具在 3D 場景裡的樣子（平板、大螢幕共用）。要畫什麼全部由 TeamRace 的 visual／flights 時間線決定，
            所以每台機器看到的一樣，重新整理也接得上。 */
 import * as THREE from 'three';
-import { Pool } from './rr-fx.js?v=rr26';
-import { ITEM_SHOW, PEEL_AHEAD } from './rr-lane.js?v=rr26';
+import { Pool } from './rr-fx.js?v=rr27';
+import { ITEM_SHOW, PEEL_AHEAD } from './rr-lane.js?v=rr27';
 
 export const ITEMS = {
   mushroom: { icon: '🍄', name: '火箭蘑菇', desc: '從目前速度再快 15 km/h，持續 3 秒', aim: 'self' },
@@ -81,7 +81,7 @@ const boltTexture = () => canvasTexture(128, 512, g => {
   g.lineJoin = 'round'; g.shadowColor = '#7fc4ff'; g.shadowBlur = 22; g.strokeStyle = '#ffffff';
   const main = line(64, 0, 0, 17, 9); for (const i of [4, 8, 11]) line(...main[i], Math.random() < .5 ? -7 : 7, 4, 4);
 });
-const emojiTexture = ch => canvasTexture(128, 128, g => { g.font = '100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70); });
+export const emojiTexture = ch => canvasTexture(128, 128, g => { g.font = '100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70); });
 const x2Texture = () => canvasTexture(128, 128, g => {   // 雙倍時間：車頂的 ×2
   g.font = '900 78px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const l = g.createLinearGradient(0, 30, 0, 100); l.addColorStop(0, '#fff7c0'); l.addColorStop(1, '#ffa000');

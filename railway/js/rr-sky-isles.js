@@ -5,7 +5,7 @@
    島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr26';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr27';
 
 const { lerp, clamp } = THREE.MathUtils;
 const LANE_GAP = 24, SQUASH = .8;
@@ -58,6 +58,51 @@ function heightField(pos, index, half, cell) {
   };
 }
 
+/* 把 split(兩端點) 說要切的邊從中間切開，重複到夠細為止。只看邊的兩端，所以相鄰的三角形一定切在同一點，不會裂開 */
+function refine(g, pos, split, done) {
+  const attrs = Object.entries(g.attributes).map(([name, a]) => ({ name, size: a.itemSize, normalized: a.normalized, type: a.array.constructor, list: Array.from({ length: a.count * a.itemSize }, (_, i) => a.array[a.isInterleavedBufferAttribute ? Math.floor(i / a.itemSize) * a.data.stride + a.offset + i % a.itemSize : i]) }));
+  const P = Array.from(pos); let index = Array.from(g.index.array);
+  for (let pass = 0; pass < 6; pass++) {
+    const middle = new Map(), next = [], half = (a, b) => {
+      const key = a < b ? a * 4194304 + b : b * 4194304 + a; let m = middle.get(key);
+      if (m !== undefined) return m;
+      m = -1;
+      if (split(P[a * 3], P[a * 3 + 1], P[a * 3 + 2], P[b * 3], P[b * 3 + 1], P[b * 3 + 2])) {
+        m = P.length / 3;
+        for (let k = 0; k < 3; k++) P.push((P[a * 3 + k] + P[b * 3 + k]) / 2);
+        for (const t of attrs) for (let k = 0; k < t.size; k++) t.list.push((t.list[a * t.size + k] + t.list[b * t.size + k]) / 2);
+      }
+      middle.set(key, m); return m;
+    };
+    for (let t = 0; t < index.length; t += 3) {
+      let a = index[t], b = index[t + 1], c = index[t + 2], ab = half(a, b), bc = half(b, c), ca = half(c, a);
+      const n = (ab >= 0) + (bc >= 0) + (ca >= 0);
+      if (n === 0) { next.push(a, b, c); continue; }
+      if (n === 3) { next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); continue; }
+      while (n === 1 ? ab < 0 : ca >= 0) [a, b, c, ab, bc, ca] = [b, c, a, bc, ca, ab];   // 轉到固定的樣子：切一邊時是 ab，切兩邊時是 ab、bc
+      if (n === 1) next.push(a, ab, c, ab, b, c); else next.push(ab, b, bc, a, ab, bc, a, bc, c);
+    }
+    const same = next.length === index.length; index = next;
+    if (same) break;
+  }
+  for (const t of attrs) g.setAttribute(t.name, new THREE.BufferAttribute(new t.type(t.list), t.size, t.normalized));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1));
+  done(Float32Array.from(P));
+}
+/* 動過的頂點重算法線；貼圖接縫兩側的頂點位置相同，要一起算才不會看到一條線 */
+function smoothNormals(g, P, N, moved) {
+  const idx = g.index.array, key = i => Math.round(P.getX(i) * 500) + ',' + Math.round(P.getY(i) * 500) + ',' + Math.round(P.getZ(i) * 500), sum = new Map();
+  for (let i = 0; i < moved.length; i++) if (moved[i]) sum.set(key(i), new THREE.Vector3());
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < idx.length; t += 3) {
+    if (!moved[idx[t]] && !moved[idx[t + 1]] && !moved[idx[t + 2]]) continue;
+    a.fromBufferAttribute(P, idx[t]); b.fromBufferAttribute(P, idx[t + 1]).sub(a); c.fromBufferAttribute(P, idx[t + 2]).sub(a); b.cross(c);
+    for (let k = 0; k < 3; k++) sum.get(key(idx[t + k]))?.add(b);
+  }
+  for (let i = 0; i < moved.length; i++) if (moved[i]) { const n = sum.get(key(i)); if (n.lengthSq() > 0) { a.copy(n).normalize(); N.setXYZ(i, a.x, a.y, a.z); } }
+  N.needsUpdate = P.needsUpdate = true;
+}
+
 /* 模型包裡某個名字的所有零件：[{ geometry, material }]，座標已經套好 */
 function partsOf(root, name) {
   const node = root.getObjectByName(name), out = [];
@@ -71,9 +116,10 @@ export function skyIsland({ scene, own, tracks, model }) {
   const L = tracks[0].length, D = clamp(L * .36, 330, 760), s = D / 400, sy = s * SQUASH;
 
   /* 島上座標的模型頂點（轉半圈，讓瀑布那一側朝前） */
-  const P = part.geometry.getAttribute('position'), index = part.geometry.index.array, v = new THREE.Vector3(), pos = new Float32Array(P.count * 3);
+  const P = part.geometry.getAttribute('position'), v = new THREE.Vector3(), first = new Float32Array(P.count * 3);
+  let pos = first;
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(part.matrix); pos[i * 3] = -v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = -v.z; }
-  const raw = heightField(pos, index, 202, 2);
+  const raw = heightField(pos, part.geometry.index.array, 202, 2);
 
   /* ---- 路線 ---- */
   const zIn = L * .14, cz = zIn - FRONT * s, zOut = cz + BACK * s, cx = -30 * s;
@@ -139,21 +185,45 @@ export function skyIsland({ scene, own, tracks, model }) {
     };
   });
 
-  /* ---- 島的模型：軌道兩旁高出來的地方往下切成路塹，不會擋到車子 ---- */
+  /* ---- 島的模型：地形順著軌道墊高、削低，讓軌道直接鋪在草地上 ---- */
   const laneAt = (i, z) => ({ x: centre(z) + (i - mid) * gap, y: onLane(i, z) });
-  const g = own(part.geometry.clone()), edit = g.getAttribute('position'), inverse = new THREE.Matrix4().copy(part.matrix).invert();
-  for (let i = 0; i < P.count; i++) {
-    const x = cx + s * pos[i * 3], z = cz + s * pos[i * 3 + 2]; let y = oy + sy * pos[i * 3 + 1];
-    if (z < zIn - 20 || z > zOut + 20) continue;
-    const before = y;
-    for (let k = 0; k < tracks.length; k++) {
-      const p = laneAt(k, z), c = 1 / Math.hypot(1, slope(centre, z, 1)), d = Math.abs(x - p.x) * c;
-      if (y > p.y - 25 * s) y = Math.min(y, p.y - .9 + Math.max(0, d - 5 - 4 * s) * .95);
+  const g = own(part.geometry.clone()), inverse = new THREE.Matrix4().copy(part.matrix).invert();
+  const railAt = (i, z) => { const pts = tracks[i].points, f = clamp(z / Z, 0, 1) * N, j = Math.min(N - 1, Math.floor(f)), a = pts[j], b = pts[j + 1]; return { x: lerp(a.x, b.x, f - j), y: lerp(a.y, b.y, f - j) }; };
+  /* 某一點最後的地面高度。y0 是原本的高度；最外側軌道以外慢慢接回原本的地形，太高的山壁切成路塹，太低的地方堆成緩坡 */
+  const FLATTEN = 3.2, FOOT = 2 + 4 * s;
+  const shape = (x, z, y0) => {
+    const c = 1 / Math.hypot(1, slope(centre, z, 1)), rails = tracks.map((_, i) => railAt(i, z)).sort((a, b) => a.x - b.x), last = rails.length - 1, bed = p => p.y - .5;
+    const k = rails.findIndex(p => p.x > x);
+    if (k > 0) {   // 兩條軌道之間：平順地從這條接到那條
+      const a = rails[k - 1], b = rails[k], w = (b.x - a.x) * c, t = ((x - a.x) * c - FLATTEN) / Math.max(1, w - 2 * FLATTEN);
+      return lerp(bed(a), bed(b), THREE.MathUtils.smoothstep(t, 0, 1));
     }
-    if (y === before) continue;
-    pos[i * 3 + 1] = (y - oy) / sy;
+    const p = k === 0 ? rails[0] : rails[last], e = Math.max(0, Math.abs(x - p.x) * c - FLATTEN);
+    const up = .16 * Math.min(e, FOOT) + .95 * Math.max(0, e - FOOT), down = .26 * e + .02 * e * e;
+    return clamp(y0, bed(p) - down, bed(p) + up);
+  };
+  const inside = z => z > zIn - 20 && z < zOut + 20;
+  refine(g, pos, (ax, ay, az, bx, by, bz) => {   // 軌道附近的三角形切細到 3.6 公尺以下，地面才能貼著軌道走
+    const x = cx + s * (ax + bx) / 2, z = cz + s * (az + bz) / 2;
+    if (!inside(z) || Math.abs(x - centre(z)) > mid * gap + 10 || Math.hypot(s * (ax - bx), sy * (ay - by), s * (az - bz)) < 3.6) return false;
+    return ay > raw(ax, az) - 3 && by > raw(bx, bz) - 3;   // 只切最上面那一層
+  }, out => { pos = out; });
+  const edit = g.getAttribute('position'), normal = g.getAttribute('normal'), moved = new Uint8Array(edit.count);
+  for (let i = 0; i < edit.count; i++) {
+    const x = cx + s * pos[i * 3], z = cz + s * pos[i * 3 + 2], y = oy + sy * pos[i * 3 + 1];
+    if (!inside(z)) continue;
+    let to = shape(x, z, y);
+    if (to > y) {   // 墊高：只動最上面那一層（島的底面不動）；島的邊緣（懸崖）不要硬拉起來
+      const top = raw(pos[i * 3], pos[i * 3 + 2]);
+      if (Number.isNaN(top) || pos[i * 3 + 1] < top - 3) continue;
+      const rim = Math.min(z - zIn, zOut - z);
+      if (rim < 15) to = lerp(to, y, THREE.MathUtils.smoothstep(to - y, 5, 12));
+    }
+    if (Math.abs(to - y) < .01) continue;
+    pos[i * 3 + 1] = (to - oy) / sy; moved[i] = 1;
     v.set(-pos[i * 3], pos[i * 3 + 1], -pos[i * 3 + 2]).applyMatrix4(inverse); edit.setXYZ(i, v.x, v.y, v.z);
   }
+  smoothNormals(g, edit, normal, moved);
   g.computeBoundingSphere();
   const material = own(part.material.clone());
   material.side = THREE.FrontSide; material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = .12;
@@ -162,10 +232,10 @@ export function skyIsland({ scene, own, tracks, model }) {
   mesh.matrix.makeTranslation(cx, oy, cz).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(s, sy, s)).multiply(part.matrix);
   mesh.matrixWorld.copy(mesh.matrix);
   scene.add(mesh);
-  const field = heightField(pos, index, 202, 1.5);
+  const field = heightField(pos, g.index.array, 202, 1);
   const ground = (x, z) => oy + sy * field((x - cx) / s, (z - cz) / s);
 
-  /* ---- 路基：碎石堤，兩側斜坡接到草地 ---- */
+  /* ---- 路基：薄薄一層碎石，直接接到草地 ---- */
   const position = [], colour = [], tri = [], c = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), right = new THREE.Vector3(), f = {};
   for (const track of tracks) {
     let last = -1;
@@ -178,7 +248,7 @@ export function skyIsland({ scene, own, tracks, model }) {
       const base = position.length / 3, flat = Math.hypot(right.x, right.z);
       for (const side of [-1, 1]) {
         const ex = f.x + right.x * 2 * side, ey = f.y - .04 + right.y * 2 * side, ez = f.z + right.z * 2 * side;
-        const under = ground(ex + right.x * 2 * side, ez + right.z * 2 * side), deep = ey - under + 1, drop = deep < 9 ? Math.max(.8, deep) : 1.6;   // 懸崖邊不要伸出長長的斜坡
+        const under = ground(ex + right.x * 2 * side, ez + right.z * 2 * side), deep = ey - under + .25, drop = deep < 6 ? Math.max(.45, deep) : 1.6;   // 懸崖邊不要伸出長長的斜坡
         const foot = [ex + right.x / flat * drop * side, ey - drop, ez + right.z / flat * drop * side], top = [ex, ey, ez];
         for (const [p, tint] of side < 0 ? [[foot, '#7d8f4c'], [top, '#a39a8a']] : [[top, '#a39a8a'], [foot, '#7d8f4c']]) { position.push(...p); c.set(tint); colour.push(c.r, c.g, c.b); }
       }
@@ -238,6 +308,18 @@ function glowShroom(own) {   // 會發光的巨菇
   return merge(parts, own, colours);
 }
 
+/* 島上的模型：[[形狀, 材質], …]（一個模型可能有好幾塊）。遊戲場景與檢視工具的生物圖鑑共用 */
+const BREATHE = 'float bi = float(gl_InstanceID) * 1.9; transformed.y *= 1. + .018 * sin(clock * 2.1 + bi); transformed.x += sin(clock * .9 + bi) * .02 * position.y;';
+export const islandParts = (model, name, own, clock, sway = null) => partsOf(model.root, name).map(p => {
+  const m = own(p.material.clone()); m.side = THREE.DoubleSide; if (!m.emissiveMap) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .14; }
+  return [own(p.geometry.clone().applyMatrix4(p.matrix)), sway ? animate(m, clock, sway) : m];
+});
+export const islandBeast = (model, name, own, clock) => islandParts(model, name, own, clock, BREATHE);
+export const phoenixParts = (model, own, clock) => partsOf(model.root, 'Phoenix').map(p => {
+  const m = own(p.material.clone()); m.side = THREE.DoubleSide; m.emissive.set('#ff8a3a'); m.emissiveMap = m.map; m.emissiveIntensity = .5;
+  return [own(p.geometry.clone().applyMatrix4(p.matrix).translate(0, -1.2, 0)), animate(m, clock, 'transformed.y += sin(clock * 3.2 + float(gl_InstanceID)) * max(0., abs(position.x) - .25) * .55;')];
+});
+
 export function plantIsland({ scene, own, isle, model, random, clock }) {
   const between = (a, b) => a + (b - a) * random(), taken = [];
   /* 找位置：離最近的軌道 near～far 公尺、地面夠平、不在河裡、不擠在一起 */
@@ -256,20 +338,14 @@ export function plantIsland({ scene, own, isle, model, random, clock }) {
     return out;
   };
   const many = clamp(isle.s, .8, 1.7), n = k => Math.round(k * many);
-  const put = (name, items, sway = null) => {
-    for (const p of partsOf(model.root, name)) {
-      const m = own(p.material.clone()); m.side = THREE.DoubleSide; if (!m.emissiveMap) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .14; }
-      instanced(scene, own(p.geometry.clone().applyMatrix4(p.matrix)), sway ? animate(m, clock, sway) : m, items, 'Sky' + name);
-    }
-  };
+  const put = (name, items, sway = null) => { for (const p of islandParts(model, name, own, clock, sway)) instanced(scene, ...p, items, 'Sky' + name); };
   // 動物、蘑菇屋先放（要在軌道旁看得清楚的地方），臉大致朝軌道
   const face = side => ({ ry: (side < 0 ? 1 : -1) * Math.PI / 2 + between(-.9, .9) });
-  const breathe = 'float bi = float(gl_InstanceID) * 1.9; transformed.y *= 1. + .018 * sin(clock * 2.1 + bi); transformed.x += sin(clock * .9 + bi) * .02 * position.y;';
   put('MushroomHouse', spots(n(6), 14, 46, 5, side => ({ ...face(side), s: between(1.15, 1.6) })));
-  put('Unicorn', spots(n(8), 6.5, 18, 2, side => ({ ...face(side), s: between(1.5, 1.9) })), breathe);
-  put('Stag', spots(n(6), 6.5, 20, 2, side => ({ ...face(side), s: between(1.6, 2) })), breathe);
-  put('Kitsune', spots(n(6), 6, 16, 1.8, side => ({ ...face(side), s: between(1.8, 2.3) })), breathe);
-  put('Griffin', spots(n(4), 9, 24, 3, side => ({ ...face(side), s: between(1.7, 2.1) })), breathe);
+  put('Unicorn', spots(n(8), 6.5, 18, 2, side => ({ ...face(side), s: between(1.5, 1.9) })), BREATHE);
+  put('Stag', spots(n(6), 6.5, 20, 2, side => ({ ...face(side), s: between(1.6, 2) })), BREATHE);
+  put('Kitsune', spots(n(6), 6, 16, 1.8, side => ({ ...face(side), s: between(1.8, 2.3) })), BREATHE);
+  put('Griffin', spots(n(4), 9, 24, 3, side => ({ ...face(side), s: between(1.7, 2.1) })), BREATHE);
 
   const leafy = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }));
   const tint = list => ({ colour: list[Math.floor(random() * list.length)] });
@@ -281,9 +357,8 @@ export function plantIsland({ scene, own, isle, model, random, clock }) {
 
   /* 鳳凰：在島的上空盤旋 */
   const flying = [0, 1, 2].map(i => ({ r: isle.D * (.16 + .07 * i), a: i * 2.1, speed: (i % 2 ? -1 : 1) * 16 / (isle.D * (.16 + .07 * i)), up: 26 + 9 * i, z: isle.cz + (i - 1) * isle.D * .2 }));
-  const birds = partsOf(model.root, 'Phoenix').map(p => {
-    const m = own(p.material.clone()); m.side = THREE.DoubleSide; m.emissive.set('#ff8a3a'); m.emissiveMap = m.map; m.emissiveIntensity = .5;
-    const mesh = new THREE.InstancedMesh(own(p.geometry.clone().applyMatrix4(p.matrix).translate(0, -1.2, 0)), animate(m, clock, 'transformed.y += sin(clock * 3.2 + float(gl_InstanceID)) * max(0., abs(position.x) - .25) * .55;'), flying.length);
+  const birds = phoenixParts(model, own, clock).map(p => {
+    const mesh = new THREE.InstancedMesh(...p, flying.length);
     mesh.name = 'Phoenixes'; mesh.frustumCulled = false; scene.add(mesh); return mesh;
   });
   const m = new THREE.Matrix4(), at = new THREE.Vector3(), eye = new THREE.Vector3(), size = new THREE.Vector3();
