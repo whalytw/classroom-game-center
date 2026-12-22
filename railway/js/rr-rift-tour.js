@@ -3,12 +3,12 @@
    軌道、風景、收集品、主題大事件、跟車鏡頭都用比賽那一套（RaceRift、RiftPlay、RaceScene.updateCamera），所以看到的就是遊戲裡的樣子。
    比賽裡異次元占全程 65%～95%，所以「異次元路線 L 公里」＝「L ÷ 0.3 公里的比賽」。 */
 import * as THREE from 'three';
-import { RaceRift } from '../engine/rift-world.js?v=rr25';
+import { RaceRift } from '../engine/rift-world.js?v=rr26';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
 import { randomGenerator } from '../engine/core.js?v=13.0.0';
-import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, RIFT_MODELS } from './rr-scene.js?v=rr25';
-import { RiftPlay } from './rr-rift-play.js?v=rr25';
-import { cartDetail } from './rr-lod.js?v=rr25';
+import { RIFT_ENVIRONMENTS, RIFT_EXTRAS, loadRiftModels } from './rr-scene.js?v=rr26';
+import { RiftPlay } from './rr-rift-play.js?v=rr26';
+import { cartDetail } from './rr-lod.js?v=rr26';
 
 const { clamp } = THREE.MathUtils;
 const RIGHT = new THREE.Vector3(1, 0, 0);
@@ -30,7 +30,7 @@ export class RiftTour {
   async load(theme, km, seed) {
     const epoch = ++this.epoch, S = this.scene, world = S.world;
     this.unload();
-    if (RIFT_MODELS[theme]) await S.store.load([RIFT_MODELS[theme]]).catch(e => console.warn('標誌物模型沒有載入', e));
+    await loadRiftModels(S.store, theme);
     if (epoch !== this.epoch) return false;
     // 和真的賽道同一批礦車，只是把「比賽長度」換掉，不必重鋪地球上的賽道
     const raceLength = km * 1000 / (RIFT_EXIT - RIFT_ENTRY), rigs = world.carts.map(rig => Object.create(rig, { raceLength: { value: raceLength } }));

@@ -1,12 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg10';
+import { THREE } from './bg-3d.js?v=bg11';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg10';
-import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg10';
-import { makeWhale } from './bg-3d-a3.js?v=bg10';
+} from './bg-3d-kit.js?v=bg11';
+import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg11';
+import { makeWhale } from './bg-3d-a3.js?v=bg11';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -692,8 +692,8 @@ function octopus(X) {
       if (W) {
         // 背景遠遠游過（往右），結尾從右邊轉回來從章魚前面掠過（往左）
         const back = seg(t, 0.5, last + 0.2), front = seg(t, last + 0.3, last + 2.0);
-        if (t < last + 0.25) { W.g.position.set(lerp(-24, 24, back), 5.2 + 0.5 * Math.sin(t * 0.6), -14); W.g.rotation.set(0, 0, 0.04 * Math.sin(t)); W.g.scale.setScalar(1.6); }
-        else { W.g.position.set(lerp(16, -16, front), 2.5 + 0.3 * Math.sin(t * 0.8), 1.9); W.g.scale.setScalar(1.2); W.g.rotation.set(0, Math.PI, 0.05 * Math.sin(t)); }
+        if (t < last + 0.25) { W.g.position.set(lerp(-24, 24, back), 5.2 + 0.5 * Math.sin(t * 0.6), -14); W.g.rotation.set(0, 0, 0.04 * Math.sin(t)); W.g.scale.setScalar(W.A ? 1.25 : 1.6); }
+        else { W.g.position.set(lerp(16, -16, front), 2.5 + 0.3 * Math.sin(t * 0.8), 1.9); W.g.scale.setScalar(W.A ? 0.85 : 1.2); W.g.rotation.set(0, Math.PI, 0.05 * Math.sin(t)); }
         if (W.A) W.A.pose('Swim', t * 0.8); else W.tail.rotation.y = 0.25 * Math.sin(t * 2);
       }
       bubbles.update(t); plank.update(t); ink.update(t); sp.update(t);

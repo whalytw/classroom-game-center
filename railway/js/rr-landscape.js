@@ -1,13 +1,14 @@
 /* 礦車競速 — 地球路段的豐富地景
    原版的樹石房子只有老師設定的「場景物件數」那麼多（預設 1000 個攤在十幾公里上，看起來很空），加多又會卡。
    這裡另外鋪一層低多邊形的樹林、灌木、花海、石頭、牛羊、柵欄、電線桿，把同一塊 160 公尺方格裡的東西全部「烘」成一個模型，
-   所以不管幾棵樹，每格只要畫一到兩次。天上另有熱氣球、鳥群，田園有會轉的風車。
-   全部由程式產生，不必下載、沒有授權問題；同一張地圖（種子）每台平板長得一樣。 */
+   所以不管幾棵樹，每格只要畫一到兩次。天上另有熱氣球（Meshy 模型，見 rr-balloons.js）、鳥群，田園有會轉的風車。
+   除了熱氣球，全部由程式產生；同一張地圖（種子）每台平板長得一樣。 */
 import * as THREE from 'three';
 import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -447,14 +448,17 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     const line = new THREE.LineSegments(g, own(new THREE.LineBasicMaterial({ color: '#4c4a48' }))); line.name = 'Wires'; line.frustumCulled = false; world.group.add(line);
   }
   world.group.add(flocks(world, own, clock, random));
-  const nb = clamp(Math.round(world.route.length / 1100), 4, 12), sky = [], COL = ['#ff5a5a', '#ffb52e', '#4aa8ff', '#66cc66', '#c06bff', '#ff7ab8'];
-  const balloons = new THREE.InstancedMesh(own(balloonGeometry()), own(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), nb);
+  // 六款熱氣球（Meshy 模型，見 rr-balloons.js）輪流出現，第一顆在起點前方；模型還沒載好就用程式產生的
+  const balloonModel = await Promise.race([loadBalloons(world.store), new Promise(r => setTimeout(r, 1500, null))]);
+  const nb = clamp(Math.round(world.route.length / 1100), balloonModel ? 6 : 4, 12), sky = [], COL = ['#ff5a5a', '#ffb52e', '#4aa8ff', '#66cc66', '#c06bff', '#ff7ab8'];
+  const balloons = balloonModel ? null : new THREE.InstancedMesh(own(balloonGeometry()), own(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), nb);
   for (let k = 0; k < nb; k++) {
-    const a = world.route.sample((k + .3 + random() * .4) / nb * world.route.length), off = (random() < .5 ? -1 : 1) * (50 + random() * 80), x = a.x + a.nx * off, z = a.z + a.nz * off;
+    const a = world.route.sample((k ? (k + .3 + random() * .4) / nb * world.route.length : ((world.carts[0]?.departure || 0) + 170) % world.route.length)), off = (random() < .5 ? -1 : 1) * (50 + random() * 80), x = a.x + a.nx * off, z = a.z + a.nz * off;
     sky.push({ x, z, y: Math.max(a.y, world.heightAt(x, z)) + 26 + random() * 26, s: 1 + random() * .5, p: random() * TAU });
-    balloons.setColorAt(k, new THREE.Color(COL[k % COL.length]));
+    balloons?.setColorAt(k, new THREE.Color(COL[k % COL.length]));
   }
-  balloons.frustumCulled = false; balloons.name = 'Balloons'; world.group.add(balloons);
+  const fleet = balloonModel ? balloonFleet(world.group, balloonModel, sky.map((b, k) => ({ ...b, kind: BALLOON_KINDS[k % 6], s: b.s * .95, ry: b.p, drift: 9 }))) : null;
+  if (balloons) { balloons.frustumCulled = false; balloons.name = 'Balloons'; world.group.add(balloons); }
   const sails = mills.length ? new THREE.InstancedMesh(own(sailGeometry()), own(new THREE.MeshLambertMaterial({ vertexColors: true })), mills.length) : null;
   if (sails) { sails.frustumCulled = false; sails.name = 'Sails'; world.group.add(sails); }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pv = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -463,8 +467,9 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     count: list.length,
     update(t) {
       clock.value = t;
-      sky.forEach((b, k) => place(balloons, k, b.x + Math.sin(t * .05 + b.p) * 9, b.y + Math.sin(t * .23 + b.p) * 3, b.z + Math.cos(t * .04 + b.p) * 9, t * .08 + b.p, 0, b.s));
-      balloons.instanceMatrix.needsUpdate = true;
+      fleet?.update(t);
+      if (balloons) sky.forEach((b, k) => place(balloons, k, b.x + Math.sin(t * .05 + b.p) * 9, b.y + Math.sin(t * .23 + b.p) * 3, b.z + Math.cos(t * .04 + b.p) * 9, t * .08 + b.p, 0, b.s));
+      if (balloons) balloons.instanceMatrix.needsUpdate = true;
       mills.forEach((w, k) => place(sails, k, w.x, w.y, w.z, w.yaw, t * w.spin, 1.15));
       if (sails) sails.instanceMatrix.needsUpdate = true;
     },

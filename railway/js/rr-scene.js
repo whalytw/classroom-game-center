@@ -6,28 +6,31 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr25';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr26';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr25';
+import { RaceRift } from '../engine/rift-world.js?v=rr26';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr25';
-import { candyEnvironment } from './rr-candy.js?v=rr25';
-import { dinoEnvironment } from './rr-dino.js?v=rr25';
-import { skyEnvironment } from './rr-sky.js?v=rr25';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr25';
-import { CartFx } from './rr-fx.js?v=rr25';
-import { RiftPlay } from './rr-rift-play.js?v=rr25';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr25';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr25';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr25';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr25';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr26';
+import { candyEnvironment } from './rr-candy.js?v=rr26';
+import { dinoEnvironment } from './rr-dino.js?v=rr26';
+import { skyEnvironment } from './rr-sky.js?v=rr26';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr26';
+import { CartFx } from './rr-fx.js?v=rr26';
+import { RiftPlay } from './rr-rift-play.js?v=rr26';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr26';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr26';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr26';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr26';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr26';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
 export const RIFT_EXTRAS = { space: spaceLandmark };
-export const RIFT_MODELS = { deepsea: 'RR_Shipwreck', space: 'RR_Battleship', sky: 'RR_Sky-Islands' };   // 巨型標誌物的模型：要進那個異次元時才下載
+export const RIFT_MODELS = { deepsea: ['RR_Shipwreck', 'RR_Blue-Whale'], space: ['RR_Battleship'], sky: ['RR_Sky-Islands', BALLOON_ID] };   // 沉船、藍鯨、戰艦、浮空島、熱氣球：要進那個異次元時才下載
+/* 載不到的就跳過（場景會用程式產生的代替） */
+export const loadRiftModels = (store, theme) => Promise.all((RIFT_MODELS[theme] || []).map(id => store.load([id]).catch(e => console.warn('異次元模型沒有載入', id, e))));
 import { Airshow } from '../engine/airshow.js?v=30';
 
 /* ---------- 模型來源 ---------- */
@@ -54,7 +57,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr25', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr26', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -151,7 +154,8 @@ export class RaceScene {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.atmosphere = createAtmosphere(this.scene, renderer);
     this.store = new AssetStore(this.manifest);
-    for (const id of Object.values(RIFT_MODELS)) this.manifest.models[id] ??= { url: new URL(`../assets/models/${id.slice(3).toLowerCase()}.glb?v=1`, import.meta.url).href };
+    for (const id of Object.values(RIFT_MODELS).flat()) this.manifest.models[id] ??= { url: new URL(`../assets/models/${id.slice(3).toLowerCase()}.glb?v=1`, import.meta.url).href };
+    loadBalloons(this.store).then(m => { if (m) for (const p of m.parts) if (p.material.map) renderer.initTexture(p.material.map); });   // 地球賽道旁的熱氣球：先載好，貼圖先送進顯示卡
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onError?.(new Error('3D 畫面中斷（記憶體不足）。請重新整理，或請老師把「場景物件數」調低。')); });
     new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement || this.canvas);
     return this;
@@ -366,7 +370,7 @@ export class RaceScene {
     }
     if (!rift.prepared) {
       rift.preparing ??= this.prepareQueue = this.prepareQueue.catch(() => {}).then(async () => {
-        if (RIFT_MODELS[theme]) await this.store.load([RIFT_MODELS[theme]]).catch(e => console.warn('標誌物模型沒有載入', e));
+        await loadRiftModels(this.store, theme);
         if (world !== this.world || rift.disposed) return;
         const width = Math.max(...this.views.map(v => v.viewport.width));
         return rift.prepare(this.renderer, this.lanes, width, innerHeight, (lane, camera, gate) => {

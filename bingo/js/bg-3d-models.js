@@ -1,13 +1,13 @@
-/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 恐龍、自製 Meshy 母雞，見 assets/models/CREDITS.md）
-   - preloadModels()：頁面開啟後在背景載入全部模型（約 8.9 MB，一次一個；恐龍排最後），開獎時直接用
+/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 恐龍、Meshy 母雞與藍鯨，見 assets/models/CREDITS.md）
+   - preloadModels()：頁面開啟後在背景載入全部模型（約 9.2 MB，一次一個；恐龍排最後），開獎時直接用
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg10';
+import { THREE } from './bg-3d.js?v=bg11';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
-export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'whale', 'panda', 'fish', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
+export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'bluewhale', 'panda', 'fish', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
 const BASE = new URL('../assets/models/', import.meta.url);
 const cache = new Map();     // name → { scene, clips: Map(短名→clip) } 或 null（失敗）
 let allPromise = null;
@@ -15,7 +15,7 @@ let allPromise = null;
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg10', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg11', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });

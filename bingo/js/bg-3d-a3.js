@@ -1,11 +1,11 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg10';
+import { THREE } from './bg-3d.js?v=bg11';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg10';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg10';
+} from './bg-3d-kit.js?v=bg11';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg11';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -40,13 +40,17 @@ function ocean(S, color = '#0b5d8c', U = { value: 0 }) {
   return { w, U };
 }
 export function makeWhale() {
-  // CC0 鯨魚模型（面向 +x，加上卡通大眼睛）；沒有就用程式產生的
-  const A = makeActor('whale', { length: 5.8, yaw: Math.PI / 2 });
+  // 藍鯨（Meshy 模型＋自製骨架，動作 Idle、Swim、Blow、TailSlap、Breach），面向 +x；沒有就用程式產生的
+  const A = makeActor('bluewhale', { length: 9.4, yaw: Math.PI / 2 });
   if (A) {
-    const g = new THREE.Group(), body = group(g); body.add(A.root); A.root.position.y = -A.size.y * 0.45;
-    const ey = group(body, 2.0, 0.58, 0); ey.rotation.y = Math.PI / 2; eyes(ey, { r: 0.15, gap: 0.47, y: 0, z: 0.05 });   // 一對往前看的卡通眼
-    return { g, body, tail: group(body), fluke: group(body), fins: [group(body), group(body)], hole: group(body), A, eyes: ey,
-      blow: V3(1.0, A.size.y * 0.55 - 0.05, 0), tailX: -2.7 };
+    const g = new THREE.Group(), body = group(g); body.add(A.root);
+    // 海面的光很強，把皮膚壓暗一點才看得出藍灰色與斑點；濕濕亮亮的
+    A.model.traverse(o => { if (o.isMesh) { o.material.color.set('#8fb2d2'); o.material.metalness = 0; o.material.metalnessMap = null; o.material.roughnessMap = null; o.material.roughness = 0.48; o.material.envMapIntensity = 0.45; } });
+    const hole = A.model.getObjectByName('Blowhole'), tip = A.model.getObjectByName('FlukeTip'), at = o => g.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+    g.updateMatrixWorld(true);
+    const h = at(hole); A.root.position.set(1.0 - h.x, 0.3 - h.y, 0);   // 噴水孔固定在 x = 1、露出水面
+    g.updateMatrixWorld(true);
+    return { g, body, tail: group(body), fluke: group(body), fins: [group(body), group(body)], hole, A, blow: at(hole), tailX: at(tip).x };
   }
   const g = new THREE.Group(), body = group(g);
   const blue = mat('#2d6fd2', { r: 0.35, cc: 0.8 }), belly = mat('#eaf2ff', { r: 0.45, cc: 0.5 });
@@ -124,9 +128,9 @@ function whale(X) {
   spray.burst({ t: slap, n: 1400, at: [TAILW.x, 0.3, TAILW.z], r: 0.8, dir: [0.35, 1, 0.9], cone: 0.9, speed: [5, 12], life: [0.9, 1.6], size: [0.08, 0.22], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
   if (V === 2) {
     // 小鯨魚每次也跟著噴一小柱水，躍出／落水各濺一次
-    balls.forEach(o => spray.burst({ t: o.T0 - 0.9, n: 120, at: [3.4, 0.9, 2.6], r: 0.1, dir: [0, 1, 0], cone: 0.25, speed: [4, 6.5], life: [0.7, 1.1], size: [0.05, 0.11], colors: ['#ffffff', '#cfeaff'], k: 1.3, R }));
-    spray.burst({ t: slap - 0.45, n: 260, at: [3.4, 0.2, 2.6], r: 0.5, dir: [0, 1, 0], cone: 0.8, speed: [2, 6], life: [0.6, 1.2], size: [0.06, 0.14], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
-    spray.burst({ t: slap + 0.85, n: 420, at: [3.4, 0.2, 2.6], r: 0.6, dir: [0, 1, 0], cone: 0.9, speed: [3, 8], life: [0.7, 1.3], size: [0.07, 0.16], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
+    balls.forEach(o => spray.burst({ t: o.T0 - 0.9, n: 120, at: [3.72, 0.7, 3.15], r: 0.1, dir: [0, 1, 0], cone: 0.25, speed: [4, 6.5], life: [0.7, 1.1], size: [0.05, 0.11], colors: ['#ffffff', '#cfeaff'], k: 1.3, R }));
+    spray.burst({ t: slap - 0.45, n: 260, at: [3.3, 0.2, 3.1], r: 0.5, dir: [0, 1, 0], cone: 0.8, speed: [2, 6], life: [0.6, 1.2], size: [0.06, 0.14], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
+    spray.burst({ t: slap + 0.85, n: 420, at: [3.3, 0.2, 3.1], r: 0.6, dir: [0, 1, 0], cone: 0.9, speed: [3, 8], life: [0.7, 1.3], size: [0.07, 0.16], colors: ['#ffffff', '#cfeaff'], k: 1.2, R });
   }
   spray.done(); mist.done(); S.add(spray.points, mist.points);
   const drops = new Particles(300, { shape: 'glow', gravity: [0, -1.2, 0], drag: 0.5, depthTest: false, fadeOut: 0.8, opacity: 0.8 });
@@ -136,13 +140,15 @@ function whale(X) {
   const L = lead(times, k, 1.3);
   shot(keys, 0, 2.3, [9, 0.8, 9], [0, 0.6, 0], [6, 1.6, 7.5], [0, 1, 0], 38, 36, 'out');
   const f0 = times[0] - L;
-  if (f0 - 2.3 > 0.8) shot(keys, 2.3, f0, [4.6, 0.7, 3.4], [1.4, 0.7, 1.0], [4.0, 0.9, 2.8], [1.5, 0.6, 1.0], 36, 34);
+  if (f0 - 2.3 > 0.8) W.A ? shot(keys, 2.3, f0, ...(V === 2 ? [[-1.4, 2.6, 10.8], [0.2, 0.5, 0.4], [0.6, 2.3, 9.6], [0.6, 0.5, 0.6]] : [[-1.6, 1.5, 8.6], [-0.5, 0.6, -0.4], [0.4, 1.2, 7.4], [-0.1, 0.6, -0.2]]), 38, 36)   // 側面看整隻藍鯨
+    : shot(keys, 2.3, f0, [4.6, 0.7, 3.4], [1.4, 0.7, 1.0], [4.0, 0.9, 2.8], [1.5, 0.6, 1.0], 36, 34);
   balls.forEach((o, i) => {
     const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.6;
     shot(keys, T0 - L, T0 - 0.35, [4.8, 0.9, 4.2], [0.6, 2.2, -0.4], [4.0, 1.3, 5.6], [0.4, 4.8, -0.8], 46, 50, 'in');
     shot(keys, T0 - 0.35, nx, [o.x * 0.85 + 0.5, o.cy + 2.9, 3.8], [o.x, o.cy + 1.35, -1.5], [o.x * 0.85 + 0.4, o.cy + 2.6, 3.2], [o.x, o.cy + 1.5, -1.5], 40, 38, 'out');
   });
-  shot(keys, last + 0.6, dur + 0.5, [3.5, 1.8, 6.5], [TAILW.x * 0.6, 1.2, TAILW.z * 0.6], [2.2, 1.2, 5.0], [TAILW.x, 1.0, TAILW.z], 46, 50, 'in');
+  if (V === 2 && W.A) shot(keys, last + 0.6, dur + 0.5, [5.6, 2.6, 11.5], [TAILW.x * 0.25, 1.4, TAILW.z * 0.4], [4.4, 2.2, 10.2], [TAILW.x * 0.3, 1.4, TAILW.z * 0.4], 46, 48, 'in');   // 媽媽拍尾、小鯨魚躍出，兩隻都要入鏡
+  else shot(keys, last + 0.6, dur + 0.5, [3.5, 1.8, 6.5], [TAILW.x * 0.6, 1.2, TAILW.z * 0.6], [2.2, 1.2, 5.0], [TAILW.x, 1.0, TAILW.z], 46, 50, 'in');
   const { rig, cuts } = rigOf(keys);
   // 結尾水珠打在鏡頭上（固定在鏡頭前方）
   for (let i = 0; i < 300; i++) drops.add([R.range(-1.2, 1.2), R.range(-0.7, 0.7), -1.5], [0, R.range(-0.05, 0), 0], slap + 0.35 + R() * 0.25, R.range(1.0, 1.8), R.range(0.02, 0.06), '#e8f6ff', 1.1);
@@ -154,13 +160,14 @@ function whale(X) {
       sea.U.value = t;
       const s = surf(t), bob = waveHjs(0, 0, t) * 0.8;
       W.g.position.set(0, lerp(-2.6, 0.25, s) + bob, 0);
-      W.g.rotation.set(0.04 * Math.sin(t * 0.9), YAW + 0.1 * Math.sin(t * 0.3), 0.06 * Math.sin(t * 1.1) - 0.08 * bell(seg(t, slap - 0.6, slap + 0.2)));
+      W.g.rotation.set(0.04 * Math.sin(t * 0.9), YAW + 0.1 * Math.sin(t * 0.3), 0.03 * Math.sin(t * 1.1) - 0.08 * bell(seg(t, slap - 0.6, slap + 0.2)));
       W.tail.rotation.z = 0.25 * Math.sin(t * 2.2) + lerp(0, 1.1, bell(seg(t, slap - 0.7, slap + 0.25)));
       W.fins.forEach((f, i) => { f.rotation.x = (i ? -1 : 1) * 0.25 * Math.sin(t * 3); });
       if (W.A) {
-        // 模型：一直游（Swim）；拍水前低頭翹尾、拍下去那一刻猛地回正
-        W.A.pose('Swim', t * 0.9);
-        W.body.rotation.z = -0.32 * ease.in(seg(t, slap - 0.8, slap - 0.05)) * (1 - ease.out(seg(t, slap - 0.05, slap + 0.25)));
+        // 模型：平常慢慢游；每顆球抬頭吸氣、用力噴（Blow 動作 0.8 秒噴出）；結尾高高翹起尾巴拍水（TailSlap 動作 1.55 秒拍到水面）
+        const h = times.reduce((a, b) => Math.abs(b - 0.6 - t) < Math.abs(a - 0.6 - t) ? b : a), bt = t - h + 1.85;
+        const wt = smooth(seg(t, slap - 1.55, slap - 1.2)) * (1 - smooth(seg(t, slap + 0.7, slap + 1.0))), wb = smooth(seg(bt, 0, 0.35)) * (1 - smooth(seg(bt, 1.5, 1.95))) * (1 - wt);
+        W.A.blend([['Swim', t * 0.8, 1 - wt - wb], ['Blow', bt, wb, false], ['TailSlap', t - slap + 1.55, wt, false]]);
       }
       // 噴水時鯨魚縮一下
       const puff = Math.max(0, ...times.map(h => bell(seg(t, h - 1.15, h - 0.85))));
@@ -183,9 +190,9 @@ function whale(X) {
       if (Wb) {
         // 小鯨魚：在旁邊游、跟著噴水，最後躍出水面
         const br = bell(seg(t, slap - 0.5, slap + 0.9));
-        Wb.g.position.set(3.4 + 0.3 * Math.sin(t * 0.5), lerp(-1.6, 0.12, s) + waveHjs(3, 2, t) * 0.5 + 2.4 * br, 2.6);
-        Wb.g.rotation.set(0, YAW - 0.45, 0.05 * Math.sin(t * 1.4) + 0.9 * (seg(t, slap - 0.5, slap + 0.9) - 0.5) * (br > 0 ? 1 : 0));
-        if (Wb.A) Wb.A.pose('Swim', t * 1.3);
+        Wb.g.position.set(3.3 + 0.3 * Math.sin(t * 0.5), lerp(-1.6, 0.12, s) + waveHjs(3, 2, t) * 0.5 + 2.4 * br, 3.1);
+        Wb.g.rotation.set(0, YAW + 0.5, 0.05 * Math.sin(t * 1.4) + 1.1 * (0.5 - seg(t, slap - 0.5, slap + 0.9)) * (br > 0 ? 1 : 0));
+        if (Wb.A) { const br2 = bell(seg(t, slap - 0.7, slap + 1.1)); Wb.A.blend([['Swim', t * 1.4, 1 - br2], ['Breach', (t - slap + 0.5) / 1.4 * 3, br2, false]]); }
         else Wb.tail.rotation.z = 0.35 * Math.sin(t * 3.2);
       }
       clouds.forEach((c, i) => { c.c.position.y = 6.2 + (i % 2) * 0.5 + 0.08 * Math.sin(t * 0.8 + i); });

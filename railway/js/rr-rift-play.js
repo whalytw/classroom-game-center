@@ -2,17 +2,19 @@
    - 收集品：每個主題一種（深海金幣、糖果、恐龍蛋、羽毛、星星碎片），沿著每條漂浮軌道排成一排排；
      車子經過就吃掉（變大一下再消失）。噴射中吃到才加速，規則在 rr-lane.js 的 gemLayout／pickGems
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
-     深海：大鯨魚從頭頂游過　恐龍：長頸龍把頭伸到軌道上方　天空：熱氣球從身邊升上來
+     深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：長頸龍把頭伸到軌道上方　天空：六款熱氣球從身邊升上來
      糖果：糖果雨　宇宙：兩顆彗星劃過眼前
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr25';
-import { UP } from './rr-rift-kit.js?v=rr25';
-import { whaleGeometry } from './rr-deepsea.js?v=rr25';
-import { sauropodGeometry } from './rr-dino.js?v=rr25';
-import { balloonGeometry } from './rr-sky.js?v=rr25';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr25';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr26';
+import { UP } from './rr-rift-kit.js?v=rr26';
+import { whaleGeometry } from './rr-deepsea.js?v=rr26';
+import { sauropodGeometry } from './rr-dino.js?v=rr26';
+import { balloonGeometry } from './rr-sky.js?v=rr26';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr26';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr26';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -148,7 +150,7 @@ export function riftProgress(lane, length) {
 function buildEvent(theme, rift, own) {
   const make = EVENTS[theme];
   if (!make) return null;
-  const spec = make(own);
+  const spec = make(own, rift.world.store?.cache);   // cache：下載好的模型
   const per = new Map();   // rig → { start, anchor, objects }
   for (const [rig] of rift.tracks) {
     const objects = spec.objects();
@@ -164,6 +166,8 @@ function buildEvent(theme, rift, own) {
         if (st.start === null) {
           if (p < RIFT_EVENT_AT || p > RIFT_EVENT_AT + .08) { st.objects.forEach(o => { o.visible = false; }); continue; }
           st.start = seconds; st.anchor = (lane.distance || 0) + Math.max(spec.ahead || 0, (lane.speed || 0) / 3.6 * (spec.lead || 0));
+          st.along = m => frameAt(rift.tracks.get(rig), rig.departure + st.anchor + m);   // 事件地點再往前 m 公尺的軌道
+          st.spots = null; st.tracks = rift.tracks;
           // 地面大約在最低那條軌道下方 40 公尺（rr-rift-kit.js courseOf）
           st.ground = Math.min(...[...rift.tracks].map(([r, tr]) => frameAt(tr, r.departure + st.anchor).pos.y)) - 40;
         }
@@ -188,8 +192,36 @@ function put(o, f, side, up, ahead, s = 1) {
 const pop = (t, dur, edge = 1) => Math.min(1, t / edge, (dur - t) / edge);   // 淡入淡出用的大小
 
 const EVENTS = {
-  /* 大鯨魚：從左邊橫著游過軌道上方，車子從牠肚子底下穿過去 */
-  deepsea(own) {
+  /* 藍鯨：從軌道旁的海水深處浮現，橫著游過軌道上方，車子從牠肚子底下穿過去；游過頭頂時噴出一大串氣泡 */
+  deepsea(own, cache) {
+    const model = cache?.get('RR_Blue-Whale');
+    if (model) {
+      const S = 1.3, N = 44, PUFF = 2.5;   // PUFF：第幾秒噴氣（Blow 動作在 0.8 秒噴出）；要早於車子鑽過去的時刻，才看得到氣泡
+      const bubble = own(new THREE.SphereGeometry(1, 10, 8)), air = own(new THREE.MeshStandardMaterial({ color: '#dff8ff', emissive: '#8fdcf0', emissiveIntensity: .35, roughness: .1, transparent: true, opacity: .5, depthWrite: false }));
+      const course = t => ({ side: -36 + 8 * t, up: 17.5 + 1.6 * Math.sin(t * .8) });
+      return {
+        ahead: 90, lead: 4.2, duration: 14,
+        objects: () => { const w = makeWhale(model, own), b = new THREE.InstancedMesh(bubble, air, N); w.root.userData.whale = w; w.opacity = 0; return [w.root, b]; },
+        place([root, bubbles], t, f) {
+          const w = root.userData.whale, c = course(t), puff = THREE.MathUtils.smoothstep(t, PUFF - .9, PUFF - .5) * (1 - THREE.MathUtils.smoothstep(t, PUFF + .7, PUFF + 1.2));
+          const { fwd } = flat(f);
+          _p.copy(f.pos).addScaledVector(f.side, c.side).addScaledVector(UP, c.up);
+          w.place(_p, _up.copy(f.side).addScaledVector(UP, .16 * Math.cos(t * .8)), S, .22 * Math.sin(t * .55 - .6));
+          w.pose([['Swim', t * 1.05, 1 - puff], ['Blow', t - PUFF + .8, puff, false]]);
+          w.opacity = Math.max(0, Math.min(1, t / 1.8, (14 - t) / 2));
+          // 氣泡：從噴氣孔出來，往上飄、越來越大
+          for (let i = 0; i < N; i++) {
+            const born = PUFF + (i / N) ** 1.6 * 2.6, age = t - born;
+            if (age < 0 || age > 3.6) { bubbles.setMatrixAt(i, ZERO); continue; }
+            const b = course(born), r = .5 + (i * 37 % 10) / 10, a = i * 2.4;
+            _p.copy(f.pos).addScaledVector(f.side, b.side + BLOWHOLE.z * S + Math.cos(a) * r * (.4 + age) + 2.4 * (1 - Math.exp(-age * 2)))
+              .addScaledVector(fwd, Math.sin(a) * r * (.4 + age) + .3 * Math.sin(age * 5 + i)).addScaledVector(UP, b.up + BLOWHOLE.y * S + 4.6 * age);
+            bubbles.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.setScalar((.16 + .3 * r) * Math.min(1, age * 5) * (1 + age * .3) * Math.min(1, (3.6 - age) * 3))));
+          }
+          bubbles.position.set(0, 0, 0); bubbles.instanceMatrix.needsUpdate = true;
+        }
+      };
+    }
     const geometry = whaleGeometry(own);
     const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide }));
     return {
@@ -221,8 +253,36 @@ const EVENTS = {
       }
     };
   },
-  /* 熱氣球：一群從軌道兩邊下方慢慢升上來，車子從中間穿過 */
-  sky(own) {
+  /* 熱氣球：六款各一顆，從軌道兩邊的雲裡升上來，車子從中間穿過 */
+  sky(own, cache) {
+    const model = cache?.get(BALLOON_ID);
+    if (model) {
+      const at = [[-15, 0], [15, 24], [-19, 48], [16, 74], [-15, 100], [20, 126]];   // 左右（公尺）、前後（公尺）
+      // 沿著彎道擺，而且離三條軌道都要夠遠（氣球半徑約 6 公尺，加上飄動）
+      const room = (p, tracks) => { let d = Infinity; for (const t of tracks.values()) for (const q of t.points) if (Math.abs(q.y - p.y) < 45) d = Math.min(d, Math.hypot(q.x - p.x, q.z - p.z)); return d; };
+      const choose = st => at.map(([side, ahead]) => {
+        const f = st.along(ahead); let best = null;
+        for (const s of [side, side * 1.35, -side, -side * 1.35, side * 1.9, -side * 1.9]) {
+          const free = room(new THREE.Vector3().copy(f.pos).addScaledVector(f.side, s), st.tracks);
+          if (!best || free > best.free) best = { f, side: s, free };
+          if (free > 11.5) break;
+        }
+        return best;
+      });
+      return {
+        ahead: 80, lead: 2.6, duration: 17,
+        objects: () => BALLOON_KINDS.map(kind => makeBalloon(model, kind)),
+        place(objs, t, _, seconds, st) {
+          st.spots ??= choose(st);
+          objs.forEach((o, i) => {
+            const { f, side } = st.spots[i], k = Math.max(0, t - i * .45);
+            put(o, f, side + .8 * Math.sin(t * .6 + i), -44 + 38 * THREE.MathUtils.smoothstep(k, 0, 3) + 2.1 * k, 0, .95 * Math.max(.01, Math.min(1, (17 - t) / 1)));
+            // 貓頭鷹的臉、城堡的大門……正面朝著開過來的車子
+            swing(o, t, i, Math.atan2(-f.fwd.x, -f.fwd.z) + (side > 0 ? -.35 : .35));
+          });
+        }
+      };
+    }
     const geometry = balloonGeometry(own);
     const spots = [[-11, 0, '#ff6b6b'], [12, 22, '#ffd93d'], [-17, 44, '#6bcbff'], [10, 66, '#b38bff'], [-9, 88, '#7be08a'], [18, 110, '#ff9f45']];
     return {

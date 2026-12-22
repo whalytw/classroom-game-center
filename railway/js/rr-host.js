@@ -1,19 +1,19 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr25';
+import { connect, isPermissionError } from './rr-net.js?v=rr26';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr25';
-import { Ink } from './rr-ink.js?v=rr25';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr25';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr25';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr25';
-import { Confetti } from './rr-fx.js?v=rr25';
-import { Podium } from './rr-podium.js?v=rr25';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr25';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr25';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr25';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr25';
+import { mathHtml } from './rr-math.js?v=rr26';
+import { Ink } from './rr-ink.js?v=rr26';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr26';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr26';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr26';
+import { Confetti } from './rr-fx.js?v=rr26';
+import { Podium } from './rr-podium.js?v=rr26';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr26';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr26';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr26';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr26';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

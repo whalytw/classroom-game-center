@@ -1,13 +1,15 @@
 /* 礦車競速 — 「深海」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生（不必下載模型）：
+   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了沉船和藍鯨，全部用程式產生：
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
    - 氣泡與海雪：跟著鏡頭的粒子
    - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊
    - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
-   - 魚群、水母、鯨魚；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
+   - 藍鯨（Meshy 模型＋骨架動作，見 rr-whale.js）：在軌道旁繞圈游，有的帶著小鯨魚
+   - 魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr25';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr26';
+import { makeWhale } from './rr-whale.js?v=rr26';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -331,11 +333,14 @@ export const deepSeaEnvironment = {
       return { centre: new THREE.Vector3(p.x + side * between(40, 65), p.y + between(16, 34), p.z), radius: between(70, 100),
         speed: between(.045, .065) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(1.25, 1.7) };
     });
-    const whaleMesh = new THREE.InstancedMesh(whaleGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide })), clock,
+    const whaleModel = world.store.cache.get('RR_Blue-Whale');
+    if (whaleModel) whales.forEach((w, k) => {
+      w.actor = makeWhale(whaleModel, own); scene.add(w.actor.root);
+      if (k % 3 === 0) { w.calf = makeWhale(whaleModel, own); scene.add(w.calf.root); }   // 帶著小鯨魚的媽媽
+    });
+    const whaleMesh = whaleModel ? null : new THREE.InstancedMesh(whaleGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, side: THREE.DoubleSide })), clock,
       'float wp = float(gl_InstanceID) * 2.1; float tail = smoothstep(0., -12.5, position.z); transformed.y += sin(clock * 1.25 + wp) * 1.7 * tail * tail;'), whales.length);
-    whaleMesh.name = 'Whales';
-    whaleMesh.frustumCulled = false;
-    scene.add(whaleMesh);
+    if (whaleMesh) { whaleMesh.name = 'Whales'; whaleMesh.frustumCulled = false; scene.add(whaleMesh); }
 
     /* ---- 伴游：每台車左邊三隻海豚、右邊一隻海龜 ---- */
     const dolphins = new Escorts(scene, dolphinGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .1, flatShading: true, side: THREE.DoubleSide })), clock,
@@ -346,7 +351,7 @@ export const deepSeaEnvironment = {
       [{ side: 8.5, up: -1.2, ahead: 2, ph: .5, scale: 1.7 }], 'SeaTurtles');
 
     /* ---- 每格畫面 ---- */
-    const m = new THREE.Matrix4(), eye = new THREE.Vector3(), spot = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), wiggle = new THREE.Vector3(), size = new THREE.Vector3();
+    const m = new THREE.Matrix4(), eye = new THREE.Vector3(), spot = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3(), wiggle = new THREE.Vector3(), size = new THREE.Vector3();
     const place = (mesh, i, position, heading, scale) => {
       m.identity();
       m.lookAt(eye.copy(position).add(heading), position, UP);
@@ -370,9 +375,23 @@ export const deepSeaEnvironment = {
         const a = seconds * w.speed + w.phase;
         at.set(w.centre.x + w.radius * Math.cos(a), w.centre.y + 6 * Math.sin(a * 2.3), w.centre.z + w.radius * Math.sin(a));
         dir.set(-Math.sin(a), .1 * Math.cos(a * 2.3), Math.cos(a)).multiplyScalar(Math.sign(w.speed)).normalize();
-        place(whaleMesh, k, at, dir, w.scale);
+        if (whaleMesh) { place(whaleMesh, k, at, dir, w.scale); return; }
+        // 霧裡看不到的就不算；游一段、滑一段，轉彎時身體往內側傾
+        const seen = !views.length || views.some(v => v.camera && v.camera.position.distanceToSquared(at) < 430 * 430);
+        w.actor.root.visible = seen;
+        if (w.calf) w.calf.root.visible = seen;
+        if (!seen) return;
+        const t = seconds * .8 + w.phase * 3, glide = .5 + .5 * Math.sin(seconds * .21 + w.phase), lean = -.2 * Math.sign(w.speed);
+        w.actor.place(at, dir, w.scale, lean);
+        w.actor.pose([['Swim', t, 1 - glide * .6], ['Idle', t, glide * .6]]);
+        if (!w.calf) return;
+        side.set(dir.z, 0, -dir.x).multiplyScalar(-Math.sign(w.speed));   // 小鯨魚游在外側、媽媽的鰭旁邊
+        spot.copy(at).addScaledVector(side, 11 * w.scale + 1.5 * Math.sin(seconds * .4 + w.phase)).addScaledVector(dir, 2 * w.scale + 3 * Math.sin(seconds * .27));
+        spot.y += 2 * Math.sin(seconds * .5 + w.phase);
+        w.calf.place(spot, dir, w.scale * .4, lean + .15 * Math.sin(seconds * .6));
+        w.calf.pose([['Swim', seconds * 1.5 + w.phase, 1]]);
       });
-      whaleMesh.instanceMatrix.needsUpdate = true;
+      if (whaleMesh) whaleMesh.instanceMatrix.needsUpdate = true;
       dolphins.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
       turtles.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
     }

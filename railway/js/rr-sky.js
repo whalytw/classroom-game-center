@@ -2,12 +2,13 @@
    和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生：
    - 藍天、太陽、腳下一整片雲海（會慢慢流動）
    - 漂浮的島：草地、樹、小屋、會轉的風車，島邊有瀑布往下流進雲海
-   - 熱氣球、成群的白鳥；伴飛：每台車旁邊兩隻白鳥
+   - 六款熱氣球（Meshy 模型，見 rr-balloons.js）：近的在軌道旁、大的在遠處；成群的白鳥；伴飛：每台車旁邊兩隻白鳥
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr25';
-import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr25';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr26';
+import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr26';
+import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr26';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -196,11 +197,31 @@ export const skyEnvironment = {
     }), falls, 'Waterfalls', false);
 
     /* ---- 熱氣球 ---- */
-    const balloons = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 90, 14, 60)) }, () => {
+    const balloonModel = world.store?.cache.get(BALLOON_ID);
+    let fleet = null;
+    if (balloonModel) {
+      // 近的：每 110 公尺一顆，左右輪流，六款輪流出現；遠的：更大、高低錯落。會擋到軌道、卡進島裡的位置就換一個
+      const items = [], place = (kind, u, near) => {
+        for (let tries = 0; tries < 8; tries++) {
+          const p = along(THREE.MathUtils.clamp(u + between(-.012, .012) * tries, 0, 1)), dir = (items.length % 2 ? -1 : 1) * (tries % 2 ? -1 : 1), s = near ? between(.95, 1.35) : between(1.5, 2.4);
+          const r = balloonRadius(s), x = p.x + dir * (near ? between(24, 58) : between(90, 300)), z = p.z + between(-20, 20), y = p.y + (near ? between(-12, 12) : between(-30, 75)), drift = near ? 2.5 : 8;
+          if (blocked(x, z, r + drift) || onTrack(x, z, r + drift + 6, y - 16, y + 18 * s + 8)) continue;
+          if (islands.some(q => Math.hypot(q.x - x, q.z - z) < q.s * 1.1 + r + drift && y < q.y + 26 && y + 18 * s > q.y - q.sy * 1.9)) continue;
+          if (items.some(q => Math.hypot(q.x - x, q.z - z) < r * 2 + balloonRadius(q.s) + drift && Math.abs(q.y - y) < 40)) continue;
+          items.push({ kind, x, y, z, s, ry: near ? Math.PI + between(-.6, .6) : random() * TAU, p: random() * TAU, drift });   // 近的正面朝向開過來的車
+          return;
+        }
+      };
+      const n = Math.round(THREE.MathUtils.clamp(length / 110, 12, 36)), m = Math.round(THREE.MathUtils.clamp(length / 130, 10, 30)), first = Math.floor(random() * 6);
+      for (let k = 0; k < n; k++) place(BALLOON_KINDS[(first + k) % 6], (k + .5) / n, true);
+      for (let k = 0; k < m; k++) place(BALLOON_KINDS[(first + k * 5 + 2) % 6], (k + random()) / m, false);
+      fleet = balloonFleet(scene, balloonModel, items);
+    }
+    const balloons = fleet ? [] : Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 90, 14, 60)) }, () => {
       const p = along(random()), s = random() < .5 ? -1 : 1;
       return { x: p.x + s * between(30, 260), y: p.y + between(-20, 70), z: p.z + between(-60, 60), s: between(2.4, 4.2), ry: random() * TAU, colour: '#ffffff' };
     }).filter(b => !blocked(b.x, b.z, 12));
-    instanced(scene, balloonGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 })), clock,
+    if (!fleet) instanced(scene, balloonGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 })), clock,
       'float bp = float(gl_InstanceID) * 2.3; transformed.y += sin(clock * .35 + bp) * .5;', {
         varying: 'varying vec3 vBal; varying float vBid;', vertex: 'vBal = position; vBid = float(gl_InstanceID);',
         head: 'vec3 hue(float h) { return clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); }',
@@ -227,6 +248,7 @@ export const skyEnvironment = {
     const m = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), spot = new THREE.Vector3(), lift = new THREE.Vector3(), size = new THREE.Vector3();
     function update(seconds, views) {
       flyPhoenix(seconds);
+      fleet?.update(seconds);
       let i = 0;
       for (const f of flocks) {
         const a = seconds * f.speed + f.phase;

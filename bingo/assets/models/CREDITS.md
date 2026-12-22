@@ -14,7 +14,7 @@
 | cow.glb | Cow | https://poly.pizza/m/5XSc2Fka3F | 外星飛碟 |
 | alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 外星飛碟 |
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、跳水評審 |
-| whale.glb | Whale | https://poly.pizza/m/JGFwp6xWgk | 鯨魚噴水 |
+| whale.glb | Whale | https://poly.pizza/m/JGFwp6xWgk | 鯨魚噴水（2026-12-22 起改用下方的 bluewhale.glb；檔案保留備用，不再載入） |
 | panda.glb | Panda | https://poly.pizza/m/q1uJ28Hs8T | 跳水評審 |
 | fish.glb | Fish（Ultimate Monsters） | https://poly.pizza/m/7V4gaDMQV8 | 章魚舉牌（小魚群） |
 
@@ -26,6 +26,13 @@
 授權 **CC BY 4.0**（https://creativecommons.org/licenses/by/4.0/），使用時須標示「Generated with Meshy AI」；
 骨架、5 組動作（Idle、Jump、No、Dance、Death）與貼圖縮小為本專案自行製作。
 原始檔與製作腳本保存在作者本機素材庫（Creature_Hen_Chibi_Rigged_001），不放在公開網站。
+
+## bluewhale.glb（鯨魚噴水、章魚舉牌「鯨魚來訪」的藍鯨）
+
+以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者於 2026-12-22 以 Meshy Pro 方案產生，
+可商用、可修改、可放在公開網站，不強制標示；14 根骨頭的骨架、5 組動作（Idle、Swim、Blow、TailSlap、Breach）與貼圖縮小為本專案自行製作。
+和礦車競速的 railway/assets/models/blue-whale.glb 是同一個檔案。
+原始檔與製作腳本保存在作者本機素材庫（Creature_BlueWhale_Rigged_001），不放在公開網站。
 
 ## 恐龍（Grab3D，CC0 1.0）
 
