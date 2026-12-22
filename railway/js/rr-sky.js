@@ -6,8 +6,8 @@
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr24';
-import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr24';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr25';
+import { skyIsland, plantIsland, farIslands } from './rr-sky-isles.js?v=rr25';
 
 /* 每場換一種天色 */
 const SKIES = [

@@ -1,14 +1,15 @@
-/* 礦車競速 — 道具效果檢視工具（items.html）
+/* 礦車競速 — 檢視工具（items.html）：道具卡效果＋異次元路線（後者見 rr-rift-tour.js）
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
-   網址可帶 ?card=shell&view=hit 直接開某一張。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr24';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr24';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr24';
-import { ScreenFx, QuizInk } from './rr-fx.js?v=rr24';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr24';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr24';
-import { DEFAULTS, TEAMS, mapOf } from './rr-common.js?v=rr24';
+   網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）。 */
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr25';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr25';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr25';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr25';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr25';
+import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr25';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr25';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr25';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -166,7 +167,65 @@ function host(t) {
   }
 }
 
+/* ---------- 異次元路線檢視 ---------- */
+let mode = q.has('rift') ? 'rift' : 'items', tour = null, loading = false;
+const T = { theme: READY_THEMES.includes(q.get('rift')) ? q.get('rift') : 'sky', km: TOUR_KM.includes(Number(q.get('km'))) ? Number(q.get('km')) : 3,
+  seed: /^[A-Z0-9]{1,12}$/.test(q.get('seed') || '') ? q.get('seed') : newSeed(), speed: q.has('speed') ? Math.min(120, Math.max(0, Number(q.get('speed')) || 0)) : 60 };
+const THEME_COLOUR = { space: '#8a6bff', deepsea: '#2fa8d8', candy: '#ff7fb8', dino: '#7fbf4a', sky: '#5fb0ff' };
+function tourButtons() {
+  for (const id of READY_THEMES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.theme = id; b.style.setProperty('--c', THEME_COLOUR[id] || '#4d8dff');
+    b.innerHTML = `<i>${RIFT_CARDS[id]?.[0] || '🌀'}</i><span>${RIFT_THEMES[id].name}</span>`;
+    b.onclick = () => { unlockAudio(); T.theme = id; loadTour(); };
+    $('themes').append(b);
+  }
+  $('kmSeg').innerHTML = TOUR_KM.map(k => `<button type="button" data-km="${k}">${k} 公里</button>`).join('');
+}
+function tourPanel() {
+  document.body.classList.toggle('rift', mode === 'rift');
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === T.theme));
+  document.querySelectorAll('[data-km]').forEach(b => b.classList.toggle('on', Number(b.dataset.km) === T.km));
+  $('kmNote').textContent = `相當於全長約 ${(T.km / .3).toFixed(1)} 公里的比賽（異次元占全程的三成）。`;
+  $('speed').value = T.speed; $('speedOut').textContent = T.speed + ' km/h'; $('seedOut').textContent = T.seed;
+  $('seedNote').textContent = T.theme === 'sky' ? '換代號會換兩旁的風景；天空之城的軌道固定不變。' : '換代號會換兩旁的風景；軌道走法相同，只有左右方向、起伏和彎幅會變。';
+  $('pauseBtn').textContent = tour?.paused ? '▶ 繼續' : '⏸ 暫停'; $('pauseBtn').classList.toggle('on', !!tour?.paused);
+  $('seatBtn').textContent = tour?.seat ? '🎥 坐在車上' : '🎥 跟在車後';
+  if (mode === 'rift') $('note').textContent = `${RIFT_CARDS[T.theme]?.[0] || ''} ${RIFT_THEMES[T.theme].name}：${T.km} 公里的異次元路線，看到的軌道、風景、收集品和主題大事件都和比賽時一樣。`;
+}
+async function loadTour() {
+  tour ??= new RiftTour(scene);
+  const at = tour.ready ? tour.s / tour.length : 0;
+  tour.speed = T.speed; loading = true; tourPanel();
+  $('cover').innerHTML = `<p>正在打開${RIFT_THEMES[T.theme].name}…</p><small></small>`; $('cover').classList.remove('hidden');
+  await new Promise(r => setTimeout(r, 30));   // 先讓「正在打開」畫出來
+  try {
+    if (!await tour.load(T.theme, T.km, T.seed)) return;
+    if (at > 0 && at < .98) tour.seek(at * tour.length);   // 換主題、換長度時停在同樣的進度，方便比較
+    ambience(sound ? T.theme : null);
+    loading = false; $('cover').classList.add('hidden');
+  } catch (e) { console.error(e); $('cover').innerHTML = `<p>⚠ 打不開這個異次元</p><small>${e?.message || e}</small>`; }
+}
+function setMode(m) {
+  mode = m; tourPanel();
+  if (m === 'rift') {
+    itemFx.clear(); screenFx.reset(); screenFx.update(0, 0); bigShow.clear(); bigShow.update(0); $('pops').innerHTML = ''; $('tags').innerHTML = '';
+    $('slot').classList.add('hidden'); $('mockQuiz').classList.add('hidden');
+    loadTour();
+  } else { ambience(null); tour?.leave(); loading = false; $('cover').classList.add('hidden'); setView(view); start(cur || 'mushroom'); }
+}
+let dragAt = false;
+function tourTick(dt) {
+  if (loading || !tour?.ready) return;
+  tour.frame(dt);
+  const km = tour.s / 1000, all = tour.length / 1000;
+  $('hudSpeed').textContent = tour.paused ? 0 : T.speed; $('hudAt').textContent = `${km.toFixed(2)}／${all.toFixed(1)} 公里`;
+  $('atOut').textContent = `${km.toFixed(2)} 公里`; if (!dragAt) $('at').value = Math.round(tour.s / tour.length * 1000);
+}
+
 function tick(dt) {
+  if (mode === 'rift') { tourTick(dt / rate); return; }
   if (!sim) return;
   if (clock < over) clock += dt; else if (loop && (gap += dt) > .8) { const ids = Object.keys(DEMOS); start(ids[(ids.indexOf(cur) + 1) % ids.length]); return; }
   else if (!loop) { clock += dt * .999; if (clock > over + 40) start(cur); }   // 播完繼續開，開太遠就回頭
@@ -185,7 +244,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr24`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr25`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {
@@ -205,7 +264,7 @@ async function banks() {
 }
 
 async function boot() {
-  buttons(); setVolume(.7); banks();
+  buttons(); tourButtons(); tourPanel(); setVolume(.7); banks();
   scene = new RaceScene($('scene'), { views: [0], camera: cam, fx: [0], quality: 'mid' });
   scene.onError = e => { $('cover').classList.remove('hidden'); $('cover').innerHTML = `<p>⚠ ${e.message}</p>`; };
   screenFx = new ScreenFx($('stage')); screenFx.onJet = n => play('jet' + n);
@@ -216,6 +275,7 @@ async function boot() {
   scene.mode = 'race'; scene.afterPlace = () => itemFx.update(sim, clock);
   sim0 = true; $('cover').classList.add('hidden');
   setView(view); start(DEMOS[q.get('card')] ? q.get('card') : 'mushroom');
+  if (mode === 'rift') setMode('rift');
   let last = performance.now();
   const frame = now => { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000) * rate; last = now; if (!document.hidden) tick(dt); };
   requestAnimationFrame(frame);
@@ -224,9 +284,29 @@ $('viewSeg').onclick = e => { const b = e.target.closest('[data-view]'); if (b &
 $('rateSeg').onclick = e => { const b = e.target.closest('[data-rate]'); if (b) { rate = Number(b.dataset.rate); refresh(); } };
 $('camBtn').onclick = () => { cam = cam === 'chase' ? 'aerial' : 'chase'; if (sim0) setView(view); };
 $('loopBtn').onclick = () => { unlockAudio(); loop = !loop; refresh(); };
-$('soundBtn').onclick = () => { unlockAudio(); sound = !sound; refresh(); };
+$('soundBtn').onclick = () => { unlockAudio(); sound = !sound; if (mode === 'rift') ambience(sound ? T.theme : null); refresh(); };
 $('replayBtn').onclick = () => { unlockAudio(); start(cur); };
-addEventListener('keydown', e => { if (e.code === 'Space' && sim0) { e.preventDefault(); start(cur); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && sim0) { e.preventDefault(); if (mode === 'rift') $('pauseBtn').click(); else start(cur); } });
+addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });   // 按鈕有焦點時，空白鍵不要再按一次
+$('modeSeg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && sim0 && b.dataset.mode !== mode) { unlockAudio(); setMode(b.dataset.mode); } };
+$('kmSeg').onclick = e => { const b = e.target.closest('[data-km]'); if (b) { T.km = Number(b.dataset.km); loadTour(); } };
+$('speed').oninput = e => { T.speed = Number(e.target.value); if (tour) tour.speed = T.speed; tourPanel(); };
+$('at').oninput = e => { dragAt = true; tour?.seek(Number(e.target.value) / 1000 * tour.length); };
+$('at').onchange = () => { dragAt = false; };
+$('pauseBtn').onclick = () => { if (tour) { tour.paused = !tour.paused; tourPanel(); } };
+$('againBtn').onclick = () => tour?.seek(0);
+$('seatBtn').onclick = () => { if (tour) { tour.seat = !tour.seat; tourPanel(); } };
+$('centreBtn').onclick = () => tour?.recentre();
+$('diceBtn').onclick = () => { T.seed = newSeed(); loadTour(); };
+{ // 滑鼠（或手指）拖曳轉鏡頭
+  const c = $('scene'); let last = null;
+  c.addEventListener('pointerdown', e => { if (mode !== 'rift' || e.button > 0) return; last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.classList.add('drag'); });
+  c.addEventListener('pointermove', e => { if (!last || !tour) return; const k = 2.6 / Math.max(300, c.clientHeight) / tour.zoom; tour.look(-(e.clientX - last[0]) * k, -(e.clientY - last[1]) * k); last = [e.clientX, e.clientY]; });
+  const end = () => { last = null; c.classList.remove('drag'); };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  c.addEventListener('dblclick', () => { if (mode === 'rift') tour?.recentre(); });
+  c.addEventListener('wheel', e => { if (mode !== 'rift' || !tour) return; e.preventDefault(); tour.zoom = Math.min(4, Math.max(.6, tour.zoom * Math.exp(-e.deltaY * .0012))); }, { passive: false });
+}
 /* 測試用：window.__iv */
-window.__iv = { DEMOS, start, setView, get sim() { return sim; }, get scene() { return scene; }, get clock() { return clock; }, get screenFx() { return screenFx; }, get itemFx() { return itemFx; }, get bigShow() { return bigShow; }, step(secs, dt = 1 / 30) { for (let s = 0; s < secs; s += dt) tick(dt); }, set rate(r) { rate = r; } };
+window.__iv = { get tour() { return tour; }, setMode, DEMOS, start, setView, get sim() { return sim; }, get scene() { return scene; }, get clock() { return clock; }, get screenFx() { return screenFx; }, get itemFx() { return itemFx; }, get bigShow() { return bigShow; }, step(secs, dt = 1 / 30) { for (let s = 0; s < secs; s += dt) tick(dt); }, set rate(r) { rate = r; } };
 boot().catch(e => { console.error(e); $('cover').innerHTML = `<p>⚠ 無法顯示 3D 畫面</p><small>${e?.message || e}</small>`; });
