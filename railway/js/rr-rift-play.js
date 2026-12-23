@@ -3,28 +3,32 @@
      車子經過就吃掉（變大一下再消失）。噴射中吃到才加速，規則在 rr-lane.js 的 gemLayout／pickGems
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
      深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：地標雷龍低頭看車子（rr-dinosaurs.js）　天空：六款熱氣球從身邊升上來
-     糖果：糖果雨　宇宙：兩顆彗星劃過眼前
-   - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）、恐龍時代另有「霸王龍追車」（rr-trex-chase.js）
+     糖果：各種糖果和巧克力的糖果雨　宇宙：兩顆彗星劃過眼前
+   - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）、恐龍時代另有「霸王龍追車」（rr-trex-chase.js）、深海另有「大白鯊追車」（rr-shark-chase.js）
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr36';
-import { UP } from './rr-rift-kit.js?v=rr36';
-import { whaleGeometry } from './rr-deepsea.js?v=rr36';
-import { DINO_LIFE } from './rr-dino.js?v=rr36';
-import { BRONTO_ID } from './rr-dinosaurs.js?v=rr36';
-import { balloonGeometry } from './rr-sky.js?v=rr36';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr36';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr36';
-import { dragonScene } from './rr-dragon.js?v=rr36';
-import { trexChase } from './rr-trex-chase.js?v=rr36';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr36';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr37';
+import { UP } from './rr-rift-kit.js?v=rr37';
+import { whaleGeometry } from './rr-deepsea.js?v=rr37';
+import { DINO_LIFE } from './rr-dino.js?v=rr37';
+import { BRONTO_ID } from './rr-dinosaurs.js?v=rr37';
+import { balloonGeometry } from './rr-sky.js?v=rr37';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr37';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr37';
+import { dragonScene } from './rr-dragon.js?v=rr37';
+import { trexChase } from './rr-trex-chase.js?v=rr37';
+import { sharkChase } from './rr-shark-chase.js?v=rr37';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr37';
+import { CANDY_FOODS_ID, shapes, foodMaterial } from './rr-candy-foods.js?v=rr37';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
   deepsea: { icon: '🪙', name: '金幣' }, candy: { icon: '🍬', name: '糖果' }, dino: { icon: '🥚', name: '恐龍蛋' },
   sky: { icon: '🪶', name: '羽毛' }, space: { icon: '⭐', name: '星星碎片' }
 };
+/* 糖果雨的種類：[模型, 大小（公尺）下限, 上限, 幾顆] */
+const RAIN = [['BowLollipop', 5, 7.5, 12], ['SwirlLollipop', 5, 7.5, 12], ['PeppermintCane', 4.5, 6.5, 12], ['WrappedCandy', 4, 6, 20], ['WrappedTrio', 5, 7, 8], ['GummyBearRed', 4, 5.6, 12], ['GummyBearYellow', 4, 5.6, 12], ['Macaron', 3.2, 4.6, 14], ['Praline', 3, 4.4, 14], ['Chocolate', 4, 5.6, 14], ['ChocolateWrapper', 4.4, 6.2, 12], ['CandyBarWrapper', 4.4, 6.2, 10], ['DonutChocolate', 4, 5.4, 12], ['Gumball', 2.4, 3.6, 12]];
 const GEM_SIZE = 1.9;   // 空拍鏡頭也要看得清楚
 const PASTEL = ['#ff8fc7', '#8fd8ff', '#ffe27a', '#a8f0a0', '#c9a6ff', '#ffb37a'];
 
@@ -96,8 +100,11 @@ export class RiftPlay {
       this.sets.push({ rig, track, mesh, base, got: new Float32Array(this.gems.length).fill(-1), last: null });
     }
     this.event = buildEvent(theme, rift, own);
-    this.dragon = theme === 'sky' ? dragonScene(rift, own) : theme === 'dino' ? trexChase(rift, own) : null;   // 會追車的大怪獸
+    this.dragon = theme === 'sky' ? dragonScene(rift, own) : theme === 'dino' ? trexChase(rift, own) : theme === 'deepsea' ? sharkChase(rift, own) : null;   // 會追車的大怪獸
   }
+
+  /* 畫某一台車的畫面之前：追車的怪獸、糖果雨只畫這台車自己的 */
+  focus(view) { this.dragon?.focus(view); this.event?.focus(view); }
 
   /* lanes：場景的三條車道；seconds：出發後幾秒 */
   update(lanes, seconds) {
@@ -157,7 +164,7 @@ export function riftProgress(lane, length) {
 function buildEvent(theme, rift, own) {
   const make = EVENTS[theme];
   if (!make) return null;
-  const spec = make(own, rift.world.store?.cache);   // cache：下載好的模型
+  const spec = make(own, rift.world.store?.cache, rift.scene);   // cache：下載好的模型
   if (!spec) return null;
   const per = new Map();   // rig → { start, anchor, objects }
   for (const [rig] of rift.tracks) {
@@ -166,8 +173,10 @@ function buildEvent(theme, rift, own) {
     per.set(rig, { start: null, anchor: 0, objects });
   }
   return {
+    focus(view) { if (spec.mine) for (const [rig, st] of per) for (const o of st.objects) o.visible = st.on && rig === view.rig; },
     update(lanes, seconds, play) {
       for (const [rig, st] of per) {
+        st.on = false;
         const lane = lanes.find(l => l.rig === rig);
         const p = lane ? riftProgress(lane, play.length) : -1;
         if (!lane || !lane.riftTrack || p < RIFT_EVENT_AT - .05 || p > 1) { st.start = null; st.objects.forEach(o => { o.visible = false; }); continue; }
@@ -181,9 +190,10 @@ function buildEvent(theme, rift, own) {
         st.lane = lane;
         if (t > spec.duration) { st.objects.forEach(o => { o.visible = false; }); continue; }
         const track = rift.tracks.get(rig);
+        st.track = track; st.at = rig.departure + (lane.distance || 0);
         const f = frameAt(track, rig.departure + (spec.anchor === 'cart' ? (lane.distance || 0) : st.anchor));
         spec.place(st.objects, t, f, seconds, st);
-        st.objects.forEach(o => { o.visible = true; });
+        st.on = true; st.objects.forEach(o => { o.visible = true; });
       }
     }
   };
@@ -302,30 +312,41 @@ const EVENTS = {
       }
     };
   },
-  /* 糖果雨：在車子四周下一陣彩色糖果，邊轉邊掉 */
-  candy(own) {
-    const geometry = wrappedCandyGeometry(own).scale(.5, .5, .5);
-    const material = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: '#ff6fb1', emissiveIntensity: .15 }));
-    const N = 60, drops = Array.from({ length: N }, (_, i) => ({ side: ((i * 37) % 29) - 14, ahead: ((i * 53) % 52) - 6, delay: (i * 0.137) % 4, spin: 1 + (i % 5) * .6 }));
+  /* 糖果雨：各式各樣的糖果和巧克力從天上掉在車子前方兩旁，落地彈兩下、停在地上，車子從中間開過去。
+     掉在哪裡是「開始掉的那一刻」決定的，之後固定在原地，不跟著車子跑 */
+  candy(own, cache, scene) {
+    const model = cache?.get(CANDY_FOODS_ID), map = model && shapes(model), course = scene?.userData.land;
+    const kinds = map ? RAIN.filter(k => map.has(k[0])) : [], G = 26, TOP = 42, LAST = 9.5;
+    const geometry = map ? null : wrappedCandyGeometry(own).scale(.4, .4, .4), material = map ? foodMaterial(model, own) : own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: '#ff6fb1', emissiveIntensity: .15 }));
+    if (!map) kinds.push(['', 1.6, 2.6, 60]);
+    const r = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    let total = 0; const sets = kinds.map(([, lo, hi, n], j) => Array.from({ length: n }, (_, i) => { const id = total++; return { id, s: lo + (hi - lo) * r(id, 1), born: LAST * ((i + r(id, 2)) / n), side: (id % 2 ? 1 : -1) * (3 + 25 * r(id, 3) ** 1.5), ahead: 2.1 + 1.9 * r(id, 4), j }; }));
     return {
-      anchor: 'cart', duration: 9,
-      objects: () => {
-        const mesh = new THREE.InstancedMesh(geometry, material, N), c = new THREE.Color();
-        for (let i = 0; i < N; i++) mesh.setColorAt(i, c.set(PASTEL[i % PASTEL.length]));
-        return [mesh];
-      },
-      place([mesh], t, f, seconds) {
-        const { fwd } = flat(f);
-        for (let i = 0; i < N; i++) {
-          const d = drops[i], k = t - d.delay;
-          if (k < 0 || k > 4.5) { mesh.setMatrixAt(i, ZERO); continue; }
-          _p.copy(f.pos).addScaledVector(f.side, d.side).addScaledVector(fwd, d.ahead).addScaledVector(UP, 22 - 9 * k);
-          _q.setFromEuler(_e.set(seconds * d.spin, seconds * d.spin * .7, i, 'XYZ'));
-          _m.compose(_p, _q, _s.setScalar(1));
-          mesh.setMatrixAt(i, _m);
-        }
-        mesh.position.set(0, 0, 0);
-        mesh.instanceMatrix.needsUpdate = true;
+      anchor: 'cart', duration: 15, mine: true,
+      objects: () => kinds.map(([name], j) => { const mesh = new THREE.InstancedMesh(map ? map.get(name).geometry : geometry, material, sets[j].length); mesh.name = 'CandyRain' + name; if (!map) sets[j].forEach((_, i) => mesh.setColorAt(i, new THREE.Color(PASTEL[i % PASTEL.length]))); return mesh; }),
+      place(meshes, t, f, seconds, st) {
+        const drops = st.spots ??= new Map(), speed = Math.max(8, (st.lane.speed || 0) / 3.6);
+        meshes.forEach((mesh, j) => {
+          sets[j].forEach((d, i) => {
+            const k = t - d.born; if (k < 0) { mesh.setMatrixAt(i, ZERO); return; }
+            let o = drops.get(d.id);
+            if (!o) {   // 車子大約 ahead 秒後會到的地方；太靠近軌道就往外移
+              const m = frameAt(st.track, st.at + speed * d.ahead + 6), dir = Math.sign(d.side) || 1; let x = m.pos.x + m.side.x * d.side, z = m.pos.z + m.side.z * d.side;
+              for (let n = 0; course && course.toLane(x, z) < 3 + d.s * .75 && n < 40; n++) x += m.side.x * dir * .8;
+              drops.set(d.id, o = { x, z, g: course ? course.groundAt(x, z) : m.pos.y - 8 });
+            }
+            /* 落下 → 彈兩下（越彈越低）→ 停住 */
+            const fall = Math.sqrt(2 * TOP / G); let y = 0, roll = k, u = k - fall;
+            if (u < 0) y = TOP - G / 2 * k * k;
+            else { let v = 8.5; for (let n = 0; n < 3; n++, v *= .5) { const T = 2 * v / G; if (u < T) { y = v * u - G / 2 * u * u; break; } u -= T; } roll = fall + (1 - Math.exp(-(k - fall) * 2.2)) * .5; }
+            const spin = 1.6 + 2.6 * r(d.id, 5), squash = k > fall && k < fall + .16 ? 1 - .25 * Math.sin((k - fall) / .16 * Math.PI) : 1, gone = Math.min(1, (15 - t) / 1.2);
+            _q.setFromEuler(_e.set(roll * spin, r(d.id, 6) * 6.3 + roll * spin * .6, roll * spin * .4, 'XYZ'));
+            const s = d.s * Math.min(1, k * 5) * gone; _up.set(0, -.5 * s, 0).applyQuaternion(_q);   // 模型的原點在底部，改繞著中心轉
+            _p.set(o.x, o.g + y + s * .36, o.z).add(_up);
+            mesh.setMatrixAt(i, _m.compose(_p, _q, _s.set(s, s * squash, s)));
+          });
+          mesh.instanceMatrix.needsUpdate = true;
+        });
       }
     };
   },

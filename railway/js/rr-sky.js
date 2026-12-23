@@ -6,10 +6,11 @@
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr36';
-import { skyIsland, plantIsland, farIslands, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr36';
-import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
-import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr36';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr37';
+import { visitPlan, companionAt } from './rr-companions.js?v=rr37';
+import { skyIsland, plantIsland, farIslands, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr37';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr37';
+import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr37';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -254,8 +255,9 @@ export const skyEnvironment = {
     birds.name = 'Birds';
     birds.frustumCulled = false;
     scene.add(birds);
+    const birdPlan = visitPlan(tracks[0].length, random, { quiet: [[.02 * tracks[0].length, .14 * tracks[0].length + 400]] });   // 魔龍來襲時不來
     const escorts = new Escorts(scene, birdShape, birdMaterial,
-      [{ side: -7, up: 3.5, ahead: 3, ph: 0, scale: 1.6 }, { side: 8, up: 4.5, ahead: -2, ph: 1.9, scale: 1.4 }], 'BirdEscorts');
+      [{ side: 0, up: 3.6, ahead: 3, ph: 0, k: 0, scale: 1.6 }, { side: 3, up: 5, ahead: -2, ph: 1.9, k: 2, scale: 1.4 }], 'BirdEscorts');
 
     /* ---- 每格畫面 ---- */
     const m = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), spot = new THREE.Vector3(), lift = new THREE.Vector3(), size = new THREE.Vector3();
@@ -277,7 +279,7 @@ export const skyEnvironment = {
         }
       }
       birds.instanceMatrix.needsUpdate = true;
-      escorts.update(seconds, views, (e, t) => ({ side: e.side + 1.2 * Math.sin(t * .5 + e.ph), up: e.up + 1.4 * Math.sin(t * 1.1 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .12 * Math.cos(t * 1.1 + e.ph) }));
+      escorts.update(seconds, views, (e, t, _, m) => companionAt(birdPlan, e, m, t));
     }
     update(0, []);
 

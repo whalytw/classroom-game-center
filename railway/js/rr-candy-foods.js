@@ -3,8 +3,8 @@
    地上的一份一份擺好後，每 180 公尺合併成一塊（不管幾個，一塊只畫一次，看不到的整塊略過）；空中的會飄、會轉。
    要增減種類：改素材庫 08_Props/_Shared_CandyKingdom 的 use.json 重新打包，再改這裡的 SETS。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr36';
-import { PlantPool } from './rr-plants.js?v=rr36';
+import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr37';
+import { PlantPool } from './rr-plants.js?v=rr37';
 
 export const CANDY_FOODS_ID = 'RR_Candy-Foods';
 
@@ -24,13 +24,13 @@ const CELL = 180, NEAR = 105;   // 離最近的軌道 NEAR 公尺內用近看版
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Matrix3();
 
-function shapes(model) {
+export function shapes(model) {
   const map = new Map();
   model.root.updateMatrixWorld(true);
   model.root.traverse(m => { if (m.isMesh) map.set(m.name, m); });
   return map;
 }
-function foodMaterial(model, own) {
+export function foodMaterial(model, own) {
   let source; model.root.traverse(m => { if (m.isMesh) source ??= m.material; });
   const m = own(source.clone()); m.vertexColors = true; m.side = THREE.FrontSide; m.roughness = .5; m.color.set('#dedede');   // 稍微壓暗，亮面才不會變成一片白
   return m;
@@ -63,11 +63,11 @@ export function plantCandyFoods({ scene, own, course, model, plants, random, clo
   let bag = [];
   for (let k = 0; k < groups; k++) {
     if (!bag.length) bag = SETS.map((s, i) => [random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // 八組輪流出現，不會一直重複
-    const set = SETS[bag.pop()], p = course.along((k + random()) / groups), side = k % 2 ? 1 : -1, away = random() < .62 ? between(22, 95) : between(95, 240), x0 = p.x + side * away, z0 = p.z + between(-12, 12), n = 3 + Math.floor(random() * 4);
+    const set = SETS[bag.pop()], p = course.along((k + random()) / groups), side = k % 2 ? 1 : -1, away = random() < .62 ? between(30, 95) : between(95, 240), x0 = p.x + side * away, z0 = p.z + between(-12, 12), n = 3 + Math.floor(random() * 4);
     for (let i = 0; i < n; i++) {
       const [kind, lo, hi, pose] = pick(set.items), s = between(lo, hi);
       let x, z, ok = false;
-      for (let t = 0; t < 8 && !ok; t++) { const a = random() * TAU, r = i ? between(8, 26) : 0; x = x0 + Math.cos(a) * r; z = z0 + Math.sin(a) * r; ok = clear(x, z, s * .5) && spots.every(q => Math.abs(q[1] - z) > 40 || Math.hypot(q[0] - x, q[1] - z) > (q[2] + s) * .42); }
+      for (let t = 0; t < 8 && !ok; t++) { const a = random() * TAU, r = i || t ? between(4, 26) : 0; x = x0 + Math.cos(a) * r; z = z0 + Math.sin(a) * r; ok = clear(x, z, s * .5) && spots.every(q => Math.abs(q[1] - z) > 40 || Math.hypot(q[0] - x, q[1] - z) > (q[2] + s) * .42); }
       if (!ok || !map.has(kind)) continue;
       spots.push([x, z, s]);
       const far = gap(x, z) > NEAR && map.has(kind + 'Far'), y = course.groundAt(x, z), face = side > 0 ? -Math.PI / 2 : Math.PI / 2;   // 正面朝軌道
@@ -93,8 +93,8 @@ export function plantCandyFoods({ scene, own, course, model, plants, random, clo
     for (let i = 0; i < Math.round(total * part / share); i++) {
       const s = between(lo, hi);
       for (let t = 0; t < 10; t++) {   // 離每一條軌道都要夠遠，不能飄到車道上
-        const p = course.along(random()), x = p.x + (random() < .5 ? -1 : 1) * between(12, 60), z = p.z + between(-30, 30);
-        if (gap(x, z) > 8 + s) { items.push({ x, y: p.y + between(-10, 24), z, s, ry: random() * TAU }); break; }
+        const p = course.along(random()), x = p.x + (random() < .5 ? -1 : 1) * between(4, 62), z = p.z + between(-30, 30);
+        if (clear(x, z, s + 1)) { items.push({ x, y: course.groundAt(x, z) + s + between(4, 25), z, s, ry: random() * TAU }); break; }
       }
     }
     instanced(scene, g.geometry, drift, items, 'Flying' + kind, false);

@@ -1,14 +1,15 @@
 /* 礦車競速 — 「糖果王國」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。地上與空中的糖果、食物模型見 rr-candy-foods.js（CC0），其餘用程式產生：
+   軌道鋪在糖霜地上（七成以上貼著地面，中間有一段飛起來繞一圈，見 rr-rift-land.js）。地上與空中的糖果、食物模型見 rr-candy-foods.js（CC0），其餘用程式產生：
    - 粉彩天空＋彩虹、棉花糖雲、飄落的彩色糖粒
    - 跟著軌道起伏的地面（草莓、薄荷、檸檬、葡萄口味的糖霜，有深淺波紋和彩色糖粒，看得出高低）：棒棒糖樹、拐杖糖、軟糖山、杯子蛋糕、冰淇淋
    - 甜甜圈拱門（礦車從中間穿過）、漂在空中會轉的包裝糖果
-   - 巨型標誌物：三層蛋糕城堡，軌道從第一層中間穿過，城堡頂上點著蠟燭
+   - 巨型標誌物：四層蛋糕城堡，三條軌道從第一層的大廳穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr36';
-import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
-import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr36';
+import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr37';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr37';
+import { TAU, animate, merge, instanced, cameraParticles } from './rr-rift-kit.js?v=rr37';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
 
 /* 每場換一種天空 */
 const SKIES = [
@@ -59,106 +60,36 @@ function puffGeometry(own, random) {
   return merge(parts, own);
 }
 
-/* ---------- 巨型標誌物：三層蛋糕城堡（軌道從第一層中間穿過） ---------- */
-function cakeCastle(scene, own, course, random, clock) {
-  const between = (a, b) => a + (b - a) * random();
-  const site = landmarkSite(course, .2, 130);
-  const C = site.centre;
-  const R = Math.max(62, site.spreadX / 2 + 46);
-  const { low, high } = pathSpan(site, R + 4);
-  const bottom = low - 12, top = high + 15;
-  // 第一層：一圈一圈的牆板，像切開的蛋糕：海綿蛋糕、奶油、草莓夾層
-  const bands = ['#ffe2a8', '#ffe2a8', '#fff6ee', '#ff8fb8', '#ffe2a8', '#ffe2a8', '#fff6ee', '#ff8fb8'];
-  instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .75 })),
-    ringWall(site, random, { radius: R, bottom, top, colour: (r, rows) => r >= rows - 2 ? '#fff9fc' : bands[r % bands.length] }), 'CakeWalls');
-
-  // 軌道穿牆的地方：一圈粉紅糖果拱門，看得出入口在哪裡
-  const arches = doorways(site, R).map(d => ({ ...d, colour: '#ff6fb5' }));
-  instanced(scene, own(new THREE.TorusGeometry(7.6, 1.3, 12, 36)), animate(own(new THREE.MeshStandardMaterial({ roughness: .3, emissive: '#ff4fa0', emissiveIntensity: .25 })), clock, '', {
-    varying: 'varying vec3 vArch;', vertex: 'vArch = position;',
-    body: 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, step(.5, fract(atan(vArch.y, vArch.x) * 2.865 + vArch.z * .3)));'
-  }), arches, 'CakeDoors');
-
-  // 每一層的頂（糖霜）、上面兩層、糖霜滴下來
-  const solid = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }));
-  const tiers = [{ r: R, y0: bottom, y1: top }, { r: R * .66, y0: top, y1: top + 22 }, { r: R * .38, y0: top + 22, y1: top + 38 }];
-  const tierParts = [], tierColours = [];
-  tierParts.push(new THREE.CylinderGeometry(R + .8, R + .8, 1.6, 64).translate(C.x, top + .4, C.z)); tierColours.push('#fff9fc');
-  tiers.slice(1).forEach((t, i) => {
-    const h = t.y1 - t.y0, layers = i ? ['#ff9fc8', '#fff6ee', '#ff9fc8'] : ['#c8a2ff', '#fff6ee', '#c8a2ff', '#fff6ee'];
-    layers.forEach((c, k) => { tierParts.push(new THREE.CylinderGeometry(t.r, t.r, h / layers.length, 56).translate(C.x, t.y0 + h / layers.length * (k + .5), C.z)); tierColours.push(c); });
-    tierParts.push(new THREE.CylinderGeometry(t.r + .7, t.r + .7, 1.4, 56).translate(C.x, t.y1 + .3, C.z)); tierColours.push('#fff9fc');
-  });
-  const cake = new THREE.Mesh(merge(tierParts, own, tierColours), solid);
-  cake.name = 'CakeTiers';
-  scene.add(cake);
-  const drips = [];
-  tiers.forEach((t, i) => {
-    const count = Math.round(TAU * t.r / 3.4);
-    for (let k = 0; k < count; k++) {
-      const a = k / count * TAU, len = between(1.4, 4.2) * (i ? .8 : 1.3);
-      const x = C.x + Math.cos(a) * (t.r + .6), z = C.z + Math.sin(a) * (t.r + .6), y = t.y1 - len * .5;
-      if (i === 0 && site.clear(new THREE.Vector3(x, y, z), 7)) continue;
-      drips.push({ x, y, z, sx: 1.3, sy: len, sz: 1, ry: -a, colour: i === 1 ? '#ff9ccc' : '#fff9fc' });
-    }
-  });
-  instanced(scene, own(new THREE.CapsuleGeometry(.6, 1, 4, 8).scale(1, .5, 1)), own(new THREE.MeshStandardMaterial({ roughness: .4 })), drips, 'CakeDrips');
-
-  // 城堡塔：冰淇淋甜筒屋頂（避開軌道）
-  const towers = [], roofs = [], scoops = [];
-  for (let k = 0; k < 8; k++) {
-    const a = k / 8 * TAU + .2, x = C.x + Math.cos(a) * (R + 3), z = C.z + Math.sin(a) * (R + 3);
-    if (!farFromPaths(site, x, z, 16)) continue;
-    const h = top - bottom + between(14, 26), colour = PASTELS[k % PASTELS.length];
-    towers.push({ x, y: bottom - 8, z, sx: 6, sy: h + 8, sz: 6, colour });
-    scoops.push({ x, y: bottom + h + 1.5, z, s: 7.2, colour: ['#ff9fc8', '#9ff0d0', '#fff4e0', '#c8a2ff'][k % 4] });
-    roofs.push({ x, y: bottom + h + 4, z, s: 6.6, sy: 16, colour: '#ffffff' });
+/* ---------- 巨型標誌物：蛋糕城堡（原創模型 assets/models/cake-castle.glb，做法見 CREDITS.md） ----------
+   整座是事先做好的一個模型：四層蛋糕、二十三座塔，第一層是大廳，三條軌道各從一個拱門進去、從對面出來。
+   模型裡 z = 0 是地面、軌道在 x = −16、0、16，所以那一段的軌道間距固定是 CASTLE.gap */
+export const CASTLE_ID = 'RR_Cake-Castle';
+const CASTLE = { u: .2, half: 72, wide: 78, gap: 16, r: 66 };
+function cakeCastle(scene, own, course, clock, model) {
+  const pad = course.pads[0], root = new THREE.Group(), inner = [], flames = [];
+  root.position.set(pad.x, pad.y, pad.z); root.updateMatrixWorld();
+  const skins = {
+    Frosting: own(new THREE.MeshStandardMaterial({ color: '#cbc4c8', vertexColors: true, roughness: .6 })),   // 稍微壓暗：這裡的光很亮，白糖霜才看得出立體感
+    Candy: own(new THREE.MeshStandardMaterial({ color: '#d8d2d4', vertexColors: true, roughness: .24, metalness: .06 })),
+    Glow: own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))
+  };
+  if (model) {
+    model.root.updateMatrixWorld(true);
+    model.root.traverse(o => {
+      if (o.name.startsWith('Flame')) { const p = o.getWorldPosition(new THREE.Vector3()); flames.push({ x: pad.x + p.x, y: pad.y + p.y + .8, z: pad.z + p.z, s: .95, colour: '#ffd36b' }); }
+      if (!o.isMesh) return;
+      const mesh = new THREE.Mesh(o.geometry, skins[o.name.split('_')[0].replace(/\d+$/, '')] || skins.Frosting);
+      mesh.applyMatrix4(o.matrixWorld); mesh.name = 'Castle' + o.name; root.add(mesh); if (o.name.includes('_In')) inner.push(mesh);
+    });
+  } else {   // 沒有下載到模型：每條軌道幾道拐杖糖拱門
+    const arches = []; for (const x of [-CASTLE.gap, 0, CASTLE.gap]) for (let k = -2; k <= 2; k++) arches.push({ x: pad.x + x, y: pad.y + 1, z: pad.z + k * 22, s: 1, colour: PASTELS[(k + 9) % PASTELS.length] });
+    instanced(scene, own(new THREE.TorusGeometry(6.9, .8, 10, 36)), skins.Candy, arches, 'CandyArches');
   }
-  instanced(scene, own(new THREE.CylinderGeometry(1, 1.08, 1, 20).translate(0, .5, 0)), own(new THREE.MeshStandardMaterial({ roughness: .6 })), towers, 'CakeTowers');
-  instanced(scene, own(new THREE.SphereGeometry(1, 16, 10)), own(new THREE.MeshStandardMaterial({ roughness: .5 })), scoops, 'TowerScoops');
-  const waffle = animate(own(new THREE.MeshStandardMaterial({ color: '#d9a35c', roughness: .8 })), clock, '', {
-    varying: 'varying vec3 vWaffle;', vertex: 'vWaffle = position;',
-    body: 'vec2 wg = vec2(atan(vWaffle.z, vWaffle.x) * 2.2 + vWaffle.y * 3., atan(vWaffle.z, vWaffle.x) * 2.2 - vWaffle.y * 3.); vec2 wf = abs(fract(wg) - .5); diffuseColor.rgb *= mix(.68, 1., smoothstep(.04, .12, min(wf.x, wf.y)));'
-  });
-  instanced(scene, own(new THREE.ConeGeometry(1, 1, 20).translate(0, .5, 0)), waffle, roofs, 'TowerRoofs');
-
-  // 頂層蠟燭（火焰會閃）
-  const candles = [], flames = [];
-  const crown = tiers[2];
-  for (let k = 0; k < 9; k++) {
-    const a = k / 8 * TAU, r = k === 8 ? 0 : crown.r * .62, h = k === 8 ? 14 : between(7, 10);
-    const x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
-    candles.push({ x, y: crown.y1 + 1, z, sx: 1.1, sy: h, sz: 1.1, colour: PASTELS[k % PASTELS.length] });
-    flames.push({ x, y: crown.y1 + 1 + h + 1.2, z, s: 1.4, colour: '#ffd36b' });
-  }
-  const stripe = animate(own(new THREE.MeshStandardMaterial({ roughness: .5 })), clock, '', {
-    varying: 'varying vec3 vCandle;', vertex: 'vCandle = position;',
-    body: 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, step(.5, fract(vCandle.y * 3.5 + atan(vCandle.z, vCandle.x) * .32)));'
-  });
-  instanced(scene, own(new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, .5, 0)), stripe, candles, 'Candles');
-  instanced(scene, own(new THREE.SphereGeometry(.7, 10, 8).scale(1, 1.8, 1)), animate(own(new THREE.MeshBasicMaterial({ toneMapped: false })), clock,
+  scene.add(root);
+  if (flames.length) instanced(scene, own(new THREE.SphereGeometry(.7, 10, 8).scale(1, 1.8, 1)), animate(own(new THREE.MeshBasicMaterial({ toneMapped: false })), clock,
     'float fl = float(gl_InstanceID) * 1.7; transformed.xz *= 1. + .12 * sin(clock * 13. + fl); transformed.y *= 1. + .18 * sin(clock * 9. + fl * 2.);'), flames, 'Flames', false);
-  const glow = new THREE.PointLight('#ffcf7a', 900, 140, 1.4);
-  glow.position.set(C.x, crown.y1 + 14, C.z);
-  scene.add(glow);
-
-  // 第一層裡面：糖果吊燈、拐杖糖柱子、暖色燈光
-  const inside = [], pillars = [];
-  for (let k = 0; k < 60; k++) {
-    const a = random() * TAU, r = Math.sqrt(random()) * (R - 6), x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
-    const pt = new THREE.Vector3(x, top - between(3, 9), z);
-    if (!site.clear(pt, 7)) inside.push({ x, y: pt.y, z, s: between(.9, 1.8), colour: BRIGHTS[k % BRIGHTS.length] });
-  }
-  for (let k = 0; k < 40 && pillars.length < 14; k++) {
-    const a = random() * TAU, r = between(.2, .9) * (R - 6), x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r;
-    if (!farFromPaths(site, x, z, 9)) continue;
-    pillars.push({ x, y: bottom, z, sx: 1.6, sy: top - bottom, sz: 1.6, colour: ['#ff3b5c', '#37d67a', '#ff8fc8'][k % 3] });
-  }
-  instanced(scene, own(new THREE.SphereGeometry(1, 12, 8)), own(new THREE.MeshStandardMaterial({ roughness: .3, emissive: '#ffffff', emissiveIntensity: .55 })), inside, 'CandyLamps');
-  instanced(scene, own(new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, .5, 0)), stripe, pillars, 'CanePillars');
-  for (const pt of site.near) { const l = new THREE.PointLight('#ffd7ec', 220, 60, 1.2); l.position.set(pt.x, pt.y + 7, pt.z); scene.add(l); }
-
-  course.bumps.push({ x: C.x, z: C.z, rx: R * 1.25, rz: R * 1.25, y: bottom });
+  for (const [dz, power, reach, y] of [[-22, 130, 70, 12], [22, 130, 70, 12]]) { const l = new THREE.PointLight('#ffe3c4', power, reach, 1.3); l.position.set(pad.x, pad.y + y, pad.z + dz); scene.add(l); }   // 大廳的燈
+  return { x: pad.x, y: pad.y, z: pad.z, r: CASTLE.r, follow(views) { const near = views.some(v => Math.abs(v.camera.position.z - pad.z) < 260); for (const m of inner) m.visible = near; } };   // 遠遠的看不到大廳裡面，不必畫
 }
 
 export const candyEnvironment = {
@@ -166,7 +97,11 @@ export const candyEnvironment = {
     const clock = { value: 0 };
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
-    const course = courseOf(tracks, 46);
+    const S = THREE.MathUtils.smoothstep, L = tracks[0].length;
+    const course = layTracks(tracks, random, {   // 起伏比較圓；短路線把騰空的一段放在城堡後面很遠的地方，才不會擠在一起
+      bend: [46, 13], hill: [8, 3], dune: 1.6, calm: [CASTLE], flight: L >= 1500 ? [.3, .51] : [.7, .9],
+      shape: (x, z, far, n) => S(far, 45, 260) * (13 + 20 * n(x / 105, z / 105)) + S(far, 300, 900) * 30
+    });
     const { along, length, maxY } = course;
 
     /* ---- 天空、光 ---- */
@@ -217,15 +152,15 @@ export const candyEnvironment = {
     const clouds = [];
     const cloudCount = Math.round(THREE.MathUtils.clamp(length / 30, 50, 240));
     for (let k = 0; k < cloudCount; k++) {
-      const p = along(random()), side = random() < .5 ? -1 : 1, below = random() < .25;
-      clouds.push({ x: p.x + side * between(60, 420), y: below ? p.y - between(25, 60) : maxY + between(25, 140), z: p.z + between(-80, 80),
+      const p = along(random()), side = random() < .5 ? -1 : 1;
+      clouds.push({ x: p.x + side * between(60, 420), y: maxY + between(30, 145), z: p.z + between(-80, 80),
         s: between(6, 18), sy: between(4, 10), ry: random() * TAU, colour: pick(['#ffffff', '#ffd6ec', '#d6efff', '#f0dcff', '#fff0d6']) });
     }
     instanced(scene, puffGeometry(own, random), animate(own(new THREE.MeshStandardMaterial({ roughness: 1, emissive: '#ffffff', emissiveIntensity: .38 })), clock,
       'float cp = float(gl_InstanceID) * 1.3; transformed.y += sin(clock * .25 + cp) * .25;'), clouds, 'CottonClouds', false);
 
-    /* ---- 巨型標誌物（先放，地面才會在城堡底下墊平） ---- */
-    cakeCastle(scene, own, course, random, clock);
+    /* ---- 巨型標誌物 ---- */
+    const castle = cakeCastle(scene, own, course, clock, world.store?.cache.get(CASTLE_ID));
 
     // 飄落的糖粒
     const pixelRatio = { value: 1 };
@@ -253,31 +188,39 @@ export const candyEnvironment = {
         vec2 sr = mat2(cos(sa), -sin(sa), sin(sa), cos(sa)) * sf; float sprinkle = length(vec2(max(abs(sr.x) - .2, 0.), sr.y)) - .085;
         if (sh > .55) diffuseColor.rgb = mix(clamp(abs(mod(sh * 90. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.) * .9 + .08, diffuseColor.rgb, max(smoothstep(0., .03 + fwidth(sr.y), sprinkle), smoothstep(90., 190., fd))); }`
     });
-    groundMesh(scene, own, course, frosting, (x, z, c) => {   // 沿著路線一段一段換口味，左右也不一樣
+    const flavour = (x, z, c) => {   // 沿著路線一段一段換口味，左右也不一樣
       const f = ((z * .0042 + Math.sin(x * .011) * .55 + Math.sin(z * .013 + x * .006) * .35) % 4 + 4) % 4, i = Math.floor(f);
-      c.copy(FLAVOURS[i]).lerp(FLAVOURS[(i + 1) % 4], THREE.MathUtils.smoothstep(f - i, .62, 1));
+      return c.copy(FLAVOURS[i]).lerp(FLAVOURS[(i + 1) % 4], S(f - i, .62, 1));
+    };
+    const { H } = landSheets(scene, own, course, frosting, (x, z, y, c) => flavour(x, z, c), { reach: 960, name: 'CandyLand' });
+    /* 路基：威化餅，兩邊的斜坡是糖霜 */
+    const wafer = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), clock, '', {
+      varying: 'varying vec3 vWafer;', vertex: 'vWafer = position;',
+      body: 'vec2 wp = vWafer.xz * .9, wl = abs(fract(wp) - .5), ww = fwidth(wp) * 1.2; float seam = min(smoothstep(.04, .1 + ww.x, wl.x), smoothstep(.04, .1 + ww.y, wl.y)); diffuseColor.rgb *= mix(1., .74 + .3 * seam, 1. - smoothstep(22., 70., length(vViewPosition)));'
     });
+    trackBed(scene, own, course, wafer, H, (x, z, c) => flavour(x, z, c).multiplyScalar(.92), '#c98f52', 'CandyTrackBed');
+    scene.userData.land = course;   // 糖果雨要知道地面多高（rr-rift-play.js）
 
     /* ---- 糖果與食物模型（沒有下載到時，下面程式產生的糖果會多放一些） ---- */
-    const foods = world.store?.cache.get(CANDY_FOODS_ID), points = tracks.flatMap(t => t.points);
-    const gap = (x, z) => { let d = Infinity; for (const p of points) if (Math.abs(p.z - z) < 130) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };   // 離最近的軌道幾公尺（水平）
+    const foods = world.store?.cache.get(CANDY_FOODS_ID), gap = course.toLane;   // 離最近的軌道幾公尺（水平）
+    const clear = (x, z, r) => gap(x, z) > r + 4.6 && Math.hypot(x - castle.x, z - castle.z) > castle.r + r;   // 不擋到軌道和城堡
     let garden = null;
     if (foods) {
-      const cake = course.bumps[0];
-      garden = plantCandyFoods({ scene, own, course, model: foods, plants: world.store.cache.get(RIFT_PLANTS_ID), random, clock, gap, clear: (x, z, r) => !cake || Math.hypot(x - cake.x, z - cake.z) > cake.rx + r });
+      garden = plantCandyFoods({ scene, own, course, model: foods, plants: world.store.cache.get(RIFT_PLANTS_ID), random, clock, gap, clear });
     }
 
     const lollies = [], canes = [], drops = [], cakes = [], cones = [];
     const clusters = Math.round(THREE.MathUtils.clamp(length / (foods ? 30 : 14), foods ? 45 : 90, foods ? 200 : 420));
     for (let k = 0; k < clusters; k++) {
-      const p = along(random()), x0 = p.x + (random() < .5 ? -1 : 1) * between(28, 230), z0 = p.z + between(-60, 60), type = random(), n = 2 + Math.floor(random() * 5);
+      const p = along(random()), x0 = p.x + (random() < .5 ? -1 : 1) * (k % 3 ? between(30, 230) : between(5, 34)), z0 = p.z + between(-60, 60), type = random(), n = 2 + Math.floor(random() * 5);
       for (let i = 0; i < n; i++) {
-        const a = random() * TAU, r = random() * 14, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z);
-        if (type < .28) lollies.push({ x, y: y - .5, z, s: between(3, 9), ry: random() * TAU, rz: between(-.12, .12), colour: pick(BRIGHTS) });
-        else if (type < .48) canes.push({ x, y: y - .5, z, s: between(2.5, 7), ry: random() * TAU, colour: pick(['#ff2848', '#ff2848', '#22b45a', '#ff6fb5']) });
-        else if (type < .7) { const s = between(3, 14); drops.push({ x, y: y - s * .15, z, s, sy: s * between(.8, 1.2), ry: random() * TAU, colour: pick(BRIGHTS.slice(0, 6)) }); }
-        else if (type < .86) cakes.push({ x, y: y - .2, z, s: between(2.5, 7), ry: random() * TAU, colour: pick(['#ffffff', '#ffe0f0', '#e0f4ff', '#fff0c8']) });
-        else cones.push({ x, y: y - .3, z, s: between(2, 5), ry: random() * TAU, colour: '#ffffff' });
+        const a = random() * TAU, r = random() * 14, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = Math.min(gap(x, z) - 4.4, Math.hypot(x - castle.x, z - castle.z) - castle.r), fit = (lo, hi, wide) => Math.min(between(lo, hi), room / wide);   // 離軌道近的做小一點
+        if (room < 1.4) continue;
+        if (type < .28) lollies.push({ x, y: y - .5, z, s: fit(2.4, 9, 1.4), ry: random() * TAU, rz: between(-.12, .12), colour: pick(BRIGHTS) });
+        else if (type < .48) canes.push({ x, y: y - .5, z, s: fit(2, 7, 1.4), ry: random() * TAU, colour: pick(['#ff2848', '#ff2848', '#22b45a', '#ff6fb5']) });
+        else if (type < .7) { const s = fit(1.2, 14, 1.05); drops.push({ x, y: y - s * .15, z, s, sy: s * between(.8, 1.2), ry: random() * TAU, colour: pick(BRIGHTS.slice(0, 6)) }); }
+        else if (type < .86) cakes.push({ x, y: y - .2, z, s: fit(1.6, 7, 1.15), ry: random() * TAU, colour: pick(['#ffffff', '#ffe0f0', '#e0f4ff', '#fff0c8']) });
+        else cones.push({ x, y: y - .3, z, s: fit(1.4, 5, 1.1), ry: random() * TAU, colour: '#ffffff' });
       }
     }
     const swirl = animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 })), clock, '', {
@@ -303,11 +246,10 @@ export const candyEnvironment = {
 
     /* ---- 甜甜圈拱門（礦車從中間穿過）與漂浮的包裝糖果 ---- */
     const rings = [], candies = [], q = {}, b = {}, dir = new THREE.Vector3(), mat = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3();
-    const cakeZ = along(.2).z, cakeReach = 150;
     for (const t of tracks) {
       for (let m = 90 + random() * 60; m < t.length - 60; m += between(100, 170)) {
         t.sample(t.start + m - 1.5, q); t.sample(t.start + m + 1.5, b);
-        if (Math.abs(q.z - cakeZ) < cakeReach) continue;
+        if (Math.abs(q.z - castle.z) < 105) continue;
         dir.set(b.x - q.x, b.y - q.y, b.z - q.z).normalize();
         at.set((q.x + b.x) / 2, (q.y + b.y) / 2 + 2, (q.z + b.z) / 2);
         mat.lookAt(eye.copy(at).add(dir), at, new THREE.Vector3(0, 1, 0));
@@ -326,9 +268,9 @@ export const candyEnvironment = {
     }), rings, 'DonutGates');
     const candyCount = Math.round(THREE.MathUtils.clamp(length / (foods ? 28 : 14), foods ? 30 : 60, foods ? 160 : 320));
     for (let k = 0; k < candyCount; k++) {
-      const p = along(random()), side = random() < .5 ? -1 : 1, x = p.x + side * between(9, 55), z = p.z + between(-30, 30);
-      if (gap(x, z) < 9) continue;   // 不能飄到車道上
-      candies.push({ x, y: p.y + between(-10, 24), z, s: between(1, 2.6), ry: random() * TAU, rz: between(-.6, .6), colour: pick(BRIGHTS.slice(0, 6)) });
+      const p = along(random()), side = random() < .5 ? -1 : 1, x = p.x + side * between(4, 60), z = p.z + between(-30, 30);
+      if (!clear(x, z, 4)) continue;   // 不能飄到車道上
+      candies.push({ x, y: course.groundAt(x, z) + between(5, 27), z, s: between(1, 2.6), ry: random() * TAU, rz: between(-.6, .6), colour: pick(BRIGHTS.slice(0, 6)) });
     }
     instanced(scene, wrappedCandyGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .15 })), clock,
       `float cp = float(gl_InstanceID) * 1.93; float ca = clock * (.8 + fract(cp) * .9) + cp;
@@ -345,7 +287,7 @@ export const candyEnvironment = {
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},
-        update(seconds, views) { garden?.plants?.follow(views); },
+        update(seconds, views) { garden?.plants?.follow(views); castle.follow(views); },
         dispose() {}
       }
     };

@@ -6,21 +6,11 @@
    - puffs：煙、塵土共用的圓片（霸王龍追車也用） */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr36';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr37';
+import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const LANE_GAP = 24, GAP = 16.5, MEADOW = 9, RAIL = .55;   // 傳送門前後三條軌道的間距、路上的間距、散開時多加幾公尺；軌道比地面高多少
-const ease = u => u ** 3 * (10 + u * (-15 + 6 * u));
-
-/* 平滑的亂數地形：每一組 seed 不同；回傳 −1～1 */
-function noiseOf(random) {
-  const table = Float32Array.from({ length: 4096 }, () => random() * 2 - 1), at = (i, k) => table[((i & 63) + (k & 63) * 64) & 4095];
-  return (x, z) => {
-    const i = Math.floor(x), k = Math.floor(z), u = ease(x - i), v = ease(z - k);
-    return lerp(lerp(at(i, k), at(i + 1, k), u), lerp(at(i, k + 1), at(i + 1, k + 1), u), v);
-  };
-}
-
 /* ---------- 山谷的形狀與軌道 ---------- */
 export function layDinoTracks(tracks, random) {
   const L = tracks[0].length, mid = (tracks.length - 1) / 2, noise = noiseOf(random), between = (a, b) => a + (b - a) * random();
@@ -161,10 +151,7 @@ export function earthMaterial(own, clock, grain, { lava = false, bed = false, ro
   return m;
 }
 
-/* ---------- 地面的網 ---------- */
-const NEAR = Array.from({ length: 25 }, (_, i) => (i - 12) * 5);   // 離中線幾公尺（中間這一帶每 6 公尺一排）
-const FAR = [60, 70, 82, 96, 112, 130, 150, 172, 197, 225, 255, 285, 315, 345, 375, 405, 435, 465, 495, 525, 555, 585, 615, 645, 675, 705, 740, 780, 830, 890, 960, 1040, 1130, 1230];
-const ROW = 6, SPARSE = 18, MARGIN = 1116, KEEP = 180;
+/* ---------- 地面 ---------- */
 export function buildLand(scene, own, course, clock, random) {
   const { centre, groundAt: H, Z, volcanoes, noise } = course, grain = grainTexture(own), material = earthMaterial(own, clock, grain);
   const grass = new THREE.Color('#7f9a3e'), dry = new THREE.Color('#a58f4c'), moss = new THREE.Color('#56783a'), stone = new THREE.Color('#7a6450'), c = new THREE.Color();
@@ -173,41 +160,7 @@ export function buildLand(scene, own, course, clock, random) {
     return out.lerp(stone, smoothstep(y - 45, 0, 110) * .85);
   };
   const n = new THREE.Vector3();
-  const patch = (cols, rows, edge = null) => {
-    const w = cols.length, count = w * rows.length, P = new Float32Array(count * 3), N = new Float32Array(count * 3), C = new Float32Array(count * 3), index = [];
-    rows.forEach((z, r) => {
-      const mid = centre(z);
-      cols.forEach((u, k) => {
-        const i = (r * w + k) * 3, x = mid + u, far = Math.abs(u) > 60, e = far ? Math.min(14, 3 + Math.abs(u) * .02) : 2.5;
-        let y = H(x, z), px = x;
-        // 內外兩張網的交界：外面那張比較疏，裡面這張的邊要落在它的直線上，才沒有縫
-        if (edge && Math.abs(u) === edge && z % SPARSE) { const a = Math.floor(z / SPARSE) * SPARSE, b = a + SPARSE, t = (z - a) / SPARSE; y = lerp(H(centre(a) + u, a), H(centre(b) + u, b), t); px = lerp(centre(a), centre(b), t) + u; }
-        n.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize();
-        P[i] = px; P[i + 1] = y; P[i + 2] = z; n.toArray(N, i); tint(x, z, y, c).toArray(C, i);
-        if (r && k) { const a = (r - 1) * w + k - 1, b = a + 1, d = a + w, f = d + 1; if ((r + k) % 2) index.push(a, d, b, b, d, f); else index.push(a, d, f, a, f, b); }
-      });
-    });
-    const g = own(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(index);
-    const mesh = new THREE.Mesh(g, material); mesh.name = 'DinoLand'; scene.add(mesh);
-    return P;
-  };
-  const steps = (from, to, step) => { const out = []; for (let z = from; z <= to + .01; z += step) out.push(z); return out; };
-  const first = -Math.ceil(MARGIN / SPARSE) * SPARSE, keep0 = -KEEP, keep1 = Math.ceil((Z + KEEP) / SPARSE) * SPARSE, last = keep1 + Math.ceil((MARGIN - KEEP) / SPARSE) * SPARSE;
-  const LONG = SPARSE * 26, sides = [FAR.map(u => -u).reverse(), FAR], sheets = [];
-  for (let z = first; z < last; z += LONG) { const rows = steps(z, Math.min(last, z + LONG), SPARSE); sides.forEach((cols, s) => sheets.push({ z, rows: rows.length, s, P: patch(cols, rows) })); }
-  for (let z = keep0; z < keep1; z += SPARSE * 14) patch(NEAR, steps(z, Math.min(keep1, z + SPARSE * 14), ROW), 60);
-  patch(NEAR, steps(first, keep0, SPARSE)); patch(NEAR, steps(keep1, last, SPARSE));
-
-  /* 站在地上的東西用這個高度：遠處的網比較疏，要照網上的實際高度才不會浮起來 */
-  course.groundAt = course.surfaceAt = (x, z) => {
-    const u = x - centre(z), a = Math.abs(u);
-    if (a <= 60 || a >= 1229 || z <= first || z >= last - .01) return H(x, z);
-    const s = u > 0 ? 1 : 0, sheet = sheets[Math.floor((z - first) / LONG) * 2 + s], r = Math.floor((z - sheet.z) / SPARSE), v = (z - sheet.z) / SPARSE - r;
-    let k = 0; while (FAR[k + 1] < a) k++;
-    const t = (a - FAR[k]) / (FAR[k + 1] - FAR[k]), W = FAR.length, y = (rr, kk) => sheet.P[(Math.min(sheet.rows - 1, rr) * W + (s ? kk : W - 1 - kk)) * 3 + 1];
-    return lerp(lerp(y(r, k), y(r, k + 1), t), lerp(y(r + 1, k), y(r + 1, k + 1), t), v);
-  };
+  landSheets(scene, own, course, material, tint, { name: 'DinoLand' });
 
   /* ---- 火山 ---- */
   const lavaRock = volcanoes.length ? earthMaterial(own, clock, grain, { lava: true }) : null, basalt = new THREE.Color('#5a463c'), ash = new THREE.Color('#3d322d');
@@ -236,21 +189,8 @@ export function buildLand(scene, own, course, clock, random) {
   }
 
   /* ---- 路基：碎石，兩邊的斜坡接到地面 ---- */
-  const soil = new THREE.Color('#7d6a48'), gravel = earthMaterial(own, clock, grain, { bed: true }), right = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), f = {};
-  for (const track of course.tracks) for (let from = 0; from < track.length; from += 400) {
-    const position = [], colour = [], tri = [], to = Math.min(track.length, from + 400);
-    for (let m = from, row = 0; m <= to + .01; m += 2.5, row++) {
-      track.sample(track.start + Math.min(m, to), f);
-      right.set(1, 0, 0).applyQuaternion(q.setFromEuler(e.set(f.pitch, f.yaw, f.roll, 'YXZ')));
-      for (const [o, dark] of [[-4.3, 1], [-1.9, 0], [1.9, 0], [4.3, 1]]) {
-        const x = f.x + right.x * o, z = f.z + right.z * o; position.push(x, dark ? Math.min(f.y - .3, H(x, z) - .1) : f.y - .05 + right.y * o, z);
-        if (dark) tint(x, z, 0, c).lerp(soil, .25); else c.set('#a0907c'); colour.push(c.r, c.g, c.b);
-      }
-      if (row) for (let k = 0; k < 3; k++) { const a = (row - 1) * 4 + k, b = a + 4; tri.push(a, b, a + 1, a + 1, b, b + 1); }
-    }
-    const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); g.setIndex(tri); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, gravel); mesh.name = 'DinoTrackBed'; scene.add(mesh);
-  }
+  const soil = new THREE.Color('#7d6a48');
+  trackBed(scene, own, course, earthMaterial(own, clock, grain, { bed: true }), H, (x, z, out) => tint(x, z, 0, out).lerp(soil, .25), '#a0907c', 'DinoTrackBed');
   return { grain };
 }
 

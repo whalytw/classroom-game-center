@@ -177,49 +177,6 @@ export function landmarkSite(course, u, reach = 90) {
   return { centre, spreadX: Math.max(...xs) - Math.min(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), clear, near, paths };
 }
 
-/* 標誌物附近（離中心 z 在 reach 公尺內）軌道的最低、最高點 */
-export function pathSpan(site, reach) {
-  let low = Infinity, high = -Infinity;
-  for (const path of site.paths) for (const p of path) if (Math.abs(p.z - site.centre.z) < reach) { low = Math.min(low, p.y); high = Math.max(high, p.y); }
-  return { low, high };
-}
-
-/* 水平方向離每條軌道都至少 d 公尺（放塔、柱子用） */
-export function farFromPaths(site, x, z, d) {
-  return !site.paths.some(path => path.some(p => Math.hypot(p.x - x, p.z - z) < d));
-}
-
-/* 圓形城牆（蛋糕城堡、天空之城）：一圈一圈的牆板，軌道穿過的地方開洞；colour(row, rows, k, n) */
-export function ringWall(site, random, { radius, bottom, top, rowH = 2.4, panel = 3.2, depth = 1.8, hole = 6.4, colour }) {
-  const C = site.centre, items = [], p = new THREE.Vector3();
-  const n = Math.ceil(TAU * radius / panel), rows = Math.ceil((top - bottom) / rowH);
-  for (let r = 0; r < rows; r++) {
-    const y = bottom + (r + .5) * rowH;
-    for (let k = 0; k < n; k++) {
-      const a = k / n * TAU, x = C.x + Math.cos(a) * radius, z = C.z + Math.sin(a) * radius;
-      p.set(x, y, z);
-      if (site.clear(p, hole) || (site.clear(p, hole + 1.8) && random() < .5)) continue;
-      items.push({ x, y, z, sx: panel, sy: rowH + .05, sz: depth, ry: -a + Math.PI / 2, colour: colour(r, rows, k, n) });
-    }
-  }
-  return items;
-}
-
-/* 軌道穿過圓形城牆的地方（放入口拱門）：[{ x, y, z, q }]，拱門面向行車方向 */
-export function doorways(site, radius) {
-  const C = site.centre, out = [], ahead = new THREE.Vector3(), from = new THREE.Vector3(), look = new THREE.Matrix4();
-  for (const path of site.paths) for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i];
-    const ra = Math.hypot(a.x - C.x, a.z - C.z), rb = Math.hypot(b.x - C.x, b.z - C.z);
-    if ((ra - radius) * (rb - radius) > 0) continue;
-    ahead.subVectors(b, a).normalize();
-    from.set(b.x, b.y + 1.9, b.z);
-    look.lookAt(ahead.clone().add(from), from, UP);
-    out.push({ x: from.x, y: from.y, z: from.z, q: new THREE.Quaternion().setFromRotationMatrix(look) });
-  }
-  return out;
-}
-
 /* 跟著鏡頭的粒子（氣泡、糖粉…）：shader 用 cameraPosition 循環，不管開到哪裡身邊都有 */
 export function cameraParticles(scene, own, random, { count = 2400, box = 140, clock, pixelRatio, vertexMotion, fragment, colours = null, sizes = [1, 1] }) {
   const pos = new Float32Array(count * 3), seed = new Float32Array(count), tint = new Float32Array(count * 3);
@@ -275,7 +232,7 @@ export class Escorts {
     for (let i = 0; i < this.mesh.count; i++) this.mesh.setMatrixAt(i, zero);
     this.mesh.instanceMatrix.needsUpdate = true;
   }
-  /* motion(e, seconds) → { side, up, ahead, pitch }：每一隻的擺動 */
+  /* motion(e, seconds, 第幾個畫面, 在異次元走了幾公尺) → 走位（rr-companions.js 的 companionAt）；null = 現在沒來 */
   update(seconds, views, motion) {
     const { m, a, b, pos, dir, side, eye, size } = this;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -284,17 +241,18 @@ export class Escorts {
       this.perView.forEach((e, k) => {
         const i = v * this.perView.length + k;
         if (!track) { this.mesh.setMatrixAt(i, zero); return; }
-        const o = motion(e, seconds, v);
+        const o = motion(e, seconds, v, view.motion.distance - track.start);
+        if (!o) { this.mesh.setMatrixAt(i, zero); return; }
         const d = view.motion.distance + o.ahead;
         track.sample(d - 1.5, a); track.sample(d + 1.5, b);
         dir.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
         side.set(dir.z, 0, -dir.x).normalize();
         pos.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2).addScaledVector(side, o.side).addScaledVector(UP, o.up);
-        dir.y += o.pitch || 0;
+        dir.multiplyScalar(o.fwd).addScaledVector(side, o.turn); dir.y += o.climb;
         dir.normalize();
         m.identity();
         m.lookAt(eye.copy(pos).add(dir), pos, UP);
-        m.scale(size.setScalar(e.scale || 1));
+        m.scale(size.setScalar((e.scale || 1) * Math.max(.001, o.grow)));
         m.setPosition(pos);
         this.mesh.setMatrixAt(i, m);
       });

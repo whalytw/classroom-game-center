@@ -8,10 +8,11 @@
    - 霸王龍追車在 rr-trex-chase.js
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr36';
-import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr36';
-import { PlantPool, RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
-import { layDinoTracks, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr36';
+import { TAU, UP, animate, merge, instanced, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr37';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, chaseAt, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr37';
+import { PlantPool, RIFT_PLANTS_ID } from './rr-plants.js?v=rr37';
+import { visitPlan, companionAt } from './rr-companions.js?v=rr37';
+import { layDinoTracks, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr37';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -373,9 +374,10 @@ export const dinoEnvironment = {
     pteros.frustumCulled = false;
     { const c = new THREE.Color(); for (let i = 0; i < pteros.count; i++) pteros.setColorAt(i, c.set(pick(flockModel ? ['#ffffff', '#ffe2c8', '#e0ecf0', '#ffd0b8'] : ['#b9785a', '#a8845e', '#8f6a58', '#c08a5a']))); }
     scene.add(pteros);
-    const wingmen = cache.get(PTERO_ID) ? new PteroEscorts(scene, cache.get(PTERO_ID), own) : null;
+    const chase = chaseAt(course.length) * tracks[0].length, plan = visitPlan(tracks[0].length, random, { quiet: [[chase - 40, chase + 440]] });   // 霸王龍追車時躲得遠遠的
+    const wingmen = cache.get(PTERO_ID) ? new PteroEscorts(scene, cache.get(PTERO_ID), own, plan) : null;
     const escorts = wingmen ? null : new Escorts(scene, pteroGeometry, pteroMaterial,
-      [{ side: -9, up: 5, ahead: 4, ph: 0, scale: 1.7, colour: '#c08a5a' }, { side: 10, up: 7, ahead: -3, ph: 2.1, scale: 1.9, colour: '#b9785a' }], 'PterosaurEscorts');
+      [{ side: 1, up: 8, ahead: 6, ph: 0, k: 0, over: 10, scale: 1.7, colour: '#c08a5a' }, { side: 5, up: 10, ahead: -2, ph: 2.1, k: 3, over: 12, scale: 1.9, colour: '#b9785a' }], 'PterosaurEscorts');
 
     /* ---- 每格畫面 ---- */
     const m = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), spot = new THREE.Vector3(), size = new THREE.Vector3();
@@ -405,7 +407,7 @@ export const dinoEnvironment = {
         for (const b of f.birds) place(pteros, i++, spot.copy(at).add(b.offset).add(eye.set(0, Math.sin(seconds + b.wobble), 0)), dir, b.scale);
       }
       pteros.instanceMatrix.needsUpdate = true;
-      escorts?.update(seconds, views, (e, t) => ({ side: e.side + 1.5 * Math.sin(t * .4 + e.ph), up: e.up + 1.8 * Math.sin(t * .9 + e.ph), ahead: e.ahead + 4 * Math.sin(t * .3 + e.ph), pitch: .15 * Math.cos(t * .9 + e.ph) }));
+      escorts?.update(seconds, views, (e, t, _, m) => companionAt(plan, e, m, t));
     }
     update(0, []);
 

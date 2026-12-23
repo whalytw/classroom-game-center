@@ -9,9 +9,9 @@ import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr36';
-import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr36';
-import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr36';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr37';
+import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr37';
+import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr37';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };

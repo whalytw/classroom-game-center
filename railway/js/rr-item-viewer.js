@@ -3,18 +3,19 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr36';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr36';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr36';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr36';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr36';
-import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr36';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr36';
-import { dragonCue } from './rr-dragon.js?v=rr36';
-import { trexCue } from './rr-trex-chase.js?v=rr36';
-import { pteroCue } from './rr-dinosaurs.js?v=rr36';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr36';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr36';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr37';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr37';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr37';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr37';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr37';
+import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr37';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr37';
+import { dragonCue } from './rr-dragon.js?v=rr37';
+import { trexCue } from './rr-trex-chase.js?v=rr37';
+import { sharkCue } from './rr-shark-chase.js?v=rr37';
+import { pteroCue } from './rr-dinosaurs.js?v=rr37';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr37';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr37';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -48,6 +49,7 @@ const quizInk = new QuizInk($('mockQuiz'));
 const seen = new Set(), play = name => { if (name && sound) sfx(name); };
 dragonCue.fn = (lane, name) => { if (mode === 'rift') play('dragon:' + name); };   // 異次元路線檢視：魔龍的音效
 trexCue.fn = (lane, name) => { if (mode === 'rift') play('trex:' + name); };
+sharkCue.fn = (lane, name) => { if (mode === 'rift') play('shark:' + name); };
 pteroCue.fn = (lane, n) => { if (mode === 'rift' && sound) sfx('ptero', n); };
 const mine = () => view === 'hit' ? 1 : 0;   // 現在看的是哪一隊的平板
 
@@ -332,7 +334,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr36`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr37`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {

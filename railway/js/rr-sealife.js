@@ -1,12 +1,14 @@
 /* 礦車競速 — 「深海」有骨架的動物（來源與授權見 assets/models/CREDITS.md）
    Meshy 模型＋自製動作：海豚、海龜；Grab3D（CC0）模型＋自製骨架與動作：瓶鼻海豚、大白鯊、小丑魚、螃蟹
-   - SeaEscorts：伴游。每台車右邊三隻海豚、左邊一隻海龜，一路跟著；海豚輪流轉圈、朝礦車點頭，海龜會轉頭看人
+   - SeaEscorts：伴游。三隻調皮的海豚一段一段地來（忽快忽慢、從頭頂跳到另一邊，走位見 rr-companions.js），輪流轉圈、朝礦車點頭；
+     海龜慢慢游，車子從牠身邊開過去時牠會轉頭看人，只有一小段
    - SeaFriends：軌道附近自由游的海豚群（兩種輪流）、海龜、大白鯊、小丑魚
    - SeaCrabs：站在寶箱旁與沉船沙丘上的螃蟹
    動作都由「現在第幾秒」直接算出，每台裝置看到的都一樣。模型頭朝 +z、原點在身體中央；生物圖鑑（rr-bestiary.js）共用 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr36';
-import { TAU, UP } from './rr-rift-kit.js?v=rr36';
+import { rigged } from './rr-whale.js?v=rr37';
+import { TAU, UP } from './rr-rift-kit.js?v=rr37';
+import { companionAt, meetAt } from './rr-companions.js?v=rr37';
 
 export const DOLPHIN_ID = 'RR_Dolphin', TURTLE_ID = 'RR_Sea-Turtle', BOTTLENOSE_ID = 'RR_Bottlenose', SHARK_ID = 'RR_Great-White', CLOWNFISH_ID = 'RR_Clownfish', CRAB_ID = 'RR_Crab';
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -22,10 +24,10 @@ export const makeCrab = (model, own) => rigged(model, own, { name: 'Crab', radiu
 
 /* 海豚：24 秒一輪 — 轉一圈（和擺尾同拍，直接接上）→ 游 → 朝左邊點頭 → 游 → 滑行 → 游。k：第幾隻，錯開時間 */
 const DOLPHIN_ROUND = 24;
-export function dolphinPose(t, k = 0) {
+export function dolphinPose(t, k = 0, facing = 1) {   // facing：0 = 礦車在牠右邊，點頭會背對礦車，改成一般游法
   const u = wrap(t + k * 8, DOLPHIN_ROUND);
   if (u < 2.4) return [['Spin', u, 1, false]];
-  const greet = smoothstep(u, 9.6, 10.1) * (1 - smoothstep(u, 13.1, 13.6)), glide = smoothstep(u, 17, 18) * (1 - smoothstep(u, 20.6, 21.8));
+  const greet = facing * smoothstep(u, 9.6, 10.1) * (1 - smoothstep(u, 13.1, 13.6)), glide = smoothstep(u, 17, 18) * (1 - smoothstep(u, 20.6, 21.8));
   return [['Swim', u, 1 - greet - glide], ['Greet', u - 9.6, greet, false], ['Glide', u, glide]];
 }
 /* 海龜：26 秒一輪 — 划五下 → 滑行 → 轉頭看人（頭尾和滑行同一個姿勢）→ 滑行 → 再划 */
@@ -54,31 +56,43 @@ export function crabPose(t, k = 0) {
 }
 
 /* ---------- 伴游 ---------- */
-const DOLPHINS = [{ side: -7.5, up: 2.4, ahead: 6, ph: 0, scale: 1.8 }, { side: -11, up: .8, ahead: -.5, ph: 1.7, scale: 1.6 }, { side: -7, up: -1, ahead: -6.5, ph: 3.1, scale: 1.45 }];
-const TURTLES = [{ side: 8.5, up: .4, ahead: 4.5, ph: .5, scale: 3.1 }];
-const dolphinDrift = (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.5 * Math.sin(t * 1.3 + e.ph), ahead: e.ahead + 2.6 * Math.sin(t * .35 + e.ph), pitch: .28 * Math.cos(t * 1.3 + e.ph), roll: .12 * Math.cos(t * .5 + e.ph) });
-const turtleDrift = (e, t) => ({ side: e.side + .5 * Math.sin(t * .3 + e.ph), up: e.up + .7 * Math.sin(t * .6 + e.ph), ahead: e.ahead + 1.8 * Math.sin(t * .25 + e.ph), pitch: .1 * Math.cos(t * .6 + e.ph), roll: .1 * Math.cos(t * .3 + e.ph) });
+const DOLPHINS = [{ side: 0, up: 2.6, ahead: 4, ph: 0, k: 0, play: 1.15, scale: 1.8 }, { side: 3, up: 1.7, ahead: -3, ph: 1.7, k: 1, play: 1.35, scale: 1.6 }, { side: -.6, up: 1.9, ahead: -9, ph: 3.1, k: 2.4, play: 1.6, scale: 1.45 }];
+const TURTLE_SCALE = 3.1;
 export class SeaEscorts {
-  constructor(scene, own, dolphin, turtle, maxViews = 3) {
-    const crew = [...(dolphin ? DOLPHINS.map((e, k) => ({ e, k, make: () => makeDolphin(dolphin, own), drift: dolphinDrift, pose: dolphinPose })) : []),
-      ...(turtle ? TURTLES.map((e, k) => ({ e, k, make: () => makeTurtle(turtle, own), drift: turtleDrift, pose: turtlePose })) : [])];
-    this.slots = Array.from({ length: maxViews }, () => crew.map(c => { const actor = c.make(); actor.root.visible = false; scene.add(actor.root); return { ...c, actor }; }));
+  /* plan：海豚什麼時候來（visitPlan）；spots：在第幾公尺遇到海龜；course.surfaceAt：不要鑽進沙裡 */
+  constructor(scene, own, dolphin, turtle, { plan, spots, course }, maxViews = 3) {
+    this.plan = plan; this.spots = spots; this.course = course;
+    const add = actor => { actor.root.visible = false; scene.add(actor.root); return actor; };
+    this.slots = Array.from({ length: maxViews }, () => ({ pod: dolphin ? DOLPHINS.map(e => ({ e, actor: add(makeDolphin(dolphin, own)) })) : [], turtle: turtle ? add(makeTurtle(turtle, own)) : null }));
     this.p = {}; this.q = {}; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.side = new THREE.Vector3();
   }
+  /* 軌道旁的位置與方向：this.pos、this.dir、this.side */
+  beside(track, d, side, up, low) {
+    const { p, q, pos, dir } = this;
+    track.sample(d - 1.5, p); track.sample(d + 1.5, q);
+    dir.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize(); this.side.set(dir.z, 0, -dir.x).normalize();
+    pos.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2).addScaledVector(this.side, side).addScaledVector(UP, up);
+    pos.y = Math.max(pos.y, this.course.surfaceAt(pos.x, pos.z) + low);
+  }
   update(seconds, views) {
-    const { p, q, pos, dir, side } = this;
+    const { pos, dir, side } = this;
     this.slots.forEach((slot, v) => {
-      const view = views[v], track = view?.riftTrack;
-      for (const { e, k, actor, drift, pose } of slot) {
-        actor.root.visible = !!track;
-        if (!track) continue;
-        const o = drift(e, seconds), d = view.motion.distance + o.ahead;
-        track.sample(d - 1.5, p); track.sample(d + 1.5, q);
-        dir.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize(); side.set(dir.z, 0, -dir.x).normalize();
-        pos.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2).addScaledVector(side, o.side).addScaledVector(UP, o.up);
-        dir.y += o.pitch; dir.normalize();
-        actor.place(pos, dir, e.scale, o.roll); actor.pose(pose(seconds, k + v * .35));
+      const view = views[v], track = view?.riftTrack, metres = track ? view.motion.distance - track.start : 0;
+      for (const { e, actor } of slot.pod) {
+        const o = track ? companionAt(this.plan, e, metres, seconds + v * 7) : null;
+        actor.root.visible = !!o; if (!o) continue;
+        this.beside(track, view.motion.distance + o.ahead, o.side, o.up, .75 * e.scale);
+        dir.multiplyScalar(o.fwd).addScaledVector(side, o.turn); dir.y += o.climb; dir.normalize();
+        actor.place(pos, dir, e.scale * Math.max(.01, o.grow), -o.roll); actor.pose(dolphinPose(seconds + o.tempo, Math.round(e.k) + v * .35, smoothstep(-o.side, 2, 5)));   // 往前衝的時候尾巴擺得比較快
       }
+      if (!slot.turtle) return;
+      const m = track ? meetAt(this.spots, metres) : null, turtle = slot.turtle;
+      turtle.root.visible = !!m; if (!m) return;
+      this.beside(track, view.motion.distance + m.ahead, m.side, m.up + .35 * Math.sin(seconds * .8), .7 * TURTLE_SCALE);
+      dir.y += .06 * Math.cos(seconds * .8); dir.normalize();
+      const still = smoothstep(m.ahead, 44, 60);   // 60～44 公尺前：由划水改成滑行，接著轉頭看礦車
+      turtle.place(pos, dir, TURTLE_SCALE * Math.max(.01, m.grow), .08 * Math.sin(seconds * .5) * still);
+      turtle.pose(m.look > 0 && m.look < 1 ? [['Look', m.look * 4.98, 1, false]] : [['Swim', seconds, still], ['Glide', 0, 1 - still]]);
     });
   }
 }
@@ -93,12 +107,15 @@ const SWIMMERS = {
 export function ringFinder({ course, random, avoid = [] }) {
   const between = (a, b) => a + (b - a) * random(), points = course.tracks.flatMap(t => Array.from({ length: Math.floor(t.length / 5) }, (_, i) => { const q = {}; t.sample(t.start + i * 5, q); return { x: q.x, y: q.y, z: q.z }; }));
   return (u, side, up, radius, rise, gap) => {
+    const low = Math.min(5, radius[0] * .45 + 1.4);   // 離海床至少幾公尺（小圈子可以低一點）
     for (let tries = 0; tries < 90; tries++) {
       const p = course.along(clamp(u + between(-.07, .07), .04, .95)), r = between(...radius), s = random() < .5 ? -1 : 1, c = { x: p.x + s * (between(...side) + tries * .3 + r), y: p.y + between(...up), z: p.z, r, rise };
       if (avoid.some(a => Math.hypot(a.x - c.x, a.z - c.z) < a.r + r)) continue;
+      let floor = -Infinity; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; floor = Math.max(floor, course.groundAt(c.x + r * Math.cos(a), c.z + r * Math.sin(a))); }
+      if (c.y - rise < floor + low) c.y = floor + low + rise + random() * 5;
       const near = points.filter(q => Math.abs(q.z - c.z) < r + gap && Math.abs(q.x - c.x) < r + gap);
       let ok = true;
-      for (let i = 0; ok && i < 16; i++) { const a = i / 16 * TAU, x = c.x + r * Math.cos(a), z = c.z + r * Math.sin(a); ok = c.y - rise > course.groundAt(x, z) + 5 && near.every(q => (q.x - x) ** 2 + (q.y - c.y) ** 2 + (q.z - z) ** 2 > gap * gap); }
+      for (let i = 0; ok && i < 16; i++) { const a = i / 16 * TAU, x = c.x + r * Math.cos(a), z = c.z + r * Math.sin(a); ok = near.every(q => (q.x - x) ** 2 + (q.y - c.y) ** 2 + (q.z - z) ** 2 > gap * gap); }
       if (ok) return c;
     }
     return null;

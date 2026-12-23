@@ -5,8 +5,9 @@
    長頸龍、暴龍有骨架；三角龍、劍龍、棘龍、迅猛龍沒有骨架，腳步寫在頂點程式裡，一次畫一整群。
    所有模型頭朝 +z、原點在腳底的地面。生物圖鑑（rr-bestiary.js）共用這裡的材質與動作 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr36';
-import { TAU, UP } from './rr-rift-kit.js?v=rr36';
+import { rigged } from './rr-whale.js?v=rr37';
+import { TAU, UP } from './rr-rift-kit.js?v=rr37';
+import { companionAt } from './rr-companions.js?v=rr37';
 
 export const PTERO_ID = 'RR_Pterosaur', BRONTO_ID = 'RR_Brontosaurus', SAUROPOD_ID = 'RR_Sauropod', TREX_ID = 'RR_TRex', HERD_ID = 'RR_Dino-Herd';
 export const DINO_MODELS = [PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID];
@@ -99,7 +100,7 @@ export function amble(t, walk, rest) {
 /* ---------- 伴飛翼龍 ---------- */
 export const pteroCue = { fn: null };   // fn(車道, 第幾聲 0～2)：頁面收到就放叫聲
 const BEAT = 1.2, CALL_EVERY = BEAT * 11, CALL_LONG = 3.6, CALL_AT = [.47, 1.33, 2.2];   // 拍一下 1.2 秒；13.2 秒叫一輪；三聲在動作的第幾秒
-const WINGMEN = [{ side: -9.5, up: 11, ahead: 13, ph: 0, scale: 1.55 }, { side: 10.5, up: 12.6, ahead: 8, ph: 2.1, scale: 1.75 }];
+const WINGMEN = [{ side: 1, up: 9.4, ahead: 9, ph: 0, k: 0, over: 11, scale: 1.55 }, { side: 6, up: 11.5, ahead: 1, ph: 2.1, k: 3, over: 13, scale: 1.75 }];   // 走位見 rr-companions.js
 /* 第 k 隻在第 t 秒的動作：拍翅 ↔ 滑翔，輪到牠就邊飛邊叫（拍子對得上，不會跳） */
 export function pteroPose(t, k = 0) {
   const u = (((t - k * BEAT * 6) % CALL_EVERY) + CALL_EVERY) % CALL_EVERY;
@@ -108,7 +109,8 @@ export function pteroPose(t, k = 0) {
   return { list: [['Fly', u, 1 - glide], ['Glide', t, glide]], call: -1 };
 }
 export class PteroEscorts {
-  constructor(scene, model, own, maxViews = 3) {
+  constructor(scene, model, own, plan, maxViews = 3) {   // plan：什麼時候來（visitPlan）
+    this.plan = plan;
     this.slots = Array.from({ length: maxViews }, () => WINGMEN.map(() => { const a = makePterosaur(model, own); a.root.visible = false; scene.add(a.root); return { a, last: -1 }; }));
     this.p = {}; this.q = {}; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.side = new THREE.Vector3();
   }
@@ -117,14 +119,15 @@ export class PteroEscorts {
     this.slots.forEach((slot, v) => {
       const view = views[v], track = view?.riftTrack;
       slot.forEach((s, k) => {
-        s.a.root.visible = !!track;
-        if (!track) { s.last = -1; return; }
-        const e = WINGMEN[k], t = seconds, d = view.motion.distance + e.ahead + 4 * Math.sin(t * .3 + e.ph);
+        const e = WINGMEN[k], t = seconds, o = track ? companionAt(this.plan, e, view.motion.distance - track.start, t) : null;
+        s.a.root.visible = !!o;
+        if (!o) { s.last = -1; return; }
+        const d = view.motion.distance + o.ahead;
         track.sample(d - 1.5, p); track.sample(d + 1.5, q);
         dir.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize(); side.set(dir.z, 0, -dir.x).normalize();
-        pos.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2).addScaledVector(side, e.side + 1.4 * Math.sin(t * .4 + e.ph)).addScaledVector(UP, e.up + 1.3 * Math.sin(t * .9 + e.ph) - e.scale);
-        dir.y += .1 * Math.cos(t * .9 + e.ph); dir.normalize();
-        s.a.place(pos, dir, e.scale, -.28 * Math.cos(t * .4 + e.ph) - .05 * Math.sign(e.side));
+        pos.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2).addScaledVector(side, o.side).addScaledVector(UP, o.up - e.scale);
+        dir.multiplyScalar(o.fwd).addScaledVector(side, o.turn); dir.y += o.climb; dir.normalize();
+        s.a.place(pos, dir, e.scale * Math.max(.01, o.grow), -o.roll * 1.3);
         const now = pteroPose(t, k); s.a.pose(now.list);
         if (now.call >= 0 && s.last >= 0 && now.call > s.last && now.call - s.last < .5) CALL_AT.forEach((c, i) => { if (s.last < c && now.call >= c) pteroCue.fn?.(view, i); });
         s.last = now.call < 0 ? 0 : now.call;

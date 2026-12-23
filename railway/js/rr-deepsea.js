@@ -1,21 +1,24 @@
 /* 礦車競速 — 「深海」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了下面註明用模型的，全部用程式產生：
+   軌道鋪在海床上（rr-rift-land.js），只有後段一小段騰空繞一圈。除了下面註明用模型的，全部用程式產生：
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
    - 氣泡與海雪：跟著鏡頭的粒子
-   - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊；軌道附近也有自由游的海豚群與海龜（Meshy 模型＋骨架動作，見 rr-sealife.js；
+   - 伴游：三隻海豚一段一段地來，忽快忽慢、換邊；慢慢游的海龜只遇到一小段；軌道附近也有自由游的海豚群與海龜（Meshy 模型＋骨架動作，見 rr-sealife.js；
      模型載不到時，伴游改用這裡程式產生的海豚與海龜）
-   - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
+   - 巨型標誌物：斷成兩截的海盜沉船，躺在平坦的海底，三條軌道從斷口中間穿過；船外的海床上有一個寶箱
+   - 大白鯊從後面追礦車（rr-shark-chase.js）
    - 藍鯨（Meshy 模型＋骨架動作，見 rr-whale.js）：在軌道旁繞圈游，有的帶著小鯨魚
    - 大白鯊、瓶鼻海豚、小丑魚、螃蟹（Grab3D 模型＋骨架動作，見 rr-sealife.js）
    - 三種彩色魚群、魟魚、遠方的鯊魚（Quaternius 模型），遠方的虎鯨與座頭鯨、大水母、寶箱旁與沙丘上的龍蝦和章魚（Grab3D 模型，見 rr-reef.js）
-   - 小魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
+   - 小魚群、水母；海床、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr36';
-import { makeWhale } from './rr-whale.js?v=rr36';
-import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr36';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr36';
-import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr36';
+import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr37';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
+import { visitPlan, companionAt, meetAt } from './rr-companions.js?v=rr37';
+import { makeWhale } from './rr-whale.js?v=rr37';
+import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr37';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr37';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr37';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -33,6 +36,8 @@ export const JELLY_COLOURS = ['#ff8ad8', '#b98bff', '#7ee8fa', '#ffb38a', '#9dff
 const KELP_COLOURS = ['#3f8f3a', '#5f8f2a', '#86782a', '#2f6f4f', '#4f9a52'];
 const CORAL_COLOURS = ['#ff9f68', '#ff70a6', '#c77dff', '#ff595e', '#ffca3a', '#f4a261', '#4dd6c4'];
 const ROCK_COLOURS = ['#6f6a62', '#5d6470', '#7d725f', '#4f5a5e'];
+
+const { clamp, smoothstep } = THREE.MathUtils;
 
 /* 水面光紋（海床與天空都用） */
 const CAUSTIC = `
@@ -127,89 +132,88 @@ export const SEA_LIFE = {
   }
 };
 
+/* 鯊魚從異次元的幾成開始追（rr-shark-chase.js）：整段大約跑 435 公尺；路線短的話一進來就追，才不會和頭頂的藍鯨撞在一起 */
+export const sharkAt = length => length < 1400 ? .05 : .24;
+const WRECK = { u: .17, half: 48, wide: 128, gap: 11.5 };   // 沉船附近的海床整平，三條軌道靠攏一點
+
 /* ---------- 巨型標誌物：斷成兩截的海盜沉船（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
-   船橫躺在軌道上，中間的軌道從斷口穿過，兩旁的軌道直接撞穿船身；船艙裡有寶藏
-   回傳 { site, crabs }：crabs 是寶箱旁可以放螃蟹的位置 ---------- */
+   模型原樣放在平坦的海底，只把本來就有的斷口拉開，讓三條軌道從中間通過；船外的海床上有一個寶箱
+   回傳 { x, z, r, chest, near(x, z) 那裡有沒有船, spots } ---------- */
 function shipwreck(scene, own, course, random, clock, model) {
-  const between = (a, b) => a + (b - a) * random();
-  const site = landmarkSite(course, .17, 80);
-  const C = site.centre, xs = site.near.map(p => p.x).sort((a, b) => a - b), midX = xs[Math.floor(xs.length / 2)];
-  const L = Math.max(150, site.spreadX + 100), S = L / 40, HL = L / 2, B = L * .095, GAP = 3.7;   // 模型長 40 公尺、斷口在 x = 3.7
-  const base = site.minY - L * .085;
-  const ship = new THREE.Matrix4().makeTranslation(midX, base, C.z).multiply(new THREE.Matrix4().makeRotationY(.14)).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(new THREE.Matrix4().makeTranslation(-GAP, 0, 0));
+  const pad = course.pads[0], between = (a, b) => a + (b - a) * random();
+  const S = 3.4, BREAK = 3.7, YAW = .1, room = pad.gap + 7.4, apart = Math.max(0, room - 1.6 * S);   // 模型長 40 公尺、斷口在 x = 3.7；room：從中線到船身斷面至少幾公尺
+  const base = pad.y - 2.12 * S - .5, halves = [-1, 1].map(s => new THREE.Matrix4().makeTranslation(pad.x + s * apart, base, pad.z).multiply(new THREE.Matrix4().makeRotationY(YAW)).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(new THREE.Matrix4().makeTranslation(-BREAK, 0, 0)));
+  const boxes = [[-20, BREAK, -1], [BREAK, 20, 1]];   // 船身的範圍（模型座標）：植物、魚圈避開
+  const inverse = halves.map(m => m.clone().invert()), probe = new THREE.Vector3();
+  const near = (x, z, extra = 0) => inverse.some((m, i) => { probe.set(x, pad.y, z).applyMatrix4(m); const e = extra / S; return probe.x > boxes[i][0] - e && probe.x < boxes[i][1] + e && probe.z > -8 - e && probe.z < 8.6 + e; });
   if (model) for (const part of model.parts) {
-    const matrix = new THREE.Matrix4().multiplyMatrices(ship, part.matrix), src = part.geometry, P = src.getAttribute('position'), n = P.count;
-    const world = new Float32Array(n * 3), near = new Uint8Array(n), v = new THREE.Vector3(), c = new THREE.Vector3();
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(matrix); v.toArray(world, i * 3); near[i] = site.clear(v, 6) ? 1 : 0; }
-    // 車子要穿過的地方把木板拿掉，自然形成參差的破洞
-    const keep = [], idx = src.index.array;
+    const src = part.geometry, P = src.getAttribute('position'), idx = src.index.array, v = new THREE.Vector3();
+    /* 分成船頭、船尾兩半：連在一起的零件整塊歸一邊，不切開；只有橫跨斷口的長木板才從斷口分開。留在軌道上的碎木拿掉 */
+    const root = new Int32Array(P.count), first = new Map(), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+    for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(n => Math.round(n * 1000)).join(); root[i] = first.get(k) ?? i; if (!first.has(k)) first.set(k, i); }
+    for (let i = 0; i < idx.length; i += 3) { const a = find(idx[i]); root[find(idx[i + 1])] = a; root[find(idx[i + 2])] = a; }
+    const span = new Map();
+    for (const i of idx) { const r = find(i), x = P.getX(i), s = span.get(r); if (!s) span.set(r, [x, x]); else { s[0] = Math.min(s[0], x); s[1] = Math.max(s[1], x); } }
+    const keep = [[], []], local = part.matrix;
+    const free = pad.gap + 3.8, blocked = (h, tri) => {   // 三角形有沒有伸進三條軌道的通道（長木板的兩端可能都在通道外面）
+      let lo = Infinity, hi = -Infinity, low = Infinity;
+      for (const i of tri) { v.fromBufferAttribute(P, i).applyMatrix4(local).applyMatrix4(halves[h]); lo = Math.min(lo, v.x - pad.x); hi = Math.max(hi, v.x - pad.x); low = Math.min(low, v.y - pad.y); }
+      return lo < free && hi > -free && low < 11;
+    };
     for (let i = 0; i < idx.length; i += 3) {
-      const [p, q, r] = [idx[i], idx[i + 1], idx[i + 2]];
-      if (near[p] || near[q] || near[r]) continue;
-      c.set((world[p * 3] + world[q * 3] + world[r * 3]) / 3, (world[p * 3 + 1] + world[q * 3 + 1] + world[r * 3 + 1]) / 3, (world[p * 3 + 2] + world[q * 3 + 2] + world[r * 3 + 2]) / 3);
-      if (!site.clear(c, 6.4)) keep.push(p, q, r);
+      const [lo, hi] = span.get(find(idx[i])), x = (P.getX(idx[i]) + P.getX(idx[i + 1]) + P.getX(idx[i + 2])) / 3, wide = lo < BREAK - 4 && hi > BREAK + 4, h = (wide ? x : (lo + hi) / 2) < BREAK ? 0 : 1;
+      const tri = [idx[i], idx[i + 1], idx[i + 2]]; if (!blocked(h, tri)) keep[h].push(...tri);
     }
-    const g = own(new THREE.BufferGeometry());
-    for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.getAttribute(k));
-    g.setIndex(keep); g.computeBoundingSphere();
-    const material = own(part.material.clone());
+    const sand = new THREE.Color('#948a62').toArray().map(n => n.toFixed(4)).join();   // 模型底下帶著一片沙：靠近地面的地方染成海床的顏色，看起來才是同一片
+    const material = animate(own(part.material.clone()), clock, '', {
+      varying: 'varying vec3 vHull;', vertex: 'vHull = (modelMatrix * vec4(transformed, 1.)).xyz;',
+      body: `{ float low = 1. - smoothstep(.25, 1.5, vHull.y - ${pad.y.toFixed(3)}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${sand}) * (.75 + .5 * diffuseColor.g), low * .9); }`
+    });
     material.side = THREE.DoubleSide; material.metalness = 0; material.metalnessMap = null;
     material.color.set('#e8f2ee'); material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = .1;   // 海底光線暗，木頭提亮一點
-    const hull = new THREE.Mesh(g, material);
-    hull.name = 'Shipwreck'; hull.matrixAutoUpdate = false; hull.matrix.copy(matrix); hull.matrixWorld.copy(matrix);
-    scene.add(hull);
+    keep.forEach((index, h) => {
+      const g = own(new THREE.BufferGeometry()); for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.getAttribute(k));
+      g.setIndex(index); g.computeBoundingSphere();
+      const hull = new THREE.Mesh(g, material); hull.name = 'Shipwreck'; hull.matrixAutoUpdate = false; hull.matrix.multiplyMatrices(halves[h], local); hull.matrixWorld.copy(hull.matrix); scene.add(hull);
+    });
   }
 
-  // 寶藏：每條軌道穿過船艙的地方，兩旁有木地板、寶箱、金幣堆、寶石，還有暖色的光
-  const crabs = [], chests = [], coins = [], gems = [], floors = [], lights = [];
-  const inverse = new THREE.Matrix4().copy(ship).invert();
-  const inShip = pt => { const v = pt.clone().applyMatrix4(inverse); return Math.abs(v.z) * S < B * .9 && Math.abs(v.x) * S < HL * .85; };
-  site.near.forEach((middle, lane) => {
-    for (const side of [-1, 1]) for (const k of [0, 1]) {
-      if (side > 0 && !k) lights.push(new THREE.Vector3(middle.x, middle.y + 4, middle.z));
-      // 軌道是彎的：地板和寶箱要跟著那一小段軌道的位置放，才不會擋在車子前面
-      const cz = middle.z + (k ? 1 : -1) * between(4, 8) * side, mid = site.paths[lane].reduce((a, p) => Math.abs(p.z - cz) < Math.abs(a.z - cz) ? p : a);
-      const fx = mid.x + side * 6, fy = mid.y - .35;
-      const at = new THREE.Vector3(fx, fy, mid.z);
-      if (!inShip(at) || site.clear(at, 4.6)) continue;
-      floors.push({ x: fx, y: fy, z: mid.z, sx: 4.2, sy: .3, sz: 8, colour: '#5a3d26' });
-      for (const pz of [-1, 1]) floors.push({ x: fx + side * 1.4, y: (fy + base) / 2, z: mid.z + pz * 3.4, sx: .5, sy: fy - base, sz: .5, rx: pz * .05, rz: side * .04, colour: '#4a3220' });   // 撐住地板的木樁
-      chests.push({ x: fx + side * .4, y: fy + .15, z: mid.z - side * 1.2, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, s: 1.15 });
-      crabs.push({ x: fx - side * .5, y: fy + .15, z: mid.z - side * 3.1, face: -side * Math.PI / 2, scale: 5.5 });   // 面向軌道，在寶箱旁橫著走
-      for (let n = 0; n < 70; n++) {
-        const r = Math.sqrt(random()) * 2.4, a = random() * TAU;
-        coins.push({ x: fx + Math.cos(a) * r * .85, y: fy + .2 + (2.4 - r) * .55 * random(), z: mid.z + side * 1.6 + Math.sin(a) * r * .8, rx: between(-.6, .6), rz: between(-.6, .6) });
-      }
-      for (let n = 0; n < 5; n++) gems.push({ x: fx + between(-1.6, 1.6), y: fy + .5 + random() * .6, z: mid.z + between(-2, 2), ry: random() * TAU, s: between(.8, 1.3), colour: ['#ff3b5c', '#3ddc84', '#3fa9ff', '#c77dff'][n % 4] });
-    }
-  });
-  instanced(scene, own(new THREE.BoxGeometry(1, 1, 1)), own(new THREE.MeshStandardMaterial({ roughness: .9, color: '#ffffff' })), floors, 'TreasureFloors');
+  /* 寶藏：只有一個大寶箱，放在船外、軌道旁的海床上，四周散著金幣和寶石 */
+  const side = random() < .5 ? -1 : 1, cz = pad.z - 34, cx = course.centre(cz) + side * (course.gapAt(cz) + 9.5), CHEST = 2.5;
+  const cy = course.groundAt(cx, cz), coins = [], gems = [], chest = { x: cx, y: cy - .12, z: cz, ry: -side * (Math.PI / 2 + .5), s: CHEST, side };
+  for (let n = 0; n < 230; n++) {
+    const r = Math.sqrt(random()) * 5.2 + .8, a = random() * TAU, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r * .9;
+    coins.push({ x, y: course.groundAt(x, z) + .1 + Math.max(0, 3 - r) * .5 * random(), z, s: 1.35, rx: between(-.5, .5), rz: between(-.5, .5) });
+  }
+  for (let n = 0; n < 16; n++) { const r = between(2.4, 5.4), a = random() * TAU, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; gems.push({ x, y: course.groundAt(x, z) + .45, z, ry: random() * TAU, rz: between(-.4, .4), s: between(1.2, 2), colour: ['#ff3b5c', '#3ddc84', '#3fa9ff', '#c77dff'][n % 4] }); }
   // 寶箱：箱身＋金邊＋打開的蓋子＋滿出來的金子
-  const lid = new THREE.CylinderGeometry(.72, .72, 2.2, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
+  const lid = new THREE.CylinderGeometry(.72, .72, 2.2, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
   lid.translate(0, 0, .72); lid.rotateX(-1.05); lid.translate(0, .65, -.72);
-  const chestGeometry = merge([new THREE.BoxGeometry(2.2, 1.3, 1.44), new THREE.BoxGeometry(2.26, .16, 1.5).translate(0, .58, 0), new THREE.BoxGeometry(.18, 1.34, 1.5).translate(-.7, 0, 0),
-    new THREE.BoxGeometry(.18, 1.34, 1.5).translate(.7, 0, 0), lid, new THREE.SphereGeometry(.95, 8, 4, 0, TAU, 0, Math.PI / 2).scale(1.05, .45, .7).translate(0, .62, 0)], own,
-    ['#6b3f1f', '#e8b830', '#e8b830', '#e8b830', '#7a4a26', '#ffd24a']);
+  const band = x => new THREE.BoxGeometry(.18, 1.34, 1.5).translate(x, 0, 0);
+  const chestGeometry = merge([new THREE.BoxGeometry(2.2, 1.3, 1.44), new THREE.BoxGeometry(2.26, .16, 1.5).translate(0, .58, 0), new THREE.BoxGeometry(2.26, .14, 1.5).translate(0, -.58, 0), band(-.7), band(.7), new THREE.BoxGeometry(.42, .5, .14).translate(0, .38, .76),
+    lid, new THREE.SphereGeometry(.95, 14, 6, 0, TAU, 0, Math.PI / 2).scale(1.05, .5, .7).translate(0, .62, 0)], own, ['#6b3f1f', '#e8b830', '#e8b830', '#e8b830', '#e8b830', '#ffd75e', '#7a4a26', '#ffd24a']);
   chestGeometry.translate(0, .65, 0);
-  instanced(scene, chestGeometry, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, emissive: '#3a2600', emissiveIntensity: .6 })), chests, 'Chests');
+  instanced(scene, chestGeometry, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, emissive: '#3a2600', emissiveIntensity: .6 })), [chest], 'Chest');
   const glitter = { varying: 'varying float vGlint;', vertex: 'vGlint = float(gl_InstanceID);',
     body: 'totalEmissiveRadiance *= .6 + 1.6 * pow(max(0., sin(clock * 2.6 + vGlint * 7.31)), 12.);' };
   instanced(scene, own(new THREE.CylinderGeometry(.32, .32, .07, 10)), animate(own(new THREE.MeshStandardMaterial({ color: '#ffcf40', metalness: .85, roughness: .28, emissive: '#c08a00', emissiveIntensity: .7 })), clock, '', glitter), coins, 'Coins');
   instanced(scene, own(new THREE.OctahedronGeometry(.42)), animate(own(new THREE.MeshStandardMaterial({ metalness: .3, roughness: .15, emissive: '#ffffff', emissiveIntensity: .25 })), clock, '', glitter), gems, 'Gems');
-  for (const at of lights) { const l = new THREE.PointLight('#ffc860', 140, 38, 1.2); l.position.copy(at); scene.add(l); }
-
-  // 船底下把海床墊高，看起來是沉在海床上；軌道穿出船後會往下走，所以軌道底下和兩旁的沙要挖成谷地，車子才不會鑽進沙堆
-  course.bumps.push({ x: midX, z: C.z, rx: L * .62, rz: L * .42, y: base + L * .028, valley: { gap: 7.5, flat: 11, slope: .9 } });
-  return { site, crabs };
+  const glow = new THREE.PointLight('#ffc860', 260, 46, 1.2); glow.position.set(cx - side * 2, cy + 5, cz); scene.add(glow);
+  return { x: pad.x, z: pad.z, r: 92, chest, near: (x, z, extra = 0) => near(x, z, extra) || Math.hypot(x - cx, z - cz) < 6.5 + extra };
 }
 
 export const deepSeaEnvironment = {
   build({ scene, tracks, own, random, world }) {
-    const clock = { value: 0 }, at0 = new THREE.Vector3();
+    const clock = { value: 0 };
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
-    const course = courseOf(tracks, 40);
+    const L = tracks[0].length;
+    const course = layTracks(tracks, random, {   // 會把三條軌道改鋪到海床上，所以要最先做
+      bend: [50, 15], hill: [6.5, 2.6], dune: 1.5, calm: [WRECK], flight: [.69, .9],
+      shape: (x, z, far, noise) => { const out = smoothstep(far, 40, 200); return out ? out * (8 * noise(x / 88 + 9, z / 88) + 2.4 * noise(x / 27, z / 27 + 5) + 9 * smoothstep(far, 60, 260)) + smoothstep(far, 190, 520) * (34 + 60 * (1 - Math.abs(noise(x / 210 + 3, z / 210)))) : 0; }
+    });
     const { along, length, maxY } = course;
+    scene.userData.land = course;   // 鯊魚追車要知道海床多高（rr-shark-chase.js）
 
     /* ---- 水、光 ---- */
     const water = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, deep: { value: new THREE.Color() } };
@@ -249,7 +253,19 @@ export const deepSeaEnvironment = {
     dome.frustumCulled = false;
     scene.add(dome);
 
-    /* ---- 巨型標誌物（先放，海床才會在船底下墊高） ---- */
+    /* ---- 海床（先鋪，後面的東西才知道地面多高） ---- */
+    const sandA = new THREE.Color('#a99365'), sandB = new THREE.Color('#6f7a62'), stone = new THREE.Color('#5f6a68'), { noise } = course;
+    const sandTint = (x, z, y, c) => c.copy(sandA).lerp(sandB, smoothstep(noise(x / 70, z / 70), -.4, .7) * .8).lerp(stone, smoothstep(course.toLane(x, z), 170, 380) * .7);
+    const seabed = (ripple, extra = '') => animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })), clock, '', {
+      varying: 'varying vec3 vSeaPos;', vertex: 'vSeaPos = (modelMatrix * vec4(transformed, 1.)).xyz;', head: CAUSTIC,
+      body: `{ vec2 sp = vSeaPos.xz; float fd = length(vViewPosition), wave = sin(sp.y * 1.15 + sin(sp.x * .17) * 1.9 + sin(sp.x * .43 + sp.y * .11) * .8);
+        diffuseColor.rgb *= 1. + ${ripple} * wave * (1. - smoothstep(30., 110., fd)); ${extra} }   // 海流在沙上推出來的波紋
+        totalEmissiveRadiance += vec3(.45, .8, .85) * seaCaustic(vSeaPos.xz, clock * .5) * .42;`
+    });
+    const { H } = landSheets(scene, own, course, seabed('.11'), sandTint, { reach: 555, name: 'SeaBed' });
+    trackBed(scene, own, course, seabed('.02', 'vec2 gc = sp * 2.6, gi = floor(gc), gf = fract(gc) - .5; float grit = fract(sin(dot(gi, vec2(12.9898, 78.233))) * 43758.5453), pebble = 1. - smoothstep(.22, .5, length(gf + (vec2(grit, fract(grit * 7.)) - .5) * .3)); diffuseColor.rgb *= mix(.88, .78 + (.12 + .14 * grit) * pebble, 1. - smoothstep(10., 40., fd));'), H, (x, z, out) => sandTint(x, z, 0, out), '#a3a08c', 'SeaTrackBed');
+
+    /* ---- 巨型標誌物 ---- */
     const treasure = shipwreck(scene, own, course, random, clock, world.store.cache.get('RR_Shipwreck'));
 
     // 光柱
@@ -290,22 +306,16 @@ export const deepSeaEnvironment = {
         else gl_FragColor = vec4(.8, .92, .95, exp(-4. * r * r) * .3 * vFade);`
     });
 
-    /* ---- 海床 ---- */
-    const sandA = new THREE.Color('#c2ae82'), sandB = new THREE.Color('#7f8a72');
-    groundMesh(scene, own, course, animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true })), clock, '', {
-      varying: 'varying vec3 vSeaPos;', vertex: 'vSeaPos = (modelMatrix * vec4(transformed, 1.)).xyz;', head: CAUSTIC,
-      body: 'totalEmissiveRadiance += vec3(.45, .8, .85) * seaCaustic(vSeaPos.xz, clock * .5) * .55;'
-    }), (x, z, c) => c.copy(sandA).lerp(sandB, .5 + .5 * Math.sin(x * .021 + z * .017) * Math.cos(z * .009)));
-
     /* 珊瑚、海帶、海藻用模型（rr-plants.js）；沒有載到時用下面程式產生的簡單形狀。遠處的海帶一直是簡單的長帶子 */
     const reefModel = world.store?.cache.get(SEA_PLANTS_ID), garden = [], TINT = [[1, 1, 1], [1, .93, .86], [.9, 1, .95], [1, .9, 1]];
     const grow = (kind, x, y, z, s, o = {}) => garden.push({ kind, x, y, z, s, ry: random() * TAU, tint: pick(TINT), ...o });
     const kelp = [], rocks = [], brain = [], tubes = [], fans = [];
     const clusters = Math.round(THREE.MathUtils.clamp(length / 9, 120, 700));
     for (let k = 0; k < clusters; k++) {
-      const p = along(random()), x0 = p.x + between(-200, 200), z0 = p.z + between(-60, 60), type = random(), n = 3 + Math.floor(random() * 8);
+      const p = along(random()), x0 = p.x + (k % 2 ? (random() < .5 ? -1 : 1) * between(9, 62) : between(-200, 200)), z0 = p.z + between(-60, 60), type = random(), n = 3 + Math.floor(random() * 8);
       for (let i = 0; i < n; i++) {
-        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = Math.max(1.5, course.headroom(x, z, y) - 4);   // 沉船旁的沙丘離軌道近，海帶和珊瑚不可以長到軌道上
+        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = course.headroom(x, z, y) - 4;   // 不可以長到軌道上
+        if (room < 1.5 || treasure.near(x, z, 2)) continue;
         const beside = Math.abs(x - p.x) < 75, room2 = room + 1;
         if (reefModel && type < .92 && (type >= .45 || beside)) {
           const u = random(), v = random();
@@ -324,14 +334,13 @@ export const deepSeaEnvironment = {
     }
     /* 發光海草與貝殼：沿著軌道兩側；海底石拱：每 420 公尺左右一座，離軌道遠一點 */
     for (let k = 0, n = Math.round(length / 9); k < n; k++) {
-      const p = along(random()), x = p.x + between(-46, 46), z = p.z, y = course.groundAt(x, z), room = course.headroom(x, z, y), u = random(), shell = k % 3 === 0;
-      if (room < 6) continue;
+      const p = along(random()), x = p.x + between(-46, 46), z = p.z, y = course.groundAt(x, z), room = course.headroom(x, z, y, 5), u = random(), shell = k % 3 === 0;
+      if (room < 6 || treasure.near(x, z, 1.5)) continue;
       if (shell) grow('Shells', x, y - .04, z, 1.4 + 1.6 * u); else grow('GlowPlant', x, y - .1, z, Math.min((room - 3) / 2.8, 1.5 + 2.2 * u));
     }
-    const wreckZ = course.bumps.map(b => b.z);
     for (let s = 200; s < length - 60; s += 420) {
-      const p = along((s + random() * 160) / length), side = random() < .5 ? -1 : 1, x = p.x + side * between(48, 90), z = p.z, k = between(1.1, 1.7), y = Math.min(...[-15, 0, 15].map(d => course.groundAt(x, z + d * k)));
-      if (wreckZ.some(w => Math.abs(w - z) < 110) || tracks.some(t => t.points.some(q => q.y < y + 24 * k + 5 && Math.hypot(q.x - x, q.z - z) < 17 * k + 7))) continue;
+      const p = along((s + random() * 160) / length), side = random() < .5 ? -1 : 1, x = p.x + side * between(46, 84), z = p.z, k = between(1.1, 1.7), y = Math.min(...[-15, 0, 15].map(d => course.groundAt(x, z + d * k)));
+      if (Math.abs(treasure.z - z) < 110 || tracks.some(t => t.points.some(q => q.y < y + 24 * k + 5 && Math.hypot(q.x - x, q.z - z) < 17 * k + 7))) continue;
       grow('SeaArch', x, y - .6, z, k, { ry: Math.PI / 2 + between(-.5, .5), tint: [1, 1, 1] });
     }
     const plants = reefModel ? new PlantPool({ parent: scene, own, model: reefModel, clock, items: garden, range: 330, name: 'SeaGarden' }).begin(along(0)) : null;
@@ -348,18 +357,20 @@ export const deepSeaEnvironment = {
     /* ---- 水母 ---- */
     const jellies = Array.from({ length: Math.round(THREE.MathUtils.clamp(length / 22, 40, 300)) }, () => {
       const p = along(random()), side = random() < .5 ? -1 : 1;
-      return { x: p.x + side * between(7, 50), y: p.y + between(-14, 20), z: p.z + between(-20, 20), s: between(1.1, 3), ry: random() * TAU, colour: pick(JELLY_COLOURS) };
+      const x = p.x + side * between(7, 60), z = p.z + between(-20, 20), s = between(1.1, 3), low = course.groundAt(x, z) + 4.6 * s, over = course.toLane(x, z) < 3 + 1.6 * s ? p.y + 9 + 4.6 * s : 0;   // 在軌道正上方的要飄高一點
+      return { x, y: Math.max(low, over) + between(0, 20), z, s, ry: random() * TAU, colour: pick(JELLY_COLOURS) };
     });
     instanced(scene, ...SEA_LIFE.jellyBell(own, clock), jellies, 'JellyBells', false);
     instanced(scene, ...SEA_LIFE.jellyTentacles(own, clock), jellies, 'JellyTentacles', false);
 
     /* ---- 魚群 ---- */
     const schoolCount = Math.round(THREE.MathUtils.clamp(length / 85, 12, 60)), perSchool = 22;
+    const lift = (c, r, room) => { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; c.y = Math.max(c.y, course.groundAt(c.x + r * Math.cos(a), c.z + r * Math.sin(a)) + room); } return c; };   // 繞圈時不要碰到海床
     const schools = Array.from({ length: schoolCount }, (_, k) => {
       const p = along((k + .2 + .6 * random()) / schoolCount), side = random() < .5 ? -1 : 1;
       const [a, b] = pick(FISH_COLOURS), size = between(.9, 2.1);
       return {
-        anchor: new THREE.Vector3(p.x + side * between(10, 34), p.y + between(-8, 16), p.z),
+        anchor: new THREE.Vector3(p.x + side * between(12, 36), p.y + between(12, 24), p.z),   // 會從軌道上方游過去，所以要夠高
         radius: between(9, 22), speed: between(.16, .32) * (random() < .5 ? -1 : 1), phase: random() * TAU,
         fish: Array.from({ length: perSchool }, () => ({
           offset: new THREE.Vector3(between(-3.5, 3.5), between(-1.8, 1.8), between(-5, 5)).multiplyScalar(size * 1.3),
@@ -370,6 +381,7 @@ export const deepSeaEnvironment = {
     const fish = new THREE.InstancedMesh(...SEA_LIFE.fish(own, clock), schoolCount * perSchool);
     fish.name = 'FishSchools';
     fish.frustumCulled = false;
+    for (const s of schools) lift(s.anchor, s.radius, 10);
     { const c = new THREE.Color(); let i = 0; for (const s of schools) for (const f of s.fish) fish.setColorAt(i++, c.set(f.colour)); }
     scene.add(fish);
 
@@ -380,6 +392,7 @@ export const deepSeaEnvironment = {
       return { centre: new THREE.Vector3(p.x + side * between(40, 65), p.y + between(16, 34), p.z), radius: between(70, 100),
         speed: between(.045, .065) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(1.25, 1.7) };
     });
+    for (const w of whales) lift(w.centre, w.radius, 18);
     const whaleModel = world.store.cache.get('RR_Blue-Whale');
     if (whaleModel) whales.forEach((w, k) => {
       w.actor = makeWhale(whaleModel, own); scene.add(w.actor.root);
@@ -389,34 +402,26 @@ export const deepSeaEnvironment = {
       'float wp = float(gl_InstanceID) * 2.1; float tail = smoothstep(0., -12.5, position.z); transformed.y += sin(clock * 1.25 + wp) * 1.7 * tail * tail;'), whales.length);
     if (whaleMesh) { whaleMesh.name = 'Whales'; whaleMesh.frustumCulled = false; scene.add(whaleMesh); }
 
-    /* ---- 伴游：每台車右邊三隻海豚、左邊一隻海龜 ---- */
-    const dolphinModel = world.store.cache.get(DOLPHIN_ID), turtleModel = world.store.cache.get(TURTLE_ID), wreck = along(.17);
-    const escorts = new SeaEscorts(scene, own, dolphinModel, turtleModel);
-    const cached = id => world.store.cache.get(id), ring = ringFinder({ course, random, avoid: [{ x: wreck.x, z: wreck.z, r: 80 }] });
+    /* ---- 伴游：海豚一段一段地來（鯊魚追車時躲開），海龜遇到一兩次 ---- */
+    const dolphinModel = world.store.cache.get(DOLPHIN_ID), turtleModel = world.store.cache.get(TURTLE_ID);
+    const chase = sharkAt(L) * L, plan = visitPlan(L, random, { quiet: [[chase - 30, chase + 440]] }), spots = L < 1400 ? [L * .6] : [L * .035, L * .6];
+    const escorts = new SeaEscorts(scene, own, dolphinModel, turtleModel, { plan, spots, course });
+    const cached = id => world.store.cache.get(id), ring = ringFinder({ course, random, avoid: [{ x: treasure.x, z: treasure.z, r: treasure.r }] });
     const friends = new SeaFriends({ scene, own, course, random, ring, dolphin: dolphinModel, turtle: turtleModel, bottlenose: cached(BOTTLENOSE_ID), shark: cached(SHARK_ID), clownfish: cached(CLOWNFISH_ID) });
     const reef = new SeaSchools({ scene, own, course, random, ring, clock, models: cached });
 
-    /* ---- 螃蟹：寶箱旁邊，還有沉船前後的沙丘上 ---- */
-    const crabSpots = [...treasure.crabs], { paths, centre } = treasure.site;
-    for (let tries = 0; tries < 80 && crabSpots.length < treasure.crabs.length + 10; tries++) {
-      const path = pick(paths), p = pick(path), s = random() < .5 ? -1 : 1, x = p.x + s * between(7, 17), z = p.z;
-      const drop = p.y - course.surfaceAt(x, z);
-      if (Math.abs(z - centre.z) < 26 || drop < 4 || drop > 20 || treasure.site.clear(at0.set(x, p.y, z), 6) || crabSpots.some(c => Math.hypot(c.x - x, c.z - z) < 6)) continue;
-      crabSpots.push({ x, z, face: -s * Math.PI / 2 + between(-.7, .7), scale: between(10, 15) });
-    }
-    /* ---- 龍蝦與章魚：輪流坐在寶箱旁的金幣堆上，沉船前後的沙丘上也有 ---- */
-    const floorSpots = { Lobster: [], Octopus: [] }, kinds = ['Octopus', 'Lobster'], taken = [...crabSpots];
-    treasure.crabs.forEach((c, i) => floorSpots[kinds[i % 2]].push({ ...c, y: c.y + .85, z: c.z - Math.sin(c.face) * 5, face: c.face + between(-.4, .4), scale: i % 2 ? 2.6 : 3 }));
-    for (let tries = 0, n = 0; tries < 160 && n < 14; tries++) {
-      const path = pick(paths), p = pick(path), s = random() < .5 ? -1 : 1, x = p.x + s * between(9, 20), z = p.z, drop = p.y - course.surfaceAt(x, z);
-      if (Math.abs(z - centre.z) < 24 || drop < 4 || drop > 22 || treasure.site.clear(at0.set(x, p.y, z), 7.5) || taken.some(c => Math.hypot(c.x - x, c.z - z) < 9)) continue;
-      const spot = { x, z, face: -s * Math.PI / 2 + between(-.8, .8), scale: n % 2 ? between(7, 11) : between(8, 12) };
-      floorSpots[kinds[n++ % 2]].push(spot); taken.push(spot);
-    }
+    /* ---- 螃蟹、龍蝦、章魚：圍在寶箱旁邊，還有沉船前後的海床上 ---- */
+    const { chest } = treasure, crabSpots = [], floorSpots = { Lobster: [], Octopus: [] }, kinds = ['Octopus', 'Lobster'], taken = [];
+    const around = (a, r) => ({ x: chest.x + Math.cos(a) * r, z: chest.z + Math.sin(a) * r });   // 寶箱四周；都面向軌道
+    [[2.4, 6.6], [.4, 7], [4.2, 7.2], [5.4, 6.4]].forEach(([a, r], i) => { const p = around(a, r); crabSpots.push({ ...p, face: -chest.side * Math.PI / 2 + between(-.6, .6), scale: 8 + i }); taken.push(p); });
+    [[1.4, 7.4], [3.3, 7.6]].forEach(([a, r], i) => { const p = around(a, r); floorSpots[kinds[i]].push({ ...p, face: -chest.side * Math.PI / 2 + between(-.4, .4), scale: i ? 5 : 6 }); taken.push(p); });
+    const beach = gap => { for (let tries = 0; tries < 30; tries++) { const p = along(clamp(WRECK.u + between(-.11, .16), .03, .6)), s = random() < .5 ? -1 : 1, x = p.x + s * between(5, 34), z = p.z; if (course.toLane(x, z) > 5.5 && !treasure.near(x, z, 3) && !taken.some(c => Math.hypot(c.x - x, c.z - z) < gap)) { taken.push({ x, z }); return { x, z, face: -s * Math.PI / 2 + between(-.8, .8) }; } } return null; };
+    for (let i = 0; i < 10; i++) { const p = beach(7); if (p) crabSpots.push({ ...p, scale: between(9, 14) }); }
+    for (let i = 0; i < 14; i++) { const p = beach(9); if (p) floorSpots[kinds[i % 2]].push({ ...p, scale: i % 2 ? between(6, 9) : between(7, 11) }); }
     const floor = seaFloorAnimals({ scene, own, course, clock, model: cached(SEA_ANIMALS_ID), spots: floorSpots });
     const crabs = cached(CRAB_ID) ? new SeaCrabs({ scene, own, course, model: cached(CRAB_ID), spots: crabSpots }) : null;
     const dolphins = dolphinModel ? null : new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
-      [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
+      [{ side: 0, up: 2.6, ahead: 4, ph: 0, k: 0, scale: 1.5 }, { side: 3, up: 1.7, ahead: -3, ph: 1.7, k: 1, play: 1.3, scale: 1.35 }, { side: -.6, up: 1.9, ahead: -9, ph: 3.1, k: 2.4, play: 1.5, scale: 1.2 }], 'Dolphins');
     const turtles = turtleModel ? null : new Escorts(scene, ...SEA_LIFE.turtle(own, clock),
       [{ side: 8.5, up: -1.2, ahead: 2, ph: .5, scale: 1.7 }], 'SeaTurtles');
 
@@ -463,8 +468,8 @@ export const deepSeaEnvironment = {
       });
       if (whaleMesh) whaleMesh.instanceMatrix.needsUpdate = true;
       plants?.follow(views); escorts.update(seconds, views); friends.update(seconds, views); reef.update(seconds, views); crabs?.update(seconds, views);
-      dolphins?.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
-      turtles?.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
+      dolphins?.update(seconds, views, (e, t, _, m) => companionAt(plan, e, m, t));
+      turtles?.update(seconds, views, (e, t, _, m) => { const o = meetAt(spots, m); return o && { ...o, fwd: 1, turn: 0, climb: .06 * Math.cos(t * .8) }; });
     }
     update(0, []);
 
