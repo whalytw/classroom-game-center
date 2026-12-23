@@ -86,34 +86,67 @@ export function courseOf(tracks, below = 40) {
   for (let b = bins - 2; b >= 0; b--) if (!isFinite(low[b])) { low[b] = low[b + 1]; left[b] = left[b + 1]; right[b] = right[b + 1]; }
   const smoothLow = Float32Array.from(low, (_, b) => { let v = Infinity; for (let k = -6; k <= 6; k++) v = Math.min(v, low[Math.min(bins - 1, Math.max(0, b + k))]); return v; });
   const at = (arr, z) => { const f = Math.min(bins - 1.001, Math.max(0, z / BIN)), i = Math.floor(f), t = f - i; return arr[i] + (arr[i + 1] - arr[i]) * t; };
-  const bumps = [];   // 標誌物底下把地面墊高：{ x, z, rx, rz, y }
+  const bumps = [];   // 標誌物底下把地面墊高：{ x, z, rx, rz, y, valley }
+  /* valley（可不寫）：墊高的地面遇到軌道時挖成谷地 { gap 地面離軌道至少多深, flat 軌道兩旁多寬維持這個深度, slope 再往外的坡度 } */
+  const valleyPoints = b => b.points ??= tracks.flatMap(t => {
+    const out = [], q = {}, reach = b.rz * 1.6 + b.valley.flat;
+    for (let m = 0; m <= t.length; m += 4) { t.sample(t.start + m, q); if (Math.abs(q.z - b.z) < reach) out.push([q.x, q.y, q.z]); }
+    return out;
+  });
+  const valleyAt = (b, x, z) => { let y = Infinity; const { gap, flat, slope } = b.valley; for (const p of valleyPoints(b)) y = Math.min(y, p[1] - gap + slope * Math.max(0, Math.hypot(p[0] - x, p[2] - z) - flat)); return y; };
   const groundAt = (x, z) => {
     const base = at(smoothLow, z) - below, l = at(left, z) - 45, r = at(right, z) + 45;
     const out = x < l ? l - x : x > r ? x - r : 0;
     let y = base + Math.min(160, out * out * .0016) + 5 * Math.sin(x * .013 + 1.3) * Math.cos(z * .011) + 3 * Math.sin(z * .031 + x * .007) + 1.6 * Math.sin(x * .05 - z * .043);
     for (const b of bumps) {
       const d = Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz);
-      if (d < 1.6) y = Math.max(y, THREE.MathUtils.lerp(b.y, y, THREE.MathUtils.smoothstep(d, .75, 1.6)));
+      if (d >= 1.6) continue;
+      const top = THREE.MathUtils.lerp(b.y, y, THREE.MathUtils.smoothstep(d, .75, 1.6));
+      if (top > y) y = Math.max(y, b.valley ? Math.min(top, valleyAt(b, x, z)) : top);
     }
     return y;
   };
-  return { tracks, middle, along, length, minX, maxX, minY, maxY, groundAt, bumps };
+  const valleyZone = b => { const P = valleyPoints(b), xs = P.map(p => p[0]), zs = P.map(p => p[2]); return { x: [Math.min(...xs) - 45, Math.max(...xs) + 45], z: [Math.min(...zs), Math.max(...zs)] }; };
+  /* 地面到上方軌道還有多高（只看墊高的地方，其他地方回傳 Infinity）：高的植物不要長到軌道上 */
+  const headroom = (x, z, y, wide = 12) => {
+    let room = Infinity;
+    for (const b of bumps) if (b.valley && Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz) < 1.7) for (const p of valleyPoints(b)) if (Math.hypot(p[0] - x, p[2] - z) < wide) room = Math.min(room, p[1] - y);
+    return room;
+  };
+  return { tracks, middle, along, length, minX, maxX, minY, maxY, groundAt, headroom, valleyZone, bumps };
 }
 
-/* 地面網格（顏色由 colourAt(x, z, color) 決定） */
+/* 網格的一個方向：平常每格 step 公尺，fine 範圍內 [[從, 到]] 每格 6 公尺 */
+function gridLines(from, to, step, fine) {
+  const out = [from];
+  for (let v = from; v < to - 1e-6;) {
+    const zone = fine.find(([a, b]) => v >= a - 1e-6 && v < b - 1e-6), next = zone ? Math.min(v + 6, zone[1]) : Math.min(v + step, ...fine.filter(([a]) => a > v + 1e-6).map(([a]) => a));
+    out.push(v = Math.min(next, to));
+  }
+  return out;
+}
+
+/* 地面網格（顏色由 colourAt(x, z, color) 決定）；之後 course.surfaceAt(x, z) 是網格上的實際高度，站在地上的東西用它才不會浮起來 */
 export function groundMesh(scene, own, course, material, colourAt) {
   const width = course.maxX - course.minX + 1000, depth = course.length + 1000, cx = (course.minX + course.maxX) / 2, cz = course.length / 2;
-  const sx = Math.min(90, Math.ceil(width / 24)), sz = Math.min(320, Math.ceil(depth / 24));
+  // 要挖谷地的地方網格加密，溝才挖得窄（不然一格 24 公尺，會連旁邊的沉船底下一起挖空）
+  const deep = course.bumps.filter(b => b.valley), linesX = gridLines(cx - width / 2, cx + width / 2, width / Math.min(90, Math.ceil(width / 24)), deep.map(b => course.valleyZone(b).x)), linesZ = gridLines(cz - depth / 2, cz + depth / 2, depth / Math.min(320, Math.ceil(depth / 24)), deep.map(b => course.valleyZone(b).z));
+  const sx = linesX.length - 1, sz = linesZ.length - 1;
   const g = own(new THREE.PlaneGeometry(width, depth, sx, sz).rotateX(-Math.PI / 2));
   const p = g.getAttribute('position'), colour = [], c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + cx, z = p.getZ(i) + cz;
+    const x = linesX[i % (sx + 1)], z = linesZ[Math.floor(i / (sx + 1))];
     p.setXYZ(i, x, course.groundAt(x, z), z);
     colourAt(x, z, c);
     colour.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
   g.computeVertexNormals();
+  course.surfaceAt = (x, z) => {
+    const cell = (lines, v) => { let a = 0, b = lines.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (lines[m] <= v) a = m; else b = m; } return [a, THREE.MathUtils.clamp((v - lines[a]) / (lines[a + 1] - lines[a]), 0, 1)]; };
+    const [i, u] = cell(linesX, x), [j, v] = cell(linesZ, z), h = (a, b) => p.getY((j + b) * (sx + 1) + i + a);
+    return u + v <= 1 ? h(0, 0) + u * (h(1, 0) - h(0, 0)) + v * (h(0, 1) - h(0, 0)) : h(1, 1) + (1 - u) * (h(0, 1) - h(1, 1)) + (1 - v) * (h(1, 0) - h(1, 1));
+  };
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'Ground';
   scene.add(mesh);

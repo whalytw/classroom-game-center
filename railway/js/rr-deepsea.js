@@ -1,17 +1,20 @@
 /* 礦車競速 — 「深海」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了沉船、藍鯨、海豚、海龜，全部用程式產生：
+   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。除了下面註明用模型的，全部用程式產生：
    - 海水：上亮下暗的漸層、水面光紋、由上往下的光柱、霧
    - 氣泡與海雪：跟著鏡頭的粒子
    - 伴游：海豚三隻、海龜一隻，一路跟在礦車旁邊；軌道附近也有自由游的海豚群與海龜（Meshy 模型＋骨架動作，見 rr-sealife.js；
      模型載不到時，伴游改用這裡程式產生的海豚與海龜）
    - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
    - 藍鯨（Meshy 模型＋骨架動作，見 rr-whale.js）：在軌道旁繞圈游，有的帶著小鯨魚
-   - 魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
+   - 大白鯊、瓶鼻海豚、小丑魚、螃蟹（Grab3D 模型＋骨架動作，見 rr-sealife.js）
+   - 三種彩色魚群、魟魚，還有遠方的鯊魚、海豚、鯨魚（Quaternius 模型，見 rr-reef.js）
+   - 小魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr32';
-import { makeWhale } from './rr-whale.js?v=rr32';
-import { SeaEscorts, SeaFriends, DOLPHIN_ID, TURTLE_ID } from './rr-sealife.js?v=rr32';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr33';
+import { makeWhale } from './rr-whale.js?v=rr33';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr33';
+import { SeaSchools, SEA_PACK_ID } from './rr-reef.js?v=rr33';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -124,7 +127,8 @@ export const SEA_LIFE = {
 };
 
 /* ---------- 巨型標誌物：斷成兩截的海盜沉船（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
-   船橫躺在軌道上，中間的軌道從斷口穿過，兩旁的軌道直接撞穿船身；船艙裡有寶藏 ---------- */
+   船橫躺在軌道上，中間的軌道從斷口穿過，兩旁的軌道直接撞穿船身；船艙裡有寶藏
+   回傳 { site, crabs }：crabs 是寶箱旁可以放螃蟹的位置 ---------- */
 function shipwreck(scene, own, course, random, clock, model) {
   const between = (a, b) => a + (b - a) * random();
   const site = landmarkSite(course, .17, 80);
@@ -156,7 +160,7 @@ function shipwreck(scene, own, course, random, clock, model) {
   }
 
   // 寶藏：每條軌道穿過船艙的地方，兩旁有木地板、寶箱、金幣堆、寶石，還有暖色的光
-  const chests = [], coins = [], gems = [], floors = [], lights = [];
+  const crabs = [], chests = [], coins = [], gems = [], floors = [], lights = [];
   const inverse = new THREE.Matrix4().copy(ship).invert();
   const inShip = pt => { const v = pt.clone().applyMatrix4(inverse); return Math.abs(v.z) * S < B * .9 && Math.abs(v.x) * S < HL * .85; };
   site.near.forEach((middle, lane) => {
@@ -170,6 +174,7 @@ function shipwreck(scene, own, course, random, clock, model) {
       floors.push({ x: fx, y: fy, z: mid.z, sx: 4.2, sy: .3, sz: 8, colour: '#5a3d26' });
       for (const pz of [-1, 1]) floors.push({ x: fx + side * 1.4, y: (fy + base) / 2, z: mid.z + pz * 3.4, sx: .5, sy: fy - base, sz: .5, rx: pz * .05, rz: side * .04, colour: '#4a3220' });   // 撐住地板的木樁
       chests.push({ x: fx + side * .4, y: fy + .15, z: mid.z - side * 1.2, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, s: 1.15 });
+      crabs.push({ x: fx - side * .5, y: fy + .15, z: mid.z - side * 3.1, face: -side * Math.PI / 2, scale: 5.5 });   // 面向軌道，在寶箱旁橫著走
       for (let n = 0; n < 70; n++) {
         const r = Math.sqrt(random()) * 2.4, a = random() * TAU;
         coins.push({ x: fx + Math.cos(a) * r * .85, y: fy + .2 + (2.4 - r) * .55 * random(), z: mid.z + side * 1.6 + Math.sin(a) * r * .8, rx: between(-.6, .6), rz: between(-.6, .6) });
@@ -192,13 +197,14 @@ function shipwreck(scene, own, course, random, clock, model) {
   instanced(scene, own(new THREE.OctahedronGeometry(.42)), animate(own(new THREE.MeshStandardMaterial({ metalness: .3, roughness: .15, emissive: '#ffffff', emissiveIntensity: .25 })), clock, '', glitter), gems, 'Gems');
   for (const at of lights) { const l = new THREE.PointLight('#ffc860', 140, 38, 1.2); l.position.copy(at); scene.add(l); }
 
-  // 船底下把海床墊高，看起來是沉在海床上
-  course.bumps.push({ x: midX, z: C.z, rx: L * .62, rz: L * .42, y: base + L * .028 });
+  // 船底下把海床墊高，看起來是沉在海床上；軌道穿出船後會往下走，所以軌道底下和兩旁的沙要挖成谷地，車子才不會鑽進沙堆
+  course.bumps.push({ x: midX, z: C.z, rx: L * .62, rz: L * .42, y: base + L * .028, valley: { gap: 7.5, flat: 11, slope: .9 } });
+  return { site, crabs };
 }
 
 export const deepSeaEnvironment = {
   build({ scene, tracks, own, random, world }) {
-    const clock = { value: 0 };
+    const clock = { value: 0 }, at0 = new THREE.Vector3();
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
     const course = courseOf(tracks, 40);
@@ -243,7 +249,7 @@ export const deepSeaEnvironment = {
     scene.add(dome);
 
     /* ---- 巨型標誌物（先放，海床才會在船底下墊高） ---- */
-    shipwreck(scene, own, course, random, clock, world.store.cache.get('RR_Shipwreck'));
+    const treasure = shipwreck(scene, own, course, random, clock, world.store.cache.get('RR_Shipwreck'));
 
     // 光柱
     const shaftTop = maxY + 140;
@@ -295,11 +301,11 @@ export const deepSeaEnvironment = {
     for (let k = 0; k < clusters; k++) {
       const p = along(random()), x0 = p.x + between(-200, 200), z0 = p.z + between(-60, 60), type = random(), n = 3 + Math.floor(random() * 8);
       for (let i = 0; i < n; i++) {
-        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z);
-        if (type < .45) kelp.push({ x, y: y - .5, z, ry: random() * TAU, sx: between(1, 1.8), sy: between(9, 28), sz: 1, colour: pick(KELP_COLOURS) });
+        const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = Math.max(1.5, course.headroom(x, z, y) - 4);   // 沉船旁的沙丘離軌道近，海帶和珊瑚不可以長到軌道上
+        if (type < .45) { const ry = random() * TAU, w = between(1, 1.8), sy = Math.min(room, between(9, 28)); kelp.push({ x, y: y - .5, z, ry, sx: w * Math.min(1, .25 + sy / 14), sy, sz: 1, colour: pick(KELP_COLOURS) }); }
         else if (type < .65) { const s = between(1.2, 3.2); brain.push({ x, y: y - s * .25, z, s, sy: s * .7, ry: random() * TAU, colour: pick(CORAL_COLOURS) }); }
-        else if (type < .82) tubes.push({ x, y, z, s: between(.8, 1.6), sy: between(2, 6), ry: random() * TAU, colour: pick(CORAL_COLOURS) });
-        else if (type < .92) fans.push({ x, y, z, s: between(1, 2.2), sy: between(2.5, 5), ry: random() * TAU, rz: between(-.25, .25), colour: pick(CORAL_COLOURS) });
+        else if (type < .82) tubes.push({ x, y, z, s: between(.8, 1.6), sy: Math.min(room, between(2, 6)), ry: random() * TAU, colour: pick(CORAL_COLOURS) });
+        else if (type < .92) fans.push({ x, y, z, s: between(1, 2.2), sy: Math.min(room, between(2.5, 5)), ry: random() * TAU, rz: between(-.25, .25), colour: pick(CORAL_COLOURS) });
         else rocks.push({ x, y: y - .6, z, sx: between(2, 9), sy: between(1, 4.5), sz: between(2, 8), ry: random() * TAU, rx: between(-.2, .2), colour: pick(ROCK_COLOURS) });
       }
     }
@@ -360,7 +366,19 @@ export const deepSeaEnvironment = {
     /* ---- 伴游：每台車右邊三隻海豚、左邊一隻海龜 ---- */
     const dolphinModel = world.store.cache.get(DOLPHIN_ID), turtleModel = world.store.cache.get(TURTLE_ID), wreck = along(.17);
     const escorts = new SeaEscorts(scene, own, dolphinModel, turtleModel);
-    const friends = new SeaFriends({ scene, own, course, random, dolphin: dolphinModel, turtle: turtleModel, avoid: [{ x: wreck.x, z: wreck.z, r: 80 }] });
+    const cached = id => world.store.cache.get(id), ring = ringFinder({ course, random, avoid: [{ x: wreck.x, z: wreck.z, r: 80 }] });
+    const friends = new SeaFriends({ scene, own, course, random, ring, dolphin: dolphinModel, turtle: turtleModel, bottlenose: cached(BOTTLENOSE_ID), shark: cached(SHARK_ID), clownfish: cached(CLOWNFISH_ID) });
+    const reef = new SeaSchools({ scene, own, course, random, ring, clock, model: cached(SEA_PACK_ID) });
+
+    /* ---- 螃蟹：寶箱旁邊，還有沉船前後的沙丘上 ---- */
+    const crabSpots = [...treasure.crabs], { paths, centre } = treasure.site;
+    for (let tries = 0; tries < 80 && crabSpots.length < treasure.crabs.length + 10; tries++) {
+      const path = pick(paths), p = pick(path), s = random() < .5 ? -1 : 1, x = p.x + s * between(7, 17), z = p.z;
+      const drop = p.y - course.surfaceAt(x, z);
+      if (Math.abs(z - centre.z) < 26 || drop < 4 || drop > 20 || treasure.site.clear(at0.set(x, p.y, z), 6) || crabSpots.some(c => Math.hypot(c.x - x, c.z - z) < 6)) continue;
+      crabSpots.push({ x, z, face: -s * Math.PI / 2 + between(-.7, .7), scale: between(10, 15) });
+    }
+    const crabs = cached(CRAB_ID) ? new SeaCrabs({ scene, own, course, model: cached(CRAB_ID), spots: crabSpots }) : null;
     const dolphins = dolphinModel ? null : new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
       [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
     const turtles = turtleModel ? null : new Escorts(scene, ...SEA_LIFE.turtle(own, clock),
@@ -408,7 +426,7 @@ export const deepSeaEnvironment = {
         w.calf.pose([['Swim', seconds * 1.5 + w.phase, 1]]);
       });
       if (whaleMesh) whaleMesh.instanceMatrix.needsUpdate = true;
-      escorts.update(seconds, views); friends.update(seconds, views);
+      escorts.update(seconds, views); friends.update(seconds, views); reef.update(seconds, views); crabs?.update(seconds, views);
       dolphins?.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
       turtles?.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
     }
@@ -418,7 +436,7 @@ export const deepSeaEnvironment = {
       palette: ['#7fe3d4', '#ffd39a', '#a8c5ff'],
       sky: { clock, pixelRatio, show, prepare: async () => {} },
       life: {
-        friends,
+        friends, reef, crabs, course,
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},

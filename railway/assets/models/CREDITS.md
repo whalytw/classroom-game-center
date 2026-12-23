@@ -63,3 +63,24 @@
 | 其餘 56 種食物（蛋糕、甜甜圈、冰淇淋、水果、漢堡等） | Kenney Food Kit | https://kenney.nl/assets/food-kit |
 
 原始檔、授權紀錄與製作腳本保存在作者本機素材庫（08_Props 的 Grab3D_CandySet、Grab3D_CozySweetsKit、Tevy_CandyCane、Kenney_FoodKit_202206、_Shared_CandyKingdom）。
+
+## 深海的 CC0 海洋生物
+
+下列 **Grab3D**（https://grab3d.com/ ）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；減面、骨架與動作由本專案製作（2026-12-23）。小丑魚、大白鯊、瓶鼻海豚的底模由 Grab3D 以 AI（Meshy）產生。
+
+| 檔案 | 內容 | 三角面 | 使用位置 | 來源 |
+|---|---|---|---|---|
+| clownfish.glb | 小丑魚（9 根骨頭、3 組動作；原始 517,626 面） | 7,500 | 「深海」異次元：軌道旁三隻一家 | https://grab3d.com/models/animals/clownfish/ |
+| great-white.glb | 大白鯊（10 根骨頭、3 組動作；原始 166,988 面） | 8,500 | 「深海」異次元：軌道附近巡游 | https://grab3d.com/models/animals/great-white-shark/ |
+| bottlenose.glb | 瓶鼻海豚（14 根骨頭、4 組動作；原始 71,906 面） | 7,500 | 「深海」異次元：軌道附近的海豚群 | https://grab3d.com/models/animals/dolphin/ |
+| crab.glb | 低面數螃蟹（19 根骨頭、3 組動作） | 5,993 | 「深海」異次元：沉船寶箱旁與沙丘上 | https://grab3d.com/models/animals/low-poly-crab/ |
+
+`sea-pack.glb`（3,961 面，7 個模型合一）來自 **Quaternius**「Animated Fish Bundle」（https://poly.pizza/bundle/Animated-Fish-Bundle-ZkGbjS8m8g ），授權 **CC0 1.0**（不需標示，仍註明來源）。只取靜止外形、縮成真實大小、顏色改寫在頂點上；擺尾與拍翅由程式產生（js/rr-reef.js）。
+
+| 包裡的名稱 | 原始檔 | 使用位置 |
+|---|---|---|
+| Salmon、BlueTang、Clown | Fish1、Fish2、Fish3 | 軌道旁的魚群 |
+| Manta | Manta ray | 軌道上方與兩旁的魟魚 |
+| Shark、Dolphin、Whale | Shark、Dolphin、Whale | 遠方的鯊魚、海豚、鯨魚 |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（03_Animals 的 Grab3D_Creatures/Aquatic、Quaternius_AnimatedFishBundle_202207）。
