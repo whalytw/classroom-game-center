@@ -1,12 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg16';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg16';
-import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg16';
+} from './bg-3d-kit.js?v=bg17';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
+import { hold } from './bg-3d-cast.js?v=bg17';
+import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg17';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -30,8 +31,8 @@ const WAVES = `uniform float uT;
 float waveH(vec2 p){ return .16*sin(dot(p, vec2(.35,.12))*1.0 + uT*1.3) + .1*sin(dot(p, vec2(-.2,.45))*1.4 + uT*1.7) + .05*sin(dot(p, vec2(.6,-.3))*2.3 + uT*2.4) + .025*sin(dot(p, vec2(-.5,-.7))*4.1 + uT*3.1); }
 vec3 waveN(vec2 p){ float e = .05; return normalize(vec3(-(waveH(p + vec2(e,0.)) - waveH(p - vec2(e,0.)))/(2.*e), -(waveH(p + vec2(0.,e)) - waveH(p - vec2(0.,e)))/(2.*e), 1.)); }
 `;
-const waveHjs = (x, z, t) => { const p = [x, -z]; const d = (a, b) => p[0] * a + p[1] * b; return 0.16 * Math.sin(d(0.35, 0.12) + t * 1.3) + 0.1 * Math.sin(d(-0.2, 0.45) * 1.4 + t * 1.7) + 0.05 * Math.sin(d(0.6, -0.3) * 2.3 + t * 2.4); };
-function ocean(S, color = '#0b5d8c', U = { value: 0 }) {
+export const waveHjs = (x, z, t) => { const p = [x, -z]; const d = (a, b) => p[0] * a + p[1] * b; return 0.16 * Math.sin(d(0.35, 0.12) + t * 1.3) + 0.1 * Math.sin(d(-0.2, 0.45) * 1.4 + t * 1.7) + 0.05 * Math.sin(d(0.6, -0.3) * 2.3 + t * 2.4); };
+export function ocean(S, color = '#0b5d8c', U = { value: 0 }) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2 });
   m.onBeforeCompile = sh => {
     sh.uniforms.uT = U;
@@ -74,7 +75,7 @@ export function makeWhale() {
   shadowAll(g);
   return { g, body, tail, fluke, fins, hole };
 }
-function cloud(parent, x, y, z, s = 1, R = Math.random) {
+export function cloud(parent, x, y, z, s = 1, R = Math.random) {
   const g = group(parent, x, y, z), m = mat('#ffffff', { r: 0.95, cc: 0, sheen: '#ffffff' });
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, r = 0.6 + 0.25 * Math.sin(i * 3.1); mesh(sphere(r * s, 20, 14), m, Math.cos(a) * 0.9 * s, (0.15 + R() * 0.3) * s, Math.sin(a) * 0.45 * s, g, false); }
   mesh(sphere(0.95 * s, 24, 16), m, 0, 0.35 * s, 0, g, false);
@@ -100,6 +101,12 @@ function whale(X) {
   mesh(sphere(8, 32, 16), mat('#e8d39a', { r: 0.9 }), 0, -5, 0, isl).scale.set(1.6, 1, 1);
   for (let i = 0; i < 5; i++) palm(isl, -5 + i * 2.4, R.range(-2, 2), { y: 2.2 - Math.abs(i - 2) * 0.3, h: 5.2 + (i % 2), bend: 1.4 - i * 0.6, s: 1.1, yaw: i });
   const W = makeWhale(); S.add(W.g);
+  // 漁夫坐著小船在旁邊釣魚，尾巴拍下來時嚇得揮手
+  const FI = makeActor('fisherman', { height: 1.05, rest: 'Sit' }), BT = FI ? makeActor('rowboat', { length: 3.1 }) : null, boat = FI && BT ? group(S) : null, BP = [-3.1, 3.3];
+  if (boat) {
+    BT.root.position.y = -0.2; boat.add(BT.root); FI.root.position.set(-0.1, 0.02, 0); FI.root.rotation.y = 0.5; boat.add(FI.root);
+    const rod = new THREE.Group(); mesh(cyl(0.006, 0.014, 1.7, 8), mat('#6a4a2a', { r: 0.6 }), 0, 0.75, 0, rod); hold({ A: FI, root: FI.root }, 'R', rod);
+  }
   // 鯨魚家族：小鯨魚
   const Wb = V === 2 ? makeWhale() : null;
   if (Wb) { Wb.g.scale.setScalar(0.42); S.add(Wb.g); }
@@ -188,6 +195,11 @@ function whale(X) {
         o.c.scale.set(1 + 0.12 * bell(land), 1 - 0.15 * bell(land), 1 + 0.12 * bell(land));
       });
       balls.forEach((o, i) => { const u = seg(t, o.T0, o.T0 + 0.7), bw = bows[i]; bw.visible = u > 0; if (u > 0) { bw.scale.set(ease.outBack(u, 1.6), ease.outBack(u, 1.6), 1); bw.children.forEach(m => { m.material.opacity = 0.75 * Math.min(1, u * 2); }); } });
+      if (boat) {
+        const rk = 0.05 + 0.22 * bell(seg(t, slap, slap + 1.6)), sw = Math.max(1 - smooth(seg(t, 1.9, 2.3)), smooth(seg(t, slap - 0.6, slap - 0.3)));
+        boat.position.set(BP[0], waveHjs(BP[0], BP[1], t) * 0.8 + 0.1 + 0.35 * bell(seg(t, slap + 0.1, slap + 1.2)), BP[1]); boat.rotation.set(rk * Math.sin(t * 2.3), 0.55 + 0.06 * Math.sin(t * 0.5), rk * Math.sin(t * 1.9 + 1));
+        FI.blend([['Rod', t, 1 - sw], ['SitWave', t, sw]]);
+      }
       if (Wb) {
         // 小鯨魚：在旁邊游、跟著噴水，最後躍出水面
         const br = bell(seg(t, slap - 0.5, slap + 0.9));
@@ -526,6 +538,9 @@ function magic(X) {
   mesh(cyl(0.025, 0.025, 0.7, 12), mat('#0c0c10', { r: 0.2, cc: 1 }), 0, 0, 0, wand);
   mesh(cyl(0.027, 0.027, 0.1, 12), mat('#ffffff', { r: 0.3 }), 0, 0.33, 0, wand);
   const tip = mesh(sphere(0.04, 12, 8), glow('#fff0c0', 4), 0, 0.39, 0, wand, false);
+  // 魔術師：巫師（兔子、動物魔術）、戴高禮帽的發明家（撲克牌魔術），站在桌子後面揮魔杖
+  const MG = makeActor(V === 2 ? 'inventor' : 'wizard', { height: V === 2 ? 2.0 : 2.12 });
+  if (MG) { MG.root.position.set(1.42, 0, -0.55); MG.root.rotation.y = -0.5; S.add(MG.root); wand.scale.setScalar(0.85); hold({ A: MG, root: MG.root }, 'R', wand); wand.position.set(0, 0.24, 0); const ml = new THREE.PointLight('#ffe6cc', 5, 5, 1.4); ml.position.set(1.3, 2.6, 0.9); S.add(ml); }
   // 聚光燈與光柱
   const spotC = spot(S, '#fff1d8', 30, [0, 6.5, 3], [0, 1, 0], 0.32, { pen: 0.5, shadow: true, dist: 14 });
   const bc = beamCone('#ffeccc', 0.2, 1.8, 6.4, 0.4); bc.position.set(0, 3.3, 1.5); bc.rotation.x = -0.43; S.add(bc);
@@ -565,9 +580,13 @@ function magic(X) {
       let wi = times.findIndex(h => t < h + 0.2); if (wi < 0) wi = k - 1;
       const T0 = times[wi], u = seg(t, T0 - 0.95, T0 - 0.4), tap = bell(seg(t, T0 - 0.5, T0 - 0.3));
       const a = u * TAU * 1.5;
-      wand.position.set(0.55 + Math.cos(a) * 0.2 * (1 - u), 2.6 - u * 0.75 - tap * 0.15, Math.sin(a) * 0.2 * (1 - u));
-      wand.rotation.set(0.2, 0, 0.6 + tap * 0.4);
-      wand.visible = t > 1.0 && t < last + 0.3;
+      if (MG) {
+        // 每次開獎前 1.35 秒開始施法，T0-0.4 秒魔杖指向帽子；最後謝幕
+        const c = smooth(seg(t, T0 - 1.4, T0 - 1.15)) * (1 - smooth(seg(t, T0 + 0.5, T0 + 0.85))), e2 = smooth(seg(t, last + 0.65, last + 0.95)), gr = 1 - smooth(seg(t, 1.6, 2.0));
+        MG.blend([['Idle', t, (1 - c) * (1 - e2) * (1 - gr)], [V === 2 ? 'Present' : 'Proud', t, gr * (1 - c), V !== 2], ['Cast', t - T0 + 1.35, c * (1 - e2), false], [V === 2 ? 'Bow' : 'Cheer', t - last - 0.75, e2, V !== 2]]);
+      } else wand.position.set(0.55 + Math.cos(a) * 0.2 * (1 - u), 2.6 - u * 0.75 - tap * 0.15, Math.sin(a) * 0.2 * (1 - u));
+      if (!MG) wand.rotation.set(0.2, 0, 0.6 + tap * 0.4);
+      wand.visible = !!MG || (t > 1.0 && t < last + 0.3);
       tip.material.color.setRGB(1, 0.94, 0.75).multiplyScalar(2 + 4 * tap);
       const sh = bell(seg(t, T0 - 0.45, T0 + 0.05));
       hat.rotation.set(Math.sin(t * 40) * 0.05 * sh, 0, Math.cos(t * 33) * 0.06 * sh);

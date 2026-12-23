@@ -2,14 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded, linesOf } from './bg-common.js?v=bg16';
-import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg16';
+import { seeded, linesOf } from './bg-common.js?v=bg17';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg17';
 // 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
 const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
-import { META } from './bg-anim-meta.js?v=bg16';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg16';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg16';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg16';
+import { META } from './bg-anim-meta.js?v=bg17';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg17';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg17';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg17';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -531,7 +531,7 @@ function drawHen(c, x, y, o) {
 }
 
 /* ======================================================================
-   21 支開獎動畫：時間表與配樂在 bg-anim-meta.js；畫面優先用 3D 版（bg-3d-*.js，第一次需要時才載入 three.js），
+   24 支開獎動畫：時間表與配樂在 bg-anim-meta.js；畫面優先用 3D 版（bg-3d-*.js，第一次需要時才載入 three.js），
    裝置不支援 WebGL、載入失敗或網址加 ?anim2d=1 時，改用上面的 2D 版（舊版保留當備援）。
    ====================================================================== */
 const LEGACY = {
@@ -540,9 +540,10 @@ const LEGACY = {
   rocket, firework, whale, dinoegg,
   magic, claw, cat, pizza,
   ufo, dive, octopus, sword,
-  dinopark: dinoegg   // 恐龍樂園沒有 2D 版，備援時借用恐龍蛋孵化
+  dinopark: dinoegg,   // 恐龍樂園和下面三支沒有自己的 2D 版，備援時借用相近的動畫
+  santa: gacha, pirate: scratch, kingdom: magic
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg16';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg17';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
@@ -565,7 +566,7 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg16').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg17').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }
@@ -634,6 +635,13 @@ export class DrawShow {
       return this.p3d;
     });
   }
+  /* 預告下一支動畫（'動畫.演出.運鏡'）：選號、答題時就先把人物載好，開獎時不用等 */
+  prepare(next) {
+    if (!next || next === this.nextKey) return;
+    this.nextKey = next;
+    const [id, v] = next.split('.');
+    this.ensure3d().then(p => p?.prepare(id, Number(v))).catch(() => { /* 開獎時會再試 */ });
+  }
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), r = this.el.getBoundingClientRect();
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
@@ -663,8 +671,9 @@ export class DrawShow {
     // 3D：已載入就馬上建場景；還在載入就先等（最多 4 秒，超過這輪改用 2D）
     if (this.mode3d) {
       S.wait = performance.now();
-      // 動物模型通常早就在背景載好；萬一還在載，最多再等 1.2 秒（開獎前本來就有 1.6 秒空檔），否則先用程式產生的動物
-      this.ensure3d().then(p => p ? Promise.race([p.models, new Promise(r => setTimeout(r, 1200))]).then(() => p) : p).then(p => {
+      // 模型通常早就載好（共用動物在背景載、人物在選號時就先載）；萬一還在載，等到開演前 1.6 秒為止，否則先用程式畫的角色
+      const spare = Math.max(1200, startAt - now() - 1600), late = new Promise(r => setTimeout(r, spare)), brief = new Promise(r => setTimeout(r, 1200));
+      this.ensure3d().then(p => p ? Promise.all([Promise.race([p.models, brief]), Promise.race([p.prepare(S.id, S.opt.v), late])]).then(() => p) : p).then(p => {
         if (this.cur !== S || !p) return;
         try { p.start(S.id, S.nums, S.max, S.seed, S.opt); S.inst = true; this.el.classList.add('is3d'); } catch (e) { console.error('3D 場景建立失敗', e); S.inst = false; S.wait = 0; }
       });

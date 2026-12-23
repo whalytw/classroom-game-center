@@ -1,13 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg16';
-import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg16';
-import { makeWhale } from './bg-3d-a3.js?v=bg16';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg16';
+} from './bg-3d-kit.js?v=bg17';
+import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg17';
+import { hold, sword as makeSword } from './bg-3d-cast.js?v=bg17';
+import { makeWhale } from './bg-3d-a3.js?v=bg17';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg17';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -76,12 +77,12 @@ function pizza(X) {
   mesh(rbox(6.2, CY - 0.1, 1.0, 0.03), mat('#3a6a4a', { r: 0.5, cc: 0.5 }), 0, (CY - 0.1) / 2, counterZ, S);
   for (let i = 0; i < 6; i++) mesh(rbox(0.8, 0.12, 0.05, 0.02), mat('#f2ead8'), -2.6 + i * 1.04, CY * 0.55, counterZ + 0.51, S);
   // 師傅
-  const PA = V === 2 ? makeActor('panda', { height: 1.95 }) : null;
+  const PD = V === 2, PA = makeActor(['chef', 'chefw', 'panda'][V], { height: [2.12, 2.06, 1.95][V] });
   const chef = PA ? (() => { const g = new THREE.Group(); g.add(PA.root); const torso = group(g, 0, 0.62, 0), head = group(torso, 0, 1.08, 0), arms = [group(torso), group(torso)]; return { g, torso, head, arms, A: PA }; })()
     : human({ suit: V === 1 ? '#ffd34d' : '#ffffff', pants: '#3a3a44', mouth: false, sleeve: V === 1 ? 'short' : '' });
   chef.g.position.set(0, 0, -0.55); S.add(chef.g);
-  const faceY = PA ? 1.5 : 1.64, faceZ = PA ? 0.36 : 0.26;   // 最後一片麵皮糊上的位置（臉的高度、離身體中心多遠）
-  const toque = group(chef.head, 0, PA ? 0.12 : 0.2, 0); mesh(cyl(0.232, 0.24, 0.2, 32), mat('#ffffff', { r: 0.7 }), 0, 0.05, 0, toque); const puff = group(toque, 0, 0.27, 0), pfM = mat('#ffffff', { r: 0.85, sheen: '#ffffff' }); mesh(sphere(0.25, 28, 18), pfM, 0, 0.03, 0, puff).scale.set(1, 0.75, 1); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; mesh(sphere(0.115, 18, 12), pfM, Math.cos(a) * 0.205, 0, Math.sin(a) * 0.205, puff).scale.set(1, 1.05, 1); }
+  const faceY = PA ? [1.63, 1.6, 1.5][V] : 1.64, faceZ = PA ? [0.24, 0.24, 0.36][V] : 0.26;   // 最後一片麵皮糊上的位置（臉的高度、離身體中心多遠）
+  const toque = group(PA && !PD ? new THREE.Group() : chef.head, 0, PA ? 0.12 : 0.2, 0); mesh(cyl(0.232, 0.24, 0.2, 32), mat('#ffffff', { r: 0.7 }), 0, 0.05, 0, toque); const puff = group(toque, 0, 0.27, 0), pfM = mat('#ffffff', { r: 0.85, sheen: '#ffffff' }); mesh(sphere(0.25, 28, 18), pfM, 0, 0.03, 0, puff).scale.set(1, 0.75, 1); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; mesh(sphere(0.115, 18, 12), pfM, Math.cos(a) * 0.205, 0, Math.sin(a) * 0.205, puff).scale.set(1, 1.05, 1); }
   if (!PA) {
     for (const s of [-1, 1]) { const m = mesh(capsule(0.03, 0.12, 4, 8), mat('#3a2010', { r: 0.6 }), s * 0.058, -0.072, 0.228, chef.head); m.rotation.z = s * 1.2; }
     // 圍裙包著身體、口袋、背後綁帶；鈕扣
@@ -159,9 +160,19 @@ function pizza(X) {
       const fa = last + 0.25, fb = splatT;
       face.visible = t >= fa;
       if (t < fb) { const u = seg(t, fa, fb); face.position.set(0.0, lerp(2.05, faceY, u) + 3.2 * 4 * u * (1 - u), lerp(0.3, -0.55 + faceZ, ease.in(u))); face.rotation.set(lerp(0, Math.PI / 2, ease.in(u)), t * 14 * (1 - u), 0); face.scale.set(1.1, 1, 1.1); }
-      else { const d = seg(t, fb, fb + 1.2); face.position.set(0, faceY - 0.08 * d, -0.55 + faceZ); face.rotation.set(Math.PI / 2, 0, 0); face.scale.set(1.15 + 0.08 * bell(seg(t, fb, fb + 0.25)), 1, 1.25 + 0.25 * d); }
+      else {
+        const d = seg(t, fb, fb + 1.2), sm = PA && !PD ? 0.55 : 1;   // 廚師的臉比較小，麵皮也小一點
+        face.position.set(0, faceY - 0.08 * d, -0.55 + faceZ); face.rotation.set(Math.PI / 2, 0, 0); face.scale.set(sm * (1.15 + 0.08 * bell(seg(t, fb, fb + 0.25))), 1, sm * (1.25 + 0.25 * d));
+        if (sm < 1) { const off = ease.in(seg(t, fb + 0.6, fb + 1.05)); const hd = PA.model.getObjectByName('Head'); if (hd) { chef.g.updateMatrixWorld(true); const q = hd.localToWorld(V3(0, 0, 0)); face.position.set(q.x, q.y + 0.02 - 1.1 * off, q.z + faceZ + 0.05 + 0.3 * off); } face.rotation.x = Math.PI / 2 + 1.2 * off; }
+      }
       chef.head.rotation.x = -0.25 * bell(seg(t, fb, fb + 0.4));
-      if (PA) {
+      if (PA && !PD) {
+        // 男女廚師：托麵皮→往上拋→看它落下；最後一片糊臉後仰，再笑著攤手
+        const nx = times.find(q => t < q - 0.35), t0 = nx === undefined ? last + 0.25 - 0.5 : nx - 1.95;
+        if (t > fb + 1.15) PA.blend([['Hit', t - fb, 1 - smooth(seg(t, fb + 1.15, fb + 1.5)), false], ['Cheer', t - fb - 1.15, smooth(seg(t, fb + 1.15, fb + 1.5))]]);
+        else if (t > fb) PA.pose('Hit', t - fb, false);
+        else { const w = smooth(seg(t, t0 - 0.2, t0)) * (1 - smooth(seg(t, t0 + 1.35, t0 + 1.6))); PA.blend([['Idle', t, 1 - w], ['Toss', t - t0, w, false]]); }
+      } else if (PA) {
         // 熊貓師傅：甩麵皮用翻鍋動作，被麵皮糊臉後搖頭
         if (t > fb + 0.7) PA.pose('No', t - fb - 0.7);
         else if (t > fb) PA.pose('HitReact', (t - fb) * 1.2, false);
@@ -169,7 +180,7 @@ function pizza(X) {
         else PA.pose('Idle_Holding', t);
       }
       const bu = ease.outBack(seg(t, fb + 0.3, fb + 0.6), 2.4);
-      bravo.visible = t > fb + 0.3; bravo.position.set(0.75, 2.25, -0.2); bravo.scale.setScalar(Math.max(0.01, bu)); bravo.quaternion.copy(cam.quaternion);
+      bravo.visible = t > fb + 0.3; bravo.position.set(0.42, 2.3, -0.2); bravo.scale.setScalar(Math.max(0.01, bu)); bravo.quaternion.copy(cam.quaternion);
       ovenL.intensity = 7 + 2 * Math.sin(t * 13) + 1.5 * Math.sin(t * 7.3);
       flames.update(t); flour.update(t); sp.update(t); steam.update(t);
       const cf = cutFx(t, cuts);
@@ -233,8 +244,11 @@ function ufo(X) {
   if (HEN) { cows[0].g.position.x = 4.6; const g = new THREE.Group(); g.add(HEN.root); g.position.set(2.6, 0, 0.9); g.rotation.y = -0.5; S.add(g); }
   const star = HEN ? { g: HEN.root.parent, head: group(HEN.root.parent, 0, 0.6, 0), legs: [], A: HEN, hen: true } : cows[0];
   // 跳舞版：地上的外星人（光束送下來）
-  const AL2 = V === 1 ? makeActor('alien', { height: 1.1 }) : null;
+  const AL2 = V === 1 ? makeActor('greyalien', { height: 1.35 }) || makeActor('alien', { height: 1.1 }) : null;
   if (AL2) { AL2.root.visible = false; S.add(AL2.root); }
+  // 農夫：抬頭看飛碟，看到有東西被吸走（或外星人下來）嚇一跳
+  const FM = makeActor('farmer', { height: 1.78 }), FP = AL2 ? [4.9, 0.3] : HEN ? [0.9, -0.5] : [1.2, -0.7];
+  if (FM) { FM.root.position.set(FP[0], 0, FP[1]); S.add(FM.root); }
   // 飛碟
   const U = group(S), hull = metal('#c8d0dc', 0.2);
   mesh(lathe([[0.01, -0.25], [0.9, -0.2], [1.75, 0.02], [1.8, 0.1], [1.6, 0.22], [0.8, 0.38], [0.01, 0.4]], 64), hull, 0, 0, 0, U);
@@ -248,8 +262,8 @@ function ufo(X) {
   mesh(cyl(0.012, 0.018, 0.3, 8), metal('#c8d0dc', 0.2), 0, 1.24, 0, U); mesh(sphere(0.045, 12, 8), glow('#ff5a4a', 3), 0, 1.41, 0, U, false);
   const dome = mesh(new THREE.SphereGeometry(0.75, 32, 16, 0, TAU, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#9ff2ff', roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false }), 0, 0.36, 0, U, false);
   const alien = group(U, 0, 0.42, 0);
-  const AL = makeActor('alien', { height: 0.62 });   // CC0 外星人模型；沒有就用下面程式產生的
-  if (AL) { AL.root.position.y = -0.12; alien.add(AL.root); }
+  const GA = makeActor('greyalien', { height: 0.78 }), AL = GA || makeActor('alien', { height: 0.62 });   // CC0 外星人模型；沒有就用下面程式產生的
+  if (AL) { AL.root.position.y = GA ? -0.26 : -0.12; alien.add(AL.root); }
   if (!AL) { mesh(sphere(0.3, 24, 16), mat('#7aff8a', { r: 0.35, cc: 0.8 }), 0, 0.2, 0, alien).scale.set(1, 1.2, 1); mesh(capsule(0.15, 0.2, 6, 10), mat('#7aff8a', { r: 0.4 }), 0, -0.1, 0, alien);
   for (const s of [-1, 1]) { const e = mesh(sphere(0.1, 16, 12), mat('#050505', { r: 0.05, cc: 1 }), s * 0.12, 0.24, 0.24, alien); e.scale.set(1, 1.4, 0.6); e.rotation.z = s * 0.4; const an = mesh(cyl(0.012, 0.012, 0.25, 6), mat('#7aff8a'), s * 0.12, 0.6, 0, alien); an.rotation.z = -s * 0.3; mesh(sphere(0.045, 10, 8), glow('#ffef5a', 3), s * 0.17, 0.72, 0, alien, false); } }
   const bulbs = Array.from({ length: 16 }, (_, i) => mesh(sphere(0.07, 10, 8), glow('#ffffff', 3), Math.cos(i / 16 * TAU) * 1.55, 0.05, Math.sin(i / 16 * TAU) * 1.55, U, false));
@@ -326,7 +340,8 @@ function ufo(X) {
         AL2.root.visible = t > last + 0.55;
         AL2.root.position.set(sp0.x - 0.9, lerp(UFOY - 1.0, 0, ease.out(dn)), sp0.z + 0.9);
         AL2.root.rotation.y = dn < 1 ? t * 3 : -0.6;
-        AL2.pose(dn < 1 ? clipOf(AL2, 'Jump') : 'Dance', dn < 1 ? dn * AL2.dur(clipOf(AL2, 'Jump')) : t - last - 1.15, dn >= 1);
+        if (AL2.clips.includes('Fly')) { const w = smooth(seg(t, last + 1.1, last + 1.35)); AL2.blend([['Fly', t, 1 - w], ['Dance', t - last - 1.15, w]]); }
+        else AL2.pose(dn < 1 ? clipOf(AL2, 'Jump') : 'Dance', dn < 1 ? dn * AL2.dur(clipOf(AL2, 'Jump')) : t - last - 1.15, dn >= 1);
       }
       star.g.position.y = lerp(0, UFOY - 1.2, ease.in(lift));
       star.g.rotation.set(1.4 * lift * Math.sin(t * 2), 0.6 + lift * 5, 0.8 * lift);
@@ -337,7 +352,14 @@ function ufo(X) {
       // 模型動作：乳牛低頭吃草（Idle），被吸起來就四腳亂踢（Run）；外星人平常晃、吸牛時跳舞
       cows.forEach((c, i) => { if (!c.A) return; if (c === star && lift > 0) c.A.pose('Run', t * 1.6); else c.A.pose('Idle', t + i * 2.1); });
       if (HEN) HEN.pose(lift > 0 ? clipOf(HEN, 'HitRecieve', 'Jump') : 'Idle', lift > 0 ? t * 1.8 : t);
-      if (AL) { if (AL2 && cowBeam > 0.1) AL.pose('Yes', t); else if (cowBeam > 0.1) AL.pose('Dance', t); else if (on > 0.1) AL.pose('Yes', t); else AL.pose('Idle', t); }
+      if (FM) {
+        const sc = last + (AL2 ? 1.0 : 0.75), a = AL2 ? AL2.root.position : star.g.position, w1 = smooth(seg(t, 0.8, 1.3)), w2 = smooth(seg(t, sc, sc + 0.12)), w3 = smooth(seg(t, sc + 1.3, sc + 1.55));
+        FM.blend([['Idle', t, 1 - w1], ['LookUp', t, w1 * (1 - w2)], ['Scared', t - sc, w2 * (1 - w3), false], [AL2 ? 'Cheer' : 'Point', t - sc - 1.3, w3, AL2 ? true : false]]);
+        const face = w2 > 0.5 ? Math.atan2(a.x - FP[0], a.z - FP[1]) : Math.atan2(p.x - FP[0], Math.max(0.8, p.z - FP[1]));
+        FM.root.rotation.y = clamp(face, -1.1, 1.1);
+      }
+      if (GA) { const w = smooth(seg(t, last + 0.55, last + 0.8)); GA.blend([['Idle', t, (1 - on) * (1 - w)], ['Point', 1, on * (1 - w)], [AL2 ? 'Wave' : 'Dance', t, w]]); }
+      else if (AL) { if (AL2 && cowBeam > 0.1) AL.pose('Yes', t); else if (cowBeam > 0.1) AL.pose('Dance', t); else if (on > 0.1) AL.pose('Yes', t); else AL.pose('Idle', t); }
       const mu = ease.outBack(seg(t, last + 0.9, last + 1.2), 2.4);
       moo.visible = t > last + 0.9 && (AL2 || t < dur - 0.7); moo.position.copy(AL2 ? AL2.root.position : star.g.position).add(V3(0.6, AL2 ? 1.8 : HEN ? 1.4 : 1.9, 0.4)); moo.scale.setScalar(Math.max(0.01, mu)); moo.quaternion.copy(cam.quaternion);
       winL.material.color.setRGB(1, 0.78, 0.44).multiplyScalar(1.6 + 0.2 * Math.sin(t * 5));
@@ -438,9 +460,9 @@ function dive(X) {
   const judges = nums.map((n, i) => { const j = makeJudge(kinds[i % 5], n); const x = 2.0 + (i - (k - 1) / 2) * 1.0; j.g.position.set(x, 0.62, 4.4); j.g.rotation.y = Math.PI; S.add(j.g); return { ...j, x, T0: times[i] }; });
   mesh(rbox(Math.max(2, k * 1.0 + 0.4), 0.6, 0.6, 0.05), mat('#1a3a7a', { r: 0.5, cc: 0.6 }), 2.0, 0.45, 4.0, S);
   // 選手
-  const PD = V === 2 ? makeActor('panda', { height: 1.6 }) : null;
+  const SW = V < 2 ? makeActor(['swimm', 'swimw'][V], { height: [1.86, 1.78][V] }) : null, PD = V === 2 ? makeActor('panda', { height: 1.6 }) : SW;
   let D;
-  if (PD) { const g = new THREE.Group(); g.add(PD.root); PD.root.position.y = 0.1; D = { g, head: group(g, 0, 1.4, 0), arms: [group(g), group(g)], legs: [group(g), group(g)], A: PD }; S.add(g); }
+  if (PD) { const g = new THREE.Group(); g.add(PD.root); PD.root.position.y = SW ? 0 : 0.1; D = { g, head: group(g, 0, 1.4, 0), arms: [group(g), group(g)], legs: [group(g), group(g)], A: PD }; S.add(g); }
   else {
     D = human({ suit: NIGHT ? '#2a6ad0' : '#e8263a', pants: NIGHT ? '#2a6ad0' : '#e8263a', skin: '#f0c098', shoe: null, sleeve: 'short', hair: null }); S.add(D.g);
     mesh(new THREE.SphereGeometry(0.243, 30, 14, 0, TAU, 0, Math.PI / 2), mat(NIGHT ? '#ffffff' : '#ffd34d', { r: 0.3, cc: 1 }), 0, 0.035, -0.01, D.head).rotation.x = -0.3;
@@ -472,7 +494,9 @@ function dive(X) {
   if (f0 - 2.0 > 0.6) shot(keys, 2.0, f0, [-3.2, 3.7, 1.6], [-4.4, 3.7, -1], [-3.0, 3.8, 1.3], [-4.4, 3.8, -1], 34, 32);
   jumps.slice(0, k).forEach((j, i) => {
     const T0 = j.T0, nx = i < k - 1 ? times[i + 1] - L : last + 0.4;
-    shot(keys, T0 - L, T0 - 0.62, [j.ex + 2.4, 2.4, 5.2], [j.ex - 0.8, 3.2, -1], [j.ex + 2.2, 1.0, 5.0], [j.ex, 0.6, -1], 40, 40, 'lin');
+    // 先跟著選手往上看到最高點，再一路跟到入水
+    shot(keys, T0 - L, T0 - 1.1, [j.ex + 2.4, 2.4, 6.2], [j.ex - 1.0, 3.6, -1], [j.ex + 2.3, 2.0, 6.4], [j.ex - 0.4, 4.0, -1], 42, 44, 'out');
+    keys.push({ t: T0 - 0.62, p: [j.ex + 2.2, 1.0, 5.4], l: [j.ex, 0.9, -1], fov: 42, e: 'in' });
     shot(keys, T0 - 0.62, T0 - 0.08, [j.ex + 1.2, 0.5, 3.0], [j.ex, 0.8, j.ez], [j.ex + 1.4, 0.6, 3.4], [j.ex, 1.4, j.ez], 44, 46, 'out');
     shot(keys, T0 - 0.08, nx, [judges[i].x, 1.6, 2.0], [judges[i].x, 1.6, 4.4], [judges[i].x, 1.6, 2.5], [judges[i].x, 1.55, 4.4], 38, 38, 'out');
   });
@@ -512,7 +536,13 @@ function dive(X) {
         D.g.visible = sink < 0.4;
       }
       if (t > bellyT + 0.6) D.g.visible = false;
-      if (PD) {
+      if (SW) {
+        // 跳水選手：板端深呼吸、蹲下蹬板、空中抱膝、伸直入水；最後一跳手腳亂揮、腹部著水
+        const cr = smooth(seg(t, ts - 0.95, ts - 0.75)), air = smooth(seg(t, ts + 0.02, ts + 0.2));
+        if (t < ts) SW.blend([[jumps.indexOf(j) === 0 && t < 2.2 ? 'Wave' : 'Idle', t, 1 - cr], ['Crouch', t - ts + 0.85, cr, false]]);
+        else if (j.belly) SW.blend([['Crouch', t - ts + 0.85, 1 - air, false], ['Cheer', (t - ts) * 2.2, air]]);
+        else { const u = seg(t, ts, te), tk = smooth(seg(u, 0.1, 0.28)) * (1 - smooth(seg(u, 0.68, 0.86))); SW.blend([['Crouch', t - ts + 0.85, (1 - air) * (1 - tk), false], ['Tuck', t - ts, tk], ['Dive', t - ts, air * (1 - tk)]]); }
+      } else if (PD) {
         // 熊貓選手：站板時待機、蹬板跳、空中抱膝（Jump_Idle）、腹部著水時手腳亂揮
         if (t < tp) PD.pose('Idle', t);
         else if (t < ts) PD.pose('Jump', seg(t, tp, ts) * PD.dur('Jump') * 0.5, false);
@@ -778,6 +808,13 @@ function sword(X) {
   mesh(rbox(0.16, 0.03, 0.12, 0.01), metal('#d8a84a', 0.25), 0, -0.12, 0, swordG);
   mesh(cyl(0.025, 0.025, 0.2, 8), mat('#3a1a10'), 0, 0.0, 0, swordG);
   shadowAll(P.g);
+  // 三位劍客模型：紅甲武士、忍者、女忍者（刀握在右手）；沒載到就用上面程式畫的劍客
+  const HR = makeActor(['samurai', 'ninja', 'kunoichi'][V], { height: [1.98, 1.84, 1.8][V] });
+  if (HR) {
+    P.g.children.forEach(c => { c.visible = false; }); P.g.add(HR.root);
+    hold({ A: HR, root: HR.root }, 'R', makeSword([0.92, 0.72, 0.66][V], { w: 0.045, round: true, guard: ['#d8a84a', '#6a7080', '#c04a6a'][V], grip: ['#8a1a1a', '#14161c', '#3a1a3a'][V] }));
+    S.add(hatG);   // 斗笠改成從天上飄下來，最後被一刀劈成兩半
+  }
   // 刀光
   const arcTex = canvasTex(256, 32, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   const arcs = posts.map(() => { const m = mesh(new THREE.RingGeometry(0.75, 0.95, 48, 1, 0, Math.PI * 0.9), new THREE.MeshBasicMaterial({ map: arcTex, color: new THREE.Color('#bfe8ff').multiplyScalar(3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, 0, 0, S, false); m.renderOrder = 6; return m; });
@@ -788,7 +825,7 @@ function sword(X) {
     chips.burst({ t: p.T0 - 0.2, n: 60, at: [p.x, 1.83, 0.05], r: 0.35, flatY: 0.1, speed: [1, 3], life: [0.6, 1.0], size: [0.03, 0.06], colors: ['#c8985a', '#8a5a2a'], k: 1, R });
   });
   const hatT = last + 1.05;
-  sparks.burst({ t: hatT, n: 120, at: [0, 2.3, 0], r: 0.3, speed: [1.5, 4], life: [0.3, 0.6], size: [0.03, 0.06], colors: ['#ffffff', '#bfe8ff'], k: 3, R });
+  sparks.burst({ t: hatT, n: 120, at: HR ? [0.72, 1.75, 2.35] : [0, 2.3, 0], r: 0.3, speed: [1.5, 4], life: [0.3, 0.6], size: [0.03, 0.06], colors: ['#ffffff', '#bfe8ff'], k: 3, R });
   sparks.done(); chips.done(); S.add(sparks.points, chips.points);
   const m5 = new THREE.Matrix4(), NM = NY.map(y => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y, 0));
   const pose = (t) => { // 位置：每次瞬步到木樁前
@@ -807,8 +844,13 @@ function sword(X) {
     shot(keys, T0 - L, T0 - 0.25, [p.x - 2.6, 0.5, 3.2], [p.x - 0.4, 1.4, 0.6], [p.x - 1.6, 0.6, 3.0], [p.x, 1.5, 0.4], 42, 44, 'lin');
     shot(keys, T0 - 0.25, nx, [p.x + 0.4, 2.1, 3.4], [p.x, 2.4, -0.2], [p.x + 0.25, 2.3, 3.0], [p.x, 2.55, -0.25], 40, 38, 'out');
   });
+  if (HR) {   // 模型版：退遠一點，人和斗笠都拍得到
+    shot(keys, last + 0.4, hatT + 0.1, [1.0, 1.3, 6.6], [0.2, 1.35, 2.0], [0.7, 1.4, 6.1], [0.3, 1.4, 2.0], 36, 36, 'inOut');
+    keys.push({ t: dur + 0.5, p: [-0.3, 1.5, 5.4], l: [0.1, 1.25, 2.0], fov: 36, e: 'inOut' });
+  } else {
   shot(keys, last + 0.4, hatT + 0.1, [0.6, 1.5, 4.6], [0, 1.4, 2.0], [0.3, 1.75, 3.9], [0, 1.75, 2.0], 36, 32, 'inOut');
   shot(keys, hatT + 0.1, dur + 0.5, [0.2, 1.8, 3.9], [0, 1.6, 2.0], [0.2, 1.7, 4.2], [0, 1.5, 2.0], 32, 36);
+  }
   const { rig, cuts } = rigOf(keys);
   return {
     scene: S, camera: cam,
@@ -819,6 +861,14 @@ function sword(X) {
       const [x, z] = pose(t), dash = Math.max(0, ...posts.map(p => bell(seg(t, p.T0 - 1.0, p.T0 - 0.5))));
       P.g.position.set(x, 0, z); P.g.rotation.y = t > last + 0.5 ? lerp(Math.PI / 2, 0, smooth(seg(t, last + 0.5, last + 0.8))) : Math.PI / 2;
       P.torso.rotation.x = 0.35 * dash;
+      if (HR) {
+        // 站定拔刀 → 衝到木樁前 → 斜劈（單數、雙數次用不同刀法）→ 收勢；最後面向鏡頭劈斗笠、行禮
+        const i = posts.findIndex(p => t < p.T0 + 0.75), q = i < 0 ? null : posts[i], st = q ? q.T0 - (i % 2 ? 0.66 : 0.64) : hatT - 0.52, run = q ? smooth(seg(t, q.T0 - 1.05, q.T0 - 0.92)) * (1 - smooth(seg(t, q.T0 - 0.62, q.T0 - 0.46))) : 0;
+        const cut = q ? smooth(seg(t, st, st + 0.16)) * (1 - smooth(seg(t, q.T0 + 0.35, q.T0 + 0.75))) : smooth(seg(t, st, st + 0.16)) * (1 - smooth(seg(t, hatT + 0.45, hatT + 0.75))), bow = smooth(seg(t, hatT + 0.5, hatT + 0.8)), base = (1 - cut) * (1 - run);
+        HR.blend([[t < 1.2 ? 'Idle' : 'Ready', t, base * (1 - bow)], ['Run', t * 1.25, run], [q && i % 2 === 0 ? 'Slash' : 'Slash2', t - st, cut, false], [V === 1 ? 'Proud' : 'Bow', t - hatT - 0.5, base * bow, V === 1]]);
+        const fl = Math.max(0, hatT - t);
+        hatG.visible = t > last + 0.45; hatG.position.set(0.72 + 0.12 * Math.sin(fl * 7), 1.7 + 1.5 * fl, 2.35); hatG.rotation.set(0.35 * Math.sin(fl * 5), fl * 3, 0.3 * Math.sin(fl * 6 + 1));
+      }
       // 揮劍：舉高 → 斜劈
       const sl = posts.map(p => ({ up: smooth(seg(t, p.T0 - 0.6, p.T0 - 0.3)), cut: ease.out(seg(t, p.T0 - 0.28, p.T0 - 0.14)), rec: smooth(seg(t, p.T0 + 0.1, p.T0 + 0.6)) }));
       let ax = -0.3, az = 0.1;
@@ -826,7 +876,7 @@ function sword(X) {
       const hs = smooth(seg(t, hatT - 0.35, hatT - 0.1)) * (1 - smooth(seg(t, hatT + 0.1, hatT + 0.4)));
       ax = lerp(ax, -3.1, hs);
       P.arms[0].rotation.set(ax, 0, -az); P.arms[1].rotation.set(-0.4 * dash, 0, 0.3);
-      swordG.visible = !(t > hatT + 0.45);
+      if (!HR) swordG.visible = !(t > hatT + 0.45);
       posts.forEach((p, i) => {
         const T0 = p.T0, cu = seg(t, T0 - 0.15, T0 + 0.9);
         p.upper.position.set(0.55 * ease.in(cu), 1.83 - 1.3 * ease.in(cu) * (cu > 0 ? 1 : 0), 0.15 * cu); p.upper.rotation.z = -1.4 * ease.in(cu);

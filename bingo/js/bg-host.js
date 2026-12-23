@@ -5,17 +5,17 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg16';
+import { connect, isPermissionError } from './bg-net.js?v=bg17';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg16';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg16';
-import { STYLES } from './bg-board.js?v=bg16';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg17';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg17';
+import { STYLES } from './bg-board.js?v=bg17';
 import { ask, tell } from '../../ask.js?v=1';
-import { loadBooks } from './bg-bank.js?v=bg16';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg16';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './bg-ink.js?v=bg16';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg16';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg16';
+import { loadBooks } from './bg-bank.js?v=bg17';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg17';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg17';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg17';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg17';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -63,7 +63,7 @@ async function boot() {
     try { $('autoInc').checked = localStorage.getItem('cgcBingo.autoInclude') !== '0'; } catch { $('autoInc').checked = true; }
     bindUI();
     renderForm();
-    net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
+    net.on(`gameState/${room}`, v => { if (v) { gs = v; if (gs.status === 'playing') show.prepare(gs.next); onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
     net.on(`playerAccess/${room}`, v => { players = v || {}; autoInclude(); syncLobby(); renderRoster(); });
     net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
     net.on(`bgBoard/${room}`, v => { boards = v || {}; renderRoster(); },
@@ -169,7 +169,7 @@ async function start() {
   const now = net.now(), gid = gameId();
   await net.update('', { [`bgAns/${room}`]: null });
   await publish({ status: 'playing', gid, drawn: '', hist: '', st: null, endedAt: null, startedAt: now,
-    round: { n: 1, ph: 'pick', t0: now + LEAD, t1: now + LEAD + s.pick * 1000, nums: '', anim: '' } });
+    round: { n: 1, ph: 'pick', t0: now + LEAD, t1: now + LEAD + s.pick * 1000, nums: '', anim: '' }, next: nextAnim(s, null, null) });
   setQR(false);
   setView('live');
 }
@@ -240,13 +240,16 @@ async function toDraw(r) {
   const k = Math.min(s.per, pool.length);
   // 虛擬玩家：不在名單裡，只在抽號時佔一份權重；抽中它就開一個沒有人希望的號碼
   const res = drawNumbers(entries, pool, k, Math.random, botPoints(s));
-  const anim = pickAnim(s.anims, Math.random, gs.lastAnim);
-  const { av, ac } = pickVariant(anim, gs.lastVar);
+  // 這一輪的動畫在輪次一開始就抽好公告了（平板先載人物）；教師中途改了動畫清單就重抽
+  const [na, nv, nc] = String(gs.next || '').split('.'), ok = READY_ANIMS.includes(na) && (!s.anims?.length || s.anims.includes(na));
+  const anim = ok ? na : pickAnim(s.anims, Math.random, gs.lastAnim);
+  const { av, ac } = ok ? { av: Number(nv) || 0, ac: Number(nc) || 0 } : pickVariant(anim, gs.lastVar);
   const now = net.now(), t0 = now + DRAW_LEAD;
   lastHow = res.how;
   await net.update(`gameState/${room}`, { lastAnim: anim, lastVar: `${anim}.${av}.${ac}`, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k) + DRAW_HOLD, nums: numsToStr(res.nums), anim, av, ac, hf: Math.floor(Math.random() * HUD_FX_N) }) });
 }
 /* 每支動畫 3 種演出 × 3 種運鏡：隨機挑一組，避免和上一輪完全相同 */
+function nextAnim(s, lastAnim, lastVar) { const a = pickAnim(s.anims, Math.random, lastAnim), { av, ac } = pickVariant(a, lastVar); return `${a}.${av}.${ac}`; }
 function pickVariant(anim, last) {
   for (let i = 0; i < 8; i++) {
     const av = Math.floor(Math.random() * VARIANTS), ac = Math.floor(Math.random() * VARIANTS);
@@ -265,7 +268,7 @@ async function finishRound(r) {
   const over = (st.length && fin >= need) || drawn.length >= s.size * s.size;
   const upd = { drawn: numsToStr(drawn), hist: hist.map(numsToStr).join('|'), st: compactOf(st), updatedAt: net.TS };
   if (over) Object.assign(upd, { status: 'finished', endedAt: net.TS, round: Object.assign({}, r, { ph: 'done' }) });
-  else { const now = net.now(); upd.round = { n: r.n + 1, ph: 'pick', t0: now + 800, t1: now + 800 + s.pick * 1000, nums: '', anim: '' }; }
+  else { const now = net.now(); upd.round = { n: r.n + 1, ph: 'pick', t0: now + 800, t1: now + 800 + s.pick * 1000, nums: '', anim: '' }; upd.next = nextAnim(s, gs.lastAnim, gs.lastVar); }
   await net.update(`gameState/${room}`, upd);
 }
 

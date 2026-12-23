@@ -1,13 +1,25 @@
-/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 動物與恐龍、Meshy 母雞、藍鯨、鬥牛士與布幔，見 assets/models/CREDITS.md）
+/* 賓果連線 — 3D 角色模型（Quaternius CC0、Grab3D CC0 動物、恐龍、人物與場景、Meshy 母雞、藍鯨、鬥牛士與布幔、本專案自製的紅龍與景物，見 assets/models/CREDITS.md）
    - preloadModels()：頁面開啟後在背景載入全部模型（約 12 MB，一次一個；恐龍排最後），開獎時直接用
+   - loadFor(id, v)：人物與新動畫的景物只在「播到那支動畫」時才載入（對照表 NEEDS）；每輪一開始就知道下一支是什麼，選號與答題時先載好
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
 export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'blackbull', 'dino', 'trex', 'holstein', 'alien', 'bunny', 'kitty', 'puppy', 'kitten', 'hamster', 'redpanda', 'clownfish', 'clownschool', 'bluewhale', 'panda', 'matador', 'muleta', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
+/* 播到才載入的模型：動畫 → 三種演出各需要哪些。場景用到新模型時，這裡要跟著加 */
+const each3 = l => [l, l, l];
+export const NEEDS = {
+  pizza: [['chef'], ['chefw'], []], sword: [['samurai'], ['ninja'], ['kunoichi']], dive: [['swimm'], ['swimw'], []],
+  ufo: each3(['greyalien', 'farmer']), hen: each3(['farmerw']), rocket: each3(['astronaut']), dinopark: [[], ['explorer'], []],
+  magic: [['wizard'], ['wizard'], ['inventor']], whale: each3(['fisherman', 'rowboat']), firework: [['child', 'lady', 'grandpa'], ['snowkid', 'lady', 'grandpa'], ['child', 'lady', 'grandpa']],
+  santa: [['santa', 'toymaker', 'elf', 'elfgirl'], ['santa', 'reindeer', 'townhouse', 'cedar', 'snowkid'], ['santa', 'elf', 'elfgirl', 'cedar', 'townhouse', 'snowkid']],
+  pirate: [['pirate', 'parrot'], ['pirate', 'kraken', 'parrot'], ['mimic', 'skeleton', 'pirate']],
+  kingdom: [['wizard', 'babydragon'], ['witch', 'witchhouse'], ['knight', 'king', 'reddragon']]
+};
+export const LAZY_NAMES = [...new Set(Object.values(NEEDS).flat(2))];
 const BASE = new URL('../assets/models/', import.meta.url);
 const cache = new Map();     // name → { scene, clips: Map(短名→clip) } 或 null（失敗）
 let allPromise = null;
@@ -52,7 +64,7 @@ export function sealSkin(geo, rel, n) {
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg16', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg17', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (TORN[name] && o.isSkinnedMesh) sealSkin(o.geometry, ...TORN[name]); if (FACETED.has(name)) { smoothNormals(o.geometry); for (const m of [].concat(o.material)) m.flatShading = false; } } });
@@ -64,6 +76,10 @@ function load(name) {
 /* 載入一個模型（同一個只下載一次；失敗回傳 null）。角色圖鑑點到哪個就先載哪個 */
 const jobs = new Map();
 export function loadModel(name) { if (!jobs.has(name)) jobs.set(name, load(name)); return jobs.get(name); }
+/* 載入某支動畫某種演出需要的人物與景物；網路斷過、上次沒載到的會再試一次 */
+export function loadFor(id, v) {
+  return Promise.all((NEEDS[id]?.[v] || []).map(n => { if (cache.get(n) === null) { cache.delete(n); jobs.delete(n); } return loadModel(n); }));
+}
 
 /* 背景載入全部（一次一個，不和開獎畫面搶頻寬太兇） */
 export function preloadModels() {

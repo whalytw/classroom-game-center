@@ -12,7 +12,7 @@
 | dino.glb | Dino（Ultimate Monsters） | https://poly.pizza/m/wuerCFCWNR | 恐龍蛋孵化（寶寶）、跳水評審 |
 | trex.glb | T-Rex（Animated Dinosaurs） | https://poly.pizza/m/UYtneO5FpF | 恐龍蛋孵化（暴龍寶寶；grex 沒載到時的備用） |
 | cow.glb | Cow | https://poly.pizza/m/5XSc2Fka3F | 外星飛碟（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
-| alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 外星飛碟 |
+| alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 恐龍蛋孵化、魔術帽（外星飛碟 2026-12-23 起改用下方的灰色外星人，這個檔案當備用） |
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、跳水評審 |
 | whale.glb | Whale | https://poly.pizza/m/JGFwp6xWgk | 鯨魚噴水（2026-12-22 起改用下方的 bluewhale.glb；檔案保留備用，不再載入） |
 | panda.glb | Panda | https://poly.pizza/m/q1uJ28Hs8T | 跳水評審 |
@@ -75,5 +75,64 @@
 | raptor.glb | Velociraptor | https://grab3d.com/models/creatures/velociraptor/ | 恐龍樂園 |
 | ptero.glb | Pterodactyl | https://grab3d.com/models/creatures/pterodactyl/ | 恐龍樂園 |
 | digsite.glb | Dig Site Pit Tile（Cozy Dino Dig & Museum Kit，程序生成，未修改） | https://grab3d.com/models/nature/dig-site-pit-module/ | 恐龍樂園「化石挖掘」 |
+
+授權全文：https://creativecommons.org/publicdomain/zero/1.0/
+
+## 人物（Grab3D，CC0 1.0）
+
+下列人物來自 **Grab3D**（https://grab3d.com/ ）的人物模型包，授權 **CC0 1.0（公眾領域）**，不需標示作者（仍註明來源）。
+2026-12-23 由本專案作者下載；減面、破洞修補、25 根骨頭的骨架、全部動作與貼圖縮小由本專案製作。
+2D／程式畫的舊角色仍保留，模型沒載到時會自動換回來。
+
+| 檔案 | 模型 | 三角面 | 來源頁面 | 用在哪支動畫 |
+|---|---|---|---|---|
+| chef.glb | 廚師（25 根骨頭、6 組動作） | 9,497 | https://grab3d.com/models/characters/chef/ | 披薩師傅 |
+| chefw.glb | 女廚師（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/chef-woman/ | 披薩師傅 |
+| samurai.glb | 紅甲武士（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/samurai/ | 武俠劍客 |
+| ninja.glb | 忍者（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/ninja/ | 武俠劍客 |
+| kunoichi.glb | 女忍者（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/kunoichi/ | 武俠劍客 |
+| swimm.glb | 跳水選手（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/man-base-character/ | 跳水選手 |
+| swimw.glb | 跳水選手（女）（25 根骨頭、7 組動作） | 9,497 | https://grab3d.com/models/characters/woman-base-character/ | 跳水選手 |
+| greyalien.glb | 灰色外星人（25 根骨頭、5 組動作） | 9,498 | https://grab3d.com/models/characters/alien-grey/ | 外星飛碟 |
+| farmer.glb | 農夫（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/farmer/ | 外星飛碟 |
+| farmerw.glb | 農婦（25 根骨頭、6 組動作） | 9,499 | https://grab3d.com/models/characters/farmer-woman/ | 母雞下蛋 |
+| astronaut.glb | 太空人（25 根骨頭、4 組動作） | 9,498 | https://grab3d.com/models/characters/astronaut-in-spacesuit/ | 火箭升空 |
+| explorer.glb | 叢林探險家（25 根骨頭、6 組動作） | 9,499 | https://grab3d.com/models/characters/jungle-explorer/ | 恐龍樂園 |
+| wizard.glb | 巫師（25 根骨頭、5 組動作） | 9,496 | https://grab3d.com/models/characters/wizard/ | 魔術帽、魔法王國 |
+| inventor.glb | 蒸汽龐克發明家（25 根骨頭、5 組動作） | 9,498 | https://grab3d.com/models/characters/steampunk-inventor/ | 魔術帽 |
+| fisherman.glb | 漁夫（25 根骨頭、4 組動作） | 9,498 | https://grab3d.com/models/characters/fisherman/ | 鯨魚噴水 |
+| child.glb | 小孩（25 根骨頭、6 組動作） | 9,495 | https://grab3d.com/models/characters/child/ | 夏日煙火 |
+| lady.glb | 毛衣女士（25 根骨頭、5 組動作） | 9,490 | https://grab3d.com/models/characters/woman-in-sweater/ | 夏日煙火 |
+| grandpa.glb | 老爺爺（25 根骨頭、5 組動作） | 9,497 | https://grab3d.com/models/characters/elderly-man/ | 夏日煙火 |
+| snowkid.glb | 雪衣小孩（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/kid-in-snowsuit/ | 夏日煙火、聖誕老人送禮 |
+| santa.glb | 聖誕老人（25 根骨頭、9 組動作） | 9,498 | https://grab3d.com/models/characters/santa-claus/ | 聖誕老人送禮 |
+| toymaker.glb | 精靈玩具師傅（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/elf-toymaker/ | 聖誕老人送禮 |
+| elf.glb | 聖誕精靈（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/christmas-elf/ | 聖誕老人送禮 |
+| elfgirl.glb | 聖誕精靈（女）（25 根骨頭、7 組動作） | 9,499 | https://grab3d.com/models/characters/christmas-elf-girl/ | 聖誕老人送禮 |
+| pirate.glb | 海盜船長（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/pirate/ | 海盜尋寶 |
+| skeleton.glb | 骷髏戰士（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/skeleton-warrior/ | 海盜尋寶 |
+| witch.glb | 女巫（25 根骨頭、5 組動作） | 9,489 | https://grab3d.com/models/characters/witch/ | 魔法王國 |
+| knight.glb | 鎧甲騎士（25 根骨頭、7 組動作） | 9,494 | https://grab3d.com/models/characters/armored-knight/ | 魔法王國 |
+| king.glb | 國王（25 根骨頭、5 組動作） | 9,498 | https://grab3d.com/models/characters/king/ | 魔法王國 |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（02_Humans 的 Grab3D_CharactersLowPoly_202612、Grab3D_Characters_Rigged），不放在公開網站。
+
+## 動物、怪物與景物
+
+前六個來自 **Grab3D**（https://grab3d.com/ ），授權 **CC0 1.0（公眾領域）**；馴鹿的骨架與動作、各模型的減面與貼圖縮小由本專案製作。
+後四個是**本專案自製**的模型，可商用、可修改、可放在公開網站，不強制標示。
+
+| 檔案 | 模型 | 三角面 | 來源頁面 | 用在哪支動畫 |
+|---|---|---|---|---|
+| reindeer.glb | 馴鹿（11 根骨頭、3 組動作） | 3,938 | https://grab3d.com/models/animals/reindeer/ | 聖誕老人送禮 |
+| parrot.glb | 鸚鵡 | 3,933 | https://grab3d.com/models/animals/parrot/ | 海盜尋寶 |
+| kraken.glb | 克拉肯 | 9,500 | https://grab3d.com/models/creatures/kraken/ | 海盜尋寶 |
+| mimic.glb | 寶箱怪 | 7,988 | https://grab3d.com/models/creatures/mimic-chest/ | 海盜尋寶 |
+| babydragon.glb | 幼龍 | 9,500 | https://grab3d.com/models/creatures/baby-dragon/ | 魔法王國 |
+| witchhouse.glb | 女巫小屋 | 8,998 | https://grab3d.com/models/buildings/witch-cottage/ | 魔法王國 |
+| reddragon.glb | 紅龍（61 根骨頭、4 組動作） | 10,000 | 本專案自製 | 魔法王國 |
+| townhouse.glb | 半木構街屋 | 1,480 | 本專案自製 | 聖誕老人送禮 |
+| cedar.glb | 雪松 | 3,372 | 本專案自製 | 聖誕老人送禮 |
+| rowboat.glb | 小木船 | 476 | 本專案自製 | 鯨魚噴水 |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/

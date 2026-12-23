@@ -3,15 +3,15 @@
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { ask } from '../../ask.js?v=1';
-import { connect, isPermissionError } from './bg-net.js?v=bg16';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg16';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg16';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg16';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg16';
-import { WaitPets } from './bg-pets.js?v=bg16';
-import { QuizPanel } from './bg-quiz.js?v=bg16';
-import { deckFor } from './bg-bank.js?v=bg16';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg16';
+import { connect, isPermissionError } from './bg-net.js?v=bg17';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg17';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg17';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg17';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg17';
+import { WaitPets } from './bg-pets.js?v=bg17';
+import { QuizPanel } from './bg-quiz.js?v=bg17';
+import { deckFor } from './bg-bank.js?v=bg17';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg17';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -185,6 +185,7 @@ const N = () => S?.size || 5;
 const locked = () => status() !== 'setup' && !!gid();
 function onGameState(v) {
   gs = v || { status: 'setup' };
+  if (gs.status === 'playing') show.prepare(gs.next);   // 先載下一支開獎動畫的人物
   const prevSize = S?.size;
   S = sanitize(gs.settings, null, READY_ANIMS);
   syncDeck();

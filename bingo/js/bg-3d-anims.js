@@ -1,17 +1,20 @@
 /* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
-import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg16';
-import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg16';
-import { META } from './bg-anim-meta.js?v=bg16';
-import { preloadModels } from './bg-3d-models.js?v=bg16';
-import { SCENES as A1 } from './bg-3d-a1.js?v=bg16';
-import { SCENES as A2 } from './bg-3d-a2.js?v=bg16';
-import { SCENES as A3 } from './bg-3d-a3.js?v=bg16';
-import { SCENES as A4 } from './bg-3d-a4.js?v=bg16';
-import { SCENES as A5 } from './bg-3d-a5.js?v=bg16';
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg17';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg17';
+import { META } from './bg-anim-meta.js?v=bg17';
+import { preloadModels, loadFor } from './bg-3d-models.js?v=bg17';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg17';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg17';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg17';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg17';
+import { SCENES as A5 } from './bg-3d-a5.js?v=bg17';
+import { SCENES as A6 } from './bg-3d-a6.js?v=bg17';
+import { SCENES as A7 } from './bg-3d-a7.js?v=bg17';
+import { SCENES as A8 } from './bg-3d-a8.js?v=bg17';
 
-export const SCENES = Object.assign({}, A1, A2, A3, A4, A5);
+export const SCENES = Object.assign({}, A1, A2, A3, A4, A5, A6, A7, A8);
 
 export class Player3D {
   constructor(canvas) {
@@ -20,6 +23,8 @@ export class Player3D {
     this.models = preloadModels();   // 動物模型在背景載入；還沒好時場景自動改用程式產生的動物
   }
   has(id) { return !!SCENES[id]; }
+  /* 先載好某支動畫要用的人物（播到才載入） */
+  prepare(id, v) { return loadFor(id, v | 0); }
   /* o：{ v 演出變化 0～2, c 運鏡 0～2, hf 前景號碼球特效 0～9 } */
   start(id, nums, max, seed, o = {}) {
     this.end();

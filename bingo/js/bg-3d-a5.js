@@ -2,13 +2,14 @@
    恐龍模型：Grab3D CC0（棘龍、劍龍、三角龍、腕龍、迅猛龍、翼手龍、化石挖掘坑）；暴龍是以 Grab3D 暴龍自製骨架與動作的版本。
    三種演出：0 夜間博物館（展台上的恐龍一隻隻醒來送出號碼球）、1 化石挖掘（從挖掘坑刷出號碼球）、2 火山噴球（火山噴出火球落進恐龍巢、碎開變成號碼球）
    最後都是暴龍走進畫面大吼。模型還沒載好時，恐龍改用程式產生的簡單造型，暴龍改用 Quaternius 暴龍或省略。 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import {
-  lerp, seg, ease, bell, rng, mat, glow, rbox, sphere, capsule, cyl, mesh, group,
+  lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, capsule, cyl, mesh, group,
   canvasTex, label, ball, halo, Particles, Debris, sky, ground, lights, spot, beamCone, shockRing, track, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg16';
-import { makeActor } from './bg-3d-models.js?v=bg16';
-import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg16';
+} from './bg-3d-kit.js?v=bg17';
+import { makeActor } from './bg-3d-models.js?v=bg17';
+import { hold, shovel } from './bg-3d-cast.js?v=bg17';
+import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg17';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -223,6 +224,9 @@ function digsite(X) {
   mesh(cyl(0.03, 0.035, 0.6, 10), mat('#a8743a', { r: 0.6 }), 0, 0.32, 0, brush).rotation.z = 0.5;
   mesh(rbox(0.3, 0.08, 0.12, 0.02), mat('#3a2a1a', { r: 0.9 }), 0.0, 0.04, 0, brush);
   brush.visible = false;
+  // 叢林探險家：拿鏟子在坑裡挖，挖到就舉手歡呼；暴龍一吼就蹲下抱頭
+  const EX = makeActor('explorer', { height: 1.8 });
+  if (EX) { S.add(EX.root); hold({ A: EX, root: EX.root }, 'R', shovel()); }
   const dust = new Particles(1400, { shape: 'smoke', add: false, drag: 1.6, grow: 2.5, gravity: [0.3, 0.2, 0], opacity: 0.5 });
   slots.forEach(s => {
     for (let j = 0; j < 14; j++) dust.add([s.x + R.range(-0.3, 0.3), FLOOR + 0.1, s.z + R.range(-0.2, 0.2)], [R.range(-0.6, 0.6), R.range(0.3, 0.9), R.range(-0.3, 0.5)], s.T0 - 1.15 + j * 0.07, R.range(0.6, 1.1), R.range(0.15, 0.3), '#e0c08a', 1);
@@ -243,7 +247,8 @@ function digsite(X) {
   if (f0 - 2.2 > 0.6) shot(keys, 2.2, f0, [-6, 3, 6], [0, 0.5, 0], [6, 3, 6], [0, 0.5, 0], 42, 42, 'lin');
   slots.forEach((s, i) => {
     const nx = i < k - 1 ? times[i + 1] - Ld : st1 - 0.4;
-    shot(keys, s.T0 - Ld, s.T0 - 0.05, [s.x + 0.9, FLOOR + 2.0, s.z + 2.6], [s.x, FLOOR + 0.1, s.z], [s.x + 0.6, FLOOR + 1.7, s.z + 2.2], [s.x, FLOOR + 0.2, s.z], 40, 38, 'lin');
+    if (EX) shot(keys, s.T0 - Ld, s.T0 - 0.05, [s.x + 1.5, FLOOR + 1.9, s.z + 3.5], [s.x, FLOOR + 0.75, s.z - 0.4], [s.x + 0.9, FLOOR + 1.6, s.z + 3.0], [s.x, FLOOR + 0.75, s.z - 0.4], 40, 38, 'lin');
+    else shot(keys, s.T0 - Ld, s.T0 - 0.05, [s.x + 0.9, FLOOR + 2.0, s.z + 2.6], [s.x, FLOOR + 0.1, s.z], [s.x + 0.6, FLOOR + 1.7, s.z + 2.2], [s.x, FLOOR + 0.2, s.z], 40, 38, 'lin');
     shot(keys, s.T0 - 0.05, nx, [s.x + 0.4, 1.4, s.z + 4.2], [s.x * 0.5, 1.6, 0], [0, 2.4, 6.2], [0, 1.8, 0], 40, 44, 'out');
   });
   shot(keys, st1 - 0.4, dur + 0.5, [-2.6, 1.3, 6.4], [3.0, 2.5, -3.4], [-2.0, 1.0, 5.6], [3.2, 2.9, -3.6], 50, 54, 'out');
@@ -267,7 +272,14 @@ function digsite(X) {
         s.b.scale.setScalar(1 + 0.15 * bell(seg(t, s.T0 - 0.05, s.T0 + 0.25)));
         s.b.userData.b.rotation.y = t * 0.8 + i;
       });
-      brush.visible = brushOn;
+      brush.visible = brushOn && !EX;
+      if (EX) {
+        // 換到下一個坑：剛好在鏡頭切換的那一刻
+        let i = slots.findIndex((s, j) => t < (j < k - 1 ? times[j + 1] - Ld : 99)); if (i < 0) i = k - 1;
+        const s = slots[i], dg = smooth(seg(t, s.T0 - 1.35, s.T0 - 1.2)) * (1 - smooth(seg(t, s.T0 - 0.1, s.T0 + 0.1))), ch = smooth(seg(t, s.T0 - 0.05, s.T0 + 0.15)) * (1 - smooth(seg(t, s.T0 + 1.4, s.T0 + 1.7))), dk = smooth(seg(t, roar - 0.15, roar + 0.1)), hi = i === 0 ? 1 - smooth(seg(t, 1.9, 2.3)) : 0;
+        EX.root.position.set(s.x - 0.15, FLOOR, s.z - 0.95); EX.root.rotation.y = 0.15;
+        EX.blend([['Idle', t, Math.max(0, 1 - dg - ch - hi) * (1 - dk)], ['Wave', t, hi], ['Dig', t, dg], ['Cheer', t, ch * (1 - dk)], ['Kneel', t, dk]]);
+      }
       watchers.forEach(w => {
         const peek = slots.reduce((a, s) => a + bell(seg(t, s.T0 - 0.2, s.T0 + 1.2)), 0), scare = bell(seg(t, roar, roar + 0.5));
         w.g.rotation.y = w.ry + 0.12 * Math.sin(t * 0.7 + w.i) - 0.4 * scare;

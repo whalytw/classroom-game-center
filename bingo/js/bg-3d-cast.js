@@ -1,0 +1,114 @@
+/* 賓果連線 — 開獎動畫的「演員」共用工具（人物模型＋沒載到時的程式畫備援）
+   - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
+   - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
+   - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
+import { THREE } from './bg-3d.js?v=bg17';
+import { seg, smooth, bell, lerp, ease, group, track, mesh, rbox, cyl, sphere, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg17';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
+import { human } from './bg-3d-parts.js?v=bg17';
+
+export const TAU = Math.PI * 2, V3 = V;
+export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
+export function shot(keys, t0, t1, p0, l0, p1, l1, fov0 = 40, fov1 = fov0, e = 'inOut') {
+  const lt = keys.length ? keys[keys.length - 1].t : -1e9;
+  t0 = Math.max(t0, lt); if (t1 <= t0 + 0.05) return;
+  keys.push({ t: t0, p: p0, l: l0, fov: fov0, cut: keys.length > 0 });
+  keys.push({ t: t1, p: p1, l: l1, fov: fov1, e });
+}
+export const rigOf = keys => ({ rig: track(keys), cuts: keys.filter(q => q.cut).map(q => q.t) });
+export const shadowAll = g => { g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; };
+export const lead = (times, k, want) => (k > 1 ? Math.min(want, times[1] - times[0] - 0.05) : want);
+export const peak = (t, times, a, b) => Math.max(0, ...times.map(h => bell(seg(t, h + a, h + b))));
+
+/* 備援小人的簡單姿勢：[左右手前舉, 左右手外張, 蹲低] */
+const EASY = {
+  Wave: t => [[-0.2, -2.6], [0.15, 0.5 + 0.3 * Math.sin(t * 9)], 0], Cheer: t => [[-2.7, -2.7], [0.4, 0.4], 0.06 * Math.abs(Math.sin(t * 8))], Clap: t => [[-1.2, -1.2], [-0.3 + 0.2 * Math.sin(t * 14), -0.3 + 0.2 * Math.sin(t * 14)], 0],
+  Point: () => [[-0.1, -1.6], [0.15, 0.1], 0], Present: () => [[-1.0, -1.0], [0.8, 0.8], 0], Proud: () => [[0.3, 0.3], [0.7, 0.7], 0], Scared: t => [[-2.2, -2.2], [0.2, 0.2], 0.05 * Math.sin(t * 40)], Laugh: t => [[-0.6, -0.6], [0.2, 0.2], 0.03 * Math.sin(t * 16)],
+  Cast: t => [[-0.4, -1.6 - 0.8 * bell(seg(t, 0.3, 0.9))], [0.2, 0.1], 0], Slash: t => [[-0.3, lerp(-2.9, -0.6, smooth(seg(t, 0.36, 0.58)))], [0.2, 0.2], 0], Slash2: t => [[-0.3, lerp(-2.9, -0.4, smooth(seg(t, 0.38, 0.5)))], [0.2, 0.2], 0],
+  Dig: t => [[-0.9 - 0.5 * Math.sin(t * 5.7), -0.9 - 0.5 * Math.sin(t * 5.7)], [0, 0], 0], Hold: () => [[-1.3, -1.3], [0, 0], 0], Stir: t => [[-1.1, -1.1 + 0.2 * Math.sin(t * 4)], [0.1, 0.2 * Math.cos(t * 4)], 0], Look: () => [[-0.1, -2.0], [0.1, -0.4], 0]
+};
+const SITS = new Set(['Sit', 'SitWave', 'Rod']);
+export function cast(name, opts = {}, look = {}) {
+  const A = makeActor(name, opts), root = A ? A.root : new THREE.Group();
+  let H = null, C;
+  if (!A) { H = human(look); H.g.scale.setScalar((opts.height || 1.85) / 1.88); root.add(H.g); shadowAll(root); }
+  const set = list => {
+    if (A) { A.blend(list.map(([c, t, w, loop = true]) => [clipOf(A, c), t, w, loop])); return; }
+    const [c, t] = list[list.length - 1], p = (EASY[c] || (() => [[0, 0], [0.12, 0.12], 0]))(t);
+    H.arms.forEach((a, j) => a.rotation.set(p[0][j ? 0 : 1], 0, (j ? 1 : -1) * p[1][j ? 0 : 1]));
+    H.g.position.y = p[2] - (SITS.has(c) ? 0.42 : 0); H.legs.forEach(l => { l.rotation.x = SITS.has(c) ? -1.45 : 0; });
+  };
+  C = {
+    root, A, H, dur: c => (A ? A.dur(clipOf(A, c)) : 1.2),
+    pose(c, t, loop = true) { set([[c, t, 1, loop]]); return C; },
+    act(t, plan, fade = 0.22) {
+      let i = 0; while (i < plan.length - 1 && t >= plan[i + 1][0]) i++;
+      const it = j => { const [s, c, loop = true, sp = 1] = plan[j]; return [c, (t - s) * sp, 1, loop]; };
+      const w = i ? smooth(seg(t, plan[i][0], plan[i][0] + fade)) : 1, cur = it(i);
+      if (w >= 1) { set([cur]); return C; }
+      const old = it(i - 1); old[2] = 1 - w; cur[2] = w; set([old, cur]); return C;
+    },
+    /* 擺位置：x, z, 面向（弧度，0＝朝鏡頭 +z） */
+    at(x, y, z, ry = 0) { root.position.set(x, y, z); root.rotation.y = ry; return C; }
+  };
+  return C;
+}
+const _q = new THREE.Vector3();
+export function hold(C, side, obj) {
+  if (!C.A) { const h = group(C.H.arms[side === 'R' ? 0 : 1], 0, -0.55, 0.03); h.rotation.x = Math.PI / 2; h.add(obj); return h; }
+  const b = C.A.model.getObjectByName('Grip' + side); if (!b) return null;
+  C.root.updateMatrixWorld(true); const h = group(b); h.scale.setScalar(1 / (b.getWorldScale(_q).x || 1)); h.add(obj); return h;
+}
+
+/* ---------- 道具（都以握把處為原點、往 +Y 長） ---------- */
+export function sword(len = 0.95, o = {}) {
+  const g = new THREE.Group(), w = o.w || 0.06;
+  mesh(rbox(w, len, 0.018, 0.007), metal(o.blade || '#eef2f8', 0.12), 0, 0.12 + len / 2, 0, g);
+  const tip = mesh(new THREE.ConeGeometry(w * 0.68, w * 1.6, 4), metal(o.blade || '#eef2f8', 0.12), 0, 0.12 + len + w * 0.75, 0, g); tip.scale.z = 0.3; tip.rotation.y = Math.PI / 4; tip.scale.set(0.72, 1, 0.25);
+  if (o.round) mesh(cyl(0.075, 0.075, 0.02, 20), metal(o.guard || '#d8a84a', 0.25), 0, 0.115, 0, g); else mesh(rbox(0.24, 0.035, 0.05, 0.012), metal(o.guard || '#d8a84a', 0.25), 0, 0.115, 0, g);
+  mesh(cyl(0.018, 0.018, 0.24, 10), mat(o.grip || '#3a1a10', { r: 0.7 }), 0, 0, 0, g); mesh(sphere(0.028, 12, 8), metal(o.guard || '#d8a84a', 0.25), 0, -0.13, 0, g);
+  return shadowAll(g);
+}
+export function shovel() {
+  const g = new THREE.Group(), wood = mat('#9a6a3a', { r: 0.7 });
+  mesh(cyl(0.02, 0.022, 1.15, 10), wood, 0, 0.1, 0, g); mesh(cyl(0.018, 0.018, 0.2, 8), wood, 0, 0.67, 0, g).rotation.z = Math.PI / 2;
+  const s = mesh(rbox(0.24, 0.3, 0.02, 0.01), metal('#aab2bc', 0.35), 0, -0.6, 0.02, g); s.rotation.x = 0.16; const p = mesh(cyl(0.12, 0.001, 0.12, 4), metal('#aab2bc', 0.35), 0, -0.79, 0.05, g); p.scale.z = 0.12; p.rotation.y = 0;
+  return shadowAll(g);
+}
+export function staff(col = '#8ad8ff', len = 1.5) {
+  const g = new THREE.Group(), wood = mat('#6a4424', { r: 0.75 });
+  mesh(cyl(0.02, 0.028, len, 10), wood, 0, len * 0.12, 0, g); const y = len * 0.62;
+  for (const s of [-1, 1]) { const c = mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 18, Math.PI * 0.8), wood, 0, y + 0.07, 0, g); c.rotation.set(0, s > 0 ? 0 : Math.PI, -0.3); }
+  const orb = mesh(sphere(0.06, 18, 12), glow(col, 2.4), 0, y + 0.08, 0, g, false); g.userData.orb = orb; g.userData.tip = V3(0, y + 0.08, 0);
+  return g;
+}
+
+/* ---------- 號碼球：開獎前是素色的神祕球（看不到號碼），到 T0 才換成有號碼的球 ---------- */
+export function secretBall(n, r, col = '#ffe7a0', o = {}) {
+  const g = new THREE.Group(), m = mesh(sphere(r * 0.985, 28, 18), o.mat || mat(o.plain || '#f4c94a', { r: 0.25, cc: 1 }), 0, 0, 0, g), b = ball(n, r), h = halo(col, r * 4.4, 1.6);
+  g.add(b, h); g.userData = { b, m, h };
+  /* open 之後露出號碼；glowK＝光暈多亮 */
+  g.userData.show = (open, glowK = 0.2, spin = 0) => { b.visible = open; m.visible = !open; h.material.opacity = glowK; b.rotation.y = spin; };
+  g.userData.show(false, 0);
+  return g;
+}
+/* 一次「跳出來、停在空中」的動作：回傳高度倍率與左右轉（給 b.rotation.y） */
+export const popUp = (t, T0, len = 0.45, over = 1.9) => ease.outBack(seg(t, T0, T0 + len), over);
+export const settleSpin = (t, T0, turns = 1.5) => (1 - ease.out(seg(t, T0, T0 + 0.9))) * TAU * turns + 0.22 * Math.sin((t - T0) * 1.5);
+
+/* 木紋／石板貼圖 */
+export const planks = (cols, n = 8, o = {}) => { const t = canvasTex(512, 512, (g, w) => { const h = w / n; for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * h, w, h); g.fillStyle = 'rgba(0,0,0,.32)'; g.fillRect(0, i * h + h - 4, w, 4); for (let j = 0; j < 10; j++) { g.strokeStyle = `rgba(40,20,5,${0.06 + Math.random() * 0.14})`; g.lineWidth = 1 + Math.random() * 2; const y = i * h + Math.random() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w / 3, y + 5, w * 2 / 3, y - 5, w, y); g.stroke(); } const x = ((i * 197) % 512); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, i * h, 4, h); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.rep) t.repeat.set(...o.rep); return t; };
+export const stones = (base = [120, 118, 126], o = {}) => { const t = canvasTex(512, 512, (g, w) => { g.fillStyle = `rgb(${base.map(v => v * 0.55 | 0)})`; g.fillRect(0, 0, w, w); for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) { const x = c * 128 + (r % 2) * 64, k = 0.82 + Math.random() * 0.32; g.fillStyle = `rgb(${base.map(v => v * k | 0)})`; g.beginPath(); g.roundRect(x + 3, r * 64 + 3, 122, 58, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 8, r * 64 + 6, 112, 6); } for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.06)`; g.fillRect(Math.random() * w, Math.random() * w, 3, 3); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.rep) t.repeat.set(...o.rep); return t; };
+
+/* 木箱寶箱：回傳 { g, lid（繞後緣打開）, inner 發光片 }，寬 w，正面朝 +z，底在 y=0 */
+export function chest(w = 1.0, o = {}) {
+  const g = new THREE.Group(), h = w * 0.42, d = w * 0.62, wood = mat('#ffffff', { map: planks(o.cols || ['#8a5226', '#7a4720', '#955b2c'], 5), r: 0.7 }), gold = metal(o.metal || '#e0b04a', 0.3), dark = mat('#2a1608', { r: 0.9 });
+  for (const s of [-1, 1]) { mesh(rbox(w, h, d * 0.08, 0.01), wood, 0, h / 2, s * d * 0.46, g); mesh(rbox(w * 0.06, h, d * 0.9, 0.01), wood, s * w * 0.47, h / 2, 0, g); mesh(rbox(w * 0.075, h * 1.02, d * 1.04, 0.012), gold, s * w * 0.33, h / 2, 0, g).scale.set(1, 1, 1); }
+  mesh(rbox(w * 0.96, h * 0.1, d * 0.96, 0.01), dark, 0, h * 0.05, 0, g);
+  const inner = mesh(rbox(w * 0.86, h * 0.14, d * 0.82, 0.02), glow('#ffcf5a', 1.2), 0, h * 0.82, 0, g, false);
+  const lid = group(g, 0, h, -d / 2), arc = (r, len, m, x) => { const c = mesh(new THREE.CylinderGeometry(r, r, len, 22, 1, false, 0, Math.PI), m, x, 0, d / 2, lid); c.rotation.set(0, 0, Math.PI / 2); return c; };
+  arc(d / 2, w, wood, 0).scale.set(0.72, 1, 1); { const lin = mat('#7a1a22', { r: 0.9, side: THREE.DoubleSide }); arc(d / 2 * 0.95, w * 0.98, lin, 0).scale.set(0.7, 1, 1); for (const s of [-1, 1]) { const e = mesh(new THREE.CircleGeometry(d / 2, 22, 0, Math.PI), mat('#7a4720', { r: 0.8, side: THREE.DoubleSide }), s * w * 0.499, 0, d / 2, lid); e.rotation.y = Math.PI / 2; e.scale.y = 0.72; } } for (const s of [-1, 1]) arc(d / 2 * 1.03, w * 0.075, gold, s * w * 0.33).scale.set(0.74, 1, 1);
+  mesh(rbox(w * 0.16, h * 0.34, d * 0.07, 0.015), gold, 0, -h * 0.04, d * 1.02, lid); mesh(cyl(0.012 * w * 2, 0.012 * w * 2, 0.02, 12), dark, 0, -h * 0.06, d * 1.06, lid).rotation.x = Math.PI / 2;
+  shadowAll(g); inner.castShadow = false;
+  return { g, lid, inner, h, d };
+}

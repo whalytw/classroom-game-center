@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg16';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg16';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg16';
+} from './bg-3d-kit.js?v=bg17';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg17';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -617,6 +617,15 @@ function hen(X) {
   for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 0.7 + R() * 0.55; e.set(R() * 3, R() * 3, R() * 3); straw.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.2 + R() * 0.35, Math.sin(a) * r), q.setFromEuler(e), V3(1, 1, 1))); }
   nest.add(straw);
   const Hn = makeHen(); nest.add(Hn.h); Hn.h.position.set(0, 0.15, 0); Hn.h.rotation.y = -Math.PI / 2 + 0.25;
+  // 農婦：在旁邊陪產、蛋一裂開就拍手；腳邊放著裝蛋的籃子
+  const FW = makeActor('farmerw', { height: 1.72 });
+  if (FW) {
+    FW.root.position.set(-2.15, 0, -1.0); FW.root.rotation.y = 1.15; S.add(FW.root);
+    const bk = group(S, -1.75, 0, 0.15), wv = mat('#b9803e', { r: 0.9 });
+    for (let j = 0; j < 6; j++) mesh(new THREE.TorusGeometry(0.2 + j * 0.014, 0.026, 8, 30), j % 2 ? wv : mat('#a06a30', { r: 0.9 }), 0, 0.03 + j * 0.044, 0, bk).rotation.x = Math.PI / 2;
+    mesh(cyl(0.2, 0.19, 0.03, 26), wv, 0, 0.015, 0, bk); mesh(new THREE.TorusGeometry(0.25, 0.02, 8, 26, Math.PI), wv, 0, 0.26, 0, bk).rotation.y = 0.5;
+    for (const [x, z, y] of [[-0.09, 0.05, 0.2], [0.09, 0.06, 0.2], [0, -0.09, 0.2], [0.01, 0.02, 0.29]]) mesh(sphere(0.085, 18, 14), mat(V === 1 ? '#ffc43a' : '#fff3e0', { r: 0.35, cc: 0.6, m: V === 1 ? 0.8 : 0 }), x, y, z, bk).scale.set(1, 1.25, 1);
+  }
   // 蛋
   const spots = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fff8ea'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(200,150,100,${0.2 + Math.random() * 0.3})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 0, 7); g.fill(); } });
   const crackTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * 0.47 + (x / 32 % 2 ? -18 : 18)); g.stroke(); g.lineWidth = 5; for (let i = 0; i < 6; i++) { const x = 40 + i * 80; g.beginPath(); g.moveTo(x, h * 0.47); g.lineTo(x + 20, h * 0.3); g.lineTo(x + 8, h * 0.18); g.stroke(); } }, false);
@@ -666,6 +675,10 @@ function hen(X) {
       Hn.head.rotation.z = 0.15 * Math.sin(t * 4) + strain * 0.3;
       Hn.wings.forEach((w, j) => { w.rotation.x = (j ? -1 : 1) * (0.2 + 0.9 * Math.max(plop, faint > 0 ? 0 : bell(seg(t, last + 0.2, last + 0.9))) * Math.abs(Math.sin(t * 25))); });
       Hn.legs.forEach((l, j) => { l.rotation.z = faint * (j ? 0.5 : 0.8) * Math.sin(t * 8 + j); });
+      if (FW) {
+        const kn = Math.max(0, ...times.map(h => smooth(seg(t, h - 1.5, h - 1.1)) * (1 - smooth(seg(t, h - 0.15, h + 0.15))))), cl = Math.max(0, ...times.map(h => smooth(seg(t, h - 0.05, h + 0.2)) * (1 - smooth(seg(t, h + 1.0, h + 1.3))))), end = smooth(seg(t, last + 0.7, last + 0.95)), hi = 1 - smooth(seg(t, 1.5, 1.9));
+        FW.blend([['Idle', t, Math.max(0, (1 - kn - cl) * (1 - end) * (1 - hi))], ['Wave', t, hi], ['Kneel', t, kn * (1 - hi)], ['Clap', t, cl * (1 - end)], ['Cheer', t, end]]);
+      }
       if (Hn.A) {
         // 模型動作：用力時搖頭（No）、蛋噗出來那下跳一下、最後跳舞慶祝 → 昏倒
         const plopI = times.findIndex(T0 => t > T0 - 0.62 && t < T0 - 0.2);

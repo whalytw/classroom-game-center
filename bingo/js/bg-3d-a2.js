@@ -1,11 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg16';
+import { THREE } from './bg-3d.js?v=bg17';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg16';
-import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg16';
+} from './bg-3d-kit.js?v=bg17';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg17';
+
+import { makeActor } from './bg-3d-models.js?v=bg17';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -493,6 +495,9 @@ function rocket(X) {
   const sparks = new Particles(1200, { shape: 'spark', gravity: [0, -4, 0], drag: 1.0 });
   for (let i = 0; i < 1200; i++) { const tt = 3.0 + R() * (last - 3.0); sparks.add([R.range(-0.2, 0.2), rocketY(tt) - 0.3, R.range(-0.2, 0.2)], [R.range(-1.5, 1.5), R.range(-6, -2), R.range(-1.5, 1.5)], tt, R.range(0.3, 0.7), R.range(0.04, 0.09), R.pick(['#ffcf5a', '#ff7a2a', '#fff3c0']), 3); }
   sparks.done(); S.add(sparks.points);
+  // 太空人：發射前站在台上揮手，倒數快結束時走到旁邊，看火箭升空歡呼
+  const AS = makeActor('astronaut', { height: 1.75 }), asL = AS && V !== 2 ? new THREE.PointLight('#ffe2c0', 7, 7, 1.4) : null;
+  if (AS) { S.add(AS.root); if (asL) { asL.position.set(3.4, 2.6, 4.2); S.add(asL); } }
   // 倒數字
   const cd = ['3', '2', '1', '發射！'].map((s2, i) => { const l = label(s2, { w: 1024, h: 512, fg: i === 3 ? '#ffd34d' : '#ffffff', stroke: i === 3 ? '#b3002a' : '#1a2a5a', sw: 30, size: i === 3 ? 260 : 380, font: i === 3 ? ZH_FONT : NUM_FONT, width: 3.2, emit: 1.2 }); S.add(l); return l; });
   // 號碼膠囊與降落傘
@@ -532,6 +537,12 @@ function rocket(X) {
       const ry = rocketY(t), on = t >= 3.0;
       rk.position.set(0, ry, 0); rk.rotation.z = t > LIFT ? 0.04 * Math.sin(t * 2) : 0;
       arm.rotation.y = 1.2 * smooth(seg(t, 2.6, 3.2));
+      if (AS) {
+        AS.root.visible = t < times[0] - 0.2; if (asL) asL.visible = AS.root.visible;
+        const go = seg(t, 2.35, 4.1), w = smooth(seg(t, 2.3, 2.5)) * (1 - smooth(seg(t, 4.0, 4.2))), x = lerp(2.25, 5.2, go), z = lerp(1.7, 3.4, go), rr = Math.hypot(x, z);
+        AS.root.position.set(x, 0.6 * (1 - smooth(seg(rr, 3.0, 3.6))), z); AS.root.rotation.y = lerp(0.25, 1.05, smooth(seg(t, 2.2, 2.5))) + (t > 4.0 ? smooth(seg(t, 4.0, 4.3)) * 2.6 : 0);
+        const ch = smooth(seg(t, 4.0, 4.3)); AS.blend([['Wave', t, (1 - w) * (1 - ch)], ['Walk', t * 1.5, w * (1 - ch)], ['Cheer', t, ch]]);
+      }
       flame.visible = on; const fk = 0.85 + 0.15 * Math.sin(t * 50) + 0.1 * noise1(t * 30);
       flame.scale.set(fk, (0.7 + 0.6 * smooth(seg(t, 3.0, 3.5))) * fk, fk);
       fl.intensity = on ? 30 * fk : 0;
@@ -611,6 +622,9 @@ function firework(X) {
   mesh(rbox(60, 1.0, 3, 0.1), mat('#0a0a10', { r: 0.9 }), 0, -0.1, 4.6, S);
   const crowd = makeCrowd(S, 40, R, { dark: '#05050a' }), cdat = [];
   for (let i = 0; i < 40; i++) { const x = -12 + i * 0.62 + R.range(-0.15, 0.15), y = 0.75 + R.range(-0.1, 0.15); cdat.push({ x, y, ph: R() * 6 }); }
+  // 前排看煙火的一家人（背對鏡頭、微微轉身），旁邊一盞提燈照著他們
+  const FAM = [['lady', 2.15, 1.66, 2.75], [V === 1 ? 'snowkid' : 'child', 3.05, 1.18, 3.05], ['grandpa', 3.95, 1.66, -2.75]].map(([n, x, h, ry], i) => { const A = makeActor(n, { height: h }); if (A) { A.root.position.set(x, 0.4, 5.35 + (i === 1 ? 0.2 : 0)); A.root.rotation.y = ry; S.add(A.root); } return A && { A, ry, i, x }; }).filter(Boolean);
+  if (FAM.length) { const L1 = new THREE.PointLight('#ffc888', 5, 6, 1.3); L1.position.set(3.0, 2.3, 7.2); S.add(L1); const lp = group(S, 4.75, 0.4, 5.5); mesh(cyl(0.03, 0.03, 0.5, 8), mat('#2a2018', { r: 0.8 }), 0, 0.25, 0, lp); mesh(sphere(0.15, 18, 12), glow('#ffb45a', 1.8), 0, 0.62, 0, lp, false); }
   const lanterns = new Particles(60, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
   for (let i = 0; i < 60; i++) lanterns.add([R.range(-20, 20), R.range(0.3, 3), R.range(-6, -30)], [R.range(-0.05, 0.05), R.range(0.05, 0.15), 0], -1, 99, R.range(0.25, 0.5), '#ffb35a', 1.5);
   lanterns.done(); if (V !== 1) S.add(lanterns.points);
@@ -661,6 +675,11 @@ function firework(X) {
       if (hny) { const hu = ease.outBack(seg(t, last + 0.7, last + 1.2), 2); hny.visible = t > last + 0.7; hny.scale.setScalar(Math.max(0.01, hu)); }
       const hype = Math.max(...times.map(h => bell(seg(t, h, h + 1.2))), t > last + 0.6 ? 1 : 0);
       cdat.forEach((c, i) => { const j = Math.max(0, Math.sin(t * 8 + c.ph)) * 0.18 * hype; crowd.set(i, c.x, c.y - 0.42 + j, 4.2, Math.PI, 1.45); }); crowd.done();
+      FAM.forEach(({ A, ry, i }) => {
+        const c = hype, up = 1 - c, p = i === 1 && t < 2.4 ? 1 - smooth(seg(t, 2.0, 2.4)) : 0;
+        A.blend([['LookUp', t + i * 0.7, up * (1 - p)], [A.clips.includes('Cheer') ? 'Cheer' : 'Clap', t + i * 0.3, c * (1 - p)], ['Wave', t, p]]);
+        A.root.rotation.y = ry + 0.12 * Math.sin(t * 0.8 + i * 2);
+      });
       let fl = 0, fc = shells[0].C;
       shells.forEach(s2 => { const b = bell(seg(t, s2.T0 - 0.45, s2.T0 + 0.4)); if (b > fl) { fl = b; fc = s2.C; } });
       flashL.position.copy(fc); flashL.intensity = 300 * fl + (t > last + 0.6 ? 150 * (0.5 + 0.5 * Math.sin(t * 13)) : 0);
