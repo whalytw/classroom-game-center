@@ -2,20 +2,21 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr34';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr34';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr34';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr34';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr34';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr34';
+import { connect, isPermissionError } from './rr-net.js?v=rr35';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr35';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr35';
+import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr35';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr35';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr35';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr34';
-import { pteroCue } from './rr-dinosaurs.js?v=rr34';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr34';
-import { GEM_INFO } from './rr-rift-play.js?v=rr34';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr34';
-import { mathHtml } from './rr-math.js?v=rr34';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr34';
+import { dragonCue } from './rr-dragon.js?v=rr35';
+import { trexCue } from './rr-trex-chase.js?v=rr35';
+import { pteroCue } from './rr-dinosaurs.js?v=rr35';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr35';
+import { GEM_INFO } from './rr-rift-play.js?v=rr35';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr35';
+import { mathHtml } from './rr-math.js?v=rr35';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr35';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -683,6 +684,14 @@ dragonCue.fn = (lane, name) => {
   sfx('dragon:' + name);
   if (name === 'roar') screenFx.wow('🐉', '獄炎魔龍出現了！');
   if (name === 'dive') screenFx.wow('🔥', '魔龍從後面追來了！');
+};
+
+/* 霸王龍追車（畫面在 rr-trex-chase.js） */
+trexCue.fn = (lane, name) => {
+  if (lane !== scene?.lanes?.[ML()]) return;
+  sfx('trex:' + name);
+  if (name === 'burst') screenFx.wow('🦖', '霸王龍從後面追來了！');
+  if (name === 'give') screenFx.wow('💨', '甩掉霸王龍了！');
 };
 
 /* 伴飛翼龍張嘴叫（畫面在 rr-dinosaurs.js）：只放自己那台車旁邊的 */

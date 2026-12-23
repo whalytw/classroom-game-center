@@ -1,5 +1,5 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr34';
+import { assetUrl } from './rr-scene.js?v=rr35';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, volume = 0.6;
@@ -141,6 +141,12 @@ export function sfx(name, n = 0) {
     case 'dragon:dive': tone('sine', 41, t, 1.6, .4, master, 36); tone('sine', 41, t + .8, 1.6, .4, master, 34); hiss(t + .4, 2.2, .45, 'bandpass', 220, 1500, .9); break;
     case 'dragon:fire': dragonRoar(t, .3); hiss(t, 4.6, .6, 'lowpass', 500, 1500, .5); hiss(t + .1, 4.4, .3, 'bandpass', 900, 420, .7); for (let i = 0; i < 26; i++) hiss(t + .3 + i * .16 + Math.random() * .1, .06, .16, 'highpass', 1800 + Math.random() * 2500); break;
     case 'dragon:pass': hiss(t, 1.7, .6, 'bandpass', 1200, 180, 1.1); tone('sine', 70, t, 1.4, .45, master, 28); dragonRoar(t + .5, .45); break;
+    /* 霸王龍追車：遠處的腳步與低吼、衝出樹林、每一步、撲上來咬、追不上了仰頭大吼 */
+    case 'trex:near': roar(t, .14); [.1, .75, 1.3].forEach((d, i) => tone('sine', 52, t + d, .3, .22 + .08 * i, master, 28)); break;
+    case 'trex:burst': roar(t, .6); roar(t + .12, .3); hiss(t, .9, .4, 'bandpass', 1800, 500, .8); break;
+    case 'trex:step': tone('sine', 58, t, .22, .36, master, 26); hiss(t, .12, .14, 'lowpass', 420, 120, .7); break;
+    case 'trex:snap': roar(t - .02, .34); hiss(t + .1, .05, .5, 'highpass', 2200, 1200, .8); tone('square', 190, t + .1, .07, .22, master, 70); break;
+    case 'trex:give': roar(t, .5); roar(t + .1, .3); tone('sine', 45, t + .1, 1.6, .3, master, 30); break;
     case 'badge': [0, 2, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .09, .12)); tone('triangle', NOTES[7], t + .4, .6, .1); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
     default: if (ITEM_SFX[name]) ITEM_SFX[name](t);   // 道具卡、升級：見下面

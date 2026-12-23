@@ -11,10 +11,10 @@
    - 小魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr34';
-import { makeWhale } from './rr-whale.js?v=rr34';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr34';
-import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr34';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr35';
+import { makeWhale } from './rr-whale.js?v=rr35';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr35';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr35';
 
 /* 每場換一種水色 */
 const WATERS = {

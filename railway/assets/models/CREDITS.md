@@ -24,7 +24,7 @@
 
 ## 浮空島上的動物與蘑菇屋
 
-`sky-islands.glb` 裡另外包了下列 **Grab3D**（https://grab3d.com/）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；本專案減面、縮小貼圖後使用。
+下列 **Grab3D**（https://grab3d.com/）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；本專案減面、縮小貼圖後使用。前五種在 `sky-beasts.glb`，蘑菇屋在 `sky-islands.glb`。靈鹿、九尾狐、獅鷲、鳳凰的原始模型表面有破洞，由本專案重建成沒有破洞的表面，再把原本的顏色轉印回去。
 
 | 節點 | 模型 | 來源 |
 |---|---|---|
@@ -39,15 +39,15 @@
 
 ## 恐龍時代地面上的恐龍
 
-下列 **Grab3D**（https://grab3d.com/）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；本專案減面、縮小貼圖後使用，走路的動作由程式產生（js/rr-dinosaurs.js）。
+下列 **Grab3D**（https://grab3d.com/）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；本專案把有破洞的表面重建補好、減面、縮小貼圖後使用，走路的動作由程式產生（js/rr-dinosaurs.js）。
 
 | 檔案（節點） | 模型 | 來源 |
 |---|---|---|
 | dino-herd.glb（Triceratops、TriceratopsFar） | 三角龍 | https://grab3d.com/models/creatures/triceratops/ |
 | dino-herd.glb（Stegosaurus、StegosaurusFar） | 劍龍 | https://grab3d.com/models/creatures/stegosaurus/ |
 | dino-herd.glb（Spinosaurus、SpinosaurusFar） | 棘龍 | https://grab3d.com/models/creatures/spinosaurus/ |
-| dino-herd.glb（Velociraptor） | 迅猛龍 | https://grab3d.com/models/creatures/velociraptor/ |
-| trex.glb | 暴龍（骨架與 5 組動作為本專案自行製作，和賓果連線同一隻） | https://grab3d.com/models/creatures/t-rex/ |
+| dino-herd.glb（Velociraptor、VelociraptorFar） | 迅猛龍 | https://grab3d.com/models/creatures/velociraptor/ |
+| trex.glb | 暴龍（骨架、下顎骨骼、牙齒與 7 組動作為本專案自行製作；賓果連線用的是同一隻的舊版） | https://grab3d.com/models/creatures/t-rex/ |
 
 ## 糖果王國的糖果與食物
 

@@ -1,14 +1,16 @@
 /* 礦車競速 — 「恐龍時代」異次元
-   和「宇宙」一樣走漂浮軌道，只換掉天空與周圍的東西。全部用程式產生：
-   - 暖色霧氣的天空、遠方冒煙噴岩漿的火山、往上飄的火星
-   - 跟著軌道起伏的叢林地面：蕨類、蘇鐵、針葉樹、岩石、岩漿池
-   - 地上走走停停的長頸龍、暴龍、三角龍、劍龍、棘龍、迅猛龍，成群盤旋的翼龍，伴飛的翼龍，站在軌道旁的巨大雷龍：
+   軌道鋪在山谷的地面上（rr-dino-land.js 改鋪軌道，並產生地面、山與火山），恐龍就在軌道旁邊走動：
+   - 暖色霧氣的天空、遠方冒煙的火山、往上飄的火星
+   - 蕨類、蘇鐵、針葉樹、岩石、岩漿池（都離軌道夠遠，車子和鏡頭不會撞到）
+   - 走走停停的長頸龍、暴龍、三角龍、劍龍、棘龍、迅猛龍，成群盤旋的翼龍，伴飛的翼龍，站在軌道旁的巨大雷龍：
      模型與動作在 rr-dinosaurs.js；模型載不到時，改用這裡程式產生的長頸龍與翼龍
    - 巨型標誌物：巨大的恐龍骨骸，軌道從肋骨底下穿過，脖子和頭骨垂到一旁、尾巴拖在另一旁
+   - 霸王龍追車在 rr-trex-chase.js
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr34';
-import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr34';
+import { TAU, UP, animate, merge, instanced, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr35';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr35';
+import { layDinoTracks, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr35';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -18,15 +20,16 @@ const SKIES = [
   { top: '#6c6f7c', mid: '#b9aa98', low: '#5a4f4a', fog: '#a89a8a', sun: '#ffcf9a' }    // 火山灰
 ];
 const LEAF = ['#4f8a2f', '#6a9a34', '#3f7a3a', '#7fa83c', '#5c8f45'];
+const GRASS = ['#8fae3f', '#a6b04c', '#7c9c3a', '#b8ab55', '#6f9440'];
 export const DINO = ['#7d8f5a', '#8a7a58', '#6f8a7a', '#9a8460', '#6c7d4a', '#8f6f52'];
 const BONE = '#e6d8b8';
 
 /* ---------- 形狀 ---------- */
 /* 一叢葉子：n 片羽狀葉從中心往外斜，葉形在 fragment 裡挖出來 */
-function crownGeometry(own, n, tilt, length = 1, droop = .35) {
+function crownGeometry(own, n, tilt, length = 1, droop = .35, cuts = 5, wide = .42) {
   const parts = [];
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(.42 * length, length, 1, 5).translate(0, length / 2, 0);
+    const g = new THREE.PlaneGeometry(wide * length, length, 1, cuts).translate(0, length / 2, 0);
     const p = g.getAttribute('position');
     for (let k = 0; k < p.count; k++) { const v = p.getY(k) / length; p.setZ(k, -v * v * droop * length); }
     g.rotateX(tilt + (i % 2) * .12).rotateY(i / n * TAU + (i % 3) * .2);
@@ -80,10 +83,28 @@ export const DINO_LIFE = {
   pterosaur: (own, clock) => [pterosaurGeometry(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide, flatShading: true })), clock,
     'float pp = float(gl_InstanceID) * 1.71; transformed.y += sin(clock * 5.2 + pp) * abs(position.x) * .38;')]
 };
+/* 針葉樹：一根樹幹，由下往上一圈比一圈小的羽狀枝葉（uv 給葉形用；樹幹的 uv 固定在葉子中央，不會被挖掉） */
 function conifer(own) {
-  const parts = [new THREE.CylinderGeometry(.25, .4, 3, 6).translate(0, 1.5, 0)];
-  for (let i = 0; i < 4; i++) parts.push(new THREE.ConeGeometry(2.2 - i * .45, 3, 8).translate(0, 3 + i * 1.9, 0));
-  return merge(parts, own, ['#6a4a30', '#ffffff', '#ffffff', '#ffffff', '#ffffff']);
+  const parts = [new THREE.CylinderGeometry(.1, .34, 9.4, 7, 1, true).translate(0, 4.7, 0)], colours = ['#c79a72'], uv = parts[0].getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, .5, .55);
+  for (let i = 0; i < 7; i++) {
+    const k = i / 6, n = 8 - Math.round(k * 2), len = 3.1 - 2.2 * k;
+    for (let j = 0; j < n; j++) {
+      const g = new THREE.PlaneGeometry(.5 * len, len, 1, 2).translate(0, len / 2, 0), p = g.getAttribute('position');
+      for (let q = 0; q < p.count; q++) { const v = p.getY(q) / len; p.setZ(q, -v * v * .34 * len); }
+      parts.push(g.rotateX(1.18 - .55 * k).rotateY(j / n * TAU + i * .7).translate(0, 2.3 + i * 1.12, 0)); colours.push(i % 2 ? '#ffffff' : '#dfe8d4');
+    }
+  }
+  return merge(parts, own, colours);
+}
+/* 石頭：把球壓得凹凸不平，表面平滑（質感用貼圖） */
+function boulder(own) {
+  const g = own(new THREE.SphereGeometry(1, 18, 12)), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .86 + .13 * Math.sin(x * 3.1 + z * 2.3 + 1) + .11 * Math.sin(y * 4.3 - x * 2.7) + .07 * Math.sin(z * 6.1 + y * 5.2);
+    p.setXYZ(i, x * k, Math.min(y * k, .82 + .05 * x), z * k);
+  }
+  g.computeVertexNormals(); return g;
 }
 function skullGeometry(own) {
   const parts = [new THREE.IcosahedronGeometry(1, 1).scale(4.6, 4, 5.6).translate(0, 4.4, 0),
@@ -106,17 +127,17 @@ function giantSkeleton(scene, own, course, random) {
   for (let z = z0; z <= z1 + .1; z += 8) {
     const near = site.paths.map(path => path.reduce((a, p) => Math.abs(p.z - z) < Math.abs(a.z - z) ? p : a));
     const xs = near.map(p => p.x), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    let hw = (Math.max(...xs) - Math.min(...xs)) / 2 + 24, pts = [];
+    let hw = (Math.max(...xs) - Math.min(...xs)) / 2 + 14, pts = [];
     // 拱要高過每條軌道（車頂再留 9 公尺）；再用真正的行車路徑檢查，太近就把拱加寬
     for (let tries = 0; tries < 12; tries++) {
       const base = Math.min(course.groundAt(cx - hw, z), course.groundAt(cx + hw, z)) - 3;
       let H = 0;
       for (const p of near) { const dx = (p.x - cx) / hw; H = Math.max(H, (p.y + 9 - base) / Math.sqrt(Math.max(.08, 1 - dx * dx))); }
-      H *= 1.04 + .1 * (1 - Math.abs(z - C.z) / 40);
+      H = Math.max(H, hw * .8) * (1.04 + .1 * (1 - Math.abs(z - C.z) / 40));
       pts = [];
       for (let i = 0; i <= 18; i++) { const t = i / 18 * Math.PI; pts.push(new THREE.Vector3(cx - Math.cos(t) * hw, base + Math.sin(t) * H, z - Math.sin(t) * 3)); }
       if (!new THREE.CatmullRomCurve3(pts).getPoints(90).some(q => site.clear(q, 7.5))) break;
-      hw += 8;
+      hw += 5;
     }
     const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(curve, 48, 1.7, 8);
     // 肋骨兩端（插進地裡的地方）細一點
@@ -147,10 +168,11 @@ function giantSkeleton(scene, own, course, random) {
   };
   chain(new THREE.CatmullRomCurve3(spine), 40, 2.6, 2.6, true);
   const front = spine[0], back = spine[spine.length - 1];
-  const skullAt = new THREE.Vector3(C.x + side * (site.spreadX / 2 + 70), 0, z0 - 60);
+  const beside = (x, z, dir, room) => { while (course.toLane(x, z) < room) x += dir * 3; return x; };   // 不要擋到軌道
+  const skullAt = new THREE.Vector3(beside(C.x + side * (site.spreadX / 2 + 30), z0 - 46, side, 37), 0, z0 - 46);
   skullAt.y = course.groundAt(skullAt.x, skullAt.z) + 1;
   chain(new THREE.CatmullRomCurve3([front, front.clone().add(new THREE.Vector3(side * 8, 6, -14)), new THREE.Vector3((front.x + skullAt.x) / 2, (front.y + skullAt.y) / 2 + 8, (front.z + skullAt.z) / 2), skullAt.clone().add(new THREE.Vector3(0, 6, 6))]), 34, 2.4, 1.5, false);
-  const tailEnd = new THREE.Vector3(C.x - side * (site.spreadX / 2 + 60), 0, z1 + 90);
+  const tailEnd = new THREE.Vector3(beside(C.x - side * (site.spreadX / 2 + 38), z1 + 90, -side, 22), 0, z1 + 90);
   tailEnd.y = course.groundAt(tailEnd.x, tailEnd.z) + .5;
   chain(new THREE.CatmullRomCurve3([back, back.clone().add(new THREE.Vector3(0, 2, 16)), new THREE.Vector3((back.x + tailEnd.x) / 2, (back.y + tailEnd.y) / 2 + 4, (back.z + tailEnd.z) / 2), tailEnd]), 46, 2.4, .5, true);
   instanced(scene, own(new THREE.IcosahedronGeometry(1, 1).scale(1, .85, 1)), bone, vertebrae.map(v => ({ ...v, colour: BONE })), 'Vertebrae');
@@ -162,8 +184,9 @@ function giantSkeleton(scene, own, course, random) {
   // 散落的骨頭與挖掘區的石頭
   const scraps = [];
   for (let i = 0; i < 40; i++) {
-    const a = random() * TAU, r = between(20, 90), x = C.x + Math.cos(a) * (site.spreadX / 2 + r), z = C.z + Math.sin(a) * 90;
-    scraps.push({ x, y: course.groundAt(x, z) + .4, z, sx: between(.6, 1.2), sy: between(.6, 1.2), sz: between(4, 9), ry: random() * TAU, rz: between(-.3, .3), colour: BONE });
+    const a = random() * TAU, r = between(12, 60), x = C.x + Math.cos(a) * (site.spreadX / 2 + r), z = C.z + Math.sin(a) * 90;
+    if (course.toLane(x, z) < 8) continue;
+    scraps.push({ x, y: course.groundAt(x, z) + .3, z, sx: between(.6, 1.2), sy: between(.6, 1.2), sz: between(4, 9), ry: random() * TAU, rz: between(-.3, .3), colour: BONE });
   }
   instanced(scene, own(new THREE.CapsuleGeometry(.5, 1, 3, 6).rotateX(Math.PI / 2)), own(new THREE.MeshStandardMaterial({ roughness: .9 })), scraps, 'ScatteredBones');
 }
@@ -173,13 +196,14 @@ export const dinoEnvironment = {
     const clock = { value: 0 }, cache = world?.store?.cache ?? new Map();
     const pick = list => list[Math.floor(random() * list.length)];
     const between = (a, b) => a + (b - a) * random();
-    const course = courseOf(tracks, 40);
-    const { along, length, maxY } = course;
+    const course = layDinoTracks(tracks, random);   // 會把三條軌道改鋪到地面上，所以要最先做
+    const { along, length } = course;
+    scene.userData.land = course;   // 霸王龍追車要知道地面的高度（rr-trex-chase.js）
 
     /* ---- 天空、光 ---- */
     const sky = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() } };
     scene.background = new THREE.Color();
-    scene.fog = new THREE.Fog('#e8c08a', 120, 900);
+    scene.fog = new THREE.Fog('#e8c08a', 150, 1250);
     scene.environmentIntensity = .45;
     scene.add(new THREE.HemisphereLight('#fff1d6', '#6a5a3a', 1.9));
     const sun = new THREE.DirectionalLight('#ffe2b0', 2.1);
@@ -217,38 +241,38 @@ export const dinoEnvironment = {
     dome.frustumCulled = false;
     scene.add(dome);
 
-    /* ---- 巨型標誌物 ---- */
-    giantSkeleton(scene, own, course, random);
-    const bronto = cache.get(BRONTO_ID) ? brontoLandmark(scene, own, course, cache.get(BRONTO_ID)) : null;   // 先放，地面才會在牠腳下墊平
+    /* ---- 火山（先決定位置，地形會讓開） ---- */
+    const peaks = Math.round(THREE.MathUtils.clamp(length / 800, 3, 6));
+    for (let k = 0; k < peaks; k++) {
+      const p = along((k + .35 + .4 * random()) / peaks), side = k % 2 ? 1 : -1, R = between(390, 450);
+      course.volcanoes.push({ x: p.x + side * (R + between(170, 250)), z: p.z, R, H: between(250, 330) });
+    }
 
-    /* ---- 遠方的火山（會噴煙、山坡上有岩漿流） ---- */
-    const volcanoes = [], craters = [], smoke = [];
-    [.12, .45, .8].forEach((u, k) => {
-      const p = along(u + between(-.05, .05)), s = k % 2 ? 1 : -1;
-      const x = p.x + s * between(420, 650), z = p.z + between(-120, 120), R = between(230, 320), H = between(210, 300);
-      const y = course.groundAt(x, z) - 15;
-      volcanoes.push({ x, y, z, sx: R, sy: H, sz: R, ry: random() * TAU, colour: '#6b5446' });
-      craters.push({ x, y: y + H - .5, z, s: R, colour: '#ffffff' });
-      for (let i = 0; i < 16; i++) smoke.push({ x, y: y + H, z, s: R * .13, colour: pick(['#7a6f6a', '#8c8580', '#5f5652']) });
-    });
-    const cone = own(new THREE.CylinderGeometry(.16, 1, 1, 48, 14, true));
-    { const p = cone.getAttribute('position');
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + .1 * Math.sin(a * 7 + y * 9) + .06 * Math.sin(a * 17 - y * 23);
-        p.setXYZ(i, x * k, y + .5, z * k);
-      }
-      cone.computeVertexNormals(); }
-    instanced(scene, cone, animate(own(new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true })), clock, '', {
-      varying: 'varying vec3 vVol;', vertex: 'vVol = position;',
-      body: `float va = atan(vVol.z, vVol.x);
-        float lava = smoothstep(.9, 1., sin(va * 11. + sin(vVol.y * 13.) * 1.4)) * smoothstep(.3, 1., vVol.y);
-        totalEmissiveRadiance += vec3(1., .3, .04) * lava * (1.8 + .7 * sin(clock * 1.4 + va * 3.));
-        diffuseColor.rgb *= mix(.55, 1., smoothstep(.2, .9, vVol.y));`
-    }), volcanoes, 'Volcanoes', false);
-    instanced(scene, own(new THREE.CircleGeometry(.16, 24).rotateX(-Math.PI / 2)), animate(own(new THREE.MeshBasicMaterial({ color: '#ff6a1a', toneMapped: false })), clock, ''), craters, 'Craters', false);
-    instanced(scene, own(new THREE.IcosahedronGeometry(1, 1)), animate(own(new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: .6, depthWrite: false, flatShading: true })), clock,
-      `float sp = float(gl_InstanceID) * .618; float st = fract(clock * .025 + sp);
-       transformed *= 1. + st * 2.6; transformed.y += st * 14.; transformed.x += st * st * 7.;`), smoke, 'VolcanoSmoke', false);
+    /* ---- 巨型標誌物、岩漿池：都要在鋪地面之前決定，地面才會在底下墊平 ---- */
+    giantSkeleton(scene, own, course, random);
+    const bronto = cache.get(BRONTO_ID) ? brontoLandmark(scene, own, course, cache.get(BRONTO_ID)) : null;
+    const pools = [];
+    for (let k = 0, n = Math.round(THREE.MathUtils.clamp(length / 170, 5, 22)); k < n; k++) for (let tries = 0; tries < 8; tries++) {
+      const p = along((k + random()) / n), side = random() < .5 ? -1 : 1, z = p.z + between(-20, 20), x = p.x + side * between(38, 56), s = between(4.5, 8);
+      if (course.toLane(x, z) < s + 9 || course.flats.some(f => Math.hypot(f.x - x, f.z - z) < f.r + s + 14)) continue;
+      let y = Infinity; for (let a = 0; a < 8; a++) y = Math.min(y, course.groundAt(x + Math.cos(a / 8 * TAU) * s, z + Math.sin(a / 8 * TAU) * s));
+      course.flats.push({ x, z, r: s + 4, y }); pools.push({ x, y: y + .22, z, s, ry: random() * TAU, colour: '#ffffff' });
+      break;
+    }
+    const { grain } = buildLand(scene, own, course, clock, random);
+
+    /* ---- 火山的煙 ---- */
+    const smoke = puffs(own, course.volcanoes.length * 22, 'VolcanoSmoke'), soot = new THREE.Color('#6d625c'), pale = new THREE.Color('#b3a496'), glow = new THREE.Color('#c2653a'), tone = new THREE.Color();
+    scene.add(smoke.mesh);
+    const fume = seconds => {
+      smoke.begin(seconds);
+      course.volcanoes.forEach((v, k) => { for (let i = 0; i < 22; i++) {
+        const u = ((seconds * .016 + i / 22 + k * .13) % 1 + 1) % 1, a = i * 2.4 + k, w = u ** 1.25;
+        tone.copy(soot).lerp(pale, u).lerp(glow, .55 * Math.max(0, 1 - u * 7));
+        smoke.add(v.x + Math.cos(a) * 16 * (1 + w) + 170 * w * u, v.mouth + 250 * w, v.z + Math.sin(a) * 16 * (1 + w) + 40 * w, 24 + 82 * w, tone, .62 * Math.min(1, u * 9) * (1 - u) ** .8, (i * .37) % 1);
+      } });
+      smoke.end();
+    };
 
     // 往上飄的火星
     const pixelRatio = { value: 1 };
@@ -258,43 +282,67 @@ export const dinoEnvironment = {
       fragment: 'if (r > 1.) discard; gl_FragColor = vec4(vTint * 1.5, exp(-3.5 * r * r) * vFade * (.55 + .45 * sin(vSeed * 90. + vSeed)));'
     });
 
-    /* ---- 地面 ---- */
-    const grassA = new THREE.Color('#6f8f3a'), grassB = new THREE.Color('#8a7a4a'), mud = new THREE.Color('#5d4a36');
-    groundMesh(scene, own, course, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true })), (x, z, c) => {
-      c.copy(grassA).lerp(grassB, .5 + .5 * Math.sin(x * .02 + Math.cos(z * .013) * 2));
-      c.lerp(mud, Math.max(0, Math.sin(x * .011 - z * .017)) * .5);
-    });
+    /* ---- 地上的恐龍（先決定牠們走的圈，植物才會讓開） ---- */
+    const herds = new DinoHerds({ scene, own, course, random, clock, cache, avoid: [...(bronto ? [{ x: bronto.site.x, z: bronto.site.z, r: 7 * bronto.site.S }] : []), ...pools.map(p => ({ x: p.x, z: p.z, r: p.s + 1 }))] });
+    const open = (x, z, r) => herds.rings.every(h => Math.abs(ringDistance(h, x, z) - h.radius) > h.wide + r) && herds.stands.every(h => Math.hypot(x - h.x, z - h.z) > h.r + r) && course.flats.every(f => Math.hypot(x - f.x, z - f.z) > f.r + r);
 
-    const ferns = [], palms = [], crowns = [], pines = [], rocks = [], pools = [];
-    const clusters = Math.round(THREE.MathUtils.clamp(length / 10, 120, 600));
+    /* ---- 植物與石頭：靠近軌道的地方比較密；分段放，太遠的整段不畫 ---- */
+    const ferns = [], palms = [], crowns = [], pines = [], rocks = [], shade = [], spans = [];
+    const clusters = Math.round(THREE.MathUtils.clamp(length / 3.4, 200, 1400)), edge = course.half;
     for (let k = 0; k < clusters; k++) {
-      const p = along(random()), x0 = p.x + (random() < .5 ? -1 : 1) * between(12, 240), z0 = p.z + between(-60, 60), type = random(), n = 2 + Math.floor(random() * 6);
+      const p = along(random()), x0 = p.x + (random() < .5 ? -1 : 1) * (edge + 8 + 230 * random() ** 1.7), z0 = p.z + between(-20, 20), type = random(), n = 2 + Math.floor(random() * 6);
       for (let i = 0; i < n; i++) {
-        const a = random() * TAU, r = random() * 12, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z);
-        if (type < .4) ferns.push({ x, y: y - .2, z, s: between(2, 5), ry: random() * TAU, colour: pick(LEAF) });
-        else if (type < .65) { const h = between(5, 14), lean = between(-.12, .12); palms.push({ x, y: y - .3, z, sx: 1, sy: h, sz: 1, rz: lean, colour: '#7a5a3a' }); crowns.push({ x: x - Math.sin(lean) * h, y: y + h * Math.cos(lean) - .5, z, s: between(4, 6.5), ry: random() * TAU, colour: pick(LEAF) }); }
-        else if (type < .85) pines.push({ x, y: y - .3, z, s: between(1.6, 3.4), sy: between(2, 4.2), ry: random() * TAU, colour: pick(['#2f5a32', '#3a6a3a', '#2a4f3a']) });
-        else if (type < .97) rocks.push({ x, y: y - .8, z, sx: between(2, 8), sy: between(1.2, 5), sz: between(2, 7), ry: random() * TAU, colour: pick(['#6f645a', '#7d7064', '#5a524c']) });
-        else if (i === 0) pools.push({ x, y: y + .15, z, s: between(5, 12), ry: random() * TAU, colour: '#ffffff' });
+        const a = random() * TAU, r = random() * 12, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = course.toLane(x, z), turn = random() * TAU, u = random(), v = random(), w = random();
+        const fits = (lane, wide) => room > lane && open(x, z, wide);
+        if (type < .42) { if (fits(5.6, 1)) ferns.push({ x, y: y - .15, z, s: 1.6 + 2.2 * u, ry: turn, colour: pick(LEAF) }); }
+        else if (type < .68) {
+          const h = 5 + 8 * u, lean = .24 * v - .12, s = 4 + 2.5 * w; if (!fits(7 + s * .7, 3)) continue;
+          palms.push({ x, y: y - .4, z, sx: 1, sy: h, sz: 1, rz: lean, colour: '#8a6a48' }); crowns.push({ x: x - Math.sin(lean) * h, y: y + h * Math.cos(lean) - .7, z, s, ry: turn, colour: pick(LEAF) }); shade.push({ x, z, s: s * .8 });
+        } else if (type < .88) { const s = 1.2 + 1.3 * u; if (fits(7 + 3 * s, 3)) { pines.push({ x, y: y - .5, z, s, sy: s * (1.1 + .5 * v), ry: turn, colour: pick(['#4f8048', '#5c8c50', '#477552']) }); shade.push({ x, z, s: s * 2.9 }); } }
+        else { const s = 1 + 4.2 * u * u; if (fits(5 + s * 1.3, s)) { rocks.push({ x, y: y - .25 * s, z, sx: s * (1 + .5 * v), sy: s * (.6 + .5 * w), sz: s, ry: turn, colour: pick(['#8a7a6a', '#968674', '#76695e']) }); shade.push({ x, z, s: s * 1.5 }); } }
       }
     }
+    for (let k = 0, n = Math.round(length / 5); k < n; k++) {   // 兩條軌道之間的草叢
+      const p = along(random()), x = p.x + between(-edge, edge), z = p.z, room = course.toLane(x, z);
+      if (room > 5.6) ferns.push({ x, y: course.groundAt(x, z) - .15, z, s: between(1, 2.1), ry: random() * TAU, colour: pick(LEAF) });
+    }
+    const tufts = [];   // 軌道兩旁的小草叢
+    for (let k = 0, n = Math.round(length * .85); k < n; k++) {
+      const p = along(random()), x = p.x + (random() * 2 - 1) * (edge + 26), z = p.z + between(-2, 2), size = random(), turn = random() * TAU, colour = pick(GRASS);
+      if (course.toLane(x, z) > 4.9) tufts.push({ x, y: course.groundAt(x, z) - .06, z, s: .55 + .75 * size, ry: turn, colour });
+    }
+    const PART = 320, scatter = (geometry, material, items, name) => {
+      const parts = new Map();
+      for (const it of items) { const k = Math.floor(it.z / PART); if (!parts.has(k)) parts.set(k, []); parts.get(k).push(it); }
+      for (const [k, list] of parts) spans.push({ mesh: instanced(scene, geometry, material, list, name), from: k * PART, to: (k + 1) * PART });
+    };
     const frondMaterial = animate(own(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })), clock, SWAY, FROND);
-    instanced(scene, crownGeometry(own, 9, .95, 1, .3), frondMaterial, ferns, 'Ferns');
-    instanced(scene, own(new THREE.CylinderGeometry(.32, .5, 1, 7, 6).translate(0, .5, 0)), animate(own(new THREE.MeshStandardMaterial({ roughness: .9 })), clock, '', {
+    scatter(crownGeometry(own, 9, .95, 1, .3), frondMaterial, ferns, 'Ferns');
+    scatter(crownGeometry(own, 7, .42, 1, .45, 2, .16), animate(own(new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide })), clock, SWAY, { ...FROND, body: 'if (abs(vFrond.x - .5) > .5 * (1. - vFrond.y * vFrond.y)) discard; diffuseColor.rgb *= .6 + .55 * vFrond.y;' }), tufts, 'Tufts');
+    scatter(own(new THREE.CylinderGeometry(.32, .5, 1, 9, 6).translate(0, .5, 0)), animate(own(new THREE.MeshStandardMaterial({ roughness: .9 })), clock, '', {
       varying: 'varying float vRing;', vertex: 'vRing = position.y;', body: 'diffuseColor.rgb *= .75 + .25 * step(.5, fract(vRing * 9.));'
     }), palms, 'CycadTrunks');
-    instanced(scene, crownGeometry(own, 11, 1.25, 1, .55), frondMaterial, crowns, 'CycadCrowns');
-    instanced(scene, conifer(own), own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, flatShading: true })), pines, 'Conifers');
-    instanced(scene, own(new THREE.IcosahedronGeometry(1, 0)), own(new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true })), rocks, 'Rocks');
-    instanced(scene, own(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2)), animate(own(new THREE.MeshBasicMaterial({ color: '#ff5a10', toneMapped: false })), clock, '', null), pools, 'LavaPools');
+    scatter(crownGeometry(own, 11, 1.25, 1, .55), frondMaterial, crowns, 'CycadCrowns');
+    scatter(conifer(own), animate(own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })), clock, SWAY.replaceAll('.05 * position.y * position.y', '.002 * position.y * position.y').replaceAll('.03 * position.y * position.y', '.0015 * position.y * position.y'), FROND), pines, 'Conifers');
+    scatter(boulder(own), earthMaterial(own, clock, grain, { rock: true }), rocks, 'Rocks');
+    scatter(...blobShadows(own), shade.map(s => { const y = course.groundAt(s.x, s.z), e = 2, q = new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(course.groundAt(s.x - e, s.z) - course.groundAt(s.x + e, s.z), 2 * e, course.groundAt(s.x, s.z - e) - course.groundAt(s.x, s.z + e)).normalize()); return { x: s.x, y: y + .12, z: s.z, s: s.s, q }; }), 'PlantShadows');
+    instanced(scene, own(new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2)), animate(own(new THREE.MeshStandardMaterial({ color: '#1c100b', roughness: .7 })), clock, '', {
+      varying: 'varying vec2 vPool;', vertex: 'vPool = position.xz;',
+      body: `float pr = length(vPool), pn = sin(vPool.x * 8. + clock * .35 + 1.7 * sin(vPool.y * 6. - clock * .2)) * sin(vPool.y * 9. - clock * .28 + 1.5 * sin(vPool.x * 5.));
+        float melt = smoothstep(-.55, .5, pn) * (1. - smoothstep(.72, .98, pr + .06 * pn));
+        totalEmissiveRadiance += mix(vec3(.5, .05, .005), vec3(2.2, .75, .12), melt * melt) * (.12 + melt);`
+    }), pools, 'LavaPools');
+    /* 離所有鏡頭都太遠的植物不畫 */
+    const thin = views => {
+      const seen = views.filter(v => v.camera && v.riftTrack).map(v => [v.camera.position.z, v.camera.matrixWorld.elements[10] > .2 ? [950, 60] : v.camera.matrixWorld.elements[10] < -.2 ? [60, 950] : [950, 950]]);   // 往前看時，後面的不畫
+      for (const s of spans) s.mesh.visible = !seen.length || seen.some(([z, [back, front]]) => s.to > z - back && s.from < z + front);
+    };
 
-    /* ---- 地上的恐龍 ---- */
-    const herds = new DinoHerds({ scene, own, course, random, clock, cache, avoid: bronto ? [{ x: bronto.site.x, z: bronto.site.z, r: 7 * bronto.site.S }] : [] });
     /* 長頸龍模型載不到時的代替品：在軌道旁的地上繞圈慢慢走 */
     const herdCount = cache.get(SAUROPOD_ID) ? 0 : Math.round(THREE.MathUtils.clamp(length / 380, 5, 16));
     const herd = Array.from({ length: herdCount }, (_, k) => {
       const p = along((k + .2 + .6 * random()) / herdCount), s = random() < .5 ? -1 : 1;
-      return { centre: new THREE.Vector3(p.x + s * between(70, 230), 0, p.z + between(-40, 40)), radius: between(40, 110), speed: between(1.2, 1.9) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(.8, 1.35) };
+      return { centre: new THREE.Vector3(p.x + s * between(150, 210), 0, p.z + between(-40, 40)), radius: between(40, 80), speed: between(1.2, 1.9) * (random() < .5 ? -1 : 1), phase: random() * TAU, scale: between(.8, 1.35) };
     });
     const sauropods = new THREE.InstancedMesh(...DINO_LIFE.sauropod(own, clock), Math.max(1, herd.length));
     sauropods.count = herd.length;
@@ -308,7 +356,7 @@ export const dinoEnvironment = {
     const flockCount = Math.round(THREE.MathUtils.clamp(length / 500, 4, 12)), perFlock = 6;
     const flocks = Array.from({ length: flockCount }, (_, k) => {
       const p = along((k + .3 + .4 * random()) / flockCount), s = random() < .5 ? -1 : 1;
-      return { centre: new THREE.Vector3(p.x + s * between(30, 120), maxY + between(10, 60), p.z), radius: between(30, 70), speed: between(.12, .2) * (random() < .5 ? -1 : 1), phase: random() * TAU,
+      return { centre: new THREE.Vector3(p.x + s * between(20, 100), p.y + between(26, 62), p.z), radius: between(30, 70), speed: between(.12, .2) * (random() < .5 ? -1 : 1), phase: random() * TAU,
         birds: Array.from({ length: perFlock }, () => ({ offset: new THREE.Vector3(between(-8, 8), between(-3, 3), between(-8, 8)), wobble: random() * TAU, scale: between(1.4, 2.2) })) };
     });
     const pteros = new THREE.InstancedMesh(pteroGeometry, pteroMaterial, flockCount * perFlock);
@@ -330,6 +378,7 @@ export const dinoEnvironment = {
       mesh.setMatrixAt(i, m);
     };
     function update(seconds, views) {
+      fume(seconds); thin(views);
       herd.forEach((d, i) => {
         const a = seconds * d.speed / d.radius + d.phase;
         at.set(d.centre.x + d.radius * Math.cos(a), 0, d.centre.z + d.radius * Math.sin(a));

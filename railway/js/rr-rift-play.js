@@ -4,20 +4,21 @@
    - 主題大事件：每趟異次元過一半時來一個「哇」的場面
      深海：藍鯨從頭頂游過、噴出一串氣泡　恐龍：地標雷龍低頭看車子（rr-dinosaurs.js）　天空：六款熱氣球從身邊升上來
      糖果：糖果雨　宇宙：兩顆彗星劃過眼前
-   - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）
+   - 天空之城另有「獄炎魔龍」來襲（rr-dragon.js）、恐龍時代另有「霸王龍追車」（rr-trex-chase.js）
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr34';
-import { UP } from './rr-rift-kit.js?v=rr34';
-import { whaleGeometry } from './rr-deepsea.js?v=rr34';
-import { DINO_LIFE } from './rr-dino.js?v=rr34';
-import { BRONTO_ID } from './rr-dinosaurs.js?v=rr34';
-import { balloonGeometry } from './rr-sky.js?v=rr34';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr34';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr34';
-import { dragonScene } from './rr-dragon.js?v=rr34';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr34';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr35';
+import { UP } from './rr-rift-kit.js?v=rr35';
+import { whaleGeometry } from './rr-deepsea.js?v=rr35';
+import { DINO_LIFE } from './rr-dino.js?v=rr35';
+import { BRONTO_ID } from './rr-dinosaurs.js?v=rr35';
+import { balloonGeometry } from './rr-sky.js?v=rr35';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr35';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr35';
+import { dragonScene } from './rr-dragon.js?v=rr35';
+import { trexChase } from './rr-trex-chase.js?v=rr35';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr35';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -95,7 +96,7 @@ export class RiftPlay {
       this.sets.push({ rig, track, mesh, base, got: new Float32Array(this.gems.length).fill(-1), last: null });
     }
     this.event = buildEvent(theme, rift, own);
-    this.dragon = theme === 'sky' ? dragonScene(rift, own) : null;
+    this.dragon = theme === 'sky' ? dragonScene(rift, own) : theme === 'dino' ? trexChase(rift, own) : null;   // 會追車的大怪獸
   }
 
   /* lanes：場景的三條車道；seconds：出發後幾秒 */
@@ -175,8 +176,6 @@ function buildEvent(theme, rift, own) {
           st.start = seconds; st.anchor = (lane.distance || 0) + Math.max(spec.ahead || 0, (lane.speed || 0) / 3.6 * (spec.lead || 0));
           st.along = m => frameAt(rift.tracks.get(rig), rig.departure + st.anchor + m);   // 事件地點再往前 m 公尺的軌道
           st.spots = null; st.tracks = rift.tracks;
-          // 地面大約在最低那條軌道下方 40 公尺（rr-rift-kit.js courseOf）
-          st.ground = Math.min(...[...rift.tracks].map(([r, tr]) => frameAt(tr, r.departure + st.anchor).pos.y)) - 40;
         }
         const t = seconds - st.start;
         st.lane = lane;
@@ -242,7 +241,7 @@ const EVENTS = {
     };
   },
   /* 有雷龍模型時，由固定站在那裡的地標雷龍低頭（rr-dinosaurs.js），這裡不必再放一隻。
-     沒有模型時：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去（軌道多高，牠就長多大） */
+     沒有模型時：站在地上的巨大長頸龍，脖子伸到軌道正上方，車子從牠下巴底下鑽過去 */
   dino(own, cache) {
     if (cache?.get(BRONTO_ID)) return null;
     const [geometry, material] = DINO_LIFE.giant(own);
@@ -250,8 +249,7 @@ const EVENTS = {
       ahead: 90, lead: 3.4, duration: 14,
       objects: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(geometry, material)); return [g]; },
       place([dino], t, f, seconds, st) {
-        const head = 7.5;   // 頭在軌道上方幾公尺
-        const S = THREE.MathUtils.clamp((f.pos.y + head - st.ground) / 19.4, 1.3, 4.5);
+        const S = 1.05, head = 19.4 * S - .6;   // 頭在軌道上方幾公尺（軌道鋪在地面上）
         // 身體在右手邊、臉朝軌道，頭剛好在軌道正上方；從地底慢慢站起來
         const rise = 1 - Math.min(1, t / 1.6);
         dino.position.copy(f.pos).addScaledVector(f.side, 13.6 * S).addScaledVector(UP, head - 19.4 * S - rise * rise * 19.4 * S * .6);

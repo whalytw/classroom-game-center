@@ -5,7 +5,7 @@
    島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr34';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr35';
 
 const { lerp, clamp } = THREE.MathUtils;
 const LANE_GAP = 24, SQUASH = .8;
@@ -314,13 +314,15 @@ export const islandParts = (model, name, own, clock, sway = null) => partsOf(mod
   const m = own(p.material.clone()); m.side = THREE.DoubleSide; if (!m.emissiveMap) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .14; }
   return [own(p.geometry.clone().applyMatrix4(p.matrix)), sway ? animate(m, clock, sway) : m];
 });
+export const SKY_BEASTS_ID = 'RR_Sky-Beasts';   // 獨角獸、神鹿、九尾狐、獅鷲、鳳凰
 export const islandBeast = (model, name, own, clock) => islandParts(model, name, own, clock, BREATHE);
 export const phoenixParts = (model, own, clock) => partsOf(model.root, 'Phoenix').map(p => {
   const m = own(p.material.clone()); m.side = THREE.DoubleSide; m.emissive.set('#ff8a3a'); m.emissiveMap = m.map; m.emissiveIntensity = .5;
   return [own(p.geometry.clone().applyMatrix4(p.matrix).translate(0, -1.2, 0)), animate(m, clock, 'transformed.y += sin(clock * 3.2 + float(gl_InstanceID)) * max(0., abs(position.x) - .25) * .55;')];
 });
 
-export function plantIsland({ scene, own, isle, model, random, clock }) {
+/* model：浮空島的模型包；beasts：神獸的模型包（載不到就沒有神獸，其他照常） */
+export function plantIsland({ scene, own, isle, model, beasts, random, clock }) {
   const between = (a, b) => a + (b - a) * random(), taken = [];
   /* 找位置：離最近的軌道 near～far 公尺、地面夠平、不在河裡、不擠在一起 */
   const spots = (count, near, far, radius, make = () => ({})) => {
@@ -338,7 +340,7 @@ export function plantIsland({ scene, own, isle, model, random, clock }) {
     return out;
   };
   const many = clamp(isle.s, .8, 1.7), n = k => Math.round(k * many);
-  const put = (name, items, sway = null) => { for (const p of islandParts(model, name, own, clock, sway)) instanced(scene, ...p, items, 'Sky' + name); };
+  const put = (name, items, sway = null) => { const from = sway ? beasts : model; if (from) for (const p of islandParts(from, name, own, clock, sway)) instanced(scene, ...p, items, 'Sky' + name); };
   // 動物、蘑菇屋先放（要在軌道旁看得清楚的地方），臉大致朝軌道
   const face = side => ({ ry: (side < 0 ? 1 : -1) * Math.PI / 2 + between(-.9, .9) });
   put('MushroomHouse', spots(n(6), 14, 46, 5, side => ({ ...face(side), s: between(1.15, 1.6) })));
@@ -357,7 +359,7 @@ export function plantIsland({ scene, own, isle, model, random, clock }) {
 
   /* 鳳凰：在島的上空盤旋 */
   const flying = [0, 1, 2].map(i => ({ r: isle.D * (.16 + .07 * i), a: i * 2.1, speed: (i % 2 ? -1 : 1) * 16 / (isle.D * (.16 + .07 * i)), up: 26 + 9 * i, z: isle.cz + (i - 1) * isle.D * .2 }));
-  const birds = phoenixParts(model, own, clock).map(p => {
+  const birds = (beasts ? phoenixParts(beasts, own, clock) : []).map(p => {
     const mesh = new THREE.InstancedMesh(...p, flying.length);
     mesh.name = 'Phoenixes'; mesh.frustumCulled = false; scene.add(mesh); return mesh;
   });
