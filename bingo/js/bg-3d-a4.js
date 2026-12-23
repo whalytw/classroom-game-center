@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg15';
+import { THREE } from './bg-3d.js?v=bg16';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg15';
-import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg15';
-import { makeWhale } from './bg-3d-a3.js?v=bg15';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg15';
+} from './bg-3d-kit.js?v=bg16';
+import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg16';
+import { makeWhale } from './bg-3d-a3.js?v=bg16';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg16';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -183,7 +183,7 @@ function pizza(X) {
    ====================================================================== */
 function makeCow() {
   // CC0 乳牛模型（面向 +x）；沒有就用程式產生的
-  const A = makeActor('cow', { length: 1.65, yaw: Math.PI / 2 });
+  const A = makeActor('holstein', { length: 1.65, yaw: Math.PI / 2 });
   if (A) { const g = new THREE.Group(); g.add(A.root); return { g, head: group(g, 0.75, 1.1, 0), legs: [0, 1, 2, 3].map(() => group(g)), A }; }
   const g = new THREE.Group();
   const spots = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 30 + Math.random() * 40, 20 + Math.random() * 30, Math.random() * 3, 0, 7); c.fill(); } });
@@ -229,7 +229,7 @@ function ufo(X) {
   // 乳牛
   const cows = [[3.2, 0.6, -0.8], [-2.8, -1.4, 0.4], [5.5, -2.0, 2.6]].map(([x, z, ry]) => { const c = makeCow(); c.g.position.set(x, 0, z); c.g.rotation.y = ry; S.add(c.g); return c; });
   // 黃昏版：被吸走的是一隻母雞（模型沒載入就還是吸乳牛）
-  const HEN = V === 2 ? makeActor('chicken', { height: 0.8 }) : null;
+  const HEN = V === 2 ? makeActor('hen', { height: 0.95 }) || makeActor('chicken', { height: 0.8 }) : null;
   if (HEN) { cows[0].g.position.x = 4.6; const g = new THREE.Group(); g.add(HEN.root); g.position.set(2.6, 0, 0.9); g.rotation.y = -0.5; S.add(g); }
   const star = HEN ? { g: HEN.root.parent, head: group(HEN.root.parent, 0, 0.6, 0), legs: [], A: HEN, hen: true } : cows[0];
   // 跳舞版：地上的外星人（光束送下來）
@@ -581,14 +581,13 @@ function octopus(X) {
   for (let i = 0; i < 8; i++) { const r = mesh(new THREE.DodecahedronGeometry(R.range(0.6, 1.4)), mat('#5a6a70', { r: 0.9, flat: true }), R.range(-10, 10), 0.2, R.range(-12, -4), S); r.scale.y = 0.6; }
   const weeds = Array.from({ length: 12 }, (_, i) => { const x = (i < 6 ? -1 : 1) * R.range(3, 7), z = R.range(-6, 1), segs = []; let parent = group(S, x, 0, z); for (let j = 0; j < 8; j++) { const s2 = group(parent, 0, j ? 0.35 : 0, 0); mesh(capsule(0.05, 0.3, 4, 6), mat('#2f9a5a', { r: 0.7 }), 0, 0.17, 0, s2, false); segs.push(s2); parent = s2; } return { segs, ph: R() * 6 }; });
   // 魚群
-  // CC0 魚模型烤成靜態網格後大量複製（每個部位一個 InstancedMesh，身體依每條魚上色）；沒有模型就用圓錐
+  // CC0 魚模型烤成靜態網格後大量複製（小丑魚保留原本的花紋）；沒有模型就用圓錐，依每條魚上色
   const fishN = 40, fdat = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
-  const fParts = bakeParts('fish', { length: 0.36, yaw: Math.PI / 2 });
+  const fParts = bakeParts('clownschool', { length: 0.4, yaw: Math.PI / 2 });
   const fishes = fParts ? fParts.map(p => {
-    if (p.name === 'Fish_Main' && !p.white) { p.white = p.material.clone(); p.white.color.set('#ffffff'); }
-    const im = new THREE.InstancedMesh(p.geometry, p.name === 'Fish_Main' ? p.white : p.material, fishN); im.userData.keepRes = true; im.userData.body = p.name === 'Fish_Main'; return im;
+    const im = new THREE.InstancedMesh(p.geometry, p.material, fishN); im.userData.keepRes = true; return im;
   }) : (() => { const g = new THREE.ConeGeometry(0.07, 0.3, 6); g.rotateZ(-Math.PI / 2); const im = new THREE.InstancedMesh(g, mat('#ffffff', { r: 0.3, cc: 1, m: 0.3 }), fishN); im.userData.body = true; return [im]; })();
-  const fishY = fParts ? -0.18 : 0;
+  const fishY = fParts ? -0.12 : 0;
   for (let i = 0; i < fishN; i++) { fdat.push({ r: R.range(5, 7), y: R.range(2.5, 4.5), ph: R() * TAU, sp: R.range(0.25, 0.32) });   // 繞著章魚後方游，不會穿過章魚與牌子
     const c = new THREE.Color(R.pick(['#ffd34d', '#4ad0ff', '#ff8a5a'])); fishes.forEach(im => { if (im.userData.body) im.setColorAt(i, c); }); }
   fishes.forEach(im => S.add(im));

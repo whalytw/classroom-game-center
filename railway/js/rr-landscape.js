@@ -1,14 +1,15 @@
 /* 礦車競速 — 地球路段的豐富地景
    原版的樹石房子只有老師設定的「場景物件數」那麼多（預設 1000 個攤在十幾公里上，看起來很空），加多又會卡。
-   這裡另外鋪一層低多邊形的樹林、灌木、花海、石頭、牛羊、柵欄、電線桿，把同一塊 160 公尺方格裡的東西全部「烘」成一個模型，
+   這裡另外鋪一層低多邊形的樹林、灌木、花海、石頭、柵欄、電線桿，把同一塊 160 公尺方格裡的東西全部「烘」成一個模型，
    所以不管幾棵樹，每格只要畫一到兩次。天上另有熱氣球（Meshy 模型，見 rr-balloons.js）、鳥群，田園有會轉的風車。
-   除了熱氣球，全部由程式產生；同一張地圖（種子）每台平板長得一樣。 */
+   路邊的動物是 21 種模型（rr-land-animals.js），載不到才用這裡程式產生的五種。除了熱氣球和動物，全部由程式產生；同一張地圖（種子）每台平板長得一樣。 */
 import * as THREE from 'three';
 import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr33';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr34';
+import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr34';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -133,7 +134,7 @@ function protos() {
   make('pole', p => p.tube(0, 0, 0, .15, .11, 6.4, 5, rgb('#8a6b4b')).box(0, 5.7, 0, 1.9, .14, .14, rgb('#7a5c3f')).box(.8, 5.86, 0, .1, .2, .1, rgb('#dfe9ee')).box(-.8, 5.86, 0, .1, .2, .1, rgb('#dfe9ee')));
   make('tower', p => p.tube(0, 0, 0, 2.6, 1.6, 9, 8, rgb('#f1e7d3'), 0, 0, rgb('#fff8ea')).tube(0, 9, 0, 2, 0, 2.4, 8, rgb('#c0573f'))
     .box(0, 1, 2.35, 1.1, 2, .3, rgb('#7a4f33')).box(0, 5, 1.95, .7, .9, .3, rgb('#5a86a8')).tube(0, 8, 1.4, .3, .3, .5, 5, rgb('#7a4f33')));
-  /* 動物 */
+  /* 動物（模型沒載到時的備用） */
   const legs = (p, x, z, h, w, c) => { for (const a of [-1, 1]) for (const b of [-1, 1]) p.box(a * x, h / 2, b * z, w, h, w, c); };
   make('sheep', p => { legs(p, .2, .34, .5, .11, rgb('#4a4038')); p.blob(0, .82, 0, .48, .44, .72, rgb('#fbf6ea'), 0, 0, .1, 17).blob(0, .98, .82, .2, .24, .28, rgb('#4a4038'), 0, .25, .05, 18); });
   make('cow', p => {
@@ -159,31 +160,34 @@ function protos() {
 const GREEN = ['#5f9a3c', '#6fae45', '#4f8a3a', '#83b84e'], DEEP = ['#3f7d42', '#4c8c48', '#356f3f'], AUTUMN = ['#e08a34', '#d9582f', '#efb83a'], BLOSSOM = ['#ffb3cf', '#ff9cc2', '#ffd7e6'];
 const FLOWER = ['#ff5f8a', '#ffd23c', '#ff8a3c', '#b06bff', '#ffffff', '#4aa8ff', '#ff4d4d'];
 const LAND = {
-  Forest: { woods: .72, animals: ['deer'],
+  Forest: { woods: .72, animals: ['RedDeer', 'Deer', 'Bear', 'Fox', 'Moose', 'Wolf'],
     trees: [['round', 4, ...GREEN], ['pine', 4, ...DEEP], ['bushy', 3, ...GREEN], ['round', .8, ...AUTUMN]],
     low: [['shrub', 4, ...GREEN], ['berry', 1.5, '#ff5d5d', '#ff8fb0'], ['flowers', 2, ...FLOWER], ['tuft', 2, '#8fbf58'], ['rock', 1, '#b9c2a6']] },
-  Hills: { woods: .42, animals: ['sheep', 'deer'],
+  Hills: { woods: .42, animals: ['Sheep', 'Deer', 'Sheep', 'Fox'],
     trees: [['round', 2, ...GREEN], ['pine', 3, ...DEEP], ['bushy', 2, ...GREEN, ...AUTUMN]],
     low: [['shrub', 3, ...GREEN], ['flowers', 4, ...FLOWER], ['tuft', 2, '#9cc45c'], ['rock', 2, '#c9c4b2'], ['boulder', .8, '#c9c4b2']] },
-  Pastoral: { woods: .34, animals: ['cow', 'sheep'],
+  Pastoral: { woods: .34, animals: ['Cow', 'Sheep', 'Horse', 'Pig', 'Donkey', 'Chicken', 'Cow'],
     trees: [['round', 3, ...GREEN], ['bushy', 2, ...GREEN], ['poplar', 1.5, '#6fa03e', '#87b34a']],
     low: [['flowers', 6, ...FLOWER], ['shrub', 2, ...GREEN], ['tuft', 2, '#a9cb62'], ['hay', .5], ['rock', .4, '#cfc8b4']] },
-  Rural: { woods: .36, animals: ['cow', 'sheep'],
+  Rural: { woods: .36, animals: ['Cow', 'Sheep', 'Horse', 'Pig', 'Donkey', 'Chicken', 'Chicken'],
     trees: [['round', 2, ...GREEN], ['bushy', 2, ...BLOSSOM], ['round', 1.6, ...AUTUMN], ['poplar', 1, '#7fae48']],
     low: [['flowers', 5, ...FLOWER], ['shrub', 2.5, ...GREEN], ['berry', 1.5, '#ff8fb0', '#ffd23c'], ['hay', .5], ['tuft', 1.5, '#a5c663']] },
-  Lakeside: { woods: .4, animals: ['deer', 'sheep'],
+  Lakeside: { woods: .4, animals: ['Duck', 'Swan', 'Capybara', 'Deer', 'Duck', 'Sheep'],
     trees: [['round', 3, '#8cc26a', '#74b356', '#a4cf74'], ['poplar', 2, '#6fa84e', '#8fbf5a'], ['bushy', 1, ...BLOSSOM]],
     low: [['flowers', 5, '#ffffff', '#7ec3ff', '#ffb3cf', '#ffe066'], ['reed', 3, '#a9c46a', '#c9c06a'], ['shrub', 2.5, ...GREEN], ['rock', 1, '#b7bdb4']] },
-  Desert: { woods: .3, animals: ['camel'],
+  Desert: { woods: .3, animals: ['Camel'],
     trees: [['cactus', 5, '#5f9a5a', '#74a85c', '#4d8a55'], ['palm', 1.6, '#6fae4a', '#87bd55']],
     low: [['rock', 3, '#e0b27c', '#d39a66'], ['tuft', 3, '#c9ae5a', '#b9a04e'], ['shrub', 1.5, '#a3a35a', '#b7a25c'], ['boulder', 1.2, '#e0a878', '#cf9468'], ['flowers', 1.2, '#ff7aa8', '#ffd23c']] },
-  Snow: { woods: .5, animals: ['penguin', 'deer'],
+  Snow: { woods: .5, animals: ['Penguin', 'Reindeer', 'PolarBear', 'Seal', 'ArcticWolf', 'Penguin'],
     trees: [['snowpine', 6, '#4f8a6e', '#3f7a66', '#5c957c'], ['pine', 1.2, '#5a9280']],
     low: [['drift', 3], ['snowrock', 2, '#c4d2de'], ['shrub', 1.2, '#cfe0e6', '#e6f0f4'], ['berry', .7, '#ff5d5d']] },
   Volcano: { woods: .26, animals: [],
     trees: [['snag', 4], ['round', .8, '#8a7a3e', '#a4632f']],
     low: [['rock', 4, '#6d6560', '#857669'], ['boulder', 2, '#6d6560', '#7d6e62'], ['ember', 1.6], ['tuft', 1.5, '#9a8a4a', '#b0743a']] }
 };
+
+/* 模型載不到時，用哪一種程式產生的動物代替 */
+const SPARE = { Sheep: 'sheep', Pig: 'sheep', Chicken: 'penguin', Duck: 'penguin', Swan: 'penguin', Penguin: 'penguin', Capybara: 'sheep', Seal: 'sheep', RedDeer: 'deer', Deer: 'deer', Reindeer: 'deer', Moose: 'deer', Fox: 'deer', Wolf: 'deer', ArcticWolf: 'sheep', Camel: 'camel' };
 
 function choose(rows, random) {
   let r = random() * rows.reduce((a, x) => a + x[1], 0);
@@ -252,16 +256,31 @@ async function plan(world, random, pause) {
       }
     }
   }
-  /* 2. 動物群 */
-  for (let s = 60; s < route.length; s += 105) {
-    const a = route.sample(s + random() * 70), side = random() < .5 ? -1 : 1, off = side * (14 + random() * 26), x = a.x + a.nx * off, z = a.z + a.nz * off, L = biome(x, z);
-    if (!L.animals.length || free(x, z, 3, 9) === null) continue;
-    const kind = L.animals[Math.floor(random() * L.animals.length)], count = 3 + Math.floor(random() * 5), face = random() * TAU;
-    for (let k = 0; k < count; k++) {
-      const u = x + (random() - .5) * 13, v = z + (random() - .5) * 13;
-      if (free(u, v, .8, 7) !== null) put(kind, u, v, 1.15 + random() * .3, kind === 'cow' && random() < .4 ? '#c98a56' : '#f6efe4', { yaw: face + (random() - .5) * 2.4 });
+  /* 2. 動物群：同一地形的種類輪流出現；大隻的站遠一點，雞鴨狐狸靠近軌道 */
+  const herds = [], turn = {};
+  for (let s = 60; s < route.length; s += 95) {
+    const at = s + random() * 60, side = random() < .5 ? -1 : 1, far = random(), dice = random(), face = random() * TAU, a = route.sample(at % route.length);
+    const land = world.chooseBiomeAt(a.x + a.nx * side * 18, a.z + a.nz * side * 18, random), L = LAND[land] || LAND.Forest;
+    if (!L.animals.length) continue;
+    turn[land] ??= Math.floor(random() * L.animals.length);
+    const kind = L.animals[turn[land] % L.animals.length], K = LAND_KINDS[kind], off = side * (K.off[0] + far * (K.off[1] - K.off[0])), x = a.x + a.nx * off, z = a.z + a.nz * off, r = K.size[2] / 2;
+    if (free(x, z, r + .5, 6.5) === null) continue;
+    turn[land]++;
+    const count = K.n[0] + Math.floor(dice * (K.n[1] - K.n[0] + 1)), wide = K.gap * (1.1 + Math.sqrt(count) * .75), list = [];
+    for (let k = 0; k < count * 5 && list.length < count; k++) {
+      const c = random() * TAU, w = Math.sqrt(random()) * wide, u = x + Math.cos(c) * w, v = z + Math.sin(c) * w;
+      const d = free(u, v, r, 5.5);
+      if (d === null || list.some(o => Math.hypot(o.x - u, o.z - v) < K.gap)) continue;
+      if (Math.abs(d - 8.6) < r + .4 && (world.biomeWeight('Pastoral', u, v) || 0) + (world.biomeWeight('Rural', u, v) || 0) > .5) continue;   // 木柵欄的位置
+      list.push({ x: u, y: world.groundHeight(u, v) - .03, z: v, s: .9 + random() * .22, yaw: face + (random() - .5) * 2.6 });
     }
+    if (list.length && list.every(o => Number.isFinite(o.y))) herds.push({ kind, x, z, list });
   }
+  // 動物站的地方把樹、灌木、石頭拿掉（花草留著）
+  const cells = new Map(), cell = v => Math.floor(v / 12);
+  for (const h of herds) for (const o of h.list) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const k = `${cell(o.x) + i},${cell(o.z) + j}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push([o.x, o.z, LAND_KINDS[h.kind].size[2] / 2]); }
+  const clear = out.filter(o => o.id === 'flowers' || o.id === 'tuft' || !cells.get(`${cell(o.x)},${cell(o.z)}`)?.some(a => Math.hypot(o.x - a[0], o.z - a[1]) < a[2] + (SMALL.has(o.id) ? .7 : 1.6)));
+  out.length = 0; for (const o of clear) out.push(o);
   /* 3. 田園、鄉村的木柵欄：一段一段貼著軌道 */
   for (let s = 0; s < route.length; s += 4) {
     if (landNoise(s / 90 + 5, 2.5) < .56) continue;
@@ -297,7 +316,7 @@ async function plan(world, random, pause) {
     mills.push({ x: x + Math.sin(yaw) * 2.6, y: world.groundHeight(x, z) + 8.2 * 1.35, z: z + Math.cos(yaw) * 2.6, yaw, spin: .5 + random() * .4 });
     break;
   }
-  return { list: out, wires, mills };
+  return { list: out, wires, mills, herds };
 }
 
 /* ---------- 烘成一格一個模型 ---------- */
@@ -344,12 +363,6 @@ function dressMaterial(clock) {
   return m;
 }
 
-/* 生物圖鑑（檢視工具）用：單獨一隻路邊的動物，形狀、顏色、擺動都和遊戲裡一樣 */
-let bestiaryProtos = null;
-export function landAnimal(kind, own, clock, tint = '#f6efe4') {
-  bestiaryProtos ??= protos();
-  return [own(bake([{ id: kind, x: 0, y: .06, z: 0, yaw: 0, scale: 1, sy: 1, tint: rgb(tint) }], bestiaryProtos)), own(dressMaterial(clock))];
-}
 const BIRD_FLAP = 'b.y += abs(b.x) * .75 * sin(dressTime * 7. + bi * 1.9);', BIRD_SHAPE = [0, 0, .5, 0, 0, -.45, -1.3, 0, -.1, 0, 0, .5, 1.3, 0, -.1, 0, 0, -.45];
 /* 一隻在原地拍翅膀的飛雁 */
 export function landBird(own, clock) {
@@ -443,7 +456,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
   richGround(world, own);
   const planned = await plan(world, random, pause);
   if (!planned) return;
-  const { list, wires, mills } = planned, height = (x, z) => world.groundHeight(x, z), bins = new Map();
+  const { list, wires, mills, herds } = planned, height = (x, z) => world.groundHeight(x, z), bins = new Map();
   for (const o of list) {
     if (!Number.isFinite(o.y)) continue;
     if (o.flat) { o.gx = (height(o.x + .8, o.z) - height(o.x - .8, o.z)) / 1.6 || 0; o.gz = (height(o.x, o.z + .8) - height(o.x, o.z - .8)) / 1.6 || 0; }
@@ -452,6 +465,16 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     bins.get(key)[SMALL.has(o.id) ? 1 : 0].push(o);
   }
   const mat = own(dressMaterial(clock)), cells = [];
+  // 路邊的動物：模型晚到就晚一點出現；真的載不到才用程式產生的
+  let animals = null;
+  const arrive = loadLandAnimals(world.store).then(model => {
+    if (world.disposed) return;
+    if (model) { animals = placeHerds(world, model, herds, own, clock); return; }
+    for (const h of herds) {
+      const m = new THREE.Mesh(own(bake(h.list.map(o => ({ id: SPARE[h.kind] || 'cow', x: o.x, y: o.y + .06, z: o.z, yaw: o.yaw, scale: o.s * 1.25, sy: 1, tint: rgb('#f6efe4') })), P)), mat); m.name = 'herd:' + h.kind;
+      world.group.add(m); m.updateMatrixWorld(true); world.cullGroups.push({ group: m, x: h.x, z: h.z, radius: 14, kind: 'dress' });
+    }
+  }).catch(e => console.warn('路邊動物沒有放好', e));
   let n = 0;
   for (const [key, [big, small]] of bins) {
     const [cx, cz] = key.split(',').map(v => (Number(v) + .5) * CELL), group = new THREE.Group(); group.name = 'dress:' + key;
@@ -467,6 +490,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     const line = new THREE.LineSegments(g, own(new THREE.LineBasicMaterial({ color: '#4c4a48' }))); line.name = 'Wires'; line.frustumCulled = false; world.group.add(line);
   }
   world.group.add(flocks(world, own, clock, random));
+  await Promise.race([arrive, new Promise(r => setTimeout(r, 2500))]);
   // 六款熱氣球（Meshy 模型，見 rr-balloons.js）輪流出現，第一顆在起點前方；模型還沒載好就用程式產生的
   const balloonModel = await Promise.race([loadBalloons(world.store), new Promise(r => setTimeout(r, 1500, null))]);
   const nb = clamp(Math.round(world.route.length / 1100), balloonModel ? 6 : 4, 12), sky = [], COL = ['#ff5a5a', '#ffb52e', '#4aa8ff', '#66cc66', '#c06bff', '#ff7ab8'];
@@ -483,7 +507,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pv = new THREE.Vector3(), sv = new THREE.Vector3();
   const place = (mesh, k, x, y, z, yaw, roll, s) => mesh.setMatrixAt(k, m4.compose(pv.set(x, y, z), q.setFromEuler(e.set(0, yaw, roll)), sv.setScalar(s)));
   world.dressing = {
-    count: list.length,
+    count: list.length, herds, get animals() { return animals; },
     update(t) {
       clock.value = t;
       fleet?.update(t);
@@ -494,6 +518,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     },
     /* 小東西（花草、灌木、羊）只畫近的格子 */
     visibility(camera, detail = 1) {
+      animals?.visibility(camera, detail);
       const far = 175 * detail + CELL * .55;
       for (const c of cells) if (c.small) c.small.visible = Math.hypot(camera.position.x - c.x, camera.position.z - c.z) < far;
     }

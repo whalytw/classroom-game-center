@@ -81,6 +81,44 @@
 |---|---|---|
 | Salmon、BlueTang、Clown | Fish1、Fish2、Fish3 | 軌道旁的魚群 |
 | Manta | Manta ray | 軌道上方與兩旁的魟魚 |
-| Shark、Dolphin、Whale | Shark、Dolphin、Whale | 遠方的鯊魚、海豚、鯨魚 |
+| Shark | Shark | 遠方的鯊魚群 |
+| Dolphin、Whale | Dolphin、Whale | 2026-12-23 起改用 sea-animals.glb 的虎鯨、座頭鯨；檔案裡還留著，不再顯示 |
 
 原始檔、授權紀錄與製作腳本保存在作者本機素材庫（03_Animals 的 Grab3D_Creatures/Aquatic、Quaternius_AnimatedFishBundle_202207）。
+
+## 路邊的動物與深海的大型動物
+
+下列 **Grab3D**（https://grab3d.com/ ）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；2026-12-23 由本專案作者下載，破洞修補、減面、貼圖合併由本專案製作，走動、吃草、游泳的動作由程式產生（js/rr-land-animals.js、js/rr-reef.js）。
+
+`land-animals.glb`：21 種，每種有近看（約 2,300 面）與遠看（約 480 面）兩版。`sea-animals.glb`：5 種，近看約 3,000 面、遠看約 700 面。
+
+| 檔案（節點） | 模型 | 使用位置 | 來源 |
+|---|---|---|---|
+| land-animals.glb（Cow） | 荷蘭乳牛 | 田園、鄉村的路邊 | https://grab3d.com/models/animals/cow/ |
+| land-animals.glb（Sheep） | 黑面綿羊 | 丘陵、田園、鄉村的路邊 | https://grab3d.com/models/animals/sheep/ |
+| land-animals.glb（RedDeer） | 紅鹿 | 森林的路邊 | https://grab3d.com/models/animals/red-deer-stag/ |
+| land-animals.glb（Deer） | 白尾鹿 | 森林、丘陵、湖畔的路邊 | https://grab3d.com/models/animals/deer/ |
+| land-animals.glb（Reindeer） | 馴鹿 | 雪地的路邊 | https://grab3d.com/models/animals/reindeer/ |
+| land-animals.glb（Camel） | 單峰駱駝 | 沙漠的路邊 | https://grab3d.com/models/animals/dromedary-camel/ |
+| land-animals.glb（Penguin） | 皇帝企鵝 | 雪地的路邊 | https://grab3d.com/models/animals/penguin/ |
+| land-animals.glb（Horse） | 棕馬 | 田園、鄉村的路邊 | https://grab3d.com/models/animals/horse/ |
+| land-animals.glb（Pig） | 豬 | 田園、鄉村的路邊 | https://grab3d.com/models/animals/pig/ |
+| land-animals.glb（Donkey） | 驢 | 田園、鄉村的路邊 | https://grab3d.com/models/animals/donkey/ |
+| land-animals.glb（Chicken） | 紅棕母雞 | 田園、鄉村的路邊 | https://grab3d.com/models/animals/chicken/ |
+| land-animals.glb（Bear） | 棕熊 | 森林的路邊 | https://grab3d.com/models/animals/bear/ |
+| land-animals.glb（Fox） | 赤狐 | 森林、丘陵的路邊 | https://grab3d.com/models/animals/fox/ |
+| land-animals.glb（Moose） | 駝鹿 | 森林的路邊 | https://grab3d.com/models/animals/moose/ |
+| land-animals.glb（Wolf） | 灰狼 | 森林的路邊 | https://grab3d.com/models/animals/wolf/ |
+| land-animals.glb（Duck） | 綠頭鴨 | 湖畔的路邊 | https://grab3d.com/models/animals/duck/ |
+| land-animals.glb（Swan） | 疣鼻天鵝 | 湖畔的路邊 | https://grab3d.com/models/animals/swan/ |
+| land-animals.glb（Capybara） | 水豚 | 湖畔的路邊 | https://grab3d.com/models/animals/capybara/ |
+| land-animals.glb（PolarBear） | 北極熊 | 雪地的路邊 | https://grab3d.com/models/animals/polar-bear/ |
+| land-animals.glb（Seal） | 港海豹 | 雪地的路邊 | https://grab3d.com/models/animals/seal/ |
+| land-animals.glb（ArcticWolf） | 北極狼 | 雪地的路邊 | https://grab3d.com/models/animals/arctic-wolf/ |
+| sea-animals.glb（Humpback） | 座頭鯨 | 異次元「深海」的遠方 | https://grab3d.com/models/animals/humpback-whale/ |
+| sea-animals.glb（Orca） | 虎鯨 | 異次元「深海」的遠方 | https://grab3d.com/models/animals/orca/ |
+| sea-animals.glb（Lobster） | 藍龍蝦 | 異次元「深海」的海床 | https://grab3d.com/models/animals/lobster/ |
+| sea-animals.glb（Octopus） | 章魚 | 異次元「深海」的海床 | https://grab3d.com/models/animals/octopus/ |
+| sea-animals.glb（Jellyfish） | 紅水母 | 異次元「深海」的大型水母 | https://grab3d.com/models/animals/jellyfish/ |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（03_Animals 的 Grab3D_AnimalsLowPoly_202612）。

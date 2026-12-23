@@ -3,20 +3,21 @@
    形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、rr-sealife.js、rr-dinosaurs.js、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr33';
+import { VEHICLES } from './rr-scene.js?v=rr34';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr33';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr33';
-import { SEA_PACK_ID, PACK, packLook } from './rr-reef.js?v=rr33';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr33';
-import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr33';
-import { skyBird } from './rr-sky.js?v=rr33';
-import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr33';
-import { landAnimal, landBird } from './rr-landscape.js?v=rr33';
-import { makeWhale } from './rr-whale.js?v=rr33';
-import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr33';
-import { skeletonView } from './rr-skeleton.js?v=rr33';
-import { emojiTexture } from './rr-items.js?v=rr33';
+import { instanced } from './rr-rift-kit.js?v=rr34';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr34';
+import { SEA_PACK_ID, PACK, packLook, FLOOR_KINDS, SEA_ANIMALS_ID } from './rr-reef.js?v=rr34';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr34';
+import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr34';
+import { skyBird } from './rr-sky.js?v=rr34';
+import { islandBeast, phoenixParts } from './rr-sky-isles.js?v=rr34';
+import { landBird } from './rr-landscape.js?v=rr34';
+import { LAND_ANIMALS_ID, LAND_KINDS, landLook } from './rr-land-animals.js?v=rr34';
+import { makeWhale } from './rr-whale.js?v=rr34';
+import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr34';
+import { skeletonView } from './rr-skeleton.js?v=rr34';
+import { emojiTexture } from './rr-items.js?v=rr34';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {
@@ -32,23 +33,25 @@ const MADE = '程式產生', KENNEY = 'Kenney「Cube Pets」（CC0）', MESHY = 
 const DRAGON_LOOPS = ['Idle', 'Walk', 'Charge', 'Fly', 'FlyFast', 'Glide', 'Dive', 'Hover', 'Sleep'], DRAGON_PACE = { Fly: 14, FlyFast: 30, Glide: 14, FlyFire: 14, Dive: 25, Walk: 5.6, Charge: 30 };   // 地面格線往後退的速度（公尺／秒）
 const noise = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };   // 固定的亂數 -1～1
 const flock = (n, dx, dy, dz) => Array.from({ length: n }, (_, i) => [i ? noise(i, 1) * dx : 0, i ? noise(i, 2) * dy : 0, i ? noise(i, 3) * dz : 0]);
-const herd = n => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 2.6 * Math.sqrt(i); return [Math.cos(a) * r, 0, Math.sin(a) * r * 1.2]; });   // 站在地上的一群：彼此不重疊
+const herd = (n, gap = 2.6) => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = gap * Math.sqrt(i); return [Math.cos(a) * r, 0, Math.sin(a) * r * 1.2]; });   // 站在地上的一群：彼此不重疊
 const bob = (up, rate, pitch, side = 0) => t => ({ y: up * Math.sin(t * rate), x: side * Math.sin(t * .5), pitch: pitch * Math.cos(t * rate) });
 
 /* s：遊戲裡的縮放範圍；axis：長度量哪個方向（z 頭到尾、y 高度、max 最長邊）；pace：前進速度（公尺／秒，用地面格線往後退表示）
    parts(ctx)：[[形狀, 材質], …]；crowd：一群的排法；move(t)：遊戲裡身體的起伏；load：要先下載的模型 */
-const land = (code, kind, name, what, s, where, group, axis) => ({ code, id: kind, scene: 'earth', name, what, s, where, axis, from: MADE, action: '站在路邊，頭和身體輕輕擺動（不會走路）', parts: c => [landAnimal(kind, c.own, c.clock)], crowd: herd(group) });
+const land = (code, kind, name, where, axis) => { const K = LAND_KINDS[kind]; return { code, id: kind.toLowerCase(), scene: 'earth', name, what: K.name, s: [.9, 1.12], load: LAND_ANIMALS_ID, where: `${where}的軌道旁，${K.n[0]}～${K.n[1]} 隻一群`, axis, from: GRAB3D + '＋破損修復', action: K.up ? '站在路邊，身體左右輕晃（不會走路）' : '站在路邊，轉頭張望、低頭、甩尾巴（不會走路）', parts: c => [landLook(c.model(LAND_ANIMALS_ID), kind, c.own, c.clock)], crowd: herd(K.n[1], K.gap) }; };
 const beast = (code, node, name, what, s, count) => ({ code, id: node.toLowerCase(), scene: 'sky', name, what, s, load: ISLES, from: GRAB3D, where: `浮空島的軌道旁，3 公里路線約 ${count} 隻`, action: '站在原地呼吸、輕輕擺動（不會走路）', parts: c => islandBeast(c.model(ISLES), node, c.own, c.clock) });
 /* 沒有骨架、腳步寫在頂點程式裡的恐龍：gait 是每一隻的腳步（圖鑑裡一直走） */
 const dinoBeast = (code, kind, name, s, group, crowd) => ({ code, id: kind.toLowerCase(), scene: 'dino', name, what: HERD_KINDS[kind].name, s, load: HERD_ID, from: GRAB3D, where: `軌道旁的地上，${group}，走走停停`, action: '邁步、尾巴和頭輕輕擺動', pace: HERD_KINDS[kind].pace * 1.4, crowd, stride: HERD_KINDS[kind], parts: c => herdLook(c.model(HERD_ID), kind, c.own, c.clock) });
 /* 深海成群的魚（rr-reef.js）：大小、隻數、排開的範圍都和遊戲相同 */
-const school = (code, id, kind, name, what, where, action, axis) => ({ code, id, scene: 'deepsea', name, what, s: PACK[kind].scale, axis, load: SEA_PACK_ID, from: QUATERNIUS, where, action, pace: PACK[kind].speed, fly: true, parts: c => [packLook(c.model(SEA_PACK_ID), kind, c.own, c.clock)], crowd: flock(PACK[kind].group, ...PACK[kind].spread) });
+const school = (code, id, kind, name, what, where, action, axis) => ({ code, id, scene: 'deepsea', name, what, s: PACK[kind].scale, axis, load: PACK[kind].from || SEA_PACK_ID, from: PACK[kind].from ? GRAB3D + '＋破損檢查' : QUATERNIUS, where, action, pace: PACK[kind].speed, fly: true, parts: c => [packLook(c.model(PACK[kind].from || SEA_PACK_ID), kind, c.own, c.clock)], crowd: flock(PACK[kind].group, ...PACK[kind].spread) });
+/* 站在海床上的動物（rr-reef.js 的 FLOOR_KINDS） */
+const seabed = (code, kind, name, what, s, where, action) => ({ code, id: kind.toLowerCase(), scene: 'deepsea', name, what, s, axis: 'max', load: SEA_ANIMALS_ID, from: GRAB3D + '＋破損檢查', where, action, parts: c => [packLook(c.model(SEA_ANIMALS_ID), kind, c.own, c.clock)] });
 export const BEASTS = [
-  land('地表-01', 'sheep', '棉雲綿羊', '綿羊', [1.15, 1.45], '丘陵、田園、鄉村、湖畔的軌道旁，3～7 隻一群', 5),
-  land('地表-02', 'cow', '花斑乳牛', '乳牛', [1.15, 1.45], '田園、鄉村的軌道旁，3～7 隻一群（有白、棕兩色）', 5),
-  land('地表-03', 'deer', '林間長角鹿', '鹿', [1.15, 1.45], '森林、丘陵、湖畔、雪地的軌道旁，3～7 隻一群', 5),
-  land('地表-04', 'camel', '沙漠單峰駝', '駱駝', [1.15, 1.45], '沙漠的軌道旁，3～7 隻一群', 5),
-  land('地表-05', 'penguin', '雪地小企鵝', '企鵝', [1.15, 1.45], '雪地的軌道旁，3～7 隻一群', 6, 'y'),
+  land('地表-01', 'Sheep', '黑面綿羊', '丘陵、田園、鄉村、湖畔'),
+  land('地表-02', 'Cow', '花斑乳牛', '田園、鄉村'),
+  land('地表-03', 'RedDeer', '林間長角鹿', '森林'),
+  land('地表-04', 'Camel', '沙漠單峰駝', '沙漠'),
+  land('地表-05', 'Penguin', '雪地皇帝企鵝', '雪地', 'y'),
   { code: '地表-06', id: 'geese', scene: 'earth', name: '人字飛雁', what: '鳥', s: [1, 1], from: MADE, where: '天空，整張地圖 9 群、每群 9 隻，排成人字形繞圈飛', action: '拍翅膀', pace: 7, fly: true,
     parts: c => [landBird(c.own, c.clock)], crowd: Array.from({ length: 9 }, (_, i) => { const row = Math.floor((i + 1) / 2); return [(i % 2 * 2 - 1) * row * 2.2, i % 3 * .7, -row * 2.6]; }) },
   { code: '地表-07', id: 'eagle', scene: 'earth', name: '搶卡老鷹', what: '鳥（老鷹卡）', s: [1, 1], axis: 'max', from: '表情符號圖片 🦅（平面，不是立體模型）', where: '使用老鷹卡時，俯衝到對手車上叼走卡片', action: '拍翅膀（整張圖上下壓扁）', fly: true, custom: 'eagle' },
@@ -76,8 +79,12 @@ export const BEASTS = [
   school('深海-13', 'clownschool', 'Clown', '橘白小丑魚群', '小丑魚（方塊風格）', '軌道旁成群繞圈，每群 14 條，3 公里路線約 7 群', '擺尾巴'),
   school('深海-14', 'manta', 'Manta', '飛毯魟魚', '鬼蝠魟', '軌道上方和兩旁，兩隻一起滑過，3 公里路線約 6 組', '兩片胸鰭像翅膀一樣上下拍'),
   school('深海-15', 'farshark', 'Shark', '遠方鯊影', '鯊魚', '離軌道 45 公尺以上的遠處，每群 4 隻，3 公里路線約 3 群', '擺尾巴'),
-  school('深海-16', 'fardolphin', 'Dolphin', '遠方海豚隊', '海豚', '離軌道 40 公尺以上的遠處，每群 7 隻，3 公里路線約 3 群', '尾鰭上下擺'),
-  school('深海-17', 'farwhale', 'Whale', '遠方鯨影', '鯨魚', '離軌道 80 公尺以上的高處，兩隻一起，3 公里路線約 2 組', '尾鰭緩緩上下擺'),
+  /* 深海-16（遠方海豚隊）已由 深海-18 虎鯨取代，編號不再使用 */
+  school('深海-17', 'farwhale', 'Humpback', '遠方座頭鯨', '座頭鯨', '離軌道 70 公尺以上的高處，兩隻一起，3 公里路線約 2～3 組', '尾鰭緩緩上下擺'),
+  school('深海-18', 'orca', 'Orca', '黑白虎鯨隊', '虎鯨', '離軌道 38 公尺以上的遠處，每群 5 隻，3 公里路線約 4 群', '尾鰭上下擺'),
+  school('深海-19', 'bigjelly', 'Jellyfish', '紅傘大水母', '水母', '軌道兩旁，單獨一隻慢慢漂，3 公里路線約 6 隻', '傘一張一縮、觸手飄動', 'y'),
+  seabed('深海-20', 'Lobster', '藍甲龍蝦', '龍蝦', [2.6, 11], '沉船的寶箱旁邊（小隻），和沉船前後的沙丘上（大隻）', '舉螯、拍尾巴（不會走路）'),
+  seabed('深海-21', 'Octopus', '寶船紅章魚', '章魚', [3, 12], '沉船的寶箱旁邊（小隻），和沉船前後的沙丘上（大隻）', '腕足起伏、身體呼吸（不會走路）'),
   { code: '恐龍-01', id: 'sauropod', scene: 'dino', name: '漫步長頸龍', what: '長頸龍', s: [1.1, 3.1], load: SAUROPOD_ID, from: MESHY + '＋自製動作', where: '軌道旁的地上，兩隻一組（一大一小）走走停停，3 公里路線約 10 隻', action: '走一段、停下來低頭吃草', pace: { Walk: 2 }, custom: 'actor', make: makeSauropod, loops: ['Idle', 'Walk'],
     clips: [['Walk', '慢步走', '遊戲中'], ['Graze', '低頭吃草', '遊戲中'], ['Idle', '站立張望', '遊戲中']] },
   { code: '恐龍-02', id: 'giant', scene: 'dino', name: '擎天雷龍', what: '雷龍（巨型標誌物）', s: [5, 5.4], load: BRONTO_ID, from: MESHY + '＋自製動作', where: '站在軌道旁的巨型標誌物，脖子跨在軌道上方，車子從牠脖子底下鑽過去（軌道多高，牠就長多大）；車子靠近時先仰頭長鳴，再低頭看', action: '仰頭長鳴、低頭探看', pace: { Walk: 8 }, custom: 'actor', make: makeBrontosaurus, loops: ['Idle', 'Walk'],
@@ -107,6 +114,26 @@ export const NO_BEASTS = {
 };
 const DRIVER_CLIPS = { idle: '待機', walk: '走路', run: '跑步', eat: '吃東西', dance: '跳舞', 'gesture-positive': '點頭', 'gesture-negative': '搖頭' };
 
+/* 後來加入的路邊動物：地表-08～31 是動物駕駛，所以從 32 開始 */
+const LAND_MORE = [
+  land('地表-32', 'Horse', '棗紅駿馬', '田園、鄉村'),
+  land('地表-33', 'Pig', '粉紅小豬', '田園、鄉村'),
+  land('地表-34', 'Donkey', '灰毛驢', '田園、鄉村'),
+  land('地表-35', 'Chicken', '紅羽母雞', '田園、鄉村', 'y'),
+  land('地表-36', 'Deer', '白尾鹿', '森林、丘陵、湖畔'),
+  land('地表-37', 'Bear', '森林棕熊', '森林'),
+  land('地表-38', 'Fox', '赤狐', '森林、丘陵'),
+  land('地表-39', 'Moose', '大角駝鹿', '森林'),
+  land('地表-40', 'Wolf', '灰狼群', '森林'),
+  land('地表-41', 'Duck', '綠頭鴨', '湖畔'),
+  land('地表-42', 'Swan', '白天鵝', '湖畔'),
+  land('地表-43', 'Capybara', '悠哉水豚', '湖畔'),
+  land('地表-44', 'Reindeer', '雪地馴鹿', '雪地'),
+  land('地表-45', 'PolarBear', '北極熊', '雪地'),
+  land('地表-46', 'Seal', '斑點海豹', '雪地'),
+  land('地表-47', 'ArcticWolf', '白毛北極狼', '雪地')
+];
+
 /* 展開成完整清單（動物駕駛從模型清單讀，固定照清單順序編號） */
 export function beastList(manifest) {
   const out = BEASTS.map(b => ({ ...b }));
@@ -115,7 +142,9 @@ export function beastList(manifest) {
     out.push({ code: '地表-' + String(i + 8).padStart(2, '0'), id: 'pet-' + id.split('_')[2].toLowerCase(), scene: 'earth', name: m.name, what: '動物駕駛', s: [1, 1], from: KENNEY, where: '站在礦車上，學生自己選（五個異次元也會跟著進去）；頒獎台也有', action: '站著不動（下面是模型內建、遊戲沒用到的動作）',
       custom: 'driver', asset: id, preview: m.preview, size: d.map(v => v * k), clips: [['static', '站姿', '遊戲中'], ...(m.animations || []).filter(a => DRIVER_CLIPS[a]).map(a => [a, DRIVER_CLIPS[a], '遊戲沒用到'])] });
   });
-  return out;
+  const last = out.length ? Math.max(...out.filter(b => b.custom === 'driver').map(b => +b.code.slice(3))) : 0;
+  if (last >= 32) console.warn('動物駕駛的編號和路邊動物重疊了');
+  return out.concat(LAND_MORE.map(b => ({ ...b })));
 }
 const beastLength = b => { const [x, y, z] = b.size || [0, 0, 0]; return b.axis === 'max' ? Math.max(x, y, z) : b.axis === 'y' ? y : z; };   // 縮放 1 時的長度
 export const beastRange = b => b.s.map(k => k * beastLength(b));

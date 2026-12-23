@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg15';
+import { THREE } from './bg-3d.js?v=bg16';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg15';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg15';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg15';
+} from './bg-3d-kit.js?v=bg16';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg16';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg16';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -316,11 +316,11 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
    ====================================================================== */
 function makeBull(kind = 'bull') {
   // 有 CC0 模型就用模型（面向 +x），沒有就用下面程式產生的公牛；kind = 'trex' 換成暴龍（Grab3D 寫實暴龍＋自製骨架，沒載到用 Quaternius 暴龍）
-  const A = kind === 'trex' ? (makeActor('grex', { length: 3.6, yaw: Math.PI / 2 }) || makeActor('trex', { length: 2.9, yaw: Math.PI / 2 })) : makeActor('bull', { length: 2.5, yaw: Math.PI / 2 });
+  const A = kind === 'trex' ? (makeActor('grex', { length: 3.6, yaw: Math.PI / 2 }) || makeActor('trex', { length: 2.9, yaw: Math.PI / 2 })) : makeActor('blackbull', { length: 2.5, yaw: Math.PI / 2 });
   if (A) {
     const b = new THREE.Group(); b.add(A.root);
     const head = group(b, 1.1, 1.25, 0), tail = group(b, -1.1, 1.2, 0), legs = [0, 1, 2, 3].map(() => group(b));
-    return { b, head, legs, tail, A };
+    return { b, head, legs, tail, A, skull: kind === 'trex' ? null : A.model.getObjectByName('Head') };   // skull：公牛撞暈會趴下，星星跟著真正的頭
   }
   const b = new THREE.Group(), hide = mat('#3a2216', { r: 0.6, cc: 0.1, sheen: '#7a5a40' }), dark = mat('#1c100a', { r: 0.7 });
   const body = mesh(capsule(0.55, 1.1, 8, 20), hide, 0, 1.05, 0, b); body.rotation.z = Math.PI / 2;
@@ -513,7 +513,7 @@ function bull(X) {
       B.tail.rotation.z = Math.sin(t * 9) * 0.5;
       if (crashed) { const u = seg(t, crashT, crashT + 0.5); B.b.rotation.x = 0; B.b.scale.set(1 - 0.25 * bell(seg(t, crashT, crashT + 0.25)), 1 + 0.15 * bell(seg(t, crashT, crashT + 0.25)), 1); B.head.rotation.x = Math.sin(t * 5) * 0.2 * u; }
       else B.b.scale.set(1, 1, 1);
-      stars.forEach((s, j) => { const on = crashed && t > crashT + 0.2; s.visible = on; const a = t * 4 + j * TAU / 3, hp = B.head.getWorldPosition(V3()); s.position.set(hp.x + Math.cos(a) * 0.55, hp.y + 0.6 + Math.sin(t * 6 + j) * 0.05, hp.z + Math.sin(a) * 0.55); s.quaternion.copy(cam.quaternion); });
+      stars.forEach((s, j) => { const on = crashed && t > crashT + 0.2; s.visible = on; const a = t * 4 + j * TAU / 3, hp = (B.skull || B.head).getWorldPosition(V3()); s.position.set(hp.x + Math.cos(a) * 0.55, hp.y + (B.skull ? 0.5 : 0.6) + Math.sin(t * 6 + j) * 0.05, hp.z + Math.sin(a) * 0.55); s.quaternion.copy(cam.quaternion); });
       // 紅布：平常輕飄，衝過時甩一圈露出背面號碼
       const sw = ease.inOut(seg(t, T0 - 0.12, T0 + 0.4)) * (1 - ease.inOut(seg(t, T0 + 1.2, T0 + 1.6)));
       const showN = clamp(times.findIndex(h => t < h + 1.4), 0, k - 1);

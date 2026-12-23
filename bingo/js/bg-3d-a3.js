@@ -1,12 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg15';
+import { THREE } from './bg-3d.js?v=bg16';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg15';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg15';
-import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg15';
+} from './bg-3d-kit.js?v=bg16';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg16';
+import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg16';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -233,13 +233,14 @@ const HATCH = {
   dino: c => makeActor('dino', { height: 0.95, tint: { Dino_Main: c } }), trex: () => makeActor('trex', { height: 1.0 }),
   chicken: () => makeActor('chicken', { height: 0.85 }), cat: () => makeActor('cat', { height: 0.78 }), panda: () => makeActor('panda', { height: 0.95 }),
   bunny: () => makeActor('bunny', { height: 0.95, tint: { 'Material.024': 'hide', 'Material.011': 'hide' } }), alien: () => makeActor('alien', { height: 0.9 }),
-  cow: () => makeActor('cow', { height: 0.75 }), fish: () => makeActor('fish', { height: 0.6 })
+  cow: () => makeActor('holstein', { height: 0.75 }), fish: () => makeActor('clownfish', { height: 0.5 }),
+  puppy: () => makeActor('puppy', { height: 0.8, pet: true }), kitten: () => makeActor('kitten', { height: 0.75, pet: true }), hamster: () => makeActor('hamster', { height: 0.6, pet: true }), redpanda: () => makeActor('redpanda', { height: 0.66, pet: true })
 };
 function makeHatchling(kind, color) {
   if (kind === 'dino') return makeBaby(color);
   const A = HATCH[kind]?.(color);
   if (!A) return makeBaby(color);
-  const g = new THREE.Group(); g.add(A.root);
+  const g = new THREE.Group(); g.add(A.root); A.root.position.y = Math.max(0, 0.85 - A.size.y);   // 矮的動物墊高（腳在蛋殼裡看不到），臉才不會被號碼球擋住
   return { g, head: group(g, 0, 0.72, 0.04), arms: [group(g), group(g)], A };
 }
 /* 恐龍蛋：上下兩半沿同一條「不均勻鋸齒」裂線分開。
@@ -293,7 +294,7 @@ function crackGlow(cl, eggR, R) {
 /* 演出變化：0 恐龍寶寶、1 動物大集合（每顆蛋孵出不同的動物）、2 暴龍蛋（孵出小暴龍跟著媽媽一起吼，火山爆發） */
 function dinoegg(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'dino'), last = times[k - 1], V = X.v;
-  const zoo = ['chicken', 'cat', 'bunny', 'panda', 'alien', 'cow', 'fish', 'dino'].sort(() => R() - 0.5);
+  const zoo = ['chicken', 'cat', 'bunny', 'panda', 'alien', 'cow', 'fish', 'dino', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
   const S = new THREE.Scene();
   sky(S, { top: '#3a6fb0', mid: '#ffb07a', bot: '#ffd9a0', sun: [-0.3, 0.12, -1], sunCol: '#ffcf8a' });
   S.fog = new THREE.Fog('#e8b58a', 18, 70);
@@ -473,7 +474,7 @@ function makePerformer(kind, n) {
   if (!A) return makeRabbit(n);
   const g = new THREE.Group(), body = group(g); body.add(A.root); body.scale.setScalar(1.2);
   const card = label(String(n), { w: 512, h: 512, bg: ['#ffffff', '#f0e8ff'], border: '#6a3ad0', bw: 26, radius: 70, fg: '#2a1a6a', size: 300, width: 0.48, lit: true });
-  card.position.set(0, 0.55, 0.42); g.add(card);
+  card.position.set(0, A.size.z > 0.75 ? 0.42 : 0.55, Math.max(0.42, A.size.z * 0.6 + 0.05)); g.add(card);   // 身體長的動物（乳牛、黃金鼠）牌子要再往前、往下
   return { g, head: group(g, 0, 0.8, 0), ears: [group(g), group(g)], A };
 }
 /* 撲克牌魔術：帽子裡飛出旋轉的大撲克牌，正面寫號碼 */
@@ -489,7 +490,7 @@ function makePlayCard(n, R) {
 /* 演出變化：0 兔子魔術、1 動物魔術（每次蹦出不同動物）、2 撲克牌魔術（藍色布幕，飛出旋轉的大撲克牌） */
 function magic(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'magic'), last = times[k - 1], V = X.v;
-  const zoo = ['cat', 'chicken', 'panda', 'alien', 'dino', 'cow', 'bunny'].sort(() => R() - 0.5);
+  const zoo = ['cat', 'chicken', 'panda', 'alien', 'dino', 'cow', 'bunny', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
   const S = new THREE.Scene();
   S.background = new THREE.Color('#07040c'); S.fog = new THREE.Fog('#0d0614', 10, 30);
   const boards = canvasTex(1024, 1024, (g, w) => { for (let i = 0; i < 16; i++) { g.fillStyle = `hsl(25, 45%, ${18 + Math.random() * 8}%)`; g.fillRect(0, i * w / 16, w, w / 16 - 3); } g.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 16; i++) g.fillRect(0, i * w / 16 + w / 16 - 3, w, 3); });
@@ -679,7 +680,7 @@ function claw(X) {
   });
   S.userData.tex = [mystery, ...targets.map(o => o.real)];
   // 海洋機台：娃娃堆裡躺著幾隻小魚
-  const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('fish', { length: 0.32 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.62, R.range(-0.62, -0.5)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
+  const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('clownfish', { length: 0.36 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.62, R.range(-0.62, -0.5)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
   // 爪子：滑軌＋台車＋鋼索＋三爪
   const railY = TOP - 0.08;
   for (const z of [-D / 2 + 0.1, D / 2 - 0.1]) mesh(rbox(Wd, 0.05, 0.05, 0.02), chrome, 0, railY, z, S);
@@ -748,7 +749,7 @@ function claw(X) {
       flap.rotation.x = -1.0 * Math.max(0, ...plan.map(p => bell(seg(t, p.T0 - 0.05, p.T0 + 0.35))));
       neon.forEach((n, i) => n.material.color.setRGB(...P.neon).multiplyScalar(2 + Math.sin(t * 6 + i * 2)));
       dolls.forEach((d, i) => { if (d) d.pose(t > plan[i].T0 + 0.55 ? 'Yes' : 'Idle', t + i); });
-      fishes.forEach((A, i) => A.pose('Idle', t * 0.6 + i));
+      fishes.forEach((A, i) => A.pose(clipOf(A, 'Hover'), t * 0.6 + i));
       sp.update(t); conf.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: cf.zoom, bloom: 0.9, exposure: 1.0, vignette: 0.65, sat: 1.1 };
@@ -759,10 +760,10 @@ function claw(X) {
 /* ======================================================================
    15. 貓咪推杯子：廚房流理台 → 橘貓一個個把杯子推下桌（慢動作）→ 碎裂、號碼球彈出 → 回頭喵一聲
    ====================================================================== */
-const PUSHER = { cat: 0.85, panda: 0.95, dino: 0.9 };
+const PUSHER = { kitty: 1.2, cat: 0.85, panda: 0.95, dino: 0.9 };
 function makeCat(kind = 'cat') {
   // CC0 模型（面向 +x）；沒有就用程式產生的貓
-  const A = makeActor(kind, { height: PUSHER[kind] || 0.85, yaw: Math.PI / 2 });
+  const A = makeActor(kind, { height: PUSHER[kind] || 0.85, yaw: Math.PI / 2 }) || (kind === 'kitty' ? makeActor('cat', { height: PUSHER.kitty, yaw: Math.PI / 2 }) : null);
   if (A) {
     const g = new THREE.Group(); g.add(A.root);
     const head = group(g, 0.3, 0.9, 0), legs = [0, 1, 2, 3].map(() => group(g)), segs = [0, 1, 2, 3, 4, 5].map(() => group(g));
@@ -788,7 +789,7 @@ function makeCat(kind = 'cat') {
 }
 /* 演出變化：0 橘貓、1 熊貓（推杯用出拳）、2 小恐龍；最後的叫聲也跟著換 */
 function cat(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1], V = X.v, who = ['cat', 'panda', 'dino'][V];
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1], V = X.v, who = ['kitty', 'panda', 'dino'][V];
   const S = new THREE.Scene();
   S.background = new THREE.Color('#f4e6d4');
   const floorTex = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#e8e0d4' : '#3a3e4a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
@@ -877,11 +878,12 @@ function cat(X) {
       C.head.rotation.set(0.15 * Math.sin(t * 0.7), lerp(0.55 * push, -1.2, look), 0.12 * Math.sin(t * 1.1) - 0.2 * bell(seg(t, last + 0.8, last + 1.4)));
       if (C.A) {
         // 模型動作：走路 → 撲過去推杯（Bite_Front，身體轉向杯子）→ 最後轉頭看鏡頭得意地扭一扭
-        const pi = mugs.findIndex(m => t > m.T0 - 1.1 && t < m.T0 - 0.6);
+        const paw = C.A.clips.includes('Push'), pi = mugs.findIndex(m => t > m.T0 - 1.15 && t < m.T0 - (paw ? 0.35 : 0.6));
         C.A.root.rotation.y = -0.7 * push - (Math.PI / 2) * look;
         if (look > 0) C.A.pose(t > last + 0.8 ? clipOf(C.A, 'Dance', 'Wave') : 'Idle', t);
         else if (walking) C.A.pose('Walk', t * 0.9);
-        else if (pi >= 0) { const pc = clipOf(C.A, 'Bite_Front', 'Punch'); C.A.pose(pc, (t - (mugs[pi].T0 - 1.1)) * (pc === 'Punch' ? 1.1 : 0.75), false); }
+        else if (pi >= 0 && paw) C.A.pose('Push', (t - (mugs[pi].T0 - 1.15)) * 2.5, false);   // 坐著伸出右前腳，把杯子推到桌邊
+        else if (pi >= 0) { const pc = clipOf(C.A, 'Bite_Front', 'Punch'); C.A.pose(pc, (t - (mugs[pi].T0 - 1.15)) * (pc === 'Punch' ? 1.1 : 0.75), false); }
         else C.A.pose('Idle', t);
       }
       C.segs.forEach((s, i) => { s.rotation.z = 0.35 + 0.2 * Math.sin(t * 2.2 - i * 0.6); s.rotation.y = 0.15 * Math.sin(t * 1.4 - i * 0.5); });
@@ -896,7 +898,7 @@ function cat(X) {
         if (on) { const tau = t - (T0 - 0.05); m.b.position.set(m.x, 0.15 + 0.75 * Math.abs(Math.sin(tau * Math.PI / 0.5)) * Math.exp(-tau * 2.5), CZ + 0.45); m.b.rotation.y = t * 0.6 + m.x; }
       });
       const mu = ease.outBack(seg(t, last + 0.8, last + 1.1), 2.5);
-      meow.visible = t > last + 0.8; meow.position.set(x + 0.75, CY + 1.15, CZ - 0.3); meow.scale.setScalar(Math.max(0.01, mu)); meow.quaternion.copy(cam.quaternion);
+      meow.visible = t > last + 0.8; meow.position.set(x + (who === 'kitty' ? 0.62 : 0.75), CY + (who === 'kitty' ? hy + 0.27 : 1.15), CZ - 0.3); meow.scale.setScalar(Math.max(0.01, mu)); meow.quaternion.copy(cam.quaternion);
       shards.update(t); splash.update(t); sp.update(t);
       // 慢動作的感覺：落下時色差＋暗角加重
       const slow = Math.max(0, ...mugs.map(m => bell(seg(t, m.T0 - 0.72, m.T0 - 0.1))));

@@ -5,8 +5,8 @@
    - SeaCrabs：站在寶箱旁與沉船沙丘上的螃蟹
    動作都由「現在第幾秒」直接算出，每台裝置看到的都一樣。模型頭朝 +z、原點在身體中央；生物圖鑑（rr-bestiary.js）共用 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr33';
-import { TAU, UP } from './rr-rift-kit.js?v=rr33';
+import { rigged } from './rr-whale.js?v=rr34';
+import { TAU, UP } from './rr-rift-kit.js?v=rr34';
 
 export const DOLPHIN_ID = 'RR_Dolphin', TURTLE_ID = 'RR_Sea-Turtle', BOTTLENOSE_ID = 'RR_Bottlenose', SHARK_ID = 'RR_Great-White', CLOWNFISH_ID = 'RR_Clownfish', CRAB_ID = 'RR_Crab';
 const { clamp, smoothstep } = THREE.MathUtils;

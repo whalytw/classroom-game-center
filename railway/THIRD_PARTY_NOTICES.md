@@ -119,6 +119,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 「深海」的小丑魚、大白鯊、瓶鼻海豚、螃蟹來自 Grab3D（https://grab3d.com/ ），魚群、魟魚與遠方的鯊魚、海豚、鯨魚來自 Quaternius「Animated Fish Bundle」（https://poly.pizza/bundle/Animated-Fish-Bundle-ZkGbjS8m8g ），授權都是 CC0 1.0；各模型網址見 `assets/models/CREDITS.md`。
 
+地球賽道路邊的 21 種動物（`land-animals.glb`）與「深海」的座頭鯨、虎鯨、藍龍蝦、章魚、紅水母（`sea-animals.glb`）來自 Grab3D（https://grab3d.com/ ），授權 CC0 1.0；各模型網址見 `assets/models/CREDITS.md`。「Animated Fish Bundle」的海豚、鯨魚還留在檔案裡，不再顯示。
+
 ## 糖果王國的糖果與食物模型
 
 `assets/models/candy-foods.glb` 收錄 Grab3D（Candy Set、Jelly Beans、Lollipop、Wrapped Candy，https://grab3d.com/ ）、tevy.dev（Candy Cane，https://tevy.dev/models/candy-cane ）與 Kenney（Food Kit，https://kenney.nl/assets/food-kit ）的模型，皆為 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。署名為自願保留來源，不暗示原作者替此遊戲背書。逐項清單見 `assets/models/CREDITS.md`。

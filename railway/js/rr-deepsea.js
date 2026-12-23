@@ -7,14 +7,14 @@
    - 巨型標誌物：斷成兩截的海盜沉船，軌道從船身中間穿過，船艙裡有寶箱、金幣、寶石
    - 藍鯨（Meshy 模型＋骨架動作，見 rr-whale.js）：在軌道旁繞圈游，有的帶著小鯨魚
    - 大白鯊、瓶鼻海豚、小丑魚、螃蟹（Grab3D 模型＋骨架動作，見 rr-sealife.js）
-   - 三種彩色魚群、魟魚，還有遠方的鯊魚、海豚、鯨魚（Quaternius 模型，見 rr-reef.js）
+   - 三種彩色魚群、魟魚、遠方的鯊魚（Quaternius 模型），遠方的虎鯨與座頭鯨、大水母、寶箱旁與沙丘上的龍蝦和章魚（Grab3D 模型，見 rr-reef.js）
    - 小魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr33';
-import { makeWhale } from './rr-whale.js?v=rr33';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr33';
-import { SeaSchools, SEA_PACK_ID } from './rr-reef.js?v=rr33';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr34';
+import { makeWhale } from './rr-whale.js?v=rr34';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr34';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr34';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -368,7 +368,7 @@ export const deepSeaEnvironment = {
     const escorts = new SeaEscorts(scene, own, dolphinModel, turtleModel);
     const cached = id => world.store.cache.get(id), ring = ringFinder({ course, random, avoid: [{ x: wreck.x, z: wreck.z, r: 80 }] });
     const friends = new SeaFriends({ scene, own, course, random, ring, dolphin: dolphinModel, turtle: turtleModel, bottlenose: cached(BOTTLENOSE_ID), shark: cached(SHARK_ID), clownfish: cached(CLOWNFISH_ID) });
-    const reef = new SeaSchools({ scene, own, course, random, ring, clock, model: cached(SEA_PACK_ID) });
+    const reef = new SeaSchools({ scene, own, course, random, ring, clock, models: cached });
 
     /* ---- 螃蟹：寶箱旁邊，還有沉船前後的沙丘上 ---- */
     const crabSpots = [...treasure.crabs], { paths, centre } = treasure.site;
@@ -378,6 +378,16 @@ export const deepSeaEnvironment = {
       if (Math.abs(z - centre.z) < 26 || drop < 4 || drop > 20 || treasure.site.clear(at0.set(x, p.y, z), 6) || crabSpots.some(c => Math.hypot(c.x - x, c.z - z) < 6)) continue;
       crabSpots.push({ x, z, face: -s * Math.PI / 2 + between(-.7, .7), scale: between(10, 15) });
     }
+    /* ---- 龍蝦與章魚：輪流坐在寶箱旁的金幣堆上，沉船前後的沙丘上也有 ---- */
+    const floorSpots = { Lobster: [], Octopus: [] }, kinds = ['Octopus', 'Lobster'], taken = [...crabSpots];
+    treasure.crabs.forEach((c, i) => floorSpots[kinds[i % 2]].push({ ...c, y: c.y + .85, z: c.z - Math.sin(c.face) * 5, face: c.face + between(-.4, .4), scale: i % 2 ? 2.6 : 3 }));
+    for (let tries = 0, n = 0; tries < 160 && n < 14; tries++) {
+      const path = pick(paths), p = pick(path), s = random() < .5 ? -1 : 1, x = p.x + s * between(9, 20), z = p.z, drop = p.y - course.surfaceAt(x, z);
+      if (Math.abs(z - centre.z) < 24 || drop < 4 || drop > 22 || treasure.site.clear(at0.set(x, p.y, z), 7.5) || taken.some(c => Math.hypot(c.x - x, c.z - z) < 9)) continue;
+      const spot = { x, z, face: -s * Math.PI / 2 + between(-.8, .8), scale: n % 2 ? between(7, 11) : between(8, 12) };
+      floorSpots[kinds[n++ % 2]].push(spot); taken.push(spot);
+    }
+    const floor = seaFloorAnimals({ scene, own, course, clock, model: cached(SEA_ANIMALS_ID), spots: floorSpots });
     const crabs = cached(CRAB_ID) ? new SeaCrabs({ scene, own, course, model: cached(CRAB_ID), spots: crabSpots }) : null;
     const dolphins = dolphinModel ? null : new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),
       [{ side: -7, up: 2.2, ahead: 5, ph: 0, scale: 1.5 }, { side: -10, up: .6, ahead: -1, ph: 1.7, scale: 1.35 }, { side: -6.5, up: -.8, ahead: -7, ph: 3.1, scale: 1.2 }], 'Dolphins');
@@ -436,7 +446,7 @@ export const deepSeaEnvironment = {
       palette: ['#7fe3d4', '#ffd39a', '#a8c5ff'],
       sky: { clock, pixelRatio, show, prepare: async () => {} },
       life: {
-        friends, reef, crabs, course,
+        friends, reef, crabs, floor, course,
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},

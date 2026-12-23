@@ -1,19 +1,19 @@
-/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 恐龍、Meshy 母雞、藍鯨、鬥牛士與布幔，見 assets/models/CREDITS.md）
-   - preloadModels()：頁面開啟後在背景載入全部模型（約 11 MB，一次一個；恐龍排最後），開獎時直接用
+/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 動物與恐龍、Meshy 母雞、藍鯨、鬥牛士與布幔，見 assets/models/CREDITS.md）
+   - preloadModels()：頁面開啟後在背景載入全部模型（約 12 MB，一次一個；恐龍排最後），開獎時直接用
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg15';
+import { THREE } from './bg-3d.js?v=bg16';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
-export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'bluewhale', 'panda', 'fish', 'matador', 'muleta', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
+export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'blackbull', 'dino', 'trex', 'holstein', 'alien', 'bunny', 'kitty', 'puppy', 'kitten', 'hamster', 'redpanda', 'clownfish', 'clownschool', 'bluewhale', 'panda', 'matador', 'muleta', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
 const BASE = new URL('../assets/models/', import.meta.url);
 const cache = new Map();     // name → { scene, clips: Map(短名→clip) } 或 null（失敗）
 let allPromise = null;
 
 /* 平滑法線：這些 CC0 模型原本每一面各自打光，近看有明顯稜面。把同一個位置、夾角小於 angle 的面平均起來，真正的稜角保留 */
-const FACETED = new Set(['chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'panda', 'fish']);
+const FACETED = new Set(['chicken', 'cat', 'dino', 'trex', 'alien', 'bunny', 'panda']);
 function smoothNormals(geo, angle = 58) {
   const p = geo.attributes.position, idx = geo.index, n = idx ? idx.count : p.count, at = i => (idx ? idx.getX(i) : i), cosA = Math.cos(angle * Math.PI / 180);
   geo.computeBoundingBox(); const q = 1e5 / (geo.boundingBox.getSize(new THREE.Vector3()).length() || 1), key = i => Math.round(p.getX(i) * q) + ',' + Math.round(p.getY(i) * q) + ',' + Math.round(p.getZ(i) * q);
@@ -52,7 +52,7 @@ export function sealSkin(geo, rel, n) {
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg15', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg16', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (TORN[name] && o.isSkinnedMesh) sealSkin(o.geometry, ...TORN[name]); if (FACETED.has(name)) { smoothNormals(o.geometry); for (const m of [].concat(o.material)) m.flatShading = false; } } });
@@ -88,9 +88,37 @@ function cloneSkinned(src) {
   return clone;
 }
 
+/* 沒有骨架的小動物（opts.pet）：動作用程式做，整隻呼吸、蹦跳、壓扁、歪頭。
+   u＝這個動作演到幾分之幾（0～1）；回傳 [離地高度（佔身高）, 高度倍率, 左右傾斜, 轉身, 前後傾] */
+const TAU = Math.PI * 2, hump = u => Math.sin(Math.PI * u), hopAt = u => {   // 蹲下 → 跳起 → 落地壓扁
+  if (u < .2) return [0, 1 - .16 * hump(u / .2 * .5), 0, 0, 0];
+  if (u < .75) { const v = (u - .2) / .55; return [.45 * 4 * v * (1 - v), 1 + .1 * hump(v) - .16 * Math.max(0, 1 - v * 6), 0, 0, -.16 * Math.cos(Math.PI * v)]; }
+  const v = (u - .75) / .25; return [0, 1 - .2 * hump(v) * (1 - v * .5), 0, 0, 0];
+};
+const PET_CLIPS = {
+  Idle: [2.4, u => [0, 1 + .022 * Math.sin(u * TAU), .03 * Math.sin(u * TAU), .1 * Math.sin(u * TAU), 0]],
+  Jump: [.9, hopAt], Jump_Idle: [.6, u => [.1 * hump(u), 1 + .07 * Math.cos(u * TAU), .06 * Math.sin(u * TAU), 0, -.06]],
+  Yes: [1, u => { const v = u * 2 % 1; return [.16 * hump(v), 1 + .1 * (hump(v) - .5), 0, 0, .1 * Math.sin(u * TAU * 2)]; }],
+  Wave: [1.6, u => { const v = u * 4 % 1; return [.2 * hump(v), 1 + .12 * (hump(v) - .5), .14 * Math.sin(u * TAU * 2), .35 * Math.sin(u * TAU), 0]; }],
+  Duck: [1.1, u => { const d = Math.min(1, u * 5) * (1 - Math.max(0, u - .8) * 5); return [0, 1 - .28 * d, .02 * d * Math.sin(u * 60), 0, .1 * d]; }],
+  Walk: [.8, u => { const v = u * 2 % 1; return [.12 * hump(v), 1 + .06 * (hump(v) - .5), .07 * Math.sin(u * TAU), 0, 0]; }]
+};
+function petMotion(A, holder, tall) {
+  A.clips = Object.keys(PET_CLIPS); A.dur = c => PET_CLIPS[c]?.[0] || 1;
+  A.blend = list => {
+    const s = [0, 0, 0, 0, 0]; let sum = 0;
+    for (const [c, t, w, loop = true] of list) { const p = PET_CLIPS[c]; if (!p || w <= 0) continue; const u = t / p[0], r = p[1](loop ? ((u % 1) + 1) % 1 : Math.min(Math.max(u, 0), 1)); r.forEach((v, i) => { s[i] += v * w; }); sum += w; }
+    if (!sum) return A;
+    const [up, high, roll, turn, tip] = s.map(v => v / sum), wide = 1 / Math.sqrt(high);   // 壓扁時變胖，體積看起來不變
+    holder.position.y = up * tall; holder.scale.set(wide, high, wide); holder.rotation.set(tip, turn, roll);
+    return A;
+  };
+}
+
 const _box = new THREE.Box3(), _v = new THREE.Vector3();
 /* opts：height（目標身高）或 length（目標身長，取 x/z 較長邊）、yaw（模型本身朝向修正）、
    tint：{ 材質名: 顏色或 'hide' }（會複製該材質，不影響別隻；'hide' 把那部分藏起來）、rest：量尺寸時用的動作（預設 Idle）
+   pet：true＝沒有骨架的小動物，動作用上面的 PET_CLIPS
    origin：true＝不要重新置中，保留模型自己的原點（手上拿的東西、要繞身體轉的人）；scale：直接指定倍率 */
 export function makeActor(name, opts = {}) {
   const rec = cache.get(name);
@@ -103,7 +131,7 @@ export function makeActor(name, opts = {}) {
     o.material = Array.isArray(o.material) ? out : out[0];
   });
   model.traverse(o => { o.userData.keepRes = true; });
-  const yawFix = new THREE.Group(); yawFix.add(model);
+  const yawFix = new THREE.Group(), holder = new THREE.Group(); holder.add(model); yawFix.add(holder);
   const root = new THREE.Group(); root.add(yawFix);
   const mixer = new THREE.AnimationMixer(model), actions = new Map();
   const act = clip => {
@@ -141,6 +169,7 @@ export function makeActor(name, opts = {}) {
   if (!opts.origin) model.position.set(-c.x, -_box.min.y, -c.z);
   yawFix.scale.setScalar(sc); yawFix.rotation.y = opts.yaw || 0;
   A.size = size.clone().multiplyScalar(sc);
+  if (opts.pet && !clipNames.length) { petMotion(A, holder, size.y); A.pose('Idle', 0); }
   return A;
 }
 
