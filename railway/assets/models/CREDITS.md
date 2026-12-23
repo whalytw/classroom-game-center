@@ -122,3 +122,69 @@
 | sea-animals.glb（Jellyfish） | 紅水母 | 異次元「深海」的大型水母 | https://grab3d.com/models/animals/jellyfish/ |
 
 原始檔、授權紀錄與製作腳本保存在作者本機素材庫（03_Animals 的 Grab3D_AnimalsLowPoly_202612）。
+
+## 植物、岩石與珊瑚
+
+下列 **Grab3D**（https://grab3d.com/ ）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；2026-12-24 由本專案作者下載，破洞修補、減面、貼圖合併由本專案製作，隨風搖擺由程式產生（js/rr-plants.js）。
+
+每個檔案裡的植物共用一張貼圖。近看版約 900～1,700 面；多數另有遠看版（節點名稱加 Far，約 60～400 面，只有頂點顏色）。
+
+| 檔案（節點） | 模型 | 使用位置 | 來源 |
+|---|---|---|---|
+| plants.glb（Oak） | 橡樹 | 森林、丘陵、田園、鄉村、湖畔 | https://grab3d.com/models/nature/oak-tree/ |
+| plants.glb（Autumn） | 秋樹 | 森林、丘陵、田園、鄉村、火山 | https://grab3d.com/models/nature/autumn-tree/ |
+| plants.glb（Maple） | 楓樹 | 森林、丘陵 | https://grab3d.com/models/nature/maple-tree/ |
+| plants.glb（Cherry） | 櫻花樹 | 鄉村、湖畔 | https://grab3d.com/models/nature/cherry-blossom-tree/ |
+| plants.glb（Pine） | 松樹 | 森林、丘陵、雪地 | https://grab3d.com/models/nature/pine-tree/ |
+| plants.glb（Spruce） | 雲杉 | 森林、丘陵 | https://grab3d.com/models/nature/spruce-tree/ |
+| plants.glb（SnowPine） | 雪松 | 雪地 | https://grab3d.com/models/nature/snowy-pine-tree/ |
+| plants.glb（Cypress） | 絲柏 | 田園、鄉村 | https://grab3d.com/models/nature/cypress-tree/ |
+| plants.glb（Birch） | 白樺 | 森林、田園、湖畔 | https://grab3d.com/models/nature/birch-tree/ |
+| plants.glb（Willow） | 垂柳 | 湖畔 | https://grab3d.com/models/nature/willow-tree/ |
+| plants.glb（Cactus） | 仙人掌 | 沙漠 | https://grab3d.com/models/nature/cactus/ |
+| plants.glb（Palm） | 棕櫚樹 | 沙漠 | https://grab3d.com/models/nature/palm-tree/ |
+| plants.glb（DeadTree） | 枯樹 | 沙漠、火山 | https://grab3d.com/models/nature/dead-tree/ |
+| plants.glb（Bush） | 灌木 | 森林、丘陵、田園、鄉村、湖畔 | https://grab3d.com/models/nature/bush/ |
+| plants.glb（Berry） | 莓果叢 | 森林、鄉村、雪地 | https://grab3d.com/models/nature/berry-bush/ |
+| plants.glb（Tulip） | 鬱金香 | 田園、鄉村 | https://grab3d.com/models/nature/tulip/ |
+| plants.glb（Lavender） | 薰衣草 | 丘陵、鄉村、湖畔 | https://grab3d.com/models/nature/lavender-bush/ |
+| plants.glb（Daisy） | 雛菊 | 丘陵、田園、湖畔 | https://grab3d.com/models/nature/daisy-patch/ |
+| plants.glb（Poppy） | 虞美人 | 丘陵、田園 | https://grab3d.com/models/nature/poppy/ |
+| plants.glb（Grass） | 草叢 | 每種地形 | https://grab3d.com/models/nature/grass-clump/ |
+| plants.glb（Cattail） | 香蒲 | 湖畔 | https://grab3d.com/models/nature/cattail/ |
+| plants.glb（Boulder） | 巨石 | 丘陵 | https://grab3d.com/models/nature/boulder-rock-set/ |
+| plants.glb（Stones） | 小石頭 | 每種地形 | https://grab3d.com/models/nature/small-rock-set/ |
+| plants.glb（LavaRock） | 熔岩石 | 火山 | https://grab3d.com/models/nature/lava-rock/ |
+| plants.glb（Prickly） | 仙人掌果 | 沙漠 | https://grab3d.com/models/nature/prickly-pear/ |
+| plants.glb（Barrel） | 金鯱仙人掌 | 沙漠 | https://grab3d.com/models/nature/barrel-cactus/ |
+| plants.glb（Sunflower） | 向日葵 | 田園、鄉村 | https://grab3d.com/models/nature/sunflower/ |
+| plants.glb（Pumpkins） | 南瓜田 | 田園、鄉村 | https://grab3d.com/models/nature/pumpkin-patch/ |
+| plants.glb（Toadstool） | 紅蘑菇 | 森林 | https://grab3d.com/models/nature/toadstool-cluster/ |
+| plants.glb（MossLog） | 苔蘚倒木 | 森林 | https://grab3d.com/models/nature/fallen-tree-trunk-moss/ |
+| plants.glb（GoldOre） | 金礦石 | 丘陵、沙漠、火山 | https://grab3d.com/models/nature/ore-rock-gold/ |
+| plants.glb（CopperOre） | 銅礦石 | 丘陵、沙漠 | https://grab3d.com/models/nature/ore-rock-copper/ |
+| plants.glb（CrystalOre） | 水晶礦石 | 雪地、火山 | https://grab3d.com/models/nature/ore-rock-crystal/ |
+| plants.glb（StoneArch） | 天然石拱 | 沙漠、丘陵、火山的地標 | https://grab3d.com/models/nature/rock-arch/ |
+| plants.glb（Mesa） | 平頂山 | 沙漠的地標 | https://grab3d.com/models/nature/mesa/ |
+| plants.glb（Iceberg） | 冰山 | 雪地的地標 | https://grab3d.com/models/nature/iceberg/ |
+| sea-plants.glb（RedCoral） | 紅珊瑚 | 異次元「深海」 | https://grab3d.com/models/nature/coral-branch/ |
+| sea-plants.glb（PinkCoral） | 粉紅珊瑚 | 異次元「深海」 | https://grab3d.com/models/nature/coral-branch-pink/ |
+| sea-plants.glb（FanCoral） | 紫扇珊瑚 | 異次元「深海」 | https://grab3d.com/models/nature/coral-fan-purple/ |
+| sea-plants.glb（TableCoral） | 桌珊瑚 | 異次元「深海」 | https://grab3d.com/models/nature/coral-table-orange/ |
+| sea-plants.glb（BrainCoral） | 腦珊瑚 | 異次元「深海」 | https://grab3d.com/models/nature/coral-brain-round/ |
+| sea-plants.glb（Kelp） | 海帶 | 異次元「深海」 | https://grab3d.com/models/nature/kelp-strand-tall/ |
+| sea-plants.glb（Seaweed） | 海藻 | 異次元「深海」 | https://grab3d.com/models/nature/seaweed/ |
+| sea-plants.glb（GlowPlant） | 發光海草 | 異次元「深海」 | https://grab3d.com/models/nature/glowing-sea-plant/ |
+| sea-plants.glb（SeaArch） | 海底石拱 | 異次元「深海」的地標 | https://grab3d.com/models/nature/sea-rock-arch/ |
+| sea-plants.glb（Shells） | 貝殼 | 異次元「深海」 | https://grab3d.com/models/nature/seashell/ |
+| rift-plants.glb（Baobab） | 猴麵包樹 | 異次元「天空之城」 | https://grab3d.com/models/nature/baobab-tree/ |
+| rift-plants.glb（MagicTree） | 魔法樹 | 異次元「天空之城」 | https://grab3d.com/models/nature/enchanted-glowing-tree/ |
+| rift-plants.glb（FairyTree） | 精靈樹屋 | 異次元「天空之城」 | https://grab3d.com/models/nature/fairy-door-tree/ |
+| rift-plants.glb（GlowShroom） | 發光蘑菇 | 異次元「天空之城」 | https://grab3d.com/models/nature/glowing-mushrooms/ |
+| rift-plants.glb（Crystals） | 水晶叢 | 異次元「天空之城」 | https://grab3d.com/models/nature/crystal-cluster/ |
+| rift-plants.glb（JungleTree） | 雨林樹 | 異次元「恐龍時代」 | https://grab3d.com/models/nature/jungle-tree/ |
+| rift-plants.glb（GiantShroom） | 大蘑菇 | 異次元「糖果王國」 | https://grab3d.com/models/nature/bounce-mushroom/ |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（04_Plants 的 Grab3D_NatureLowPoly_202612）。
+
+授權全文：https://creativecommons.org/publicdomain/zero/1.0/

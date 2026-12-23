@@ -136,3 +136,32 @@
 | rowboat.glb | 小木船 | 476 | 本專案自製 | 鯨魚噴水 |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/
+
+## 植物
+
+下列 **Grab3D**（https://grab3d.com/ ）的模型，授權 **CC0 1.0（公眾領域）**，不需標示，仍註明來源；2026-12-24 由本專案作者下載，破洞修補、減面、貼圖合併由本專案製作。18 種都在 plants.glb，共用一張貼圖。
+
+| 檔案（節點） | 模型 | 三角面 | 來源頁面 | 用在哪支動畫 |
+|---|---|---|---|---|
+| plants.glb（Sakura） | 櫻花樹 | 2,000 | https://grab3d.com/models/nature/sakura-tree-large/ | 武俠劍客 |
+| plants.glb（SpookyTree） | 鬼臉枯樹 | 1,996 | https://grab3d.com/models/nature/spooky-tree/ | 魔法王國 |
+| plants.glb（BrainCoral） | 腦珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-brain-round/ | 章魚舉牌 |
+| plants.glb（PinkCoral） | 粉紅樹枝珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-branch-pink/ | 章魚舉牌 |
+| plants.glb（FanCoral） | 紫色海扇 | 1,942 | https://grab3d.com/models/nature/coral-fan-purple/ | 章魚舉牌 |
+| plants.glb（TableCoral） | 橘色桌形珊瑚 | 1,905 | https://grab3d.com/models/nature/coral-table-orange/ | 章魚舉牌 |
+| plants.glb（Monstera） | 龜背芋盆栽 | 1,999 | https://grab3d.com/models/nature/monstera-plant/ | 貓咪推杯子 |
+| plants.glb（AppleTree） | 蘋果樹 | 1,999 | https://grab3d.com/models/nature/apple-tree/ | 母雞下蛋 |
+| plants.glb（Sunflower） | 向日葵 | 1,976 | https://grab3d.com/models/nature/sunflower/ | 母雞下蛋 |
+| plants.glb（Pumpkins） | 南瓜田 | 1,914 | https://grab3d.com/models/nature/pumpkin-patch/ | 母雞下蛋 |
+| plants.glb（Corn） | 玉米 | 2,000 | https://grab3d.com/models/nature/corn-plant/ | 外星飛碟 |
+| plants.glb（Willow） | 垂柳 | 1,934 | https://grab3d.com/models/nature/willow-tree/ | 夏日煙火 |
+| plants.glb（MagicTree） | 發光魔法樹 | 1,999 | https://grab3d.com/models/nature/enchanted-glowing-tree/ | 魔法王國 |
+| plants.glb（Crystals） | 水晶叢 | 1,944 | https://grab3d.com/models/nature/crystal-cluster/ | 魔法王國 |
+| plants.glb（Toadstool） | 毒蠅傘菇叢 | 1,927 | https://grab3d.com/models/nature/toadstool-cluster/ | 魔法王國 |
+| plants.glb（XmasTree） | 工坊聖誕樹 | 1,923 | https://grab3d.com/models/nature/workshop-christmas-tree/ | 聖誕老人送禮 |
+| plants.glb（Poinsettia） | 聖誕紅 | 1,787 | https://grab3d.com/models/nature/poinsettia-plant/ | 聖誕老人送禮 |
+| plants.glb（Cactus） | 仙人掌 | 1,998 | https://grab3d.com/models/nature/cactus/ | 鬥牛場 |
+
+原始檔、授權紀錄與製作腳本保存在作者本機素材庫（04_Plants 的 Grab3D_NatureLowPoly_202612），不放在公開網站。
+
+授權全文：https://creativecommons.org/publicdomain/zero/1.0/

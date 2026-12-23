@@ -3,18 +3,18 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr35';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr35';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr35';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr35';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr35';
-import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr35';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr35';
-import { dragonCue } from './rr-dragon.js?v=rr35';
-import { trexCue } from './rr-trex-chase.js?v=rr35';
-import { pteroCue } from './rr-dinosaurs.js?v=rr35';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr35';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr35';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr36';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr36';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr36';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr36';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr36';
+import { unlockAudio, sfx, setVolume, ambience } from './rr-audio.js?v=rr36';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr36';
+import { dragonCue } from './rr-dragon.js?v=rr36';
+import { trexCue } from './rr-trex-chase.js?v=rr36';
+import { pteroCue } from './rr-dinosaurs.js?v=rr36';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr36';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr36';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -270,7 +270,7 @@ async function zooScene(id, want = null) {
 }
 function zooCards() {
   const list = zooList();
-  $('zooNote').textContent = `${list.length} 種。長度是遊戲裡的實際大小（頭到尾；企鵝、水母量高度，螃蟹量寬度）。點縮圖看放大圖和動作。`;
+  $('zooNote').textContent = `${list.length} 種。長度是遊戲裡的實際大小（頭到尾；企鵝、水母量高度，螃蟹量寬度，植物岩石量最長的一邊）。點縮圖看放大圖和動作。`;
   $('zooList').replaceChildren(...list.map(b => {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.beast = b.id; el.style.setProperty('--c', sceneOf(b).colour); el.classList.toggle('on', b === zooAt);
     const pic = thumbs.get(b.id) || Object.assign(document.createElement(b.preview ? 'img' : 'canvas'), b.preview ? { src: b.preview, alt: '', loading: 'lazy' } : { width: 240, height: 180 }); pic.className = 'pic';
@@ -289,7 +289,7 @@ let zooOpen = false;   // 詳細資料平常收起來，只留一行名字，不
 function zooPanel() {
   const { b, o } = zoo.current, k = (b.s[0] + b.s[1]) / 2, [w, h, l] = b.size.map(v => metres(v * k)), S = sceneOf(b), row = (t, d) => `<dt>${t}</dt><dd>${d}</dd>`;
   $('zooInfo').classList.toggle('open', zooOpen);
-  $('zooInfo').innerHTML = `<div class="bar"><b>${b.name}</b><strong>${lengthText(b)}</strong><button type="button" id="zooMore" aria-expanded="${zooOpen}">${zooOpen ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (zooOpen ? `<dl>${row('編號', `${b.code}（${S.icon} ${S.name}）`)}${row('種類', b.what)}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l} 公尺${b.s[0] === b.s[1] ? '' : '（中間大小）'}`)}${row('動作', b.action)}${row('來源', o.motion)}${row('出現', b.where)}${row('模型', b.from + (o.triangles ? `，${Math.round(o.triangles).toLocaleString()} 個三角形` : ''))}</dl><button type="button" id="zooCopy">📋 複製編號和名字</button>` : '');
+  $('zooInfo').innerHTML = `<div class="bar"><b>${b.name}</b><strong>${lengthText(b)}</strong><button type="button" id="zooMore" aria-expanded="${zooOpen}">${zooOpen ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (zooOpen ? `<dl>${row('編號', `${b.code}（${S.icon} ${S.name}）`)}${row('種類', b.what)}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l} 公尺${b.s[0] === b.s[1] ? '' : '（中間大小）'}`)}${row('動作', b.action)}${row('來源', o.motion)}${row('出現', b.where)}${row('模型', b.from + (o.triangles ? `，${Math.round(o.triangles).toLocaleString()} 個三角形${o.note || ''}` : ''))}</dl><button type="button" id="zooCopy">📋 複製編號和名字</button>` : '');
   const idle = (b.clips || []).some(c => /沒用到/.test(c[2]));
   const slid = $('zooClips').dataset.of === b.id ? $('zooClips').scrollLeft : 0; $('zooClips').dataset.of = b.id;   // 手機上動作排成一列，重畫後停在原來滑到的地方
   $('zooClips').innerHTML = (b.clips || []).map(([id, name, note]) => `<button type="button" data-clip="${id}" title="${note}" class="${zoo.clip === id ? 'on' : ''} ${/沒用到/.test(note) ? 'spare' : ''}">${name}</button>`).join('') + (idle ? '<span>斜線底＝遊戲沒用到</span>' : '');
@@ -332,7 +332,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr35`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr36`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {

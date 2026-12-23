@@ -6,8 +6,9 @@
    - 巨型標誌物：三層蛋糕城堡，軌道從第一層中間穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr35';
-import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr35';
+import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr36';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
+import { TAU, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, pathSpan, farFromPaths, ringWall, doorways } from './rr-rift-kit.js?v=rr36';
 
 /* 每場換一種天空 */
 const SKIES = [
@@ -260,9 +261,10 @@ export const candyEnvironment = {
     /* ---- 糖果與食物模型（沒有下載到時，下面程式產生的糖果會多放一些） ---- */
     const foods = world.store?.cache.get(CANDY_FOODS_ID), points = tracks.flatMap(t => t.points);
     const gap = (x, z) => { let d = Infinity; for (const p of points) if (Math.abs(p.z - z) < 130) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };   // 離最近的軌道幾公尺（水平）
+    let garden = null;
     if (foods) {
       const cake = course.bumps[0];
-      plantCandyFoods({ scene, own, course, model: foods, random, clock, gap, clear: (x, z, r) => !cake || Math.hypot(x - cake.x, z - cake.z) > cake.rx + r });
+      garden = plantCandyFoods({ scene, own, course, model: foods, plants: world.store.cache.get(RIFT_PLANTS_ID), random, clock, gap, clear: (x, z, r) => !cake || Math.hypot(x - cake.x, z - cake.z) > cake.rx + r });
     }
 
     const lollies = [], canes = [], drops = [], cakes = [], cones = [];
@@ -343,7 +345,7 @@ export const candyEnvironment = {
         ready: Promise.resolve(),
         reset() {},
         warmTextures() {},
-        update() {},
+        update(seconds, views) { garden?.plants?.follow(views); },
         dispose() {}
       }
     };

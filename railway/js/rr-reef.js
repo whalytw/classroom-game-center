@@ -3,7 +3,7 @@
    動作都寫在頂點程式裡。
    一群是一個 InstancedMesh：每格只移動整群的位置，太遠或看不到的整群不畫。模型頭朝 +z、原點在身體中央；生物圖鑑共用 */
 import * as THREE from 'three';
-import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr35';
+import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr36';
 
 export const SEA_PACK_ID = 'RR_Sea-Pack', SEA_ANIMALS_ID = 'RR_Sea-Animals';
 const f = v => v.toFixed(4);

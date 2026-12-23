@@ -8,9 +8,10 @@
    - 霸王龍追車在 rr-trex-chase.js
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr35';
-import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr35';
-import { layDinoTracks, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr35';
+import { TAU, UP, animate, merge, instanced, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr36';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr36';
+import { PlantPool, RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
+import { layDinoTracks, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr36';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -302,6 +303,14 @@ export const dinoEnvironment = {
         else { const s = 1 + 4.2 * u * u; if (fits(5 + s * 1.3, s)) { rocks.push({ x, y: y - .25 * s, z, sx: s * (1 + .5 * v), sy: s * (.6 + .5 * w), sz: s, ry: turn, colour: pick(['#8a7a6a', '#968674', '#76695e']) }); shade.push({ x, z, s: s * 1.5 }); } }
       }
     }
+    const jungle = [];   // 高大的雨林樹（模型，見 rr-plants.js）
+    for (let k = 0, n = Math.round(THREE.MathUtils.clamp(length / 14, 40, 240)); k < n; k++) {
+      const p = along((k + random()) / n), s = between(.75, 1.45), x = p.x + (random() < .5 ? -1 : 1) * (edge + 11 + 150 * random() ** 1.8), z = p.z + between(-8, 8), ry = random() * TAU, sy = between(.85, 1.15), tint = pick([[1, 1, 1], [1, .97, .82], [.86, .96, .84]]);
+      if (course.toLane(x, z) < 6.5 + 5.8 * s || !open(x, z, 2.5) || jungle.some(t => Math.hypot(t.x - x, t.z - z) < 4.4 * (t.s + s))) continue;
+      jungle.push({ kind: 'JungleTree', x, y: course.groundAt(x, z) - .35, z, s, sy, ry, tint });
+    }
+    const jungleModel = cache.get(RIFT_PLANTS_ID), trees = jungleModel ? new PlantPool({ parent: scene, own, model: jungleModel, clock, items: jungle, range: 760, name: 'Jungle' }).begin(along(0)) : null;
+    if (trees) for (const t of jungle) shade.push({ x: t.x, z: t.z, s: t.s * 4.6 });
     for (let k = 0, n = Math.round(length / 5); k < n; k++) {   // 兩條軌道之間的草叢
       const p = along(random()), x = p.x + between(-edge, edge), z = p.z, room = course.toLane(x, z);
       if (room > 5.6) ferns.push({ x, y: course.groundAt(x, z) - .15, z, s: between(1, 2.1), ry: random() * TAU, colour: pick(LEAF) });
@@ -378,7 +387,7 @@ export const dinoEnvironment = {
       mesh.setMatrixAt(i, m);
     };
     function update(seconds, views) {
-      fume(seconds); thin(views);
+      fume(seconds); thin(views); trees?.follow(views);
       herd.forEach((d, i) => {
         const a = seconds * d.speed / d.radius + d.phase;
         at.set(d.centre.x + d.radius * Math.cos(a), 0, d.centre.z + d.radius * Math.sin(a));

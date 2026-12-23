@@ -1,23 +1,25 @@
 /* 礦車競速 — 生物圖鑑（items.html 的「生物圖鑑」）
    把遊戲裡所有會動的動物集中起來看：外觀、動作、長度（公尺）、出現在哪裡、模型從哪裡來。
    形狀、材質、動作都直接用遊戲場景的那一份（SEA_LIFE、rr-sealife.js、rr-dinosaurs.js、skyBird、islandBeast、landAnimal…），改了遊戲，這裡就跟著變。
+   植物岩石：rr-plants.js 的 PLANTS 全部都會出現（近看版、遠看版各一顆按鈕），編號照 PLANTS 的順序。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr35';
+import { VEHICLES } from './rr-scene.js?v=rr36';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr35';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr35';
-import { SEA_PACK_ID, PACK, packLook, FLOOR_KINDS, SEA_ANIMALS_ID } from './rr-reef.js?v=rr35';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr35';
-import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr35';
-import { skyBird } from './rr-sky.js?v=rr35';
-import { islandBeast, phoenixParts, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr35';
-import { landBird } from './rr-landscape.js?v=rr35';
-import { LAND_ANIMALS_ID, LAND_KINDS, landLook } from './rr-land-animals.js?v=rr35';
-import { makeWhale } from './rr-whale.js?v=rr35';
-import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr35';
-import { skeletonView } from './rr-skeleton.js?v=rr35';
-import { emojiTexture } from './rr-items.js?v=rr35';
+import { instanced } from './rr-rift-kit.js?v=rr36';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr36';
+import { SEA_PACK_ID, PACK, packLook, FLOOR_KINDS, SEA_ANIMALS_ID } from './rr-reef.js?v=rr36';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr36';
+import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr36';
+import { skyBird } from './rr-sky.js?v=rr36';
+import { islandBeast, phoenixParts, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr36';
+import { landBird } from './rr-landscape.js?v=rr36';
+import { LAND_ANIMALS_ID, LAND_KINDS, landLook } from './rr-land-animals.js?v=rr36';
+import { PLANTS, PLANTS_ID, plantLook, nearRange } from './rr-plants.js?v=rr36';
+import { makeWhale } from './rr-whale.js?v=rr36';
+import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr36';
+import { skeletonView } from './rr-skeleton.js?v=rr36';
+import { emojiTexture } from './rr-items.js?v=rr36';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {
@@ -26,7 +28,8 @@ export const BEAST_SCENES = {
   deepsea: { icon: '🐳', name: '深海', colour: '#2fa8d8', bg: '#0d5578', floor: '#4fa3c0', hemi: ['#cdf3ff', '#0d3346', 1.75], sun: ['#e0f8ff', 1.55, 30, 120, -20], env: .32 },
   candy: { icon: '🍭', name: '糖果王國', colour: '#ff7fb8', bg: '#ffe3ef', floor: '#e08ab5', hemi: ['#ffffff', '#ffd0e6', 2], sun: ['#fff4e8', 2, 60, 110, 70], env: .5 },
   dino: { icon: '🦖', name: '恐龍時代', colour: '#7fbf4a', bg: '#ecd6a4', floor: '#8a7a4a', hemi: ['#fff1d6', '#6a5a3a', 1.9], sun: ['#ffe2b0', 2.1, 70, 60, 110], env: .45 },
-  sky: { icon: '🏰', name: '天空之城', colour: '#5fb0ff', bg: '#a9d2fb', floor: '#6d92c4', hemi: ['#ffffff', '#b8c8e0', 2.1], sun: ['#fff6e0', 2.3, -50, 110, 60], env: .6 }
+  sky: { icon: '🏰', name: '天空之城', colour: '#5fb0ff', bg: '#a9d2fb', floor: '#6d92c4', hemi: ['#ffffff', '#b8c8e0', 2.1], sun: ['#fff6e0', 2.3, -50, 110, 60], env: .6 },
+  plants: { icon: '🌳', name: '植物岩石', colour: '#3fae6a', bg: '#b4d8ea', floor: '#5d8a58', hemi: ['#e8f0e2', '#6c7652', 2.2], sun: ['#fff0cf', 3.1, 160, 240, 190], env: .55 }
 };
 
 const MADE = '程式產生', KENNEY = 'Kenney「Cube Pets」（CC0）', MESHY = 'Meshy 模型', GRAB3D = 'Grab3D（CC0）', QUATERNIUS = 'Quaternius「Animated Fish Bundle」（CC0）', WHALE = 'RR_Blue-Whale';
@@ -144,7 +147,9 @@ export function beastList(manifest) {
   });
   const last = out.length ? Math.max(...out.filter(b => b.custom === 'driver').map(b => +b.code.slice(3))) : 0;
   if (last >= 32) console.warn('動物駕駛的編號和路邊動物重疊了');
-  return out.concat(LAND_MORE.map(b => ({ ...b })));
+  const flora = Object.entries(PLANTS).map(([kind, K], i) => ({ code: '植物-' + String(i + 1).padStart(2, '0'), id: 'plant-' + kind.toLowerCase(), scene: 'plants', name: K.name, what: /石|礦|山|水晶|貝殼/.test(K.name) ? '岩石、地景' : /珊瑚/.test(K.name) ? '珊瑚' : '植物', s: [1, 1], axis: 'max', load: K.pack || PLANTS_ID, kind,
+    from: GRAB3D + '＋破損修復', where: K.where + '；遊戲裡每一個大小略有不同', action: K.sway ? '隨風（水流）搖擺' : '不會動', custom: 'plant' }));
+  return out.concat(LAND_MORE.map(b => ({ ...b })), flora);
 }
 const beastLength = b => { const [x, y, z] = b.size || [0, 0, 0]; return b.axis === 'max' ? Math.max(x, y, z) : b.axis === 'y' ? y : z; };   // 縮放 1 時的長度
 export const beastRange = b => b.s.map(k => k * beastLength(b));
@@ -181,6 +186,7 @@ export class Bestiary {
       o.root.visible = false; this.scene.add(o.root);
       o.skeleton = skeletonView(THREE, o.root); if (o.skeleton) this.scene.add(o.skeleton.group);   // 有綁骨的才有
       // 動作從哪裡來：模型檔裡的骨架動作／模型檔裡的分塊動作／遊戲程式
+      if (o.faces) { b.size = o.size; o.triangles = o.faces[0]; o.note = o.faces[1] ? `（近看版；遠看版 ${o.faces[1]} 個）` : ''; o.motion = b.action === '不會動' ? '靜態模型（沒有綁骨）' : '程式碼控制（沒有綁骨）'; return o; }
       o.motion = o.skeleton ? `模型檔內的骨架動作（${o.skeleton.count} 根骨頭）` : b.custom === 'driver' ? '模型檔內建（身體、腳等分塊轉動，沒有綁骨）' : '程式碼控制（沒有綁骨）';
       b.size ??= o.size; o.triangles = 0;
       o.root.traverse(n => { if (n.isMesh) o.triangles += (n.geometry.index?.count ?? n.geometry.attributes.position.count) / 3; });
@@ -233,6 +239,14 @@ export class Bestiary {
       clip ||= b.clips[0][0]; const u = Math.max(0, t - at);
       if (clip === 'mix') w.pose(b.mix(u)); else w.pose([b.loops.includes(clip) ? [clip, u, 1] : [clip, u % (long[clip] + (clip === 'TRex_Death' || clip === 'LookDown' ? 1.6 : .5)), 1, false]]);
     } };
+  }
+  /* 植物岩石：近看版和遠看版（遊戲裡依距離自動換） */
+  plant(b) {
+    const model = this.ctx.model(b.load), root = new THREE.Group(), looks = [false, true].map(far => plantLook(model, b.kind, this.ctx.own, this.clock, far)).filter(Boolean), meshes = looks.map(l => root.add(new THREE.Mesh(...l)).children.at(-1));
+    const g = looks[0][0]; g.computeBoundingBox(); const faces = looks.map(([x]) => x.index.count / 3), stand = PLANTS[b.kind].stand;
+    const at = b.load === PLANTS_ID ? `離鏡頭 ${nearRange(b.kind)} 公尺以內` : '靠近鏡頭時';
+    if (meshes[1]) b.clips = [['near', '近看版', at], ['far', '遠看版', '離鏡頭遠時']]; else b.where += stand ? '；遠處改用程式產生的簡單造型' : '';
+    return { root, size: g.boundingBox.getSize(new THREE.Vector3()).toArray(), box: g.boundingBox.clone(), faces, many: () => {}, update: (t, clip) => meshes.forEach((m, i) => { m.visible = (clip === 'far') === (i === 1); }) };
   }
   eagle(b) {
     const root = new THREE.Group(), sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture('🦅'), transparent: true })), h = 3.25; root.add(sprite);

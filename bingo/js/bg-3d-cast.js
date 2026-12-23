@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg17';
-import { seg, smooth, bell, lerp, ease, group, track, mesh, rbox, cyl, sphere, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg17';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
-import { human } from './bg-3d-parts.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
+import { seg, smooth, bell, lerp, ease, group, track, mesh, rbox, cyl, sphere, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg18';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg18';
+import { human } from './bg-3d-parts.js?v=bg18';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };

@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg17';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
-import { hold } from './bg-3d-cast.js?v=bg17';
-import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg17';
+} from './bg-3d-kit.js?v=bg18';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg18';
+import { hold } from './bg-3d-cast.js?v=bg18';
+import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg18';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -833,7 +833,9 @@ function cat(X) {
   const sunBeam = beamCone('#fff1c8', 0.7, 2.0, 3.5, 0.18); sunBeam.position.set(0.6, CY + 0.9, 0.4); sunBeam.rotation.set(0.55, 0, 0.3); S.add(sunBeam);
   const sunL = spot(S, '#fff1d0', 18, [1.6, 4.5, -0.5], [-0.3, CY, 0.2], 0.6, { pen: 0.8, shadow: true });
   // 盆栽、瓶罐
-  const pot = group(S, -2.6, CY, -0.3); mesh(cyl(0.18, 0.13, 0.3, 20), mat('#c8603a', { r: 0.7 }), 0, 0.15, 0, pot); for (let i = 0; i < 7; i++) { const l = mesh(sphere(0.2, 12, 8), mat('#3a9a4a', { r: 0.6 }), Math.cos(i) * 0.1, 0.45 + (i % 3) * 0.08, Math.sin(i) * 0.1, pot); l.scale.set(0.4, 1, 0.15); l.rotation.set(Math.sin(i) * 0.4, i, Math.cos(i) * 0.4); }
+  if (!plant(S, 'monstera', 0.9, -2.6, CY, -0.35, 0.5)) {
+    const pot = group(S, -2.6, CY, -0.3); mesh(cyl(0.18, 0.13, 0.3, 20), mat('#c8603a', { r: 0.7 }), 0, 0.15, 0, pot); for (let i = 0; i < 7; i++) { const l = mesh(sphere(0.2, 12, 8), mat('#3a9a4a', { r: 0.6 }), Math.cos(i) * 0.1, 0.45 + (i % 3) * 0.08, Math.sin(i) * 0.1, pot); l.scale.set(0.4, 1, 0.15); l.rotation.set(Math.sin(i) * 0.4, i, Math.cos(i) * 0.4); }
+  }
   for (let i = 0; i < 3; i++) mesh(cyl(0.1, 0.1, 0.35 - i * 0.06, 20), mat(['#ffd04a', '#8ad8ff', '#ff8ab0'][i], { r: 0.2, cc: 1, t: 0.85 }), 2.6 + i * 0.25, CY + 0.17 - i * 0.03, -0.35, S);
   // 杯子
   const mugCols = ['#ff6a6a', '#4aa8ff', '#ffd04a', '#6ad08a', '#b48aff'];

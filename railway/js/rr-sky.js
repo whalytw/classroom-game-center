@@ -6,9 +6,10 @@
    - 三座浮空島（Meshy 模型，見 rr-sky-isles.js）：軌道鋪在最大的島上，城堡島、風車島在軌道旁和天邊
    供 engine/rift-world.js 的 RaceRift({ environment: skyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr35';
-import { skyIsland, plantIsland, farIslands, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr35';
-import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr35';
+import { TAU, UP, animate, merge, instanced, courseOf, Escorts } from './rr-rift-kit.js?v=rr36';
+import { skyIsland, plantIsland, farIslands, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr36';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr36';
+import { balloonFleet, balloonRadius, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr36';
 
 /* 每場換一種天色 */
 const SKIES = [
@@ -84,7 +85,7 @@ export const skyEnvironment = {
     const blocked = (x, z, r) => zones.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r);   // 浮空島占掉的地方
     // 會不會擋到任何一條軌道：水平離 r 公尺內，而且高度在 low～high 之間
     const onTrack = (x, z, r, low, high) => tracks.some(t => t.points.some(p => p.y > low && p.y < high && Math.abs(p.z - z) < r && Math.hypot(p.x - x, p.z - z) < r));
-    const flyPhoenix = isle ? plantIsland({ scene, own, isle, model, beasts: world.store.cache.get(SKY_BEASTS_ID), random, clock }) : () => {};
+    const flyPhoenix = isle ? plantIsland({ scene, own, isle, model, beasts: world.store.cache.get(SKY_BEASTS_ID), plants: world.store.cache.get(RIFT_PLANTS_ID), random, clock }) : () => {};
 
     /* ---- 天空、光 ---- */
     const sky = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() } };
@@ -259,7 +260,7 @@ export const skyEnvironment = {
     /* ---- 每格畫面 ---- */
     const m = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), spot = new THREE.Vector3(), lift = new THREE.Vector3(), size = new THREE.Vector3();
     function update(seconds, views) {
-      flyPhoenix(seconds);
+      flyPhoenix(seconds, views);
       fleet?.update(seconds);
       let i = 0;
       for (const f of flocks) {

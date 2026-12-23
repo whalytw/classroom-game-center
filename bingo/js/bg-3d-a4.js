@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg17';
-import { makeActor, bakeParts, clipOf } from './bg-3d-models.js?v=bg17';
-import { hold, sword as makeSword } from './bg-3d-cast.js?v=bg17';
-import { makeWhale } from './bg-3d-a3.js?v=bg17';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg17';
+} from './bg-3d-kit.js?v=bg18';
+import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg18';
+import { hold, sword as makeSword } from './bg-3d-cast.js?v=bg18';
+import { makeWhale } from './bg-3d-a3.js?v=bg18';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, Tube } from './bg-3d-parts.js?v=bg18';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -230,6 +230,8 @@ function ufo(X) {
   S.add(fence);
   mesh(rbox(24, 0.08, 0.06, 0.02), mat('#8a6a4a', { r: 0.9 }), 0, 0.75, -3.2, S); mesh(rbox(24, 0.08, 0.06, 0.02), mat('#8a6a4a', { r: 0.9 }), 0, 0.4, -3.2, S);
   for (const [x, z] of [[4, -5], [5.4, -4.6], [6.5, -6.5], [-3, -8]]) hayBale(S, x, z, 0.6, 1.0, x * 0.3);
+  // 圍籬後面的玉米田
+  for (let i = 0; i < 27; i++) { const c = i % 9, r = Math.floor(i / 9); plant(S, 'corn', 1.95 + 0.14 * ((i * 7) % 4), -3.2 + c * 0.86 + 0.3 * (r % 2), 0, -4.1 - r * 0.95, i * 2.4); }
   const grass = new THREE.InstancedMesh(grassGeo(['#2f5a2a', '#3a6a30', '#264c24']), leafMat(), 400);
   for (let i = 0; i < 400; i++) grass.setMatrixAt(i, m4.compose(V3(R.range(-10, 10), 0, R.range(-2.5, 6)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(0.42, R.range(0.25, 0.5), 0.42)));
   S.add(grass);
@@ -605,9 +607,12 @@ function octopus(X) {
     const c = R.pick(coralCols), g = group(S, x, 0, z);
     const cm = DEEP ? glow(c, 1.4) : null;   // 深海版珊瑚自己發光
     if (i % 3 === 0) { const bmat = cm || mat(c, { r: 0.6 }), grow = (p, d, len, r, lv) => { const e = p.clone().addScaledVector(d, len), md = p.clone().lerp(e, 0.5).add(V3(R.range(-0.06, 0.06), 0, R.range(-0.06, 0.06))); mesh(new Tube(6, 8).update((u, v) => v.copy(p).multiplyScalar((1 - u) * (1 - u)).addScaledVector(md, 2 * u * (1 - u)).addScaledVector(e, u * u), u => r * (1 - 0.35 * u)).geometry, bmat, 0, 0, 0, g); if (lv === 0) { mesh(sphere(r * 0.8, 10, 8), bmat, e.x, e.y, e.z, g); return; } for (let j = 0; j < 2 + (lv > 1 ? 1 : 0); j++) grow(e, d.clone().add(V3(R.range(-0.8, 0.8), 0.25, R.range(-0.8, 0.8))).normalize(), len * 0.72, r * 0.68, lv - 1); }; grow(V3(0, -0.05, 0), V3(R.range(-0.15, 0.15), 1, R.range(-0.15, 0.15)).normalize(), R.range(0.38, 0.55), 0.1, 2); }
+    else if (i % 3 === 1 && !DEEP && plant(g, 'braincoral', R.range(0.7, 1.3), 0, -0.03, 0, a)) continue;
     else if (i % 3 === 1) { const b = mesh(sphere(R.range(0.4, 0.8), 20, 14), cm || mat(c, { r: 0.8, flat: true }), 0, 0.2, 0, g); b.scale.y = 0.7; }
     else { const pm2 = cm || mat(c, { r: 0.75, side: THREE.DoubleSide }); for (let j = 0; j < 5; j++) { const h = R.range(0.5, 1.3), r = R.range(0.1, 0.17), a = j / 5 * TAU; const p2 = mesh(lathe([[r * 0.7, 0], [r * 0.8, h * 0.4], [r, h * 0.85], [r * 1.12, h], [r * 0.85, h * 0.99], [r * 0.7, h * 0.7], [0.001, h * 0.65]], 16), pm2, Math.cos(a) * 0.2, -0.03, Math.sin(a) * 0.2, g); p2.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16); } }
   }
+  // 章魚兩側與後方的珊瑚叢
+  if (!DEEP) for (const [n, h, x, z, ry] of [['pinkcoral', 1.5, -3.5, -1.2, 0.4], ['fancoral', 1.9, 3.7, -1.6, -0.3], ['tablecoral', 1.0, 4.9, -0.4, 1.2], ['tablecoral', 1.15, -5.0, -0.6, 2.6], ['fancoral', 1.7, -5.6, -2.8, 0.4], ['pinkcoral', 1.8, 5.6, -3.2, 1.8], ['fancoral', 2.2, -2.6, -4.6, 0.1], ['pinkcoral', 1.9, 2.4, -5.0, 2.9]]) plant(S, n, h, x, -0.04, z, ry);
   for (let i = 0; i < 8; i++) { const r = mesh(new THREE.DodecahedronGeometry(R.range(0.6, 1.4)), mat('#5a6a70', { r: 0.9, flat: true }), R.range(-10, 10), 0.2, R.range(-12, -4), S); r.scale.y = 0.6; }
   const weeds = Array.from({ length: 12 }, (_, i) => { const x = (i < 6 ? -1 : 1) * R.range(3, 7), z = R.range(-6, 1), segs = []; let parent = group(S, x, 0, z); for (let j = 0; j < 8; j++) { const s2 = group(parent, 0, j ? 0.35 : 0, 0); mesh(capsule(0.05, 0.3, 4, 6), mat('#2f9a5a', { r: 0.7 }), 0, 0.17, 0, s2, false); segs.push(s2); parent = s2; } return { segs, ph: R() * 6 }; });
   // 魚群
@@ -753,6 +758,7 @@ function sword(X) {
   if (V === 2) {
     const trunkM = mat('#5a3a32', { r: 0.8 }), blossom = ['#ffc0d4', '#ffd8e6', '#ff9abc'].map(c => mat(c, { r: 0.75, sheen: '#ffffff' }));
     for (const [x, z, sc] of [[-6.5, -4, 1.2], [6.2, -5, 1.4], [-3.4, -8, 1.0], [3.5, -9, 1.1], [-9, -1, 1.0], [9, -2, 1.1]]) {
+      if (plant(S, 'sakura', 4.5 * sc, x, 0, z, x * 1.7)) continue;
       const tr = group(S, x, 0, z); tr.scale.setScalar(sc);
       mesh(cyl(0.14, 0.22, 2.6, 10), trunkM, 0, 1.3, 0, tr).rotation.z = 0.08;
       for (let j = 0; j < 9; j++) mesh(sphere(R.range(0.6, 1.0), 16, 12), R.pick(blossom), R.range(-1.2, 1.2), R.range(2.6, 3.6), R.range(-0.8, 0.8), tr);

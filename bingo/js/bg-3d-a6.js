@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（六）：聖誕老人送禮
    演出變化：0 精靈工坊（拆禮物開出號碼）、1 雪夜村莊（馴鹿雪橇把禮物投進煙囪）、2 聖誕樹廣場（號碼吊飾逐一點亮） */
-import { THREE } from './bg-3d.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, label, halo,
   Particles, Confetti, sky, stars, ground, lights, rays, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg17';
-import { makeActor } from './bg-3d-models.js?v=bg17';
-import { bearGeo, plushMat } from './bg-3d-parts.js?v=bg17';
-import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg17';
+} from './bg-3d-kit.js?v=bg18';
+import { makeActor, plant } from './bg-3d-models.js?v=bg18';
+import { bearGeo, plushMat } from './bg-3d-parts.js?v=bg18';
+import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg18';
 
 const GIFT = [['#d8202a', '#ffe27a'], ['#1f8a4c', '#ff5a5a'], ['#2a5ad8', '#ffffff'], ['#8a3ac8', '#ffd34d'], ['#f0a01e', '#d8202a']];
 /* 禮物盒：底在 y=0，lid 是蓋子（含蝴蝶結） */
@@ -113,6 +113,9 @@ function workshop(X) {
   // 牆上的常綠花圈與燈串
   for (const x of [-1.85, 1.85]) { const w = group(S, x, 3.0, -2.95), gm = mat('#1f6a3c', { r: 0.95 }); for (let j = 0; j < 14; j++) { const a = j / 14 * TAU; mesh(new THREE.IcosahedronGeometry(0.12, 0), gm, Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0, w).rotation.set(j, j * 2, 0); if (j % 3 === 0) mesh(sphere(0.045, 12, 8), mat('#d8202a', { r: 0.2, cc: 1 }), Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0.12, w); } for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.09, 0.03, 8, 18), mat('#d8202a', { r: 0.5 }), s * 0.09, -0.36, 0.1, w).scale.set(1.2, 0.7, 1); }
   const lampA = fairy(S, swag(-5.3, 5.3, 4.05, -2.8, 64, 0.4), 0.05);
+  // 工坊聖誕樹、聖誕紅
+  plant(S, 'xmastree', 2.45, -1.72, 0, -2.25, 0.3);
+  for (const [x, y, z, h] of [[-3.0, 0.86, 0.72, 0.5], [3.0, 0.86, 0.72, 0.5], [2.35, 0, -2.45, 0.7], [-4.95, 0, 1.2, 0.75]]) plant(S, 'poinsettia', h, x, y, z, x);
   // 工作桌與禮物
   const TY = 0.86, TZ = 0.75; mesh(rbox(6.6, 0.12, 1.15, 0.03), mat('#ffffff', { map: planks(['#b98250', '#ad7746', '#c48c58'], 4), r: 0.5, cc: 0.3 }), 0, TY - 0.06, TZ, S); mesh(rbox(6.2, 0.16, 0.95, 0.02), mat('#7a4a28', { r: 0.7 }), 0, TY - 0.2, TZ, S); for (const x of [-3, 3]) for (const z of [-0.4, 0.4]) mesh(rbox(0.16, TY - 0.1, 0.16, 0.03), mat('#7a4a28', { r: 0.7 }), x, (TY - 0.1) / 2, TZ + z, S);
   const slotX = i => (i - (k - 1) / 2) * Math.min(1.25, 5.2 / k), GW = 0.62;

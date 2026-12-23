@@ -7,8 +7,8 @@
    每條車道各自計時、各有一隻；畫某一台車的畫面時只看得到自己那一隻（focus），所以大螢幕分割畫面不會擠成一團。
    模型：長約 22 公尺（遊戲裡放大 1.5 倍）、頭朝 +z、原點在後腳的地面（飛的時候身體在 4.4 公尺高） */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr35';
-import { UP } from './rr-rift-kit.js?v=rr35';
+import { rigged } from './rr-whale.js?v=rr36';
+import { UP } from './rr-rift-kit.js?v=rr36';
 
 export const DRAGON_ID = 'RR_Inferno-Dragon';
 export const makeDragon = (model, own, clips = null) => rigged(model, own, { name: 'InfernoDragon', radius: 21, centre: [0, 6, 0], clips, tune(m) {

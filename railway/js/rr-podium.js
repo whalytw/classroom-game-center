@@ -4,7 +4,7 @@
    用大螢幕 3D 場景已經載好的模型（AssetStore），另開一個小的 WebGL 畫布，只在成績頁看得到時才畫。 */
 import * as THREE from 'three';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { VEHICLES } from './rr-scene.js?v=rr35';
+import { VEHICLES } from './rr-scene.js?v=rr36';
 
 const PLACES = [   // 名次 → 台子位置、高度、顏色
   { x: 0, h: 2.1, colour: '#e0ae1c', emissive: '#5a3d00' },

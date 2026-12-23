@@ -11,10 +11,11 @@
    - 小魚群、水母；跟著軌道起伏的海床峽谷、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr35';
-import { makeWhale } from './rr-whale.js?v=rr35';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr35';
-import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr35';
+import { TAU, UP, animate, merge, instanced, courseOf, groundMesh, landmarkSite, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr36';
+import { makeWhale } from './rr-whale.js?v=rr36';
+import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr36';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr36';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr36';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -296,12 +297,24 @@ export const deepSeaEnvironment = {
       body: 'totalEmissiveRadiance += vec3(.45, .8, .85) * seaCaustic(vSeaPos.xz, clock * .5) * .55;'
     }), (x, z, c) => c.copy(sandA).lerp(sandB, .5 + .5 * Math.sin(x * .021 + z * .017) * Math.cos(z * .009)));
 
+    /* 珊瑚、海帶、海藻用模型（rr-plants.js）；沒有載到時用下面程式產生的簡單形狀。遠處的海帶一直是簡單的長帶子 */
+    const reefModel = world.store?.cache.get(SEA_PLANTS_ID), garden = [], TINT = [[1, 1, 1], [1, .93, .86], [.9, 1, .95], [1, .9, 1]];
+    const grow = (kind, x, y, z, s, o = {}) => garden.push({ kind, x, y, z, s, ry: random() * TAU, tint: pick(TINT), ...o });
     const kelp = [], rocks = [], brain = [], tubes = [], fans = [];
     const clusters = Math.round(THREE.MathUtils.clamp(length / 9, 120, 700));
     for (let k = 0; k < clusters; k++) {
       const p = along(random()), x0 = p.x + between(-200, 200), z0 = p.z + between(-60, 60), type = random(), n = 3 + Math.floor(random() * 8);
       for (let i = 0; i < n; i++) {
         const a = random() * TAU, r = random() * 9, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, y = course.groundAt(x, z), room = Math.max(1.5, course.headroom(x, z, y) - 4);   // 沉船旁的沙丘離軌道近，海帶和珊瑚不可以長到軌道上
+        const beside = Math.abs(x - p.x) < 75, room2 = room + 1;
+        if (reefModel && type < .92 && (type >= .45 || beside)) {
+          const u = random(), v = random();
+          if (type < .45) { if (i % 3) grow('Kelp', x, y - .3, z, Math.min(room2 / 10.9, 1 + 1.4 * u), { sy: .85 + .3 * v }); else grow('Seaweed', x, y - .1, z, Math.min(room2 / 3.4, 1.6 + 2 * u)); }
+          else if (type < .65) grow('BrainCoral', x, y - .15, z, Math.min(room2 / 2.4, .8 + 1.3 * u));
+          else if (type < .82) grow(v < .5 ? 'RedCoral' : 'PinkCoral', x, y - .15, z, Math.min(room2 / 3.2, .8 + 1.4 * u));
+          else grow(v < .55 ? 'FanCoral' : 'TableCoral', x, y - .15, z, Math.min(room2 / 3.6, .9 + 1.4 * u));
+          continue;
+        }
         if (type < .45) { const ry = random() * TAU, w = between(1, 1.8), sy = Math.min(room, between(9, 28)); kelp.push({ x, y: y - .5, z, ry, sx: w * Math.min(1, .25 + sy / 14), sy, sz: 1, colour: pick(KELP_COLOURS) }); }
         else if (type < .65) { const s = between(1.2, 3.2); brain.push({ x, y: y - s * .25, z, s, sy: s * .7, ry: random() * TAU, colour: pick(CORAL_COLOURS) }); }
         else if (type < .82) tubes.push({ x, y, z, s: between(.8, 1.6), sy: Math.min(room, between(2, 6)), ry: random() * TAU, colour: pick(CORAL_COLOURS) });
@@ -309,6 +322,19 @@ export const deepSeaEnvironment = {
         else rocks.push({ x, y: y - .6, z, sx: between(2, 9), sy: between(1, 4.5), sz: between(2, 8), ry: random() * TAU, rx: between(-.2, .2), colour: pick(ROCK_COLOURS) });
       }
     }
+    /* 發光海草與貝殼：沿著軌道兩側；海底石拱：每 420 公尺左右一座，離軌道遠一點 */
+    for (let k = 0, n = Math.round(length / 9); k < n; k++) {
+      const p = along(random()), x = p.x + between(-46, 46), z = p.z, y = course.groundAt(x, z), room = course.headroom(x, z, y), u = random(), shell = k % 3 === 0;
+      if (room < 6) continue;
+      if (shell) grow('Shells', x, y - .04, z, 1.4 + 1.6 * u); else grow('GlowPlant', x, y - .1, z, Math.min((room - 3) / 2.8, 1.5 + 2.2 * u));
+    }
+    const wreckZ = course.bumps.map(b => b.z);
+    for (let s = 200; s < length - 60; s += 420) {
+      const p = along((s + random() * 160) / length), side = random() < .5 ? -1 : 1, x = p.x + side * between(48, 90), z = p.z, k = between(1.1, 1.7), y = Math.min(...[-15, 0, 15].map(d => course.groundAt(x, z + d * k)));
+      if (wreckZ.some(w => Math.abs(w - z) < 110) || tracks.some(t => t.points.some(q => q.y < y + 24 * k + 5 && Math.hypot(q.x - x, q.z - z) < 17 * k + 7))) continue;
+      grow('SeaArch', x, y - .6, z, k, { ry: Math.PI / 2 + between(-.5, .5), tint: [1, 1, 1] });
+    }
+    const plants = reefModel ? new PlantPool({ parent: scene, own, model: reefModel, clock, items: garden, range: 330, name: 'SeaGarden' }).begin(along(0)) : null;
     instanced(scene, own(new THREE.PlaneGeometry(1.2, 1, 1, 8).translate(0, .5, 0)), animate(own(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })), clock,
       `float kh = position.y; float kp = float(gl_InstanceID) * 1.37;
        transformed.x += sin(clock * 1.05 + kp + kh * 2.6) * .9 * kh * kh;
@@ -436,7 +462,7 @@ export const deepSeaEnvironment = {
         w.calf.pose([['Swim', seconds * 1.5 + w.phase, 1]]);
       });
       if (whaleMesh) whaleMesh.instanceMatrix.needsUpdate = true;
-      escorts.update(seconds, views); friends.update(seconds, views); reef.update(seconds, views); crabs?.update(seconds, views);
+      plants?.follow(views); escorts.update(seconds, views); friends.update(seconds, views); reef.update(seconds, views); crabs?.update(seconds, views);
       dolphins?.update(seconds, views, (e, t) => ({ side: e.side + .8 * Math.sin(t * .5 + e.ph), up: e.up + 1.6 * Math.sin(t * 1.6 + e.ph), ahead: e.ahead + 3 * Math.sin(t * .35 + e.ph), pitch: .35 * Math.cos(t * 1.6 + e.ph) }));
       turtles?.update(seconds, views, (e, t) => ({ side: e.side, up: e.up + .8 * Math.sin(t * .7 + e.ph), ahead: e.ahead + 2 * Math.sin(t * .25 + e.ph), pitch: .08 * Math.cos(t * .7) }));
     }

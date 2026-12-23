@@ -3,18 +3,19 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg17';
-import { lights } from './bg-3d-kit.js?v=bg17';
-import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg17';
-import { makeWhale } from './bg-3d-a3.js?v=bg17';
-import { META } from './bg-anim-meta.js?v=bg17';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg17';
+import { THREE, Engine } from './bg-3d.js?v=bg18';
+import { lights } from './bg-3d-kit.js?v=bg18';
+import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg18';
+import { makeWhale } from './bg-3d-a3.js?v=bg18';
+import { META } from './bg-anim-meta.js?v=bg18';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg18';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
 const grab3d = (title, slug) => ({ from: `Grab3D「${title}」，本專案減面`, page: 'https://grab3d.com/models/creatures/' + slug + '/', licence: CC0, motion: '沒有動作、沒有綁骨；遊戲裡由程式讓整隻輕輕晃動' });
 const animal = (title, slug) => ({ from: `Grab3D「${title}」，本專案減面、修補`, page: 'https://grab3d.com/models/animals/' + slug + '/', licence: CC0 });
 const person = (title, slug) => ({ from: `Grab3D「${title}」，本專案減面、修補、綁骨架`, page: 'https://grab3d.com/models/characters/' + slug + '/', licence: CC0, motion: RIG });
+const flora = (title, page) => ({ from: `Grab3D「${title}」，本專案減面、修補`, page, licence: CC0, motion: '場景植物，沒有動作、沒有綁骨' });
 const RIG = '本專案自製的骨架動作', PET = '沒有綁骨；整隻呼吸、蹦跳、壓扁、搖晃由遊戲程式做';
 const petUses = h => [['dinoegg', '1', '從蛋裡孵出，高 ' + h], ['magic', '1', '從帽子跳出，高 ' + h]], PET_USED = { Idle: 'magic', Duck: 'dinoegg', Jump: 'dinoegg magic', Jump_Idle: 'magic', Wave: 'dinoegg magic', Yes: 'dinoegg magic' };
 const NO_CARROT = { 'Material.024': 'hide', 'Material.011': 'hide' };
@@ -148,7 +149,43 @@ export const ACTORS = [
   { code: '賓果-68', id: 'cedar', icon: '🌲', name: '雪松', opts: { height: 4 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: '場景物件，沒有動作、沒有綁骨',
     uses: [['santa', '12', '村莊的樹，高 3.6～5.4；第 3 種演出是 7.4 公尺高的大聖誕樹']], clips: {} },
   { code: '賓果-69', id: 'rowboat', icon: '🚣', name: '小木船', opts: { length: 4.1 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: '場景物件，沒有動作、沒有綁骨',
-    uses: [['whale', '', '漁夫坐的小船，長 4.1']], clips: {} }
+    uses: [['whale', '', '漁夫坐的小船，長 4.1']], clips: {} },
+  { code: '賓果-70', id: 'sakura', icon: '🌸', name: '櫻花樹', opts: { height: 4.5 }, ...flora('Large Sakura Tree', 'https://grab3d.com/models/nature/sakura-tree-large/'),
+    uses: [['sword', '2', '庭院的櫻花樹，高 4.5～5.4']], clips: {} },
+  { code: '賓果-71', id: 'spookytree', icon: '🌳', name: '鬼臉枯樹', opts: { height: 3.7 }, ...flora('Spooky Tree', 'https://grab3d.com/models/nature/spooky-tree/'),
+    uses: [['kingdom', '1', '女巫小屋旁的枯樹，高 4.1～5.2']], clips: {} },
+  { code: '賓果-72', id: 'braincoral', icon: '🪸', name: '腦珊瑚', opts: { height: 1.1 }, ...flora('Brain Coral', 'https://grab3d.com/models/nature/coral-brain-round/'),
+    uses: [['octopus', '02', '海底珊瑚，高 0.7～1.3']], clips: {} },
+  { code: '賓果-73', id: 'pinkcoral', icon: '🪸', name: '粉紅樹枝珊瑚', opts: { height: 1.5 }, ...flora('Pink Branching Coral', 'https://grab3d.com/models/nature/coral-branch-pink/'),
+    uses: [['octopus', '02', '章魚兩側的珊瑚，高 1.5～1.9']], clips: {} },
+  { code: '賓果-74', id: 'fancoral', icon: '🪸', name: '紫色海扇', opts: { height: 1.9 }, ...flora('Purple Sea Fan', 'https://grab3d.com/models/nature/coral-fan-purple/'),
+    uses: [['octopus', '02', '章魚兩側的珊瑚，高 1.7～2.2']], clips: {} },
+  { code: '賓果-75', id: 'tablecoral', icon: '🪸', name: '橘色桌形珊瑚', opts: { height: 1 }, ...flora('Orange Table Coral', 'https://grab3d.com/models/nature/coral-table-orange/'),
+    uses: [['octopus', '02', '章魚兩側的珊瑚，高 1～1.15']], clips: {} },
+  { code: '賓果-76', id: 'monstera', icon: '🪴', name: '龜背芋盆栽', opts: { height: 0.9 }, ...flora('Monstera Plant', 'https://grab3d.com/models/nature/monstera-plant/'),
+    uses: [['cat', '', '窗邊的盆栽，高 0.9']], clips: {} },
+  { code: '賓果-77', id: 'appletree', icon: '🍎', name: '蘋果樹', opts: { height: 4 }, ...flora('Apple Tree', 'https://grab3d.com/models/nature/apple-tree/'),
+    uses: [['hen', '', '圍欄後面的果樹，高 4～4.4']], clips: {} },
+  { code: '賓果-78', id: 'sunflower', icon: '🌻', name: '向日葵', opts: { height: 1.75 }, ...flora('Sunflower', 'https://grab3d.com/models/nature/sunflower/'),
+    uses: [['hen', '', '圍欄邊的向日葵，高 1.75～2.1']], clips: {} },
+  { code: '賓果-79', id: 'pumpkins', icon: '🎃', name: '南瓜田', opts: { height: 0.6 }, ...flora('Pumpkin Patch', 'https://grab3d.com/models/nature/pumpkin-patch/'),
+    uses: [['hen', '', '菜園的南瓜，高 0.6']], clips: {} },
+  { code: '賓果-80', id: 'corn', icon: '🌽', name: '玉米', opts: { height: 1.95 }, ...flora('Corn Plant', 'https://grab3d.com/models/nature/corn-plant/'),
+    uses: [['ufo', '', '圍籬後面的玉米田，高 1.95～2.4']], clips: {} },
+  { code: '賓果-81', id: 'willow', icon: '🌳', name: '垂柳', opts: { height: 5.4 }, ...flora('Weeping Willow', 'https://grab3d.com/models/nature/willow-tree/'),
+    uses: [['firework', '0', '河堤兩側的垂柳，高 5～5.9']], clips: {} },
+  { code: '賓果-82', id: 'magictree', icon: '🌳', name: '發光魔法樹', opts: { height: 3.4 }, ...flora('Enchanted Glowing Tree', 'https://grab3d.com/models/nature/enchanted-glowing-tree/'),
+    uses: [['kingdom', '0', '巫師塔裡的樹，高 2.9～3.4']], clips: {} },
+  { code: '賓果-83', id: 'crystals', icon: '💎', name: '水晶叢', opts: { height: 1.25 }, ...flora('Crystal Cluster', 'https://grab3d.com/models/nature/crystal-cluster/'),
+    uses: [['kingdom', '0', '巫師塔牆邊的水晶，高 0.8～1.5']], clips: {} },
+  { code: '賓果-84', id: 'toadstool', icon: '🍄', name: '毒蠅傘菇叢', opts: { height: 0.6 }, ...flora('Toadstool Cluster', 'https://grab3d.com/models/nature/toadstool-cluster/'),
+    uses: [['kingdom', '1', '大鍋附近的蘑菇，高 0.4～0.75']], clips: {} },
+  { code: '賓果-85', id: 'xmastree', icon: '🎄', name: '工坊聖誕樹', opts: { height: 2.45 }, ...flora('Workshop Christmas Tree', 'https://grab3d.com/models/nature/workshop-christmas-tree/'),
+    uses: [['santa', '0', '精靈工坊的聖誕樹，高 2.45']], clips: {} },
+  { code: '賓果-86', id: 'poinsettia', icon: '🌺', name: '聖誕紅', opts: { height: 0.5 }, ...flora('Potted Poinsettia', 'https://grab3d.com/models/nature/poinsettia-plant/'),
+    uses: [['santa', '0', '工作桌和窗下的盆栽，高 0.5～0.75']], clips: {} },
+  { code: '賓果-87', id: 'cactus', icon: '🌵', name: '仙人掌', opts: { height: 2.5 }, ...flora('Saguaro Cactus', 'https://grab3d.com/models/nature/cactus/'),
+    uses: [['bull', '2', '牧場圍欄邊的仙人掌，高 1.7～2.7']], clips: {} }
 ];
 const CLIP_ZH = {
   Idle: '待機', Idle_2: '待機二', Idle_Headlow: '低頭待機', Idle_HitReact_Left: '左側被打', Idle_HitReact_Right: '右側被打', Idle_Holding: '端著待機', Walk: '走路', WalkSlow: '慢走', Walk_Holding: '端著走', Run: '跑步', Run_Holding: '端著跑',
@@ -182,7 +219,7 @@ class Viewer {
   async build(b) {
     if (this.built.has(b.id)) return this.built.get(b.id);
     const rec = await loadModel(b.id);
-    if (!rec) throw new Error('讀不到 ' + b.id + '.glb');
+    if (!rec) throw new Error('讀不到「' + b.name + '」的模型檔');
     if (this.built.has(b.id)) return this.built.get(b.id);
     const A = b.whale ? makeWhale().A : makeActor(b.id, b.opts);
     A.root.position.set(0, 0, 0); A.root.children[0].rotation.y = 0;   // 面向鏡頭（遊戲裡有些轉成側面）

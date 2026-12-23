@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg17';
-import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg17';
+} from './bg-3d-kit.js?v=bg18';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg18';
 
-import { makeActor } from './bg-3d-models.js?v=bg17';
+import { makeActor, plant } from './bg-3d-models.js?v=bg18';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -622,6 +622,8 @@ function firework(X) {
   mesh(rbox(60, 1.0, 3, 0.1), mat('#0a0a10', { r: 0.9 }), 0, -0.1, 4.6, S);
   const crowd = makeCrowd(S, 40, R, { dark: '#05050a' }), cdat = [];
   for (let i = 0; i < 40; i++) { const x = -12 + i * 0.62 + R.range(-0.15, 0.15), y = 0.75 + R.range(-0.1, 0.15); cdat.push({ x, y, ph: R() * 6 }); }
+  // 河邊夏夜：河堤兩側的垂柳
+  if (V === 0) for (const [x, z, h, ry] of [[-6.9, 4.9, 5.4, 0.6], [8.3, 4.6, 5.9, 2.4], [-12.5, 4.2, 5.0, 4]]) plant(S, 'willow', h, x, 0.35, z, ry);
   // 前排看煙火的一家人（背對鏡頭、微微轉身），旁邊一盞提燈照著他們
   const FAM = [['lady', 2.15, 1.66, 2.75], [V === 1 ? 'snowkid' : 'child', 3.05, 1.18, 3.05], ['grandpa', 3.95, 1.66, -2.75]].map(([n, x, h, ry], i) => { const A = makeActor(n, { height: h }); if (A) { A.root.position.set(x, 0.4, 5.35 + (i === 1 ? 0.2 : 0)); A.root.rotation.y = ry; S.add(A.root); } return A && { A, ry, i, x }; }).filter(Boolean);
   if (FAM.length) { const L1 = new THREE.PointLight('#ffc888', 5, 6, 1.3); L1.position.set(3.0, 2.3, 7.2); S.add(L1); const lp = group(S, 4.75, 0.4, 5.5); mesh(cyl(0.03, 0.03, 0.5, 8), mat('#2a2018', { r: 0.8 }), 0, 0.25, 0, lp); mesh(sphere(0.15, 18, 12), glow('#ffb45a', 1.8), 0, 0.62, 0, lp, false); }

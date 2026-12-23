@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg17';
+import { THREE } from './bg-3d.js?v=bg18';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg17';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg17';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg17';
+} from './bg-3d-kit.js?v=bg18';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg18';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg18';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -419,6 +419,8 @@ function bull(X) {
     mesh(new THREE.CylinderGeometry(10 + r * 1.2, 10 + r * 1.2, 0.72, 96, 1, true), mat(r % 2 ? '#8a5a3a' : '#a26a44', { r: 0.9, side: THREE.DoubleSide }), 0, 1.24 + r * 0.7, 0, S, false);
     const step = mesh(new THREE.RingGeometry(10 + r * 1.2, 11.24 + r * 1.2, 96, 1), mat(r % 2 ? '#a87850' : '#bc8458', { r: 0.9 }), 0, 1.6 + r * 0.7, 0, S, false); step.rotation.x = -Math.PI / 2; step.receiveShadow = true;
   }
+  // 牛仔牧場：沿著圍欄長的仙人掌
+  if (V === 2) for (const [a, h, ry] of [[-2.35, 2.5, 0.3], [-2.05, 1.7, 1.9], [-1.25, 2.0, 2.6], [-0.85, 2.7, 1.1], [-2.95, 1.9, 0.8], [-0.2, 2.1, 2.0]]) plant(S, 'cactus', h, Math.cos(a) * 8.1, -0.03, Math.sin(a) * 8.1, ry);
   // 觀眾
   const crowdN = 400, crowd = makeCrowd(S, crowdN, R), cdat = [];
   for (let i = 0; i < crowdN; i++) { const row = i % 6, a = (Math.floor(i / 6) + 0.5 * (row % 2) + R.range(-0.2, 0.2)) / Math.ceil(crowdN / 6) * TAU, rr = 10.5 + row * 1.2, x = Math.cos(a) * rr, z = Math.sin(a) * rr; cdat.push({ x, z, y: 1.6 + row * 0.7, ph: R() * TAU, yaw: Math.atan2(-x, -z) + R.range(-0.3, 0.3), s: R.range(0.92, 1.12) }); }
@@ -606,6 +608,10 @@ function hen(X) {
   for (let i = 0; i < 14; i++) { const x = -7 + i * 1.1; mesh(rbox(0.12, 1.0, 0.12, 0.03), mat('#e8d9b8', { r: 0.8 }), x, 0.5, -3.2, S); }
   for (const y of [0.4, 0.8]) mesh(rbox(15.4, 0.1, 0.06, 0.02), mat('#e8d9b8', { r: 0.8 }), 0.15, y, -3.2, S);
   const hay = mat('#e9c35a', { r: 0.95 });
+  // 圍欄後面的蘋果樹與向日葵、菜園的南瓜
+  for (const [x, z, h, ry] of [[1.6, -7.4, 4.0, 0.4], [8.2, -6.6, 4.4, 2.1], [-9.2, -5.6, 4.2, 4.0]]) plant(S, 'appletree', h, x, 0, z, ry);
+  for (let i = 0; i < 9; i++) plant(S, 'sunflower', 1.75 + 0.18 * (i % 3), [-2.2, -1.5, -0.7, 0.1, 0.9, 1.7, 2.5, 7.0, 7.8][i], 0, -3.75 - 0.25 * (i % 2), 0.25 * Math.sin(i * 2.4));
+  for (const [x, z, h, ry] of [[3.6, -2.3, 0.6, 0.5], [-4.6, -2.2, 0.66, 2.4]]) plant(S, 'pumpkins', h, x, -0.03, z, ry);
   hayBale(S, 3.9, -4.6, 0.85, 1.2, 0.35); hayBale(S, 5.7, -5.2, 0.85, 1.2, -0.2);
   const tuft = new THREE.InstancedMesh(grassGeo(['#5fae42', '#7cc654', '#4c9a38']), leafMat(), 260), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(); tuft.receiveShadow = true;
   for (let i = 0; i < 260; i++) { let x = R.range(-9, 9), z = R.range(-6, 2.6); if (Math.hypot(x, z + 0.6) < 1.9 || (z > 0.2 && Math.abs(x) < 3.4)) { x += Math.sign(x || 1) * 4; } const s = R.range(0.22, 0.42); tuft.setMatrixAt(i, tm.compose(V3(x, 0, z), tq.setFromEuler(te.set(0, R() * TAU, 0)), V3(s, s, s))); }

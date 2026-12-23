@@ -3,7 +3,8 @@
    地上的一份一份擺好後，每 180 公尺合併成一塊（不管幾個，一塊只畫一次，看不到的整塊略過）；空中的會飄、會轉。
    要增減種類：改素材庫 08_Props/_Shared_CandyKingdom 的 use.json 重新打包，再改這裡的 SETS。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr35';
+import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr36';
+import { PlantPool } from './rr-plants.js?v=rr36';
 
 export const CANDY_FOODS_ID = 'RR_Candy-Foods';
 
@@ -55,7 +56,7 @@ function bake(items, map) {
 }
 
 /* 把糖果與食物擺進場景。clear(x, z, r)：那裡能不能放；gap(p)：離最近的軌道幾公尺。回傳數量 */
-export function plantCandyFoods({ scene, own, course, model, random, clock, clear, gap }) {
+export function plantCandyFoods({ scene, own, course, model, plants, random, clock, clear, gap }) {   // plants：大蘑菇（rr-plants.js）
   const map = shapes(model), material = foodMaterial(model, own), between = (a, b) => a + (b - a) * random(), pick = a => a[Math.floor(random() * a.length)];
   const cells = new Map(), spots = []; let count = 0;
   const groups = Math.round(THREE.MathUtils.clamp(course.length / 17, 80, 330));
@@ -98,5 +99,12 @@ export function plantCandyFoods({ scene, own, course, model, random, clock, clea
     }
     instanced(scene, g.geometry, drift, items, 'Flying' + kind, false);
   }
-  return count;
+  /* 粉紅大蘑菇：散在糖果堆之間 */
+  const shrooms = [];
+  for (let k = 0, n = Math.round(THREE.MathUtils.clamp(course.length / 30, 30, 130)); k < n; k++) {
+    const p = course.along((k + random()) / n), s = between(1, 2.5), x = p.x + (random() < .5 ? -1 : 1) * between(16, 120), z = p.z + between(-10, 10), ry = random() * TAU, tint = pick([[1, 1, 1], [1, .86, 1], [.86, .92, 1], [1, .96, .8]]);
+    if (gap(x, z) < 7 + 3.6 * s || !clear(x, z, 3.6 * s) || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * .55 + 3.5 * s)) continue;
+    spots.push([x, z, 7 * s]); shrooms.push({ kind: 'GiantShroom', x, y: course.groundAt(x, z) - .15, z, s, ry, tint });
+  }
+  return { count, plants: plants && shrooms.length ? new PlantPool({ parent: scene, own, model: plants, clock, items: shrooms, range: 720, name: 'CandyShrooms' }).begin(course.along(0)) : null };
 }

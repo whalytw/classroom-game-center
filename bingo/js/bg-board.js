@@ -1,7 +1,7 @@
 /* 賓果連線 — 學生平板上的表格（排號、選希望號碼、圈號、連線）
    模式：edit 排號（拖曳號碼、點空格依序填、格子互拖交換）／pick 選希望號碼／view 只看
    美術風格只換 CSS（css/bg-board.css 的 .sty-xxx），圈號、連線、待機動畫也寫在 CSS 裡。 */
-import { linesOf } from './bg-common.js?v=bg17';
+import { linesOf } from './bg-common.js?v=bg18';
 
 /* 16 種美術風格：ready = 已完成（沒有 ready 的在選單顯示「製作中」） */
 export const STYLES = {

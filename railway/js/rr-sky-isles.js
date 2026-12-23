@@ -5,7 +5,8 @@
    島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr35';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr36';
+import { PlantPool } from './rr-plants.js?v=rr36';
 
 const { lerp, clamp } = THREE.MathUtils;
 const LANE_GAP = 24, SQUASH = .8;
@@ -322,7 +323,7 @@ export const phoenixParts = (model, own, clock) => partsOf(model.root, 'Phoenix'
 });
 
 /* model：浮空島的模型包；beasts：神獸的模型包（載不到就沒有神獸，其他照常） */
-export function plantIsland({ scene, own, isle, model, beasts, random, clock }) {
+export function plantIsland({ scene, own, isle, model, beasts, plants, random, clock }) {   // plants：猴麵包樹、魔法樹等模型（rr-plants.js）
   const between = (a, b) => a + (b - a) * random(), taken = [];
   /* 找位置：離最近的軌道 near～far 公尺、地面夠平、不在河裡、不擠在一起 */
   const spots = (count, near, far, radius, make = () => ({})) => {
@@ -351,7 +352,15 @@ export function plantIsland({ scene, own, isle, model, beasts, random, clock }) 
 
   const leafy = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }));
   const tint = list => ({ colour: list[Math.floor(random() * list.length)] });
-  instanced(scene, baobab(own), leafy, spots(n(12), 11, 60, 3.4, () => ({ s: between(1.3, 2.1), ...tint(['#ffffff', '#f2ead8', '#e6f2dc']) })), 'Baobabs');
+  const garden = [], TINT = [[1, 1, 1], [1, .95, .86], [.92, 1, .94]], grow = (kind, items) => items.forEach(it => garden.push({ ...it, kind, tint: TINT[Math.floor(random() * 3)] }));
+  if (plants) {
+    grow('FairyTree', spots(n(5), 12, 40, 4, side => ({ ry: (side < 0 ? 1 : -1) * Math.PI / 2 + between(-.4, .4), s: between(1, 1.35) })));   // 有小門的那面朝軌道
+    grow('MagicTree', spots(n(12), 9, 50, 3, () => ({ s: between(.95, 1.5) })));
+    grow('Crystals', spots(n(12), 7, 40, 2.4, () => ({ s: between(.7, 1.4) })));
+    grow('GlowShroom', spots(n(12), 6.5, 30, 1.8, () => ({ s: between(.8, 1.3) })));
+    grow('Baobab', spots(n(12), 11, 60, 3.4, () => ({ s: between(1, 1.6) })));
+  } else instanced(scene, baobab(own), leafy, spots(n(12), 11, 60, 3.4, () => ({ s: between(1.3, 2.1), ...tint(['#ffffff', '#f2ead8', '#e6f2dc']) })), 'Baobabs');
+  const pool = garden.length ? new PlantPool({ parent: scene, own, model: plants, clock, items: garden, range: 900, name: 'SkyGarden' }).begin({ x: isle.centre(isle.zIn), z: isle.zIn - 60 }) : null;
   instanced(scene, dragonTree(own), leafy, spots(n(18), 11, 60, 4, () => ({ s: between(1.1, 1.8), ...tint(['#ffffff', '#e2f5e0', '#f4f0d8']) })), 'DragonTrees');
   instanced(scene, travellersPalm(own), leafy, spots(n(18), 9, 50, 2.5, () => ({ s: between(1.1, 1.7), ry: between(-.6, .6), ...tint(['#ffffff', '#e8ffe8']) })), 'TravellersPalms');
   instanced(scene, titanArum(own), leafy, spots(n(16), 6, 30, 1.8, () => ({ s: between(.9, 1.5), ...tint(['#ffffff', '#ffe6f2']) })), 'TitanArums');
@@ -365,7 +374,8 @@ export function plantIsland({ scene, own, isle, model, beasts, random, clock }) 
   });
   const m = new THREE.Matrix4(), at = new THREE.Vector3(), eye = new THREE.Vector3(), size = new THREE.Vector3();
   const top = isle.laneAt(0, isle.cz).y;
-  return seconds => {
+  return (seconds, views) => {
+    pool?.follow(views);
     flying.forEach((f, i) => {
       const a = f.a + seconds * f.speed; at.set(isle.centre(f.z) + Math.cos(a) * f.r, top + f.up + 3 * Math.sin(seconds * .7 + i), f.z + Math.sin(a) * f.r);
       eye.set(at.x - Math.sin(a) * Math.sign(f.speed), at.y + .15, at.z + Math.cos(a) * Math.sign(f.speed));
