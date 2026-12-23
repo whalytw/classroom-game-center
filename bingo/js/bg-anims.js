@@ -2,14 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded, linesOf } from './bg-common.js?v=bg14';
-import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg14';
+import { seeded, linesOf } from './bg-common.js?v=bg15';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg15';
 // 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
 const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
-import { META } from './bg-anim-meta.js?v=bg14';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg14';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg14';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg14';
+import { META } from './bg-anim-meta.js?v=bg15';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg15';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg15';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg15';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -69,6 +69,8 @@ const slot = {
     c.restore();
     // 滾輪
     const wy = my + 110, wh = 330, rh = 150, x0 = mx + 60;
+    // 陪襯用的號碼：避開本輪要開的號碼，免得還沒開獎就先被看到
+    const fake = h => { let n = 1 + Math.floor(h * X.max); for (let q = 0; q < X.max && nums.includes(n); q++) n = n % X.max + 1; return n; };
     for (let i = 0; i < k; i++) {
       const rx = x0 + i * (rw + gap), stop = st[i], cx = rx + rw / 2, cy = wy + wh / 2;
       rrect(c, rx - 8, wy - 8, rw + 16, wh + 16, 22); ink(c, '#2a0000', 0); c.fillStyle = '#2a0000'; c.fill();
@@ -77,27 +79,27 @@ const slot = {
       const fs = Math.min(118, rw * 0.55) * (String(nums[i]).length >= 3 ? 0.8 : 1);
       const slow = i === k - 1 && k > 1 ? 1.3 : 0;
       if (t < 1.6) {
-        for (let j = -1; j <= 1; j++) txt(c, String(1 + Math.floor(hashN(i, j + 5) * X.max)), cx, cy + j * rh, fs, { fill: j ? '#9b8b8b' : '#c40000' });
+        for (let j = -1; j <= 1; j++) txt(c, String(fake(hashN(i, j + 5))), cx, cy + j * rh, fs, { fill: j ? '#9b8b8b' : '#c40000' });
       } else if (t < stop - slow) {
         const p = (t - 1.6) * 16, base = Math.floor(p), off = (p - base) * rh;
         c.globalAlpha = 0.55;
         for (let j = -2; j <= 2; j++) {
-          const n = 1 + Math.floor(hashN(i * 977 + base - j, 3) * X.max);
+          const n = fake(hashN(i * 977 + base - j, 3));
           c.save(); c.translate(cx, cy + j * rh + off); c.scale(1, 1.5); txt(c, String(n), 0, 0, fs, { fill: '#c40000' }); c.restore();
         }
         c.globalAlpha = 1;
       } else if (t < stop) {
         // 最後一輪：慢慢一格一格跳，越來越慢
         const u = seg(t, stop - slow, stop), steps = Math.floor(10 * Math.sqrt(u));
-        const n = steps >= 9 ? nums[i] : 1 + Math.floor(hashN(i * 31 + steps, 9) * X.max);
+        const n = steps >= 9 ? nums[i] : fake(hashN(i * 31 + steps, 9));
         const frac = (10 * Math.sqrt(u)) % 1, off = -rh * (1 - outCubic(clamp(frac * 2.5)));
         txt(c, String(n), cx, cy + off, fs, { fill: '#c40000' });
-        txt(c, String(1 + Math.floor(hashN(i * 31 + steps + 1, 9) * X.max)), cx, cy + off - rh, fs, { fill: '#9b8b8b' });
+        txt(c, String(fake(hashN(i * 31 + steps + 1, 9))), cx, cy + off - rh, fs, { fill: '#9b8b8b' });
       } else {
         const k2 = seg(t, stop, stop + 0.4), off = -rh * 0.9 * (1 - outBack(k2, 3));
         txt(c, String(nums[i]), cx, cy + off, fs, { fill: '#c40000', stroke: '#fff', lw: 6 });
-        txt(c, String(1 + Math.floor(hashN(i, 77) * X.max)), cx, cy + off - rh, fs * 0.9, { fill: '#c9bcbc' });
-        txt(c, String(1 + Math.floor(hashN(i, 78) * X.max)), cx, cy + off + rh, fs * 0.9, { fill: '#c9bcbc' });
+        txt(c, String(fake(hashN(i, 77))), cx, cy + off - rh, fs * 0.9, { fill: '#c9bcbc' });
+        txt(c, String(fake(hashN(i, 78))), cx, cy + off + rh, fs * 0.9, { fill: '#c9bcbc' });
         const fl = 1 - seg(t, stop, stop + 0.5);
         if (fl > 0) { c.fillStyle = `rgba(255,255,200,${fl * 0.8})`; c.fillRect(rx, wy, rw, wh); }
       }
@@ -540,7 +542,7 @@ const LEGACY = {
   ufo, dive, octopus, sword,
   dinopark: dinoegg   // 恐龍樂園沒有 2D 版，備援時借用恐龍蛋孵化
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg14';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg15';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
@@ -563,7 +565,7 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg14').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg15').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }

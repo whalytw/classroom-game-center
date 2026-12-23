@@ -174,10 +174,10 @@ export class Engine {
     C.uBloom.value = F.bloom * 0.35; C.uExp.value = F.exposure; C.uVig.value = F.vignette; C.uFlash.value = F.flash; C.uFlashCol.value.setRGB(...F.flashColor);
     C.uFade.value = F.fade; C.uCA.value = F.ca; C.uGrain.value = F.grain; C.uTime.value = time; C.uBars.value = F.bars;
     C.uZoom.value = F.zoom; C.uZoomC.value.set(...F.zoomC); C.uSat.value = F.sat; C.uCon.value = F.contrast; C.uTint.value.set(...F.tint);
-    this.pass(this.mComp, null);
+    this.pass(this.mComp, this.out || null);   // out：預熱時改畫到離屏，正式畫布不會閃過之後的畫面
   }
   dispose() {
-    this.rt.dispose(); this.mips.forEach(m => m.dispose());
+    this.rt.dispose(); this.warmRt?.dispose(); this.mips.forEach(m => m.dispose());
     this.mDown.dispose(); this.mUp.dispose(); this.mComp.dispose(); this.quad.geometry.dispose();
     this.env.dispose(); this.renderer.dispose();
   }

@@ -2,12 +2,13 @@
    恐龍模型：Grab3D CC0（棘龍、劍龍、三角龍、腕龍、迅猛龍、翼手龍、化石挖掘坑）；暴龍是以 Grab3D 暴龍自製骨架與動作的版本。
    三種演出：0 夜間博物館（展台上的恐龍一隻隻醒來送出號碼球）、1 化石挖掘（從挖掘坑刷出號碼球）、2 火山噴球（火山噴出火球落進恐龍巢、碎開變成號碼球）
    最後都是暴龍走進畫面大吼。模型還沒載好時，恐龍改用程式產生的簡單造型，暴龍改用 Quaternius 暴龍或省略。 */
-import { THREE } from './bg-3d.js?v=bg14';
+import { THREE } from './bg-3d.js?v=bg15';
 import {
   lerp, seg, ease, bell, rng, mat, glow, rbox, sphere, capsule, cyl, mesh, group,
   canvasTex, label, ball, halo, Particles, Debris, sky, ground, lights, spot, beamCone, shockRing, track, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg14';
-import { makeActor } from './bg-3d-models.js?v=bg14';
+} from './bg-3d-kit.js?v=bg15';
+import { makeActor } from './bg-3d-models.js?v=bg15';
+import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg15';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -300,7 +301,7 @@ function volcano(X) {
   // 火山（火球從這裡噴出）
   const VX = 16, VY = 21, VZ = -42;
   const volc = group(S, VX, 0, VZ);
-  mesh(new THREE.ConeGeometry(17, 22, 40, 1, true), mat('#5a3a2e', { r: 0.95, flat: true }), 0, 11, 0, volc);
+  volcanoCone(volc, 17, 21.2, 2.8);
   const crater = mesh(cyl(2.8, 2.8, 0.4, 24), glow('#ff5a1a', 3), 0, 21.2, 0, volc, false);
   const smoke = new Particles(400, { shape: 'smoke', add: false, drag: 0.3, grow: 4, gravity: [1.2, 0.4, 0], opacity: 0.5 });
   for (let i = 0; i < 400; i++) smoke.add([VX + R.range(-1.5, 1.5), VY + 0.5, VZ], [R.range(-0.4, 0.4), R.range(1.5, 3), R.range(-0.4, 0.4)], -6 + i * (dur + 6) / 400, R.range(4, 6), R.range(1.5, 3), '#5a5058', 0.9);
@@ -316,13 +317,13 @@ function volcano(X) {
     herd.push({ g, ry, i: 5 + i, y0: s * 1.15 });
   });
   // 樹叢
-  const leafM = mat('#2f7a32', { r: 0.8, flat: true }), trunkM = mat('#6a4a2a', { r: 0.9 });
-  [[-14, -4], [13, -14], [-19, -22], [3, -22], [16, 3], [-12, 6]].forEach(([x, z]) => { const t = group(S, x, 0, z); mesh(cyl(0.25, 0.35, 3, 8), trunkM, 0, 1.5, 0, t); mesh(new THREE.DodecahedronGeometry(1.8, 1), leafM, 0, 3.8, 0, t).scale.set(1, 0.8, 1); });
+  [[-14, -4], [13, -14], [-19, -22], [3, -22], [16, 3], [-12, 6]].forEach(([x, z], i) => palm(S, x, z, { h: 5 + (i % 3) * 0.6, bend: 0.7 + (i % 2) * 0.6, yaw: i * 2.1 }));
+  const fern = new THREE.InstancedMesh(fernGeo(), leafMat(), 40), fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler(); fern.castShadow = fern.receiveShadow = true;
+  for (let i = 0; i < 40; i++) { const a = Math.PI * (1 + i / 39) + 0.1 * Math.sin(i * 7), r = 4.6 + (i * 37 % 11), s = 0.6 + (i * 13 % 7) * 0.1; fern.setMatrixAt(i, fm.compose(V3(Math.cos(a) * r, 0, Math.sin(a) * r * 0.8 - 1), fq.setFromEuler(fe.set(0, i * 2.4, 0)), V3(s, s, s))); }
+  S.add(fern);
   // 巢（樹枝編的）
-  const twig = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#7a5a32'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.strokeStyle = Math.random() < 0.5 ? '#a8824a' : '#5a3e20'; g.lineWidth = 2 + Math.random() * 2; g.beginPath(); const x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); g.lineTo(x + 20 + Math.random() * 30, y + (Math.random() - 0.5) * 20); g.stroke(); } });
-  twig.wrapS = THREE.RepeatWrapping; twig.repeat.set(6, 1);
   const NR = 0.9 + k * 0.26;
-  const nest = mesh(new THREE.TorusGeometry(NR, 0.3, 12, 48), mat('#ffffff', { map: twig, r: 0.95 }), 0, 0.2, 0, S); nest.rotation.x = Math.PI / 2; nest.scale.set(1, 0.7, 0.65);
+  makeNest(S, 0, 0.2, 0, NR, 0.3, [1, 0.65, 0.7], { n: 300, color: '#b89a70' });
   mesh(cyl(NR, NR, 0.12, 40), mat('#6a4e2a', { r: 1 }), 0, 0.07, 0, S).scale.set(1, 1, 0.7);
   // 火球 → 號碼球
   const crust = new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: 1, emissive: new THREE.Color('#ff4a10'), emissiveIntensity: 1.6 });

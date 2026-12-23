@@ -1,12 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg14';
+import { THREE } from './bg-3d.js?v=bg15';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg14';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg14';
+} from './bg-3d-kit.js?v=bg15';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg15';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg15';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -96,12 +97,14 @@ function slot(X) {
   // 滾輪
   const faceGeo = new THREE.PlaneGeometry(RW, 2 * Rr * Math.sin(Math.PI / 10) + 0.004);
   const reels = nums.map((n, i) => {
+    // 其他面的號碼：不重複，也避開本輪所有號碼（免得還沒停就先看到答案）
+    const fakes = [], pick = () => { let v; do v = 1 + Math.floor(R() * max); while (nums.includes(v) || fakes.includes(v)); fakes.push(v); return v; };
     const x = (i - (k - 1) / 2) * (RW + GAP), g = group(M, x, y0, D / 2 - Rr + 0.04);
     const spin = group(g);
     mesh(cyl(Rr * 0.96, Rr * 0.96, RW * 0.98, 40), mat('#f3ead6', { r: 0.5 }), 0, 0, 0, spin, false).rotation.z = Math.PI / 2;
     const faces = [];
     for (let j = 0; j < 10; j++) {
-      const v = j === 0 ? n : 1 + Math.floor(R() * max), a = j * TAU / 10;
+      const v = j === 0 ? n : pick(), a = j * TAU / 10;
       const tex = textTex(String(v), { w: 512, h: 256, bg: ['#f4ecd8', '#ddd0ae'], radius: 0, fg: j === 0 ? '#c4002b' : '#1d1d28', size: 190 });
       const em = j === 0 ? textTex(String(v), { w: 512, h: 256, bg: '#000000', radius: 0, fg: '#ff1a3a', size: 190 }) : null;
       const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: new THREE.Color('#ffffff'), emissiveMap: em, emissiveIntensity: 0, transparent: true });
@@ -110,9 +113,12 @@ function slot(X) {
     }
     const streak = mesh(cyl(Rr * 1.01, Rr * 1.01, RW * 0.97, 40, true), new THREE.MeshBasicMaterial({ map: canvasTex(64, 512, (c, w, h) => { for (let y = 0; y < h; y += 4) { c.fillStyle = `hsl(${(y * 7) % 360},40%,${60 + (y % 24)}%)`; c.fillRect(0, y, w, 4); } }), transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, spin, false);
     streak.rotation.z = Math.PI / 2;
-    const t0 = 1.5 + i * 0.07, ts = times[i], laps = Math.round((ts - t0) * 2.6) + 2;
-    return { g, spin, faces, streak, t0, ts, laps, curve: spinCurve(0.06, Math.max(0.55, 1 - 0.9 / (ts - t0))), x, n };
+    // 多轉半圈：起始時正面是第 5 面；真正的號碼面先貼假號碼，最後半圈轉到背面時才換上（見 update）
+    const t0 = 1.5 + i * 0.07, ts = times[i], laps = Math.round((ts - t0) * 2.6) + 2.5;
+    const real = faces[0].material.map, decoy = textTex(String(pick()), { w: 512, h: 256, bg: ['#f4ecd8', '#ddd0ae'], radius: 0, fg: '#1d1d28', size: 190 });
+    return { g, spin, real, decoy, faces, streak, t0, ts, laps, curve: spinCurve(0.06, Math.max(0.55, 1 - 0.9 / (ts - t0))), x, n };
   });
+  S.userData.tex = reels.flatMap(r => [r.real, r.decoy]);   // 會輪流換上的貼圖（預熱與釋放用）
   const winLight = new THREE.PointLight('#ffe3b0', 3, 5, 1.5); winLight.position.set(0, y0, D / 2 + 1.3); M.add(winLight);
   // 燈光秀：四道彩色光柱
   const beams = ['#ff3d9a', '#43d8ff', '#ffd24a', '#a26bff'].map((c, i) => { const b = beamCone(c, 0.05, 1.6, 12, 1.2); b.position.set((i - 1.5) * 3.2, 11, -6); b.geometry.translate(0, -6, 0); S.add(b); return b; });
@@ -150,7 +156,9 @@ function slot(X) {
       arm.rotation.x = 1.5 * ease.in(seg(t, 1.0, 1.32)) * (1 - ease.outElastic(seg(t, 1.38, 2.3)));
       reels.forEach(r => {
         const u = seg(t, r.t0, r.ts), done = t >= r.ts;
-        let phi = -TAU * r.laps * (1 - r.curve(u));
+        const left = r.laps * (1 - r.curve(u)), fm = r.faces[0].material, want = done || left < 0.5 ? r.real : r.decoy;
+        if (fm.map !== want) fm.map = want;
+        let phi = -TAU * left;
         if (done) { const d = t - r.ts; phi = 0.14 * Math.exp(-7 * d) * Math.sin(26 * d); }
         r.spin.rotation.x = phi;
         const speed = t > r.t0 && !done ? clamp(Math.min(seg(t, r.t0, r.t0 + 0.35), (r.ts - t) / 0.5)) : 0;
@@ -214,12 +222,15 @@ function balls(X) {
   const slots = nums.map((n, i) => V3((i - (k - 1) / 2) * gapR, railY, railZ));
   // 翻滾的彩球
   const others = [], used = new Set(nums);
-  while (others.length < 24) { const v = 1 + Math.floor(R() * max); if (!used.has(v) || max <= 30) others.push(v); used.add(v); }
+  while (others.length < 24) { const v = 1 + Math.floor(R() * max); if (!nums.includes(v) && (!used.has(v) || used.size >= max - 2)) others.push(v); used.add(v); }
   const mixer = [...nums.map((n, i) => ({ n, i })), ...others.map(n => ({ n, i: -1 }))].map((b, j) => {
+    // 本輪號碼的球：在球缸裡先貼別的號碼、和其他球一樣大，吸進管子時才換成真正的號碼
     const m = ball(b.n, b.i >= 0 ? 0.25 : 0.2, { tex: b.i >= 0 ? 1024 : 256 }); S.add(m);
+    if (b.i >= 0) { b.real = m.material.map; b.decoy = ballTex(others[(b.i * 5 + 3) % others.length], undefined, 256); m.material.map = b.decoy; }
     const a = R() * TAU, rr = Math.sqrt(R()) * (Rg - 0.3);
     return Object.assign(b, { m, ph: [R() * 50, R() * 50, R() * 50], rest: V3(Math.cos(a) * rr * 0.9, C.y - Rg + 0.25 + R() * 0.4 * (1 - rr / Rg) + (j % 3) * 0.12, Math.sin(a) * rr * 0.9), spin: [R.range(-6, 6), R.range(-6, 6)] });
   });
+  S.userData.tex = mixer.filter(b => b.i >= 0).flatMap(b => [b.real, b.decoy]);
   const blow = t => smooth(seg(t, 0.8, 1.6));
   const sp = new Particles(900, { shape: 'star', gravity: [0, -3, 0], drag: 1.3 });
   nums.forEach((n, i) => sp.burst({ t: times[i], n: 90, at: [P.x, P.y, P.z], r: 0.2, speed: [1.5, 5], life: [0.5, 1.3], size: [0.05, 0.12], colors: ['#ffffff', '#ffe27a', ballColor(n)], k: 3, R }));
@@ -245,7 +256,19 @@ function balls(X) {
   });
   shot(keys, last + 0.9, dur + 0.5, [0, 1.2, railZ + 2.2], [0, railY, railZ], [0, 4.5, 9.5], [0, 1.8, 1.5], 38, 40, 'inOut');
   const rig = track(keys), cuts = keys.filter(q => q.cut).map(q => q.t);
-  const tmp = V3();
+  const tmp = V3(), RB = 0.2, lim = Rg - RB - 0.03;
+  /* 球缸裡的球互相推開（每格由當下位置重新算，結果只和時間有關），球和球、球和玻璃都不會穿過去 */
+  const separate = list => {
+    for (let it = 0; it < 6; it++) {
+      for (let a = 0; a < list.length; a++) for (let c = a + 1; c < list.length; c++) {
+        const p = list[a].m.position, q = list[c].m.position, dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= 4 * RB * RB) continue;
+        const d = Math.sqrt(d2) || 1e-3, s = (2 * RB - d) / d / 2;
+        p.x -= dx * s; p.y -= dy * s; p.z -= dz * s; q.x += dx * s; q.y += dy * s; q.z += dz * s;
+      }
+      for (const o of list) { tmp.copy(o.m.position).sub(C); if (tmp.length() > lim) o.m.position.copy(C).add(tmp.setLength(lim)); }
+    }
+  };
   return {
     scene: S, camera: cam,
     update(t, H) {
@@ -258,7 +281,9 @@ function balls(X) {
         const p = o.m.position.lerpVectors(o.rest, tmp, b);
         o.m.rotation.set(t * o.spin[0] * b, t * o.spin[1] * b, 0);
         if (o.i >= 0) {
-          const T0 = times[o.i], a = T0 - 1.0;
+          const T0 = times[o.i], a = T0 - 1.0, want = t >= a ? o.real : o.decoy;
+          if (o.m.material.map !== want) o.m.material.map = want;
+          o.m.scale.setScalar(0.8);
           if (t >= a) {
             const u = seg(t, a, T0 - 0.15);
             if (u < 1) { p.copy(tubeCurve.getPoint(ease.inOut(u))); }
@@ -266,10 +291,12 @@ function balls(X) {
             else { const v = ease.inOut(seg(t, T0 + 1.0, T0 + 1.6)), s = slots[o.i]; p.set(lerp(P.x, s.x, v), lerp(P.y, s.y, v) + bell(v) * 0.8, lerp(P.z, s.z, v)); }
             const face = seg(t, T0 - 0.3, T0 + 0.05);
             o.m.rotation.set(lerp(t * 9, 0, face), lerp(t * 7, 0.25 * Math.sin(t * 1.5), face), 0);
-            o.m.scale.setScalar(t >= T0 - 0.15 && t < T0 + 1.1 ? 1 + 0.5 * ease.outBack(seg(t, T0 - 0.15, T0 + 0.25)) * (1 - seg(t, T0 + 0.8, T0 + 1.1)) : 1);
+            // 管子內半徑 0.2：在管子裡縮成 0.17，落到展示台才放大
+            o.m.scale.setScalar(t < T0 - 0.15 ? 0.68 : t < T0 + 1.1 ? lerp(0.68, 1, seg(t, T0 - 0.15, T0)) + 0.5 * ease.outBack(seg(t, T0 - 0.15, T0 + 0.25)) * (1 - seg(t, T0 + 0.8, T0 + 1.1)) : 1);
           }
         }
       });
+      separate(mixer.filter(o => o.i < 0 || t < times[o.i] - 1.0));
       ledTex.offset.x = t * 0.05;
       led.material.color.setScalar(1.2 + 0.8 * Math.max(0, ...times.map(h => bell(seg(t, h, h + 0.5)))) + (t > last + 0.5 ? 0.6 * (Math.sin(t * 10) * 0.5 + 0.5) : 0));
       spots.forEach((s, i) => { s.intensity = 30 + 120 * Math.max(0, ...times.map(h => bell(seg(t, h - 0.1, h + 0.7)))); });
@@ -337,6 +364,37 @@ function makePerson(o) {
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return { g, head, arm, ey };
 }
+/* 鬥牛士＋布幔（素材庫 Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001）：布幔每格跟著左手走，背面有一片貼著布面的號碼片。
+   沒載到模型回傳 null，改用下面 makePerson 與平面紅布 */
+function makeMatador(texs, cowboy) {
+  const A = makeActor('matador', { height: 1.9, origin: true }), M = A && makeActor('muleta', { scale: 0.8, origin: true });
+  if (!M) return null;
+  const g = new THREE.Group(), hold = group(g), bone = n => A.model.getObjectByName('mixamorig' + n);
+  g.add(A.root); hold.add(M.root);
+  texs.forEach(t => { t.flipY = false; });   // glTF 的貼圖座標上下相反
+  let panel = null; M.model.traverse(o => { if (o.isMesh && o.material.name === 'MAT_NumberPanel') panel = o; });
+  panel.material = mat('#ffffff', { map: texs[0], r: 0.6, cc: 0 }); panel.visible = false;
+  const hand = bone('LeftHandMiddle1'), elbow = bone('LeftForeArm'), h = V3(), e = V3(), grip = V3();
+  if (cowboy) {
+    // 牛仔牧場：戴牛仔帽（帽簷兩側上翹、中間有折痕），綁在頭骨上
+    const hat = group(g), hm = mat('#7a4a22', { r: 0.75, side: THREE.DoubleSide }), brim = new THREE.RingGeometry(0.1, 0.3, 40, 6), p = brim.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setXYZ(i, x, (x / 0.3) ** 2 * 0.09 * (r / 0.3) - 0.02 * (y / 0.3) ** 2, y * 1.12); }
+    brim.computeVertexNormals(); mesh(brim, hm, 0, 0, 0, hat);
+    mesh(lathe([[0.135, -0.01], [0.13, 0.06], [0.118, 0.13], [0.09, 0.165], [0.045, 0.15], [0.001, 0.14]], 32), hm, 0, 0, 0, hat).scale.set(0.92, 1, 1.14);
+    mesh(cyl(0.134, 0.137, 0.03, 32, true), mat('#2a1a10', { r: 0.6 }), 0, 0.018, 0, hat).scale.set(0.93, 1, 1.15);
+    A.pose('Idle', 0); g.updateMatrixWorld(true); bone('Head').getWorldPosition(h); hat.position.set(h.x, h.y + 0.135, h.z + 0.012); hat.rotation.x = -0.06; g.updateMatrixWorld(true); bone('Head').attach(hat);
+    hat.traverse(o => { o.castShadow = true; });
+  }
+  return { g, A, panel,
+    /* body、cloth：A.blend 的動作清單；num：要顯示的號碼（null＝不顯示） */
+    update(body, cloth, num) {
+      A.blend(body); M.blend(cloth); g.updateMatrixWorld(true);
+      g.worldToLocal(hand.getWorldPosition(h)); g.worldToLocal(elbow.getWorldPosition(e));
+      hold.rotation.set(0, -0.15, Math.atan2(h.y - e.y, h.x - e.x) * 0.55);
+      hold.position.copy(h).sub(grip.set(-0.44, 0, 0).applyEuler(hold.rotation)); hold.position.y -= 0.03;
+      panel.visible = num !== null; if (num !== null && panel.material.map !== texs[num]) panel.material.map = texs[num];
+    } };
+}
 /* 演出變化：0 西班牙鬥牛、1 暴龍衝刺（衝的是暴龍）、2 牛仔牧場（木頭圍欄、牛仔、黃昏、Yee-haw!） */
 function bull(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'bull'), last = times[k - 1], V = X.v;
@@ -351,20 +409,35 @@ function bull(X) {
   const wallTex = canvasTex(1024, 64, (g, w, h) => { for (let i = 0; i < 32; i++) { g.fillStyle = V === 2 ? `hsl(28, 45%, ${30 + (i % 3) * 5}%)` : i % 2 ? '#b8102a' : '#f6efe2'; g.fillRect(i * w / 32, 0, w / 32, h); } g.fillStyle = '#5a3a1a'; g.fillRect(0, 0, w, 6); if (V === 2) for (let i = 0; i < 32; i++) g.fillRect(i * w / 32, 0, 3, h); });
   wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(3, 1);
   mesh(new THREE.CylinderGeometry(9, 9, 1.3, 96, 1, true), mat('#ffffff', { map: wallTex, r: 0.6, side: THREE.DoubleSide }), 0, 0.65, 0, S);
-  for (let r = 0; r < 6; r++) mesh(new THREE.CylinderGeometry(10 + r * 1.2, 10 + r * 1.2, 0.6, 96, 1, true), mat(r % 2 ? '#8a5a3a' : '#a26a44', { r: 0.9, side: THREE.DoubleSide }), 0, 1.3 + r * 0.7, 0, S, false);
+  const railM = mat(V === 2 ? '#6a4426' : '#7a1020', { r: 0.6, cc: 0.3 });
+  mesh(new THREE.TorusGeometry(9, 0.07, 8, 96), railM, 0, 1.33, 0, S).rotation.x = Math.PI / 2;
+  const post = new THREE.InstancedMesh(rbox(0.16, 1.45, 0.16, 0.03), railM, 36), pm = new THREE.Matrix4(); post.castShadow = true;
+  for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; pm.makeRotationY(-a).setPosition(Math.cos(a) * 9.07, 0.72, Math.sin(a) * 9.07); post.setMatrixAt(i, pm); }
+  S.add(post);
+  // 看台：每一階有立面與可以站的踏面
+  for (let r = 0; r < 6; r++) {
+    mesh(new THREE.CylinderGeometry(10 + r * 1.2, 10 + r * 1.2, 0.72, 96, 1, true), mat(r % 2 ? '#8a5a3a' : '#a26a44', { r: 0.9, side: THREE.DoubleSide }), 0, 1.24 + r * 0.7, 0, S, false);
+    const step = mesh(new THREE.RingGeometry(10 + r * 1.2, 11.24 + r * 1.2, 96, 1), mat(r % 2 ? '#a87850' : '#bc8458', { r: 0.9 }), 0, 1.6 + r * 0.7, 0, S, false); step.rotation.x = -Math.PI / 2; step.receiveShadow = true;
+  }
   // 觀眾
-  const crowdN = 420, crowd = new THREE.InstancedMesh(capsule(0.22, 0.35, 4, 8), mat('#ffffff', { r: 0.7 }), crowdN), cdat = [];
-  for (let i = 0; i < crowdN; i++) { const row = i % 6, a = R() * TAU, rr = 10.2 + row * 1.2; cdat.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, y: 1.85 + row * 0.7, ph: R() * TAU }); crowd.setColorAt(i, new THREE.Color().setHSL(R(), 0.6, 0.55)); }
-  S.add(crowd);
-  // 鬥牛士與紅布
-  const mt = makePerson(V === 2 ? { suit: '#8a5a3a', trim: '#c8c8d0', hat: 'cowboy' } : { suit: '#14215a', trim: '#ffd34d', hat: 'montera' }); S.add(mt.g); mt.g.position.set(0, 0, -0.9);
-  const cape = group(S, 0, 1.35, -0.55);
-  const capeGeo = new THREE.PlaneGeometry(1.6, 1.15, 18, 12); capeGeo.translate(0.8, -0.5, 0);
-  const capeBase = capeGeo.attributes.position.array.slice();
-  const front = mesh(capeGeo, mat('#d0081f', { r: 0.6, sheen: '#ff6070', side: THREE.FrontSide }), 0, 0, 0, cape);
-  const backTex = nums.map(n => textTex(String(n), { w: 512, h: 384, bg: ['#ffd34d', '#ffae1a'], radius: 0, fg: '#7a0b0b', stroke: '#fff4c2', sw: 14, size: 260 }));
-  const back = mesh(capeGeo, mat('#ffffff', { map: backTex[0], r: 0.6, side: THREE.BackSide }), 0, 0, 0, cape);
-  mesh(cyl(0.025, 0.025, 1.8, 8), metal('#c8b48a', 0.3), 0.8, 0.02, 0, cape).rotation.z = Math.PI / 2;
+  const crowdN = 400, crowd = makeCrowd(S, crowdN, R), cdat = [];
+  for (let i = 0; i < crowdN; i++) { const row = i % 6, a = (Math.floor(i / 6) + 0.5 * (row % 2) + R.range(-0.2, 0.2)) / Math.ceil(crowdN / 6) * TAU, rr = 10.5 + row * 1.2, x = Math.cos(a) * rr, z = Math.sin(a) * rr; cdat.push({ x, z, y: 1.6 + row * 0.7, ph: R() * TAU, yaw: Math.atan2(-x, -z) + R.range(-0.3, 0.3), s: R.range(0.92, 1.12) }); }
+  // 鬥牛士與紅布：公牛的跑道在 z＝LZ，鬥牛士站在後面；亮號碼時整個人往後方轉半圈，布幔掃過身後，不會切進跑道
+  const LZ = 0.5, MX = 0.45, MZ = -1.0;
+  const backTex = nums.map(n => textTex(String(n), { w: 512, h: 456, bg: ['#ffd34d', '#ffae1a'], radius: 0, fg: '#7a0b0b', stroke: '#fff4c2', sw: 14, size: 300 }));
+  S.userData.tex = backTex;
+  const MT = makeMatador(backTex, V === 2);
+  let mt = null, cape = null, capeGeo = null, capeBase = null, back = null;
+  if (MT) { S.add(MT.g); MT.g.position.set(MX, 0, MZ); }
+  else {
+    mt = makePerson(V === 2 ? { suit: '#8a5a3a', trim: '#c8c8d0', hat: 'cowboy' } : { suit: '#14215a', trim: '#ffd34d', hat: 'montera' }); S.add(mt.g); mt.g.position.set(0, 0, MZ);
+    cape = group(S, 0, 1.35, MZ + 0.3);
+    capeGeo = new THREE.PlaneGeometry(1.6, 1.15, 18, 12); capeGeo.translate(0.8, -0.5, 0);
+    capeBase = capeGeo.attributes.position.array.slice();
+    mesh(capeGeo, mat('#d0081f', { r: 0.6, sheen: '#ff6070', side: THREE.FrontSide }), 0, 0, 0, cape);
+    back = mesh(capeGeo, mat('#ffffff', { map: backTex[0], r: 0.6, side: THREE.BackSide }), 0, 0, 0, cape);
+    mesh(cyl(0.025, 0.025, 1.8, 8), metal('#c8b48a', 0.3), 0.8, 0.02, 0, cape).rotation.z = Math.PI / 2;
+  }
   const B = makeBull(V === 1 ? 'trex' : 'bull'); S.add(B.b);
   const TR = B.A && B.A.clips.includes('TRex_Run');   // 暴龍模型
   // 每一趟：方向交替，x 從遠端衝到另一端；越過紅布那一刻慢動作
@@ -377,14 +450,14 @@ function bull(X) {
   const steam = new Particles(200, { shape: 'smoke', add: false, drag: 2, grow: 3, opacity: 0.4 });
   times.forEach((T0, i) => {
     const dir = i % 2 ? -1 : 1, x0 = -7.2 * dir;
-    for (let j = 0; j < 4; j++) dust.burst({ t: T0 - 1.9 + j * 0.15, n: 25, at: [x0 + dir * 0.9, 0.1, 0.15], r: 0.2, dir: [-dir, 0.6, 0], cone: 0.6, speed: [0.8, 2.2], life: [0.8, 1.4], size: [0.4, 0.8], colors: ['#c9a06a', '#b38a58'], k: 1, R });
-    for (let j = 0; j < 14; j++) { const tt = T0 - 1.4 + j * 0.13, p = passX(i, tt); dust.burst({ t: tt, n: 14, at: [p.x, 0.1, 0.15], r: 0.3, dir: [-dir, 0.5, 0], cone: 0.8, speed: [0.5, 2], life: [0.7, 1.3], size: [0.5, 1.0], colors: ['#c9a06a', '#d8b27a'], k: 1, R }); }
-    steam.burst({ t: T0 - 1.7, n: 20, at: [x0 + dir * 1.6, 1.0, 0.15], dir: [dir, -0.2, 0], cone: 0.3, speed: [1, 2], life: [0.5, 0.9], size: [0.15, 0.3], colors: ['#ffffff'], k: 1, R });
+    for (let j = 0; j < 4; j++) dust.burst({ t: T0 - 1.9 + j * 0.15, n: 25, at: [x0 + dir * 0.9, 0.1, LZ], r: 0.2, dir: [-dir, 0.6, 0], cone: 0.6, speed: [0.8, 2.2], life: [0.8, 1.4], size: [0.4, 0.8], colors: ['#c9a06a', '#b38a58'], k: 1, R });
+    for (let j = 0; j < 14; j++) { const tt = T0 - 1.4 + j * 0.13, p = passX(i, tt); dust.burst({ t: tt, n: 14, at: [p.x, 0.1, LZ], r: 0.3, dir: [-dir, 0.5, 0], cone: 0.8, speed: [0.5, 2], life: [0.7, 1.3], size: [0.5, 1.0], colors: ['#c9a06a', '#d8b27a'], k: 1, R }); }
+    steam.burst({ t: T0 - 1.7, n: 20, at: [x0 + dir * 1.6, 1.0, LZ], dir: [dir, -0.2, 0], cone: 0.3, speed: [1, 2], life: [0.5, 0.9], size: [0.15, 0.3], colors: ['#ffffff'], k: 1, R });
   });
   const lastDir = (k - 1) % 2 ? -1 : 1, crashT = last + 1.15;
-  dust.burst({ t: crashT, n: 120, at: [lastDir * 8.9, 0.6, 0.15], r: 0.5, speed: [1, 4], life: [0.9, 1.8], size: [0.6, 1.3], colors: ['#c9a06a', '#e2c08c'], k: 1, R });
+  dust.burst({ t: crashT, n: 120, at: [lastDir * 8.9, 0.6, LZ], r: 0.5, speed: [1, 4], life: [0.9, 1.8], size: [0.6, 1.3], colors: ['#c9a06a', '#e2c08c'], k: 1, R });
   dust.done(); steam.done(); S.add(dust.points, steam.points);
-  const planks = new Debris(rbox(0.5, 0.12, 0.06, 0.02), mat('#b8102a', { r: 0.6 }), Array.from({ length: 16 }, (_, i) => ({ p: [lastDir * 8.9, 0.6 + R() * 0.6, 0.15 + R.range(-0.5, 0.5)], v: [-lastDir * R.range(1, 3), R.range(2, 5), R.range(-2, 2)], t0: crashT, spin: [R.range(-9, 9), R.range(-9, 9), R.range(-9, 9)], floor: 0.05, bounce: 0.3, color: i % 2 ? '#f6efe2' : '#b8102a' })));
+  const planks = new Debris(rbox(0.5, 0.12, 0.06, 0.02), mat('#b8102a', { r: 0.6 }), Array.from({ length: 16 }, (_, i) => ({ p: [lastDir * 8.9, 0.6 + R() * 0.6, LZ + R.range(-0.5, 0.5)], v: [-lastDir * R.range(1, 3), R.range(2, 5), R.range(-2, 2)], t0: crashT, spin: [R.range(-9, 9), R.range(-9, 9), R.range(-9, 9)], floor: 0.05, bounce: 0.3, color: i % 2 ? '#f6efe2' : '#b8102a' })));
   S.add(planks.mesh);
   const stars = [0, 1, 2].map(i => { const s = label('★', { w: 128, h: 128, fg: '#ffe14d', size: 110, width: 0.35, emit: 2 }); S.add(s); return s; });
   const ole = label(['Olé!', 'ROAR!', 'Yee-haw!'][V], { w: 1024, h: 384, fg: '#ffd34d', stroke: '#8a0a1a', sw: 26, glow: '#ff8a2a', font: '"Georgia", serif', size: 250, width: 2.6, emit: 1.4 });
@@ -394,18 +467,18 @@ function bull(X) {
   const cam = cam0(), keys = [];
   shot(keys, 0, 1.8, [0, 9, 13], [0, 0.5, 0], [3, 3.2, 8], [0, 1, 0], 40, 38, 'out');
   const f0 = times[0] - 1.9;
-  if (f0 > 2.0) shot(keys, 1.8, f0, [1.2, 1.6, 2.2], [0, 1.6, -0.9], [0.8, 1.7, 1.9], [0, 1.7, -0.9], 34, 32);
+  if (f0 > 2.0) shot(keys, 1.8, f0, [1.5, 1.6, 2.6], [0.75, 1.45, -1], [1.1, 1.7, 2.2], [0.7, 1.55, -1], 34, 32);
   times.forEach((T0, i) => {
     const dir = i % 2 ? -1 : 1, x0 = -7.2 * dir, nx = i < k - 1 ? times[i + 1] - 1.9 : last + 0.7;
-    shot(keys, T0 - 1.9, T0 - 1.1, [x0 + dir * 3.4, 0.6, 3.0], [x0 + dir * 0.6, 1.0, 0.15], [x0 + dir * 3.1, 0.7, 2.7], [x0 + dir * 0.6, 1.0, 0.15], 38, 36);
-    shot(keys, T0 - 1.1, T0 - 0.35, [-dir * 1.5, 0.45, 4.2], [x0 * 0.5, 1.0, 0.15], [-dir * 0.8, 0.55, 4.6], [x0 * 0.15, 1.0, 0.15], 40, 38, 'lin');
+    shot(keys, T0 - 1.9, T0 - 1.1, [x0 + dir * 3.4, 0.6, 3.0], [x0 + dir * 0.6, 1.0, LZ], [x0 + dir * 3.1, 0.7, 2.7], [x0 + dir * 0.6, 1.0, LZ], 38, 36);
+    shot(keys, T0 - 1.1, T0 - 0.35, [-dir * 1.5, 0.45, 4.2], [x0 * 0.5, 1.0, LZ], [-dir * 0.8, 0.55, 4.6], [x0 * 0.15, 1.0, LZ], 40, 38, 'lin');
     shot(keys, T0 - 0.35, T0 + 0.45, [-dir * 2.6, 1.3, 6.6], [0, 1.1, -0.2], [dir * 0.6, 1.25, 6.2], [0, 1.1, -0.2], 34, 34, 'lin');
-    shot(keys, T0 + 0.45, nx, [-0.6, 1.15, 3.3], [-0.8, 0.95, -0.55], [-0.7, 1.05, 2.9], [-0.8, 0.95, -0.55], 36, 34, 'out');
+    shot(keys, T0 + 0.45, nx, [-0.4, 1.2, 2.8], [-0.62, 1.0, -1.1], [-0.55, 1.1, 2.3], [-0.68, 0.97, -1.1], 36, 34, 'out');
   });
-  shot(keys, last + 0.7, last + 1.7, [lastDir * 3.6, 1.6, 4.6], [lastDir * 7.6, 1.0, 0.15], [lastDir * 4.4, 1.3, 4.0], [lastDir * 7.8, 1.0, 0.15], 42, 38);
-  shot(keys, last + 1.7, dur + 0.5, [lastDir * 5.0, 1.1, 3.6], [lastDir * 7.9, 1.1, 0.15], [lastDir * 5.3, 1.0, 3.3], [lastDir * 7.9, 1.1, 0.15], 36, 34);
+  shot(keys, last + 0.7, last + 1.7, [lastDir * 3.6, 1.6, 4.6], [lastDir * 7.6, 1.0, LZ], [lastDir * 4.4, 1.3, 4.0], [lastDir * 7.8, 1.0, LZ], 42, 38);
+  shot(keys, last + 1.7, dur + 0.5, [lastDir * 5.0, 1.1, 3.6], [lastDir * 7.9, 1.1, LZ], [lastDir * 5.3, 1.0, 3.3], [lastDir * 7.9, 1.1, LZ], 36, 34);
   const rig = track(keys), cuts = keys.filter(q => q.cut).map(q => q.t);
-  const m4 = new THREE.Matrix4(), pa = capeGeo.attributes.position;
+  const pa = capeGeo?.attributes.position;
   return {
     scene: S, camera: cam,
     update(t, H) {
@@ -415,7 +488,7 @@ function bull(X) {
       const charging = t > T0 - 1.45, crashed = i === k - 1 && t > crashT;
       let bx = charging ? P.x : -7.2 * dir;
       if (crashed) bx = dir * 7.4;
-      B.b.position.set(bx, 0, 0.15);
+      B.b.position.set(bx, 0, LZ);
       const turn = i > 0 ? ease.inOut(seg(t, times[i - 1] + 0.9, times[i - 1] + 1.5)) : 1;
       B.b.rotation.y = dir > 0 ? (i > 0 ? Math.PI * (1 - turn) : 0) : Math.PI * turn;
       const gallop = charging && !crashed ? t * 14 : 0, paw = !charging && t > T0 - 1.95 ? Math.sin(t * 18) : 0;
@@ -443,18 +516,25 @@ function bull(X) {
       stars.forEach((s, j) => { const on = crashed && t > crashT + 0.2; s.visible = on; const a = t * 4 + j * TAU / 3, hp = B.head.getWorldPosition(V3()); s.position.set(hp.x + Math.cos(a) * 0.55, hp.y + 0.6 + Math.sin(t * 6 + j) * 0.05, hp.z + Math.sin(a) * 0.55); s.quaternion.copy(cam.quaternion); });
       // 紅布：平常輕飄，衝過時甩一圈露出背面號碼
       const sw = ease.inOut(seg(t, T0 - 0.12, T0 + 0.4)) * (1 - ease.inOut(seg(t, T0 + 1.2, T0 + 1.6)));
-      cape.rotation.y = -dir * sw * Math.PI + 0.12 * Math.sin(t * 1.3);
       const showN = clamp(times.findIndex(h => t < h + 1.4), 0, k - 1);
-      if (back.material.map !== backTex[showN]) back.material.map = backTex[showN];
-      const amp = 0.06 + 0.25 * bell(seg(t, T0 - 0.2, T0 + 0.6));
-      for (let v = 0; v < pa.count; v++) { const x = capeBase[v * 3], y = capeBase[v * 3 + 1]; pa.setZ(v, Math.sin(x * 4 - t * 7) * amp * (x / 1.6) + Math.sin(y * 3 + t * 5) * 0.03 * (x / 1.6)); pa.setY(v, y - 0.08 * (x / 1.6) * bell(seg(t, T0 - 0.2, T0 + 0.6))); }
-      pa.needsUpdate = true; capeGeo.computeVertexNormals();
-      mt.g.rotation.y = -dir * 0.35 * sw;
-      mt.arm.rotation.x = -0.2 - 0.4 * sw;
+      if (MT) {
+        // 挑釁抖布 → 公牛掠過時轉身引布 → 布幔背面亮號碼 → 轉回來；最後慶祝、鞠躬
+        const cite = smooth(seg(t, T0 - 2.0, T0 - 1.7)) * (1 - smooth(seg(t, T0 - 0.45, T0 - 0.2))), pass = smooth(seg(t, T0 - 0.4, T0 - 0.15)) * (1 - smooth(seg(t, T0 + 0.75, T0 + 1.05)));
+        const cel = smooth(seg(t, last + 1.7, last + 2.0)), rest = 1 - Math.max(cite, pass, cel);
+        MT.g.rotation.y = Math.PI * sw;
+        MT.update([['Idle', t, rest], ['Cite', t, cite], ['Pase', t - (T0 - 0.3), pass * (1 - cel), false], ['Celebrate', t, cel]],
+          [['Idle', t, Math.max(rest, cel)], ['Shake', t, cite], ['Swing', t - (T0 - 0.25), pass * (1 - cel), false]], sw > 0.45 ? showN : null);
+      } else {
+        cape.rotation.y = Math.PI * sw + 0.12 * Math.sin(t * 1.3);
+        if (back.material.map !== backTex[showN]) back.material.map = backTex[showN];
+        const amp = 0.06 + 0.25 * bell(seg(t, T0 - 0.2, T0 + 0.6));
+        for (let v = 0; v < pa.count; v++) { const x = capeBase[v * 3], y = capeBase[v * 3 + 1]; pa.setZ(v, Math.sin(x * 4 - t * 7) * amp * (x / 1.6) + Math.sin(y * 3 + t * 5) * 0.03 * (x / 1.6)); pa.setY(v, y - 0.08 * (x / 1.6) * bell(seg(t, T0 - 0.2, T0 + 0.6))); }
+        pa.needsUpdate = true; capeGeo.computeVertexNormals();
+        mt.g.rotation.y = 0.35 * sw; mt.arm.rotation.x = -0.2 - 0.4 * sw;
+      }
       // 觀眾跳動（Olé 時更起勁）
       const hype = Math.max(0.15, ...times.map(h => bell(seg(t, h, h + 1.0))), t > last + 0.2 ? 0.8 : 0);
-      cdat.forEach((c, j) => { m4.makeTranslation(c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.25 * hype, c.z); crowd.setMatrixAt(j, m4); });
-      crowd.instanceMatrix.needsUpdate = true;
+      cdat.forEach((c, j) => crowd.set(j, c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.25 * hype, c.z, c.yaw, c.s)); crowd.done();
       const oi = times.findIndex(h => t > h + 0.05 && t < h + 1.2);
       ole.visible = oi >= 0;
       if (oi >= 0) { const u = seg(t, times[oi] + 0.05, times[oi] + 0.4); ole.position.set(0, 3.1 + 0.2 * u, -0.7); ole.scale.setScalar(ease.outBack(u, 3) * (1 - seg(t, times[oi] + 1.0, times[oi] + 1.2))); ole.quaternion.copy(cam.quaternion); }
@@ -522,17 +602,17 @@ function hen(X) {
   ground(S, '#fff', { mat: mat('#ffffff', { map: grassTex, r: 0.95, cc: 0 }) });
   lights(S, { key: '#fff3dc', keyI: 3.0, keyPos: [5, 10, 7], rim: '#ffe8c0', rimI: 1.4, hemiSky: '#bfe0ff', hemiGround: '#5a8a3a', hemiI: 0.9, size: 6 });
   // 穀倉、圍欄、稻草堆
-  const barn = group(S, -4.5, 0, -7);
-  mesh(rbox(4, 3, 3, 0.1), mat('#b3261e', { r: 0.7 }), 0, 1.5, 0, barn);
-  const roof = mesh(new THREE.CylinderGeometry(2.3, 2.3, 3.2, 3, 1), mat('#5a3a2a', { r: 0.8 }), 0, 3.3, 0, barn); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.scale.set(1, 1, 0.6);
-  mesh(rbox(1.4, 1.8, 0.1, 0.03), mat('#f3e6cc', { r: 0.7 }), 0, 0.9, 1.52, barn);
+  makeBarn(S, -4.5, -7, { d: 3 });
   for (let i = 0; i < 14; i++) { const x = -7 + i * 1.1; mesh(rbox(0.12, 1.0, 0.12, 0.03), mat('#e8d9b8', { r: 0.8 }), x, 0.5, -3.2, S); }
   for (const y of [0.4, 0.8]) mesh(rbox(15.4, 0.1, 0.06, 0.02), mat('#e8d9b8', { r: 0.8 }), 0.15, y, -3.2, S);
   const hay = mat('#e9c35a', { r: 0.95 });
-  mesh(cyl(1.1, 1.2, 1.3, 32), hay, 4.2, 0.65, -3.8, S).rotation.z = Math.PI / 2;
+  hayBale(S, 3.9, -4.6, 0.85, 1.2, 0.35); hayBale(S, 5.7, -5.2, 0.85, 1.2, -0.2);
+  const tuft = new THREE.InstancedMesh(grassGeo(['#5fae42', '#7cc654', '#4c9a38']), leafMat(), 260), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(); tuft.receiveShadow = true;
+  for (let i = 0; i < 260; i++) { let x = R.range(-9, 9), z = R.range(-6, 2.6); if (Math.hypot(x, z + 0.6) < 1.9 || (z > 0.2 && Math.abs(x) < 3.4)) { x += Math.sign(x || 1) * 4; } const s = R.range(0.22, 0.42); tuft.setMatrixAt(i, tm.compose(V3(x, 0, z), tq.setFromEuler(te.set(0, R() * TAU, 0)), V3(s, s, s))); }
+  S.add(tuft);
   // 巢
   const nest = group(S, 0, 0, -0.6);
-  mesh(new THREE.TorusGeometry(0.95, 0.32, 16, 40), hay, 0, 0.25, 0, nest).rotation.x = Math.PI / 2;
+  makeNest(nest, 0, 0.25, 0, 0.95, 0.32, [1, 1, 1]);
   const straw = new THREE.InstancedMesh(cyl(0.015, 0.015, 0.7, 4), hay, 160), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 0.7 + R() * 0.55; e.set(R() * 3, R() * 3, R() * 3); straw.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.2 + R() * 0.35, Math.sin(a) * r), q.setFromEuler(e), V3(1, 1, 1))); }
   nest.add(straw);
@@ -651,7 +731,7 @@ function gacha(X) {
   // 背牆與架上小盒子
   mesh(new THREE.PlaneGeometry(30, 12), mat(PAL.wall, { r: 0.9 }), 0, 6, -5, S);
   if (V === 1) { const st = new Particles(400, { shape: 'glow', fadeIn: 0, fadeOut: 0 }); for (let i = 0; i < 400; i++) st.add([R.range(-14, 14), R.range(0.5, 11), -4.95], [0, 0, 0], -1, 999, R.range(0.04, 0.12), R.pick(['#ffffff', '#ffe8a0', '#a0c8ff']), 2.5); st.done(); S.add(st.points); }
-  const boxes = new THREE.InstancedMesh(rbox(0.5, 0.6, 0.4, 0.06), mat('#ffffff', { r: 0.5, cc: 0.5 }), 60), m4 = new THREE.Matrix4();
+  const boxes = new THREE.InstancedMesh(merge([piece(rbox(0.48, 0.42, 0.4, 0.04), '#ffffff', [0, -0.09, 0]), piece(rbox(0.53, 0.13, 0.45, 0.03), '#e4e4e4', [0, 0.17, 0]), piece(rbox(0.09, 0.56, 0.46, 0.01), '#fffaf0', [0, -0.03, 0.003]), piece(new THREE.TorusGeometry(0.075, 0.022, 6, 14), '#fffaf0', [-0.075, 0.285, 0], [0, 0, 0.5], [1.2, 0.8, 1]), piece(new THREE.TorusGeometry(0.075, 0.022, 6, 14), '#fffaf0', [0.075, 0.285, 0], [0, 0, -0.5], [1.2, 0.8, 1])]), leafMat(), 60), m4 = new THREE.Matrix4();
   for (let i = 0; i < 60; i++) { const row = Math.floor(i / 15), col = i % 15; boxes.setMatrixAt(i, m4.makeTranslation(-7 + col, 1.6 + row * 1.2, -4.6)); boxes.setColorAt(i, new THREE.Color().setHSL(R(), 0.7, 0.62)); }
   if (V !== 2) S.add(boxes);
   else for (let i = 0; i < 48; i++) {

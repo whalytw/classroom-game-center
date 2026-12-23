@@ -1,10 +1,11 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg14';
+import { THREE } from './bg-3d.js?v=bg15';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg14';
+} from './bg-3d-kit.js?v=bg15';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg15';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -57,34 +58,44 @@ function stick(X) {
     // 元宵燈會：三排彩色燈籠，高低錯落
     const x = V === 2 ? -7 + (i % 10) * 1.55 + (Math.floor(i / 10) % 2) * 0.7 : (i % 4 - 1.5) * 2.4 + (i > 3 ? 1.2 : 0);
     const z = V === 2 ? [1.8, -0.6, -2.2][Math.floor(i / 10)] : i > 3 ? -1.2 : 1.6;
-    const y = V === 2 ? 3.4 + 0.5 * Math.sin(i * 1.7) + Math.floor(i / 10) * 0.35 : 3.3 + (i % 2) * 0.3, g = group(S, x, y, z);
-    const lc = V === 2 ? LC[i % LC.length] : '#ff3a22';
-    mesh(sphere(0.38, 24, 16), glow(lc, V === 1 ? 0.7 : 1.1), 0, 0, 0, g, false).scale.set(1, 0.85, 1);
-    for (const yy of [-0.33, 0.33]) mesh(cyl(0.18, 0.18, 0.08, 16), gold, 0, yy, 0, g);
-    mesh(cyl(0.008, 0.008, 2, 4), mat('#111'), 0, 1.3, 0, g);
-    const h = halo(V === 2 ? lc : '#ff5a2a', 2.2, V === 1 ? 0.3 : 0.9); g.add(h);
-    lanterns.push({ g, h, ph: R() * 6 });
+    const y = V === 2 ? 3.4 + 0.5 * Math.sin(i * 1.7) + Math.floor(i / 10) * 0.35 : 3.3 + (i % 2) * 0.3;
+    lanterns.push({ ...lantern(S, x, y, z, 0.38, V === 2 ? LC[i % LC.length] : '#ff3a22', V === 1 ? 0.7 : 1.1, 2, V === 1 ? 0.3 : 0.9), ph: R() * 6 });
   }
   if (V === 2) for (let i = 0; i < 22; i++) {
     // 元宵：供桌後方兩排小燈籠串（鏡頭特寫時也看得到）
-    const x = -2.8 + (i % 11) * 0.56, y = i < 11 ? 2.05 + 0.12 * Math.sin(i * 1.3) : 2.75 + 0.12 * Math.cos(i * 1.1), lc = LC[(i * 5) % LC.length], g = group(S, x, y, -2.35);
-    mesh(sphere(0.16, 16, 12), glow(lc, 1.3), 0, 0, 0, g, false).scale.set(1, 0.85, 1);
-    for (const yy of [-0.14, 0.14]) mesh(cyl(0.08, 0.08, 0.04, 12), gold, 0, yy, 0, g);
-    const h = halo(lc, 1.0, 0.7); g.add(h);
-    lanterns.push({ g, h, ph: R() * 6 });
+    const x = -2.8 + (i % 11) * 0.56, y = i < 11 ? 2.05 + 0.12 * Math.sin(i * 1.3) : 2.75 + 0.12 * Math.cos(i * 1.1);
+    lanterns.push({ ...lantern(S, x, y, -2.35, 0.16, LC[(i * 5) % LC.length], 1.3, 0.3, 0.7), ph: R() * 6 });
   }
+  // 香爐：兩耳、三足；供桌：桌腳、金邊、布幔流蘇
+  for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 18), gold, s * 0.4, 0.3, 0, burner);
+  mesh(new THREE.TorusGeometry(0.37, 0.022, 8, 36), gold, 0, 0.21, 0, burner).rotation.x = Math.PI / 2;
+  for (const x of [-2.18, 2.18]) mesh(rbox(0.16, tableY - 0.12, 0.16, 0.03), mat('#7a2014', { r: 0.4, cc: 0.6 }), x, (tableY - 0.12) / 2, 1.08, S);
+  mesh(rbox(4.62, 0.03, 0.02, 0.008), gold, 0, tableY - 0.06, 1.155, S);
+  const fringe = new THREE.InstancedMesh(cyl(0.012, 0.022, 0.09, 6), gold, 90), fm = new THREE.Matrix4(); for (let i = 0; i < 90; i++) fringe.setMatrixAt(i, fm.makeTranslation(-2.22 + i * 4.44 / 89, tableY - 0.56, 1.062)); S.add(fringe);
   const lampL = new THREE.PointLight('#ff7a3a', 2.2, 9, 1.4); lampL.position.set(0, 3.0, 1.2); S.add(lampL);
   // 籤筒
-  const tubeG = group(S, 0.6, tableY, -0.15), tube = group(tubeG);
-  const bamboo = canvasTex(256, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#9a6a2a'); gr.addColorStop(0.5, '#e0b060'); gr.addColorStop(1, '#8a5a20'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(60,30,0,.5)'; for (const y of [60, 300, 480]) g.fillRect(0, y, w, 10); g.fillStyle = '#a0140c'; g.font = `900 120px ${ZH_FONT}`; g.textAlign = 'center'; g.fillText('籤', w / 2, 230); });
-  mesh(cyl(0.3, 0.27, 1.05, 32, true), mat('#ffffff', { map: bamboo, r: 0.45, cc: 0.5, side: THREE.DoubleSide }), 0, 0.525, 0, tube);
-  mesh(cyl(0.27, 0.27, 0.03, 32), mat('#6a4010'), 0, 0.02, 0, tube);
-  const stickGeo = rbox(0.07, 1.2, 0.025, 0.01), stickMat = mat('#e8c98a', { r: 0.6 });
-  const bundle = new THREE.InstancedMesh(stickGeo, stickMat, 36), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
-  for (let i = 0; i < 36; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.22; bundle.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.75 + R() * 0.12, Math.sin(a) * r), q.setFromEuler(new THREE.Euler(R.range(-0.12, 0.12), R() * 3, R.range(-0.12, 0.12))), V3(1, 1, 1))); }
-  tube.add(bundle);
+  const tubeG = group(S, 0.6, tableY, -0.35), tube = group(tubeG);
+  const bamboo = canvasTex(1024, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#9a6a2a'); gr.addColorStop(0.5, '#e0b060'); gr.addColorStop(1, '#8a5a20'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(60,30,0,.5)'; for (const y of [60, 300, 480]) g.fillRect(0, y, w, 10); g.fillStyle = '#a0140c'; g.font = `900 170px ${ZH_FONT}`; g.textAlign = 'center'; g.fillText('籤', w / 2, 230); });
+  mesh(cyl(0.3, 0.27, 1.05, 32, true), mat('#ffffff', { map: bamboo, r: 0.55, cc: 0.35 }), 0, 0.525, 0, tube).rotation.y = Math.PI + 0.45;   // 「籤」字朝向鏡頭
+  // 竹筒有厚度：內壁、筒口的邊、竹節
+  const bam = mat('#b98a44', { r: 0.5, cc: 0.4 });
+  mesh(cyl(0.274, 0.244, 1.03, 32, true), mat('#6a4418', { r: 0.8, side: THREE.BackSide }), 0, 0.535, 0, tube);
+  const lip = mesh(new THREE.RingGeometry(0.272, 0.3, 40), mat('#e6c07a', { r: 0.6 }), 0, 1.051, 0, tube); lip.rotation.x = -Math.PI / 2;
+  for (const y of [0.06, 0.43, 0.925]) { const n2 = mesh(new THREE.TorusGeometry(0.27 + 0.0286 * y + 0.002, 0.014, 8, 40), bam, 0, y, 0, tube); n2.rotation.x = Math.PI / 2; }
+  mesh(cyl(0.268, 0.268, 0.03, 32), mat('#6a4010'), 0, 0.02, 0, tube);
+  // 籤：底端站在筒底、往上微微散開，從筒底到筒口都算過不會碰到筒壁；籤頭塗紅
+  const NS = 32, stickMat = mat('#e8c98a', { r: 0.6 });
+  const bundle = new THREE.InstancedMesh(merge([piece(rbox(0.06, 1.02, 0.018, 0.007), '#e8c98a', [0, 0.51, 0]), piece(rbox(0.06, 0.18, 0.018, 0.007), '#c4201a', [0, 1.11, 0])]), leafMat(), NS), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion();
+  for (let i = 0; i < NS; i++) {
+    const a = i * 2.39996, r = Math.sqrt(lerp(0.13, 1, (i + 0.5) / NS)), rim = 0.225 * r, bot = 0.18 * r, d = V3(Math.cos(a) * (rim - bot), 1.0, Math.sin(a) * (rim - bot)).normalize();
+    q.setFromUnitVectors(V3(0, 1, 0), d).multiply(qy.setFromAxisAngle(V3(0, 1, 0), Math.PI / 2 - a));
+    bundle.setMatrixAt(i, m4.compose(V3(Math.cos(a) * bot, 0.045, Math.sin(a) * bot), q, V3(1, R.range(0.96, 1.07), 1)));
+  }
+  bundle.castShadow = true; tube.add(bundle);
   // 會飛出來的籤＋籤詩
-  const slots = nums.map((n, i) => (i - (k - 1) / 2) * Math.min(0.95, 3.6 / Math.max(k, 2)));
+  // 每一格由左到右是「籤、籤詩」，號碼多時整組縮小，相鄰兩格不重疊
+  const gapX = Math.min(1.02, 3.9 / Math.max(k, 2)), SF = Math.min(1, gapX / 1.02), PZ = 0.12;
+  const slots = nums.map((n, i) => (i - (k - 1) / 2) * gapX);
   const flying = nums.map((n, i) => {
     const g = group(S);
     const tex = canvasTex(64, 512, (c, w, h) => { c.fillStyle = '#efd49a'; c.fillRect(0, 0, w, h); c.fillStyle = '#b01010'; c.fillRect(0, 0, w, 50); c.fillStyle = '#4a1a08'; c.font = `900 64px ${NUM_FONT}`; c.textAlign = 'center'; String(n).split('').forEach((d, j) => c.fillText(d, w / 2, 130 + j * 80)); });
@@ -98,15 +109,15 @@ function stick(X) {
   mesh(rbox(0.9, 0.7, 0.9, 0.08), mat('#7a3a1a', { r: 0.5, cc: 0.4 }), 0, 0.35, 0, stamp);
   mesh(sphere(0.26, 20, 14), mat('#7a3a1a', { r: 0.5, cc: 0.4 }), 0, 0.85, 0, stamp);
   const print = label('大吉', { w: 512, h: 512, fg: '#d4101c', font: ZH_FONT, size: 300, width: 1.0, lit: true, border: '#d4101c', bw: 24, radius: 40, bg: 'rgba(0,0,0,0)' });
-  print.rotation.x = -Math.PI / 2; print.position.set(0, tableY + 0.005, 0.55); S.add(print);
+  print.rotation.x = -Math.PI / 2; print.position.set(0, tableY + 0.005, 0.68); S.add(print);
   const stampT = last + 0.9;
   const dust = new Particles(400, { shape: 'smoke', add: false, drag: 2.5, grow: 2, opacity: 0.6 });
-  dust.burst({ t: stampT, n: 120, at: [0, tableY + 0.05, 0.55], r: 0.4, flatY: 0.1, dir: [0, 0.15, 1], cone: 1.5, speed: [1, 3], life: [0.6, 1.2], size: [0.15, 0.3], colors: ['#d8c8b0'], k: 1, R });
+  dust.burst({ t: stampT, n: 120, at: [0, tableY + 0.05, 0.7], r: 0.4, flatY: 0.1, dir: [0, 0.15, 1], cone: 1.5, speed: [1, 3], life: [0.6, 1.2], size: [0.15, 0.3], colors: ['#d8c8b0'], k: 1, R });
   const sp = new Particles(800, { shape: 'star', gravity: [0, -2.5, 0], drag: 1.4 });
-  flying.forEach((f, i) => sp.burst({ t: f.T0, n: 80, at: [f.x, tableY + 0.8, 0.75], r: 0.25, speed: [1.2, 3.5], life: [0.5, 1.2], size: [0.035, 0.09], colors: ['#ffe9a8', '#ffb347', '#ffffff'], k: 3, R }));
-  sp.burst({ t: stampT, n: 140, at: [0, tableY + 0.2, 0.55], r: 0.5, speed: [1.5, 4], life: [0.6, 1.4], size: [0.04, 0.1], colors: ['#ffd34d', '#ff5a3a'], k: 3, R });
+  flying.forEach((f, i) => sp.burst({ t: f.T0, n: 80, at: [f.x, tableY + 0.8, 0.3], r: 0.25, speed: [1.2, 3.5], life: [0.5, 1.2], size: [0.035, 0.09], colors: ['#ffe9a8', '#ffb347', '#ffffff'], k: 3, R }));
+  sp.burst({ t: stampT, n: 140, at: [0, tableY + 0.2, 0.7], r: 0.5, speed: [1.5, 4], life: [0.6, 1.4], size: [0.04, 0.1], colors: ['#ffd34d', '#ff5a3a'], k: 3, R });
   dust.done(); sp.done(); S.add(dust.points, sp.points);
-  const ring = shockRing('#ffd9a0', 2); ring.rotation.x = -Math.PI / 2; ring.position.set(0, tableY + 0.02, 0.55); S.add(ring);
+  const ring = shockRing('#ffd9a0', 2); ring.rotation.x = -Math.PI / 2; ring.position.set(0, tableY + 0.02, 0.68); S.add(ring);
   // 運鏡
   const cam = cam0(), keys = [];
   shot(keys, 0, 1.6, [0, 3.6, 7.5], [0, 2.4, -1], [0, 2.0, 5.2], [0.3, 1.6, -0.3], 40, 38, 'out');
@@ -115,37 +126,43 @@ function stick(X) {
   flying.forEach((f, i) => {
     const T0 = f.T0, nx = i < k - 1 ? times[i + 1] - 1.0 : stampT - 0.35;
     shot(keys, T0 - 1.0, T0 - 0.2, [2.2, 1.9, 2.4], [0.5, 1.7, 0.2], [1.4, 1.6, 2.6], [f.x * 0.6, 1.2, 0.6], 40, 38);
-    shot(keys, T0 - 0.2, Math.min(nx, T0 + 1.2), [f.x * 0.8, tableY + 0.75, 2.9], [f.x, tableY + 0.65, 0.8], [f.x * 0.9, tableY + 0.7, 2.6], [f.x, tableY + 0.65, 0.8], 34, 32, 'out');
+    shot(keys, T0 - 0.2, Math.min(nx, T0 + 1.2), [f.x * 0.8, tableY + 0.75, 2.35], [f.x, tableY + 0.62, 0.15], [f.x * 0.9, tableY + 0.7, 2.05], [f.x, tableY + 0.62, 0.15], 34, 32, 'out');
     if (nx - (T0 + 1.2) > 0.2) shot(keys, T0 + 1.2, nx, [0, 2.2, 4.6], [0, 1.3, 0.2], [0.2, 2.0, 4.2], [0, 1.3, 0.2], 40, 40);
   });
-  shot(keys, stampT - 0.35, stampT + 0.9, [0, 2.6, 2.6], [0, tableY, 0.55], [0, 2.3, 2.3], [0, tableY, 0.55], 44, 40, 'out');
+  shot(keys, stampT - 0.35, stampT + 0.9, [0, 2.6, 2.7], [0, tableY, 0.6], [0, 2.3, 2.45], [0, tableY, 0.6], 44, 40, 'out');
   shot(keys, stampT + 0.9, dur + 0.5, [0, 2.4, 4.6], [0, 1.2, 0.3], [0.6, 2.0, 3.8], [0, 1.2, 0.3], 40, 40);
   const { rig, cuts } = rigOf(keys);
+  // 籤筒在時間 t 的姿勢；傾斜時把筒子抬高，底部邊緣剛好貼著桌面、不陷進去
+  const tubePose = t => {
+    const shake = t > 1.0 && t < last ? 0.06 + 0.08 * Math.max(...times.map(h => bell(seg(t, h - 1.4, h - 0.8)))) : 0;
+    const rx = -0.35 * smooth(seg(t, 0.9, 1.4)) * (1 - smooth(seg(t, last - 0.6, last))), rz = Math.sin(t * 22) * shake;
+    return { rx, rz, y: tableY + 0.275 * (Math.sin(Math.abs(rx)) + Math.sin(Math.abs(rz))) };
+  };
   return {
     scene: S, camera: cam,
     update(t, H) {
-      const shake = t > 1.0 && t < last ? 0.06 + 0.08 * Math.max(...times.map(h => bell(seg(t, h - 1.4, h - 0.8)))) : 0;
-      tubeG.rotation.x = -0.35 * smooth(seg(t, 0.9, 1.4)) * (1 - smooth(seg(t, last - 0.6, last)));
-      tube.rotation.z = Math.sin(t * 22) * shake; tube.position.y = Math.abs(Math.sin(t * 22)) * shake * 0.4;
+      const tp = tubePose(t); tubeG.rotation.x = tp.rx; tubeG.position.y = tp.y; tube.rotation.z = tp.rz;
       flying.forEach(f => {
         const T0 = f.T0, a = T0 - 0.95, land = T0 - 0.3;
-        f.g.visible = t > a;
-        tubeG.updateMatrixWorld(true);
-        const top = tubeG.localToWorld(V3(0, 1.3, 0)), u = seg(t, a, land), dst = V3(f.x, tableY + 0.05, 0.75);
+        // 先順著竹筒滑出筒口，整支離開後往前飛，到了筒子和香爐前方才翻滾落桌；立起時以底端為支點
+        f.g.visible = t > a; f.g.scale.setScalar(SF);
+        const half = 0.625 * SF, ex = a + 0.16, sx = f.x - 0.455 * SF;
         if (t < land) {
-          f.g.position.set(lerp(top.x, dst.x, u), lerp(top.y, dst.y, u) + bell(u) * 1.4, lerp(top.z, dst.z, u));
-          f.g.rotation.set(u * 9, 0, u * 4);
+          const u = seg(t, ex, land), w = seg(u, 0.2, 1), p0 = tubePose(Math.min(t, ex)), from = V3(0, lerp(0.75, 1.75, seg(t, a, ex)), 0).applyEuler(new THREE.Euler(p0.rx, 0, p0.rz)).add(V3(tubeG.position.x, p0.y, tubeG.position.z));
+          const rx = lerp(p0.rx, Math.PI * 2.5, w);
+          f.g.position.set(lerp(from.x, sx, smooth(u)), Math.max(lerp(from.y, tableY + 0.03, smooth(seg(u, 0.25, 1))) + bell(u) * 0.3, tableY + 0.03 + half * Math.abs(Math.cos(rx)) * seg(u, 0.4, 0.6)), lerp(from.z, PZ + half, ease.out(seg(u, 0, 0.5))));
+          f.g.rotation.set(rx, 0, p0.rz * (1 - w));
         } else {
-          const up = ease.outBack(seg(t, T0 - 0.1, T0 + 0.25), 1.6);
-          f.g.position.set(dst.x - 0.32, lerp(dst.y + 0.02, tableY + 0.62, up), dst.z - 0.05);
-          f.g.rotation.set(lerp(Math.PI / 2, 0, up), 0, lerp(0.3, 0.12, up));
+          const up = ease.outBack(seg(t, T0 - 0.1, T0 + 0.25), 1.6), rx = lerp(Math.PI / 2, 0, up);
+          f.g.position.set(sx, tableY + 0.03 + half * Math.abs(Math.cos(rx)), PZ + half * Math.abs(Math.sin(rx)));
+          f.g.rotation.set(rx, 0, 0);
         }
         const op = ease.outBack(seg(t, T0, T0 + 0.4), 1.4);
-        f.slip.visible = t >= T0; f.slip.position.set(f.x + 0.12, tableY + 0.62, 0.8); f.slip.scale.set(Math.max(0.01, op), Math.max(0.01, seg(t, T0, T0 + 0.3)), 1);
+        f.slip.visible = t >= T0; f.slip.position.set(f.x + 0.06 * SF, tableY + 0.03 + 0.54 * SF, PZ + 0.05); f.slip.scale.set(Math.max(0.01, op) * SF, Math.max(0.01, seg(t, T0, T0 + 0.3)) * SF, 1);
       });
       const sd = seg(t, stampT - 0.35, stampT), su = seg(t, stampT + 0.5, stampT + 1.0);
-      stamp.position.set(0, tableY + lerp(3.2, 0, ease.in(sd)) + 1.4 * ease.inOut(su), 0.55);
-      stamp.rotation.y = (1 - sd) * 2;
+      stamp.position.set(0, tableY + lerp(3.2, 0, ease.in(sd)) + 1.4 * ease.inOut(su), 0.68);
+      stamp.rotation.y = (1 - Math.min(1, sd * 1.7)) * 2;   // 落到籤詩高度前就轉正，邊角不會掃到籤詩
       stamp.visible = t > stampT - 0.36;
       print.visible = t > stampT; print.scale.setScalar(1 + 0.15 * bell(seg(t, stampT, stampT + 0.2)));
       ring.userData.anim(t, stampT, 4, 0.6);
@@ -321,17 +338,21 @@ function scratch(X) {
     wins.forEach((wd, i) => {
       const cx = W / 2 + wd.cx / TW * W, cy = Hh / 2 + 70 + wd.cz / TD * Hh * 0 , w = wd.w / TW * W, h = wd.h / TD * Hh;
       g.fillStyle = '#fffdf3'; g.beginPath(); g.roundRect(cx - w / 2, cy - h / 2, w, h, 30); g.fill();
-      g.fillStyle = '#b3002a'; g.font = `900 ${Math.min(h * 0.72, w * (String(nums[i]).length > 2 ? 0.42 : 0.6))}px ${NUM_FONT}`; g.fillText(String(nums[i]), cx, cy + 10);
     });
   });
   const ticket = group(S, 0, 0.02, 0.2);
   ticket.rotation.y = 0;
   const card = mesh(new THREE.BoxGeometry(TW, 0.03, TD), mat(['#ffcf5a', '#d8b47a', '#ffd84a'][V], { r: 0.4 }), 0, 0, 0, ticket);
   const face = mesh(new THREE.PlaneGeometry(TW, TD), mat('#ffffff', { map: ticketTex, r: 0.35, cc: 0.2 }), 0, 0.017, 0, ticket); face.rotation.x = -Math.PI / 2;
+  // 號碼：各自一小片，開始刮那一格才顯示（以前直接印在彩券上，深度精度低的平板會透出銀漆）
+  const digits = wins.map((wd, i) => {
+    const m = mesh(new THREE.PlaneGeometry(wd.w, wd.h), mat('#ffffff', { map: canvasTex(512, Math.round(512 * wd.h / wd.w), (g, w, h) => { const s = String(nums[i]); g.fillStyle = '#b3002a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.min(h * 0.72, w * (s.length > 2 ? 0.42 : 0.6))}px ${NUM_FONT}`; g.fillText(s, w / 2, h / 2 + h * 0.02); }), r: 0.4, t: 1 }), wd.cx, 0.0195, 70 / 1117 * TD, ticket, false);
+    m.rotation.x = -Math.PI / 2; m.material.depthWrite = false; m.renderOrder = 1; return m;
+  });
   // 銀漆層：畫布每格依時間重畫（刮過的地方挖空）
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 558;
   const cg = cv.getContext('2d'), silverTex = new THREE.CanvasTexture(cv); silverTex.colorSpace = THREE.SRGBColorSpace;
-  const silver = mesh(new THREE.PlaneGeometry(TW, TD), new THREE.MeshStandardMaterial({ map: silverTex, transparent: true, metalness: 0.85, roughness: 0.32 }), 0, 0.02, 0, ticket); silver.rotation.x = -Math.PI / 2;
+  const silver = mesh(new THREE.PlaneGeometry(TW, TD), new THREE.MeshStandardMaterial({ map: silverTex, transparent: true, metalness: 0.85, roughness: 0.32 }), 0, 0.024, 0, ticket); silver.rotation.x = -Math.PI / 2; silver.renderOrder = 2;
   const toPx = (x, z) => [(x / TW + 0.5) * cv.width, (z / TD + 0.5) * cv.height];
   const winY = 70 / 1117 * TD;    // 視窗中心相對彩券中心的位移（畫布 y 往下）
   const path = wins.map(wd => { const pts = [], rows = 5; for (let r = 0; r < rows; r++) { const zz = -wd.h / 2 + (r + 0.5) * wd.h / rows + winY; pts.push([wd.cx + (r % 2 ? 1 : -1) * wd.w * 0.55, zz], [wd.cx + (r % 2 ? -1 : 1) * wd.w * 0.55, zz]); } return pts; });
@@ -389,6 +410,7 @@ function scratch(X) {
     update(t, H) {
       rig(cam, t, { shake: H.shake, hand: 0.025 });
       drawSilver(t);
+      digits.forEach((m, j) => { m.visible = t > times[j] - 1.15; });
       // 硬幣：刮的時候貼著彩券斜著走 Z 字，刮完抬起移到下一格
       let i = times.findIndex(h => t < h - 0.1);
       if (i < 0) i = k;
@@ -434,7 +456,15 @@ function rocket(X) {
   const tower = group(S, -1.6, 0, 0), beamM = mat('#c23a2a', { r: 0.5, cc: 0.3 });
   for (let i = 0; i < 4; i++) mesh(rbox(0.12, 8, 0.12, 0.02), beamM, (i % 2) * 0.8 - 0.4, 4.3, Math.floor(i / 2) * 0.8 - 0.4, tower);
   for (let y = 0.8; y < 8; y += 0.8) for (const [x, z, w, d] of [[0, -0.4, 0.8, 0.06], [0, 0.4, 0.8, 0.06], [-0.4, 0, 0.06, 0.8], [0.4, 0, 0.06, 0.8]]) mesh(rbox(w, 0.06, d, 0.01), beamM, x, y, z, tower);
-  const arm = mesh(rbox(1.2, 0.12, 0.3, 0.02), beamM, 0.7, 6.2, 0, tower);
+  // 每一節的斜撐、檢修平台與爬梯
+  const br = new THREE.InstancedMesh(cyl(0.022, 0.022, Math.hypot(0.8, 0.8), 6), beamM, 72), bmx = new THREE.Matrix4(), bq = new THREE.Quaternion(), be = new THREE.Euler(); let bi = 0;
+  for (let y = 0; y < 9; y++) for (let f = 0; f < 4; f++) for (const s of [-1, 1]) { const a = f * Math.PI / 2; bq.setFromEuler(be.set(0, a, s * Math.PI / 4, 'YXZ')); br.setMatrixAt(bi++, bmx.compose(V3(Math.sin(a) * 0.4, 1.2 + y * 0.8, Math.cos(a) * 0.4), bq, V3(1, 1, 1))); }
+  tower.add(br);
+  for (const y of [2.4, 4.8, 7.2]) { mesh(rbox(1.25, 0.05, 1.25, 0.01), mat('#7a808c', { r: 0.6, m: 0.4 }), 0, y, 0, tower); for (const [x, z, w, d] of [[0, 0.6, 1.25, 0.03], [0, -0.6, 1.25, 0.03], [-0.6, 0, 0.03, 1.25]]) mesh(rbox(w, 0.03, d, 0.008), mat('#ffd04a', { r: 0.5 }), x, y + 0.28, z, tower); }
+  const rung = new THREE.InstancedMesh(cyl(0.014, 0.014, 0.26, 5), metal('#c8ccd4', 0.3), 40); for (let i = 0; i < 40; i++) rung.setMatrixAt(i, bmx.compose(V3(0, 0.7 + i * 0.19, 0.47), bq.setFromEuler(be.set(0, 0, Math.PI / 2)), V3(1, 1, 1))); tower.add(rung);
+  for (const [x, z, r] of [[4.6, -2.2, 0.8], [6.3, -2.8, 0.8]]) { const tk = group(S, x, 0, z); mesh(sphere(r, 32, 20), mat('#eef0f4', { r: 0.35, cc: 0.6 }), 0, 1.5, 0, tk); mesh(new THREE.TorusGeometry(r * 1.01, 0.03, 8, 48), metal('#9aa0ac', 0.3), 0, 1.5, 0, tk).rotation.x = Math.PI / 2; for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + 0.78; mesh(cyl(0.05, 0.06, 1.1, 8), metal('#8a909c', 0.4), Math.cos(a) * r * 0.75, 0.55, Math.sin(a) * r * 0.75, tk); } }
+  mesh(new THREE.TorusGeometry(3.02, 0.05, 8, 72), mat('#ffc42a', { r: 0.5 }), 0, 0.61, 0, S).rotation.x = Math.PI / 2;
+  const arm = mesh(rbox(1.2, 0.12, 0.3, 0.02), beamM, 0.6, 6.2, 0, tower);
   for (let i = 0; i < 6; i++) { const l = mesh(sphere(0.06, 8, 6), glow(i % 2 ? '#ff3a2a' : '#fff1c0', 3), -0.4 + (i % 2) * 0.8, 1 + i * 1.2, 0.45, tower, false); }
   // 火箭
   const rk = group(S), rb = group(rk, 0, 0.6, 0);
@@ -443,8 +473,13 @@ function rocket(X) {
   mesh(lathe([[0.55, 0], [0.5, 0.5], [0.35, 1.0], [0.12, 1.4], [0.01, 1.55]]), mat(V === 2 ? '#1a5ad8' : '#d8202a', { r: 0.25, cc: 1 }), 0, 4.6, 0, rb);
   mesh(sphere(0.22, 24, 16), mat('#5ac8ff', { r: 0.05, cc: 1, m: 0.3 }), 0, 3.6, 0.48, rb).scale.set(1, 1, 0.5);
   mesh(new THREE.TorusGeometry(0.22, 0.04, 10, 24), metal('#c8ccd4', 0.2), 0, 3.6, 0.5, rb);
-  for (let i = 0; i < 4; i++) { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(0.9, -0.4); f.lineTo(0.8, 0.6); f.lineTo(0, 1.4); const fm = mesh(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), mat('#d8202a', { r: 0.3, cc: 1 }), 0, 0.4, 0, rb); fm.rotation.y = i * Math.PI / 2; fm.position.set(Math.cos(i * Math.PI / 2) * 0.5, 0.45, -Math.sin(i * Math.PI / 2) * 0.5); fm.rotation.y = i * Math.PI / 2; }
-  mesh(cyl(0.38, 0.5, 0.4, 24, true), metal('#6a6e78', 0.3), 0, 0.2, 0, rb);
+  for (let i = 0; i < 4; i++) { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(0.9, -0.4); f.lineTo(0.8, 0.6); f.lineTo(0, 1.4); const fm = mesh(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), mat('#d8202a', { r: 0.3, cc: 1 }), 0, 0.4, 0, rb); const a = i * Math.PI / 2 + Math.PI / 4; fm.position.set(Math.cos(a) * 0.5, 0.45, -Math.sin(a) * 0.5); fm.rotation.y = a; }   // 轉 45 度，避開塔架
+  // 引擎：底盤＋三顆鐘形噴嘴；艙身接縫環、鉚釘與艙門
+  mesh(cyl(0.6, 0.52, 0.14, 40), metal('#5a5e68', 0.35), 0, 0.35, 0, rb);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.5; mesh(lathe([[0.07, 0.3], [0.08, 0.22], [0.13, 0.12], [0.19, 0]], 24), mat('#7a7e88', { m: 1, r: 0.3, cc: 0, side: THREE.DoubleSide }), Math.cos(a) * 0.27, 0.02, Math.sin(a) * 0.27, rb); }
+  for (const [y, r] of [[0.46, 0.602], [1.75, 0.587], [3.1, 0.573], [4.58, 0.556]]) mesh(new THREE.TorusGeometry(r, 0.016, 8, 48), metal('#b8bcc8', 0.3), 0, y, 0, rb).rotation.x = Math.PI / 2;
+  const riv = new THREE.InstancedMesh(sphere(0.014, 6, 5), metal('#c8ccd4', 0.3), 96), rm = new THREE.Matrix4(); for (let i = 0; i < 96; i++) { const a = (i % 24) / 24 * TAU, j = Math.floor(i / 24), y = [0.56, 1.66, 3.2, 4.48][j], r = 0.6 - (y - 0.4) * 0.0119; riv.setMatrixAt(i, rm.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r)); } rb.add(riv);
+  mesh(cyl(0.02, 0.03, 0.5, 8), metal('#d8dce4', 0.2), 0, 6.3, 0, rb); mesh(sphere(0.04, 10, 8), glow('#ff3a2a', 3), 0, 6.56, 0, rb, false);
   const flame = group(rb, 0, 0, 0);
   const fOuter = mesh(new THREE.ConeGeometry(0.55, 3.2, 24, 1, true), glow('#ff7a1a', 2.2, { t: 0.75, add: true, dw: false, side: THREE.DoubleSide }), 0, -1.6, 0, flame, false); fOuter.rotation.x = Math.PI;
   const fInner = mesh(new THREE.ConeGeometry(0.3, 1.8, 20, 1, true), glow('#fff2b0', 4, { t: 0.9, add: true, dw: false, side: THREE.DoubleSide }), 0, -0.9, 0, flame, false); fInner.rotation.x = Math.PI;
@@ -479,7 +514,7 @@ function rocket(X) {
   shot(keys, 0, 0.75, [6, 1.2, 11], [0, 3.2, 0], [4.8, 1.6, 9], [0, 3.2, 0], 40, 38);
   shot(keys, 0.75, 1.55, [0, 2.2, 7.5], [0, 2.8, 0], [0, 2.4, 6.8], [0, 2.9, 0], 38, 36);
   shot(keys, 1.55, 2.35, [-3.5, 4.8, 5], [0, 4.6, 0], [-3.0, 5.2, 4.4], [0, 4.8, 0], 40, 36);
-  shot(keys, 2.35, 3.2, [1.6, 0.6, 4.2], [0, 0.8, 0], [1.4, 0.5, 3.8], [0, 0.8, 0], 46, 42);
+  shot(keys, 2.35, 3.2, [2.0, 1.5, 4.8], [0, 1.25, 0], [1.7, 1.3, 4.3], [0, 1.2, 0], 44, 40);
   const lead = k > 1 ? Math.min(1.4, times[1] - times[0]) : 1.4, f0 = times[0] - lead;
   shot(keys, 3.2, f0, [9, 1.2, 14], [0, 3, 0], [8, 3.5, 15], [0, 14, 0], 40, 46, 'in');
   pods.forEach((p, i) => {
@@ -574,9 +609,8 @@ function firework(X) {
   if (snow) { for (let i = 0; i < 1400; i++) snow.add([R.range(-30, 30), R.range(2, 24), R.range(-30, 8)], [R.range(-0.2, 0.2), R.range(-1.2, -0.6), 0], -20 + R() * (dur + 20), 22, R.range(0.05, 0.12), '#ffffff', 1.2); snow.done(); S.add(snow.points); }
   // 前景河堤與觀眾剪影
   mesh(rbox(60, 1.0, 3, 0.1), mat('#0a0a10', { r: 0.9 }), 0, -0.1, 4.6, S);
-  const crowd = new THREE.InstancedMesh(capsule(0.28, 0.5, 4, 8), mat('#05050a', { r: 1 }), 40), heads = new THREE.InstancedMesh(sphere(0.24, 12, 8), mat('#05050a', { r: 1 }), 40), m4 = new THREE.Matrix4(), cdat = [];
+  const crowd = makeCrowd(S, 40, R, { dark: '#05050a' }), cdat = [];
   for (let i = 0; i < 40; i++) { const x = -12 + i * 0.62 + R.range(-0.15, 0.15), y = 0.75 + R.range(-0.1, 0.15); cdat.push({ x, y, ph: R() * 6 }); }
-  S.add(crowd, heads);
   const lanterns = new Particles(60, { shape: 'glow', fadeIn: 0, fadeOut: 1 });
   for (let i = 0; i < 60; i++) lanterns.add([R.range(-20, 20), R.range(0.3, 3), R.range(-6, -30)], [R.range(-0.05, 0.05), R.range(0.05, 0.15), 0], -1, 99, R.range(0.25, 0.5), '#ffb35a', 1.5);
   lanterns.done(); if (V !== 1) S.add(lanterns.points);
@@ -626,8 +660,7 @@ function firework(X) {
       trail.update(t); extra.update(t); lanterns.update(t); snow?.update(t);
       if (hny) { const hu = ease.outBack(seg(t, last + 0.7, last + 1.2), 2); hny.visible = t > last + 0.7; hny.scale.setScalar(Math.max(0.01, hu)); }
       const hype = Math.max(...times.map(h => bell(seg(t, h, h + 1.2))), t > last + 0.6 ? 1 : 0);
-      cdat.forEach((c, i) => { const j = Math.max(0, Math.sin(t * 8 + c.ph)) * 0.18 * hype; crowd.setMatrixAt(i, m4.makeTranslation(c.x, c.y + j, 4.2)); heads.setMatrixAt(i, m4.makeTranslation(c.x, c.y + 0.62 + j, 4.2)); });
-      crowd.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
+      cdat.forEach((c, i) => { const j = Math.max(0, Math.sin(t * 8 + c.ph)) * 0.18 * hype; crowd.set(i, c.x, c.y - 0.42 + j, 4.2, Math.PI, 1.45); }); crowd.done();
       let fl = 0, fc = shells[0].C;
       shells.forEach(s2 => { const b = bell(seg(t, s2.T0 - 0.45, s2.T0 + 0.4)); if (b > fl) { fl = b; fc = s2.C; } });
       flashL.position.copy(fc); flashL.intensity = 300 * fl + (t > last + 0.6 ? 150 * (0.5 + 0.5 * Math.sin(t * 13)) : 0);

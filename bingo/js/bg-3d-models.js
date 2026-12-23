@@ -1,24 +1,61 @@
-/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 恐龍、Meshy 母雞與藍鯨，見 assets/models/CREDITS.md）
-   - preloadModels()：頁面開啟後在背景載入全部模型（約 9.2 MB，一次一個；恐龍排最後），開獎時直接用
+/* 賓果連線 — 3D 動物模型（Quaternius CC0、Grab3D CC0 恐龍、Meshy 母雞、藍鯨、鬥牛士與布幔，見 assets/models/CREDITS.md）
+   - preloadModels()：頁面開啟後在背景載入全部模型（約 11 MB，一次一個；恐龍排最後），開獎時直接用
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg14';
+import { THREE } from './bg-3d.js?v=bg15';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
-export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'bluewhale', 'panda', 'fish', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
+export const MODEL_NAMES = ['hen', 'chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'bluewhale', 'panda', 'fish', 'matador', 'muleta', 'grex', 'spino', 'stego', 'trice', 'brachio', 'raptor', 'ptero', 'digsite'];
 const BASE = new URL('../assets/models/', import.meta.url);
 const cache = new Map();     // name → { scene, clips: Map(短名→clip) } 或 null（失敗）
 let allPromise = null;
 
+/* 平滑法線：這些 CC0 模型原本每一面各自打光，近看有明顯稜面。把同一個位置、夾角小於 angle 的面平均起來，真正的稜角保留 */
+const FACETED = new Set(['chicken', 'cat', 'bull', 'dino', 'trex', 'cow', 'alien', 'bunny', 'panda', 'fish']);
+function smoothNormals(geo, angle = 58) {
+  const p = geo.attributes.position, idx = geo.index, n = idx ? idx.count : p.count, at = i => (idx ? idx.getX(i) : i), cosA = Math.cos(angle * Math.PI / 180);
+  geo.computeBoundingBox(); const q = 1e5 / (geo.boundingBox.getSize(new THREE.Vector3()).length() || 1), key = i => Math.round(p.getX(i) * q) + ',' + Math.round(p.getY(i) * q) + ',' + Math.round(p.getZ(i) * q);
+  const at3 = new Map(), own = Array.from({ length: p.count }, () => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < n; i += 3) {
+    const v = [at(i), at(i + 1), at(i + 2)]; a.fromBufferAttribute(p, v[0]); b.fromBufferAttribute(p, v[1]); c.fromBufferAttribute(p, v[2]);
+    const f = b.clone().sub(a).cross(c.clone().sub(a)); if (f.lengthSq() === 0) continue;
+    const face = { f, u: f.clone().normalize() };
+    for (const k of v) { own[k].add(f); const s = key(k); if (!at3.has(s)) at3.set(s, []); at3.get(s).push(face); }
+  }
+  const N = new Float32Array(p.count * 3), sum = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { const o = own[i].normalize(); sum.set(0, 0, 0); for (const x of at3.get(key(i)) || []) if (x.u.dot(o) > cosA) sum.add(x.f); (sum.lengthSq() ? sum : o).normalize(); const w = sum.lengthSq() ? sum : o; N.set([w.x, w.y, w.z], i * 3); }
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+}
+
+/* 補裂口：暴龍的皮沿貼圖接縫分成很多片，兩側頂點的骨頭權重不同，一動就被扯開。
+   把半徑 rel（佔全長比例）內的頂點權重依距離平均、重複 n 次，相鄰的兩片就會一起動 */
+const TORN = { grex: [0.022, 3] };
+export function sealSkin(geo, rel, n) {
+  const p = geo.attributes.position, N = p.count, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight; geo.computeBoundingBox();
+  const r = geo.boundingBox.getSize(new THREE.Vector3()).length() * rel, grid = new Map(), cell = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791, g = i => [Math.floor(p.getX(i) / r), Math.floor(p.getY(i) / r), Math.floor(p.getZ(i) / r)];
+  for (let i = 0; i < N; i++) { const k = cell(...g(i)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  const near = [], bones = 1 + Math.max(...si.array);
+  for (let i = 0; i < N; i++) {
+    const [a, b, c] = g(i), l = new Map(), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let w = -1; w < 2; w++) for (const j of grid.get(cell(a + u, b + v, c + w)) || []) { const d = Math.hypot(p.getX(j) - x, p.getY(j) - y, p.getZ(j) - z) / r; if (d < 1) l.set(j, (1 - d * d) ** 2); }
+    near.push([...l]);
+  }
+  let W = new Float32Array(N * bones); for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) W[i * bones + si.getComponent(i, c)] += sw.getComponent(i, c);
+  for (let q = 0; q < n; q++) { const T = new Float32Array(N * bones); for (let i = 0; i < N; i++) { let sum = 0; for (const [j, k] of near[i]) { sum += k; for (let b = 0; b < bones; b++) T[i * bones + b] += W[j * bones + b] * k; } for (let b = 0; b < bones; b++) T[i * bones + b] /= sum; } W = T; }
+  const I = new Uint16Array(N * 4), O = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { const top = Array.from({ length: bones }, (_, b) => [W[i * bones + b], b]).sort((a, b) => b[0] - a[0]).slice(0, 4), sum = top.reduce((a, t) => a + t[0], 0) || 1; top.forEach(([w, b], c) => { I[i * 4 + c] = b; O[i * 4 + c] = w / sum; }); }
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(O, 4));
+}
+
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  return loader.loadAsync(new URL(name + '.glb?v=bg14', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg15', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
-    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (TORN[name] && o.isSkinnedMesh) sealSkin(o.geometry, ...TORN[name]); if (FACETED.has(name)) { smoothNormals(o.geometry); for (const m of [].concat(o.material)) m.flatShading = false; } } });
     const rec = { scene: g.scene, clips, total: g.animations.length };
     cache.set(name, rec); return rec;
   }).catch(e => { console.warn('動物模型載入失敗，改用程式產生的版本：', name, e); cache.set(name, null); return null; });
@@ -53,7 +90,8 @@ function cloneSkinned(src) {
 
 const _box = new THREE.Box3(), _v = new THREE.Vector3();
 /* opts：height（目標身高）或 length（目標身長，取 x/z 較長邊）、yaw（模型本身朝向修正）、
-   tint：{ 材質名: 顏色或 'hide' }（會複製該材質，不影響別隻；'hide' 把那部分藏起來）、rest：量尺寸時用的動作（預設 Idle） */
+   tint：{ 材質名: 顏色或 'hide' }（會複製該材質，不影響別隻；'hide' 把那部分藏起來）、rest：量尺寸時用的動作（預設 Idle）
+   origin：true＝不要重新置中，保留模型自己的原點（手上拿的東西、要繞身體轉的人）；scale：直接指定倍率 */
 export function makeActor(name, opts = {}) {
   const rec = cache.get(name);
   if (!rec) return null;
@@ -98,9 +136,9 @@ export function makeActor(name, opts = {}) {
   A.pose(opts.rest || (rec.clips.has('Idle') ? 'Idle' : clipNames[0]), opts.restT || 0);
   root.updateMatrixWorld(true);
   _box.makeEmpty(); model.traverse(o => { if (o.isMesh) { o.computeBoundingBox?.(); _box.union(o.isSkinnedMesh ? o.boundingBox.clone().applyMatrix4(o.matrixWorld) : new THREE.Box3().setFromObject(o)); } });
-  const size = _box.getSize(_v), sc = opts.height ? opts.height / size.y : opts.length ? opts.length / Math.max(size.x, size.z) : 1;
+  const size = _box.getSize(_v), sc = opts.height ? opts.height / size.y : opts.length ? opts.length / Math.max(size.x, size.z) : opts.scale || 1;
   const c = _box.getCenter(new THREE.Vector3());
-  model.position.set(-c.x, -_box.min.y, -c.z);
+  if (!opts.origin) model.position.set(-c.x, -_box.min.y, -c.z);
   yawFix.scale.setScalar(sc); yawFix.rotation.y = opts.yaw || 0;
   A.size = size.clone().multiplyScalar(sc);
   return A;

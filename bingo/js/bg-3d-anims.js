@@ -1,15 +1,15 @@
 /* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
-import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg14';
-import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg14';
-import { META } from './bg-anim-meta.js?v=bg14';
-import { preloadModels } from './bg-3d-models.js?v=bg14';
-import { SCENES as A1 } from './bg-3d-a1.js?v=bg14';
-import { SCENES as A2 } from './bg-3d-a2.js?v=bg14';
-import { SCENES as A3 } from './bg-3d-a3.js?v=bg14';
-import { SCENES as A4 } from './bg-3d-a4.js?v=bg14';
-import { SCENES as A5 } from './bg-3d-a5.js?v=bg14';
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg15';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg15';
+import { META } from './bg-anim-meta.js?v=bg15';
+import { preloadModels } from './bg-3d-models.js?v=bg15';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg15';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg15';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg15';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg15';
+import { SCENES as A5 } from './bg-3d-a5.js?v=bg15';
 
 export const SCENES = Object.assign({}, A1, A2, A3, A4, A5);
 
@@ -39,9 +39,13 @@ export class Player3D {
     this.prewarm(inst.scene, inst.camera); this.prewarm(this.hud.scene, this.hud.camera);
     // 實際渲染幾個關鍵時刻（每個開獎瞬間、結尾），讓真正用到的著色器變體都先編好
     const c = this.engine.canvas, w = c.clientWidth || 640, h = c.clientHeight || 360;
+    // 預熱的畫面（含已露出號碼的結尾）只畫到離屏的小畫布，不能畫到正式畫布，否則開場會閃過本輪號碼
+    this.engine.out = this.engine.warmRt || (this.engine.warmRt = new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false }));
     this.warming = true;
     this.showAll = true; try { this.frame(times[0] + 0.75, w, h); } catch { /* 略過 */ } this.showAll = false;
     [0.8, times[0] + 0.3, ...times.map(x => x + 0.75), times[k - 1] + 1.3, dur - 0.4].forEach(t => { try { this.frame(t, w, h); } catch { /* 略過 */ } });
+    this.engine.out = null;
+    try { this.frame(0, w, h); } catch { /* 略過 */ }   // 正式畫布先蓋上第 0 秒的全黑畫面
     this.warming = false; this.engine.lastT = 0;
   }
   prewarm(scene, camera) {
@@ -54,6 +58,7 @@ export class Player3D {
         if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) texs.add(u.value);
       });
     });
+    (scene.userData.tex || []).forEach(t => texs.add(t));   // 之後才換上的貼圖
     try { R.compile(scene, camera); } catch { /* 略過 */ }
     texs.forEach(t => { try { R.initTexture(t); } catch { /* 略過 */ } });
     hidden.forEach(o => { o.visible = false; });
@@ -87,7 +92,7 @@ export class Player3D {
     E.render(I.scene, I.camera, f, this.hud, t);
   }
   end() {
-    if (this.inst) { try { disposeScene(this.inst.scene); this.inst.dispose?.(); } catch { /* 略過 */ } }
+    if (this.inst) { try { (this.inst.scene.userData.tex || []).forEach(t => t.dispose()); disposeScene(this.inst.scene); this.inst.dispose?.(); } catch { /* 略過 */ } }
     if (this.hud) { try { disposeScene(this.hud.scene); } catch { /* 略過 */ } }
     this.inst = null; this.hud = null;
   }

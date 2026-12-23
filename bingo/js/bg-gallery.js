@@ -3,12 +3,12 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES 加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg14';
-import { lights } from './bg-3d-kit.js?v=bg14';
-import { MODEL_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg14';
-import { makeWhale } from './bg-3d-a3.js?v=bg14';
-import { META } from './bg-anim-meta.js?v=bg14';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg14';
+import { THREE, Engine } from './bg-3d.js?v=bg15';
+import { lights } from './bg-3d-kit.js?v=bg15';
+import { MODEL_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg15';
+import { makeWhale } from './bg-3d-a3.js?v=bg15';
+import { META } from './bg-anim-meta.js?v=bg15';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg15';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -56,17 +56,22 @@ export const ACTORS = [
   { code: '賓果-17', id: 'brachio', icon: '🦕', name: '腕龍', opts: { length: 3.4 }, ...grab3d('Brachiosaurus', 'brachiosaurus'), uses: [['dinopark', '', '展品、遠方的恐龍，長 3.6～9.5'], ['dinoegg', '', '遠方背景，長 10']], clips: {} },
   { code: '賓果-18', id: 'raptor', icon: '🦖', name: '迅猛龍', opts: { length: 2.2 }, ...grab3d('Velociraptor', 'velociraptor'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 2～2.4']], clips: {} },
   { code: '賓果-19', id: 'ptero', icon: '🦅', name: '翼手龍', opts: { length: 2.6 }, ...grab3d('Pterodactyl', 'pterodactyl'), uses: [['dinopark', '02', '站在石柱或岩石上，長 1.6～2']], clips: {} },
-  { code: '賓果-20', id: 'digsite', icon: '⛏️', name: '化石挖掘坑', opts: { length: 6.4 }, from: 'Grab3D「Dig Site Pit Tile」，未修改', page: 'https://grab3d.com/models/nature/dig-site-pit-module/', licence: CC0, motion: '場景物件，沒有動作、沒有綁骨', uses: [['dinopark', '1', '挖出號碼球的坑，寬 6.4']], clips: {} }
+  { code: '賓果-20', id: 'digsite', icon: '⛏️', name: '化石挖掘坑', opts: { length: 6.4 }, from: 'Grab3D「Dig Site Pit Tile」，未修改', page: 'https://grab3d.com/models/nature/dig-site-pit-module/', licence: CC0, motion: '場景物件，沒有動作、沒有綁骨', uses: [['dinopark', '1', '挖出號碼球的坑，寬 6.4']], clips: {} },
+  { code: '賓果-21', id: 'matador', icon: '🤺', name: '鬥牛士', opts: { height: 1.9 }, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: 'Running 是 Meshy 內建的動作，其他 5 組為本專案自製',
+    uses: [['bull', '', '甩布幔引牛、亮號碼的主角，高 1.9；第 3 種演出戴牛仔帽']], clips: { Idle: 'bull', Cite: 'bull', Pase: 'bull', Celebrate: 'bull' }, note: '模型沒載到時改用程式畫的鬥牛士' },
+  { code: '賓果-22', id: 'muleta', icon: '🟥', name: '鬥牛布幔', opts: { length: 1.5 }, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: '本專案自製的骨架動作（布料飄動）',
+    uses: [['bull', '', '鬥牛士左手拿的紅布，寬 1.5']], clips: { Idle: 'bull', Shake: 'bull', Swing: 'bull' }, note: '背面黃色的一片是號碼片，遊戲裡甩布亮號碼時才出現' }
 ];
 const CLIP_ZH = {
   Idle: '待機', Idle_2: '待機二', Idle_Headlow: '低頭待機', Idle_HitReact_Left: '左側被打', Idle_HitReact_Right: '右側被打', Idle_Holding: '端著待機', Walk: '走路', WalkSlow: '慢走', Walk_Holding: '端著走', Run: '跑步', Run_Holding: '端著跑',
   Gallop: '奔跑', Gallop_Jump: '奔跑跳躍', Jump: '跳起', Jump_Idle: '騰空', Jump_Land: '落地', Jump_toIdle: '跳完站定', Duck: '蹲下', HitReact: '被打到', HitRecieve: '被打到', Death: '倒下', Yes: '點頭', No: '搖頭', Wave: '揮手', Dance: '跳舞',
   Punch: '出拳', Weapon: '揮武器', Sword: '揮劍', Bite_Front: '往前咬', Attack: '攻擊', Attack_Headbutt: '頭槌', Attack_Kick: '踢腿', Eating: '吃草', Swim: '游泳', Blow: '噴水', TailSlap: '拍尾', Breach: '躍出',
   Assembly_Start: '組裝：開始', Assembly_Loop: '組裝：持續', Assembly_End: '組裝：結束', Chop_Start: '切菜：開始', Chop_Loop: '切菜：持續', Chop_End: '切菜：結束', Pan_Start: '甩鍋：開始', Pan_Loop: '甩鍋：持續', Pan_End: '甩鍋：結束',
-  Sitting_Start: '坐下', Sitting_Idle: '坐著', Sitting_Eating: '坐著吃', Sitting_End: '站起來'
+  Sitting_Start: '坐下', Sitting_Idle: '坐著', Sitting_Eating: '坐著吃', Sitting_End: '站起來',
+  Cite: '抖布挑釁', Pase: '引牛過身', Celebrate: '舉手慶祝', Bow: '鞠躬', Running: '跑步', Shake: '抖動', Swing: '甩動'
 };
 const clipName = c => CLIP_ZH[c.replace(/^TRex_/, '')] || c;
-const LOOPS = /Idle|Walk|Run|Gallop$|Swim|Dance|Loop|Eating|Yes|No$|Wave/;   // 會一直重複的動作；其他的演完停一下再重來
+const LOOPS = /Idle|Walk|Run|Gallop$|Swim|Dance|Loop|Eating|Yes|No$|Wave|Cite|Celebrate|Shake/;   // 會一直重複的動作；其他的演完停一下再重來
 const REST = .7;                                                               // 停多久（秒）
 
 const _v = new THREE.Vector3(), UNIT = 2;   // 每個模型都縮放成最長邊 2，燈光、影子、鏡頭就不用一個一個調

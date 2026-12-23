@@ -1,11 +1,12 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg14';
+import { THREE } from './bg-3d.js?v=bg15';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
-  canvasTex, label, ball, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
+  canvasTex, label, ball, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg14';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg14';
+} from './bg-3d-kit.js?v=bg15';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg15';
+import { palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg15';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -97,7 +98,7 @@ function whale(X) {
   // 遠方小島
   const isl = group(S, -30, -0.5, -70);
   mesh(sphere(8, 32, 16), mat('#e8d39a', { r: 0.9 }), 0, -5, 0, isl).scale.set(1.6, 1, 1);
-  for (let i = 0; i < 4; i++) { const p = group(isl, -4 + i * 2.6, 2, R.range(-2, 2)); mesh(cyl(0.18, 0.28, 6, 8), mat('#8a5a30'), 0, 1.5, 0, p).rotation.z = 0.15 - i * 0.08; for (let j = 0; j < 6; j++) { const l = mesh(sphere(1.4, 12, 8), mat('#2f9a4a', { r: 0.7 }), Math.cos(j) * 1.1, 4.6, Math.sin(j) * 1.1, p); l.scale.set(1.2, 0.18, 0.5); l.rotation.y = j; l.rotation.z = -0.4; } }
+  for (let i = 0; i < 5; i++) palm(isl, -5 + i * 2.4, R.range(-2, 2), { y: 2.2 - Math.abs(i - 2) * 0.3, h: 5.2 + (i % 2), bend: 1.4 - i * 0.6, s: 1.1, yaw: i });
   const W = makeWhale(); S.add(W.g);
   // 鯨魚家族：小鯨魚
   const Wb = V === 2 ? makeWhale() : null;
@@ -302,28 +303,20 @@ function dinoegg(X) {
   lights(S, { key: '#ffe0b8', keyI: 2.6, keyPos: [-6, 9, 4], rim: '#ff9a5a', rimI: 1.4, hemiSky: '#ffd9b0', hemiGround: '#2a3a14', hemiI: 0.7, size: 6 });
   // 火山
   const volc = group(S, 8, 0, -38);
-  mesh(new THREE.ConeGeometry(16, 18, 48, 1, true), mat('#5a3a2e', { r: 0.95, flat: true }), 0, 9, 0, volc);
+  volcanoCone(volc, 16, 17.2, 3);
   mesh(cyl(3, 3, 0.4, 32), glow('#ff5a1a', 3), 0, 17.2, 0, volc, false);
   const vSmoke = new Particles(500, { shape: 'smoke', add: false, drag: 0.3, grow: 4, gravity: [1.2, 0.4, 0], opacity: 0.5 });
   for (let i = 0; i < 500; i++) vSmoke.add([8 + R.range(-1.5, 1.5), 17.5, -38], [R.range(-0.4, 0.4), R.range(1.5, 3), R.range(-0.4, 0.4)], -6 + i * (dur + 6) / 500, R.range(4, 6), R.range(1.5, 3), '#5a5058', 0.9);
   vSmoke.done(); S.add(vSmoke.points);
   // 棕櫚樹、蕨類
-  const leafM = mat('#2f8a3a', { r: 0.6, side: THREE.DoubleSide }), trunkM = mat('#7a5230', { r: 0.9 });
-  const palms = [];
-  [[-5, -4], [5.5, -5], [-8, -9], [9, -10], [-3, -12], [2, -15], [-12, -6], [12, -4]].forEach(([x, z], i) => {
-    const p = group(S, x, 0, z); let y = 0, bx = 0;
-    for (let j = 0; j < 7; j++) { const sg = mesh(cyl(0.2 - j * 0.015, 0.24 - j * 0.015, 0.8, 10), trunkM, bx, y + 0.4, 0, p); sg.rotation.z = -0.06 * j; bx += 0.06 * j; y += 0.76; }
-    const crown = group(p, bx, y, 0);
-    for (let j = 0; j < 8; j++) { const l = mesh(sphere(1.5, 16, 8), leafM, 0, 0, 0, crown); l.scale.set(1.3, 0.06, 0.32); l.position.set(Math.cos(j * TAU / 8) * 1.2, -0.25, Math.sin(j * TAU / 8) * 1.2); l.rotation.y = -j * TAU / 8; l.rotation.z = -0.45; }
-    palms.push(crown);
-  });
-  const fern = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1.3, 6), mat('#3f9a3a', { r: 0.8, flat: true }), 60), m4 = new THREE.Matrix4();
-  for (let i = 0; i < 60; i++) { let a = R() * TAU, r = R.range(3.5, 12); if (Math.sin(a) * r - 2 > -1.5 && Math.abs(Math.cos(a) * r) < 5) a += Math.PI; fern.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.5, Math.sin(a) * r - 2), new THREE.Quaternion().setFromEuler(new THREE.Euler(R.range(-0.3, 0.3), R() * 3, R.range(-0.3, 0.3))), V3(1, R.range(0.6, 1.4), 1))); }
+  const palms = [[-5, -4], [5.5, -5], [-8, -9], [9, -10], [-3, -12], [2, -15], [-12, -6], [12, -4]].map(([x, z], i) => palm(S, x, z, { h: 5.2 + (i % 3) * 0.5, bend: 0.8 + (i % 2) * 0.5, yaw: i * 1.9 }));
+  const fern = new THREE.InstancedMesh(fernGeo(), leafMat(), 60), m4 = new THREE.Matrix4(); fern.castShadow = fern.receiveShadow = true;
+  for (let i = 0; i < 60; i++) { let a = R() * TAU, r = R.range(3.5, 12); if (Math.sin(a) * r - 2 > -1.5 && Math.abs(Math.cos(a) * r) < 5) a += Math.PI; const s = R.range(0.8, 1.5); fern.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0, Math.sin(a) * r - 2), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(s, s * R.range(0.8, 1.2), s))); }
   S.add(fern);
   // 背景：遠方的腕龍、劍龍（Grab3D 靜態模型）；沒載到就省略
   [['brachio', -15, -24, 0.7, 10], ['stego', 13, -17, -0.9, 4.2]].forEach(([m, x, z, ry, len]) => { const A = makeActor(m, { length: len }); if (A) { A.root.position.set(x, 0, z); A.root.rotation.y = ry; S.add(A.root); } });
   // 巢
-  const nest = mesh(new THREE.TorusGeometry(1.0 + k * 0.35, 0.35, 12, 48), mat('#b08a50', { r: 0.95 }), 0, 0.2, 0, S); nest.rotation.x = Math.PI / 2; nest.scale.set(1, 0.55, 0.6);
+  makeNest(S, 0, 0.2, 0, 1.0 + k * 0.35, 0.35, [1, 0.6, 0.55], { n: 340 });
   mesh(cyl(1.0 + k * 0.35, 1.0 + k * 0.35, 0.1, 40), mat('#8a6a3a', { r: 1 }), 0, 0.06, 0, S).scale.set(1, 1, 0.55);
   const spotsTex = c => canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#f4ecd6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = c; g.globalAlpha = 0.65; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 18, 6 + Math.random() * 12, Math.random() * 3, 0, 7); g.fill(); } });
   const babyCols = ['#5ac85a', '#4aa8ff', '#ff8ac0', '#b48aff', '#ffb347'];
@@ -659,24 +652,34 @@ function claw(X) {
   const panel = mesh(rbox(1.0, 0.12, 0.45, 0.04), whiteM, 0.5, FY - 0.02, D / 2 + 0.3, S); panel.rotation.x = 0.25;
   const stick = group(S, 0.3, FY + 0.05, D / 2 + 0.32); mesh(cyl(0.025, 0.025, 0.25, 10), chrome, 0, 0.12, 0, stick); mesh(sphere(0.07, 16, 12), mat('#ff3a5a', { r: 0.2, cc: 1 }), 0, 0.26, 0, stick);
   const btn = mesh(cyl(0.08, 0.08, 0.06, 20), mat('#3ad0ff', { r: 0.2, cc: 1, e: '#1a80ff', ei: 0.5 }), 0.75, FY + 0.06, D / 2 + 0.32, S);
-  // 娃娃堆（彩色絨毛球＋小熊頭）
-  const plushM = mat('#ffffff', { r: 0.9, cc: 0, sheen: '#ffffff' });
-  const pile = new THREE.InstancedMesh(sphere(0.17, 16, 12), plushM, 70); let pi = 0;
-  for (let i = 0; i < 70; i++) { const x = R.range(-Wd / 2 + 0.75, Wd / 2 - 0.2), z = R.range(-D / 2 + 0.2, D / 2 - 0.2), h = 0.12 + 0.25 * Math.exp(-((x - 0.3) ** 2 + z * z) * 0.6) * R(); pile.setMatrixAt(pi, new THREE.Matrix4().compose(V3(x, FY + h + R() * 0.1, z), new THREE.Quaternion(), V3(1, 0.9, 1))); pile.setColorAt(pi++, V ? new THREE.Color(R.pick(P.plush)) : new THREE.Color().setHSL(R(), 0.55, 0.7)); }
+  // 娃娃堆：絨毛小熊。先隨機撒，再互相推開、避開牆面、出口與上層的號碼球，所以不會疊穿
+  const NB = 34, BR = 0.165, homeOf = i => V3((i - (k - 1) / 2) * Math.min(0.45, 1.6 / k) + 0.35, FY + 0.42, i % 2 ? -0.25 : 0.1);
+  const bears = Array.from({ length: NB }, (_, i) => V3(R.range(-Wd / 2 + 0.75, Wd / 2 - 0.2), FY + 0.17 + (i > 19 ? 0.26 : 0), R.range(-D / 2 + 0.2, D / 2 - 0.2))), fixed = nums.map((_, i) => homeOf(i)), dv = V3();
+  for (let it = 0; it < 90; it++) bears.forEach((p, i) => {
+    const push = (q2, min, half) => { dv.subVectors(p, q2); const d = dv.length() || 1e-3; if (d < min) { dv.multiplyScalar((min - d) / d * half); p.add(dv); if (half < 1) q2.sub(dv); } };
+    for (let j = i + 1; j < NB; j++) push(bears[j], BR * 1.9, 0.5);
+    fixed.forEach(f => push(f, 0.16 + BR, 1));
+    p.y = clamp(p.y - 0.004, FY + 0.2, FY + 0.5); p.x = clamp(p.x, -Wd / 2 + (p.z > 0.05 ? 0.86 : 0.2), Wd / 2 - 0.19); p.z = clamp(p.z, -D / 2 + 0.18, D / 2 - 0.18);
+  });
+  const pile = new THREE.InstancedMesh(bearGeo(), plushMat(), NB), bearQ = new THREE.Quaternion(); pile.castShadow = pile.receiveShadow = true;
+  bears.forEach((p, i) => { pile.setMatrixAt(i, new THREE.Matrix4().compose(p, bearQ.setFromEuler(new THREE.Euler(R.range(-0.5, 0.2), R.range(-0.8, 0.8), R.range(-0.4, 0.4))), V3(0.9, 0.9, 0.9))); pile.setColorAt(i, V ? new THREE.Color(R.pick(P.plush)) : new THREE.Color().setHSL(R(), 0.6, 0.68)); });
   S.add(pile);
-  for (let i = 0; i < 6; i++) { const b = group(S, R.range(-Wd / 2 + 0.8, Wd / 2 - 0.3), FY + 0.32, R.range(-D / 2 + 0.3, 0)); const c = ['#c89060', '#f0d0a0', '#ffb0c8'][i % 3]; const bm = mat(c, { r: 0.85, sheen: '#fff' }); mesh(sphere(0.17, 20, 14), bm, 0, 0, 0, b); for (const s of [-1, 1]) mesh(sphere(0.06, 10, 8), bm, s * 0.12, 0.13, 0, b); eyes(b, { r: 0.03, gap: 0.06, y: 0.03, z: 0.15 }); b.rotation.y = R.range(-0.6, 0.6); }
   // 目標號碼球（在堆上）
   const dollKinds = ['panda', 'chicken', 'cat', 'bunny', 'dino'].sort(() => R() - 0.5), dolls = [];
+  const mystery = ballTex('?', P.main, 512);
   const targets = nums.map((n, i) => {
     const x = (i - (k - 1) / 2) * Math.min(0.45, 1.6 / k) + 0.35, z = (i % 2 ? -0.25 : 0.1);
-    let b = ball(n, 0.16);
+    let b = ball(n, 0.16), num = b;
     const A = V === 2 ? HATCH[dollKinds[i % 5]]?.('#ff8ac0') : null;
-    if (A) { const g = new THREE.Group(); A.root.scale.setScalar(0.36); A.root.position.y = -0.2; g.add(A.root); const bb = ball(n, 0.12); bb.position.set(0, -0.02, 0.14); g.add(bb); b = g; }
+    if (A) { const g = new THREE.Group(); A.root.scale.setScalar(0.36); A.root.position.y = -0.2; g.add(A.root); const bb = ball(n, 0.12); bb.position.set(0, -0.02, 0.14); g.add(bb); b = g; num = bb; }
+    // 在娃娃堆裡、被夾著的時候都是「？」球，掉進機台裡面看不到時才換成號碼
+    const real = num.material.map; num.material.map = mystery;
     dolls.push(A);
-    b.position.set(x, FY + 0.42, z); S.add(b); return { b, x, z, T0: times[i], home: V3(x, FY + 0.42, z) };
+    b.position.set(x, FY + 0.42, z); S.add(b); return { b, num, real, x, z, T0: times[i], home: V3(x, FY + 0.42, z) };
   });
+  S.userData.tex = [mystery, ...targets.map(o => o.real)];
   // 海洋機台：娃娃堆裡躺著幾隻小魚
-  const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('fish', { length: 0.32 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.35, R.range(-0.6, 0.2)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
+  const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('fish', { length: 0.32 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.62, R.range(-0.62, -0.5)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
   // 爪子：滑軌＋台車＋鋼索＋三爪
   const railY = TOP - 0.08;
   for (const z of [-D / 2 + 0.1, D / 2 - 0.1]) mesh(rbox(Wd, 0.05, 0.05, 0.02), chrome, 0, railY, z, S);
@@ -684,7 +687,9 @@ function claw(X) {
   const cart = group(bridge); mesh(rbox(0.22, 0.12, 0.22, 0.04), mat('#ffd04a', { r: 0.3, cc: 1 }), 0, -0.05, 0, cart);
   const cable = mesh(cyl(0.008, 0.008, 1, 6), chrome, 0, -0.5, 0, cart);
   const head = group(cart); mesh(cyl(0.08, 0.1, 0.12, 20), chrome, 0, 0, 0, head); mesh(sphere(0.06, 14, 10), mat('#ff5fa8', { r: 0.2, cc: 1 }), 0, 0.06, 0, head);
-  const prongs = [0, 1, 2].map(i => { const a = i * TAU / 3, p = group(head, Math.cos(a) * 0.07, -0.05, Math.sin(a) * 0.07); p.rotation.y = -a; const s1 = mesh(cyl(0.012, 0.012, 0.18, 6), chrome, 0.05, -0.08, 0, p); s1.rotation.z = 0.6; const s2 = mesh(cyl(0.012, 0.012, 0.16, 6), chrome, 0.08, -0.22, 0, p); s2.rotation.z = -0.35; return p; });
+  // 彎爪：沿著號碼球（半徑 0.16）外側彎下去，爪尖勾在球的下半部，合起來也不會插進球裡
+  const pc = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.085, -0.05, 0), V3(0.125, -0.15, 0), V3(0.118, -0.25, 0), V3(0.08, -0.33, 0), V3(0.045, -0.365, 0)]), prongG = new Tube(20, 10).update((u, v) => pc.getPoint(u, v), u => lerp(0.02, 0.011, u), V3(0, 0, 1)).geometry;
+  const prongs = [0, 1, 2].map(i => { const a = i * TAU / 3, p = group(head, Math.cos(a) * 0.07, -0.05, Math.sin(a) * 0.07); p.rotation.y = -a; mesh(prongG, chrome, 0, 0, 0, p); mesh(sphere(0.022, 12, 8), chrome, 0, 0, 0, p); mesh(sphere(0.02, 10, 8), mat('#ff5fa8', { r: 0.3, cc: 1 }), 0.045, -0.365, 0, p); return p; });
   const sp = new Particles(800, { shape: 'star', gravity: [0, -2, 0], drag: 1.3 });
   targets.forEach(o => sp.burst({ t: o.T0, n: 100, at: [door.x, door.y + 0.1, door.z + 0.4], r: 0.2, dir: [0.3, 1, 1], cone: 0.9, speed: [1.5, 3.5], life: [0.5, 1.2], size: [0.025, 0.06], colors: ['#ffe27a', '#ff8ad8', '#ffffff'], k: 3, R }));
   const conf = new Confetti(400); conf.burst({ t: last + 0.7, n: 400, at: [0, 3.9, 1.0], dir: [0, 1, 0.4], cone: 0.9, speed: [3, 6], R });
@@ -729,11 +734,12 @@ function claw(X) {
       bridge.position.x = st.x; cart.position.z = st.z;
       cable.scale.y = len; cable.position.y = -len / 2;
       head.position.y = -len - 0.05; head.rotation.y = 0.15 * Math.sin(t * 2);
-      prongs.forEach(p => { p.rotation.z = lerp(-0.45, 0.25, st.close); });
+      prongs.forEach(p => { p.rotation.z = lerp(0.5, 0.02, st.close); });
       stick.rotation.set(0.25 * Math.sin(t * 7) * (st.drop === 0 && st.close === 0 ? 1 : 0.2), 0, 0.25 * Math.cos(t * 5));
       btn.position.y = FY + 0.06 - 0.03 * Math.max(0, ...plan.map(p => bell(seg(t, p.mv - 0.1, p.mv + 0.15))));
       targets.forEach((o, i) => {
-        const p = plan[i];
+        const p = plan[i], want = t >= p.T0 - 0.06 ? o.real : mystery;
+        if (o.num.material.map !== want) o.num.material.map = want;
         if (t < p.grab) o.b.position.copy(o.home);
         else if (st.hold === o) { o.b.position.set(st.x, railY - len - 0.05 - 0.27, st.z); o.b.rotation.y = t * 0.5; }
         else if (t < p.T0) { const u = seg(t, p.rel, p.T0); o.b.position.set(chute.x, lerp(FY + 0.3, door.y, ease.inQuad(u)), lerp(chute.z, door.z, u)); }
