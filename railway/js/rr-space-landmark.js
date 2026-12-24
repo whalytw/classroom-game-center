@@ -2,9 +2,11 @@
    - 一顆有光環的巨大行星掛在遠方
    - 一艘四百多公尺長的宇宙戰艦跟軌道並行，引擎發光（以 Meshy AI 生成的模型，見 assets/models/CREDITS.md）
    - 一座巨大的環形太空站閘門：三條軌道從環中間穿過，兩圈環各自慢慢轉，邊上有閃燈
+   另外四段風景（銀河、隕石帶、太空轉運站、海洋行星）在 rr-space-voyage.js。
    供 engine/rift-world.js 的 RaceRift({ extras: spaceLandmark }) 使用（宇宙沒有自訂 environment，只加東西）。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr40';
+import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr41';
+import { milkyWay, asteroidBelt, transitStation, oceanPlanet, Traffic } from './rr-space-voyage.js?v=rr41';
 
 /* 引擎噴口（模型座標，艦長 240 公尺、艦尾朝 +X）：[y, z, 半徑] */
 const ENGINES = [[1.3, 19.2, 5], [1.3, -19.2, 5], [-13.8, 28.7, 6.2], [-13.8, -28.7, 6.2], [-13.8, 11.4, 6.2], [-13.8, -11.4, 6.2], [-25.7, 19.2, 5], [-25.7, -19.2, 5]];
@@ -146,6 +148,18 @@ export const spaceLandmark = {
     const ship = battleship({ scene, own, course, clock, side: -side, model: world.store.cache.get('RR_Battleship') });
     const shipY = ship?.position.y;
 
+    /* ---- 銀河、太空轉運站、海洋行星、隕石帶 ---- */
+    const stage = { scene, own, random, tracks, clock }, shipBox = ship ? new THREE.Box3().setFromObject(ship).expandByScalar(9) : null;
+    milkyWay(stage, course);
+    const station = transitStation(stage, course), ocean = oceanPlanet(stage, course, station.feet, -side);
+    // 光環行星的光環很寬：碰到海洋行星就往上抬
+    const probe = new THREE.Vector3();
+    for (let tries = 0, hit = true; hit && tries < 30; tries++) {
+      hit = false; planet.updateMatrixWorld(true);
+      for (let k = 0; k < 96 && !hit; k++) for (const r of [1150, 1600, 2050]) if (probe.set(Math.cos(k / 96 * TAU) * r, 0, Math.sin(k / 96 * TAU) * r).applyMatrix4(planet.matrixWorld).distanceTo(ocean.C) < ocean.R + 60) { hit = true; planet.position.y += 70; break; }
+    }
+    const belt = asteroidBelt(stage, course, shipBox ? [shipBox] : []), traffic = new Traffic(scene, tracks, station, belt);
+
     return {
       update(seconds) {
         clock.value = seconds;
@@ -153,6 +167,8 @@ export const spaceLandmark = {
         ringA.rotation.z = seconds * .05;
         spinner.rotation.z = -seconds * .08;
         lampRing.rotation.z = seconds * .05;
+        station.wheel.rotation.z += (seconds * .07 - station.wheel.userData.turn); station.wheel.userData.turn = seconds * .07;
+        traffic.update(seconds);
       },
       dispose() {}
     };

@@ -3,21 +3,21 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻；?show=podium（start、pass、finish、run）直接開聲音與典禮。 */
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr40';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr40';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr40';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr40';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr40';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr40';
-import { ambience } from './rr-ambience.js?v=rr40';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr40';
-import { dragonCue } from './rr-dragon.js?v=rr40';
-import { trexCue } from './rr-trex-chase.js?v=rr40';
-import { sharkCue } from './rr-shark-chase.js?v=rr40';
-import { pteroCue } from './rr-dinosaurs.js?v=rr40';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr40';
-import { ShowTour } from './rr-show-tour.js?v=rr40';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr40';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr41';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr41';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr41';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr41';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr41';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr41';
+import { ambience } from './rr-ambience.js?v=rr41';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr41';
+import { dragonCue } from './rr-dragon.js?v=rr41';
+import { trexCue } from './rr-trex-chase.js?v=rr41';
+import { sharkCue } from './rr-shark-chase.js?v=rr41';
+import { pteroCue } from './rr-dinosaurs.js?v=rr41';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr41';
+import { ShowTour } from './rr-show-tour.js?v=rr41';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr41';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -194,7 +194,10 @@ function tourButtons() {
   }
   $('kmSeg').innerHTML = TOUR_KM.map(k => `<button type="button" data-km="${k}">${k} 公里</button>`).join('');
 }
+/* 路線上值得看的地方：[名稱, 全程幾成] */
+const SPOTS = { space: [['環形閘門', .1], ['隕石帶', .25], ['宇宙戰艦', .36], ['太空轉運站', .655], ['海洋行星', .775]] };
 function tourPanel() {
+  $('spots').innerHTML = (SPOTS[T.theme] || []).map(([name, u]) => `<button type="button" data-spot="${u}">${name}</button>`).join('');
   document.body.classList.toggle('rift', mode === 'rift'); document.body.classList.toggle('zoo', mode === 'zoo'); document.body.classList.toggle('show', mode === 'show');
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === T.theme));
@@ -338,7 +341,7 @@ function tick(dt) {
 
 /* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
 async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr40`, import.meta.url);
+  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr41`, import.meta.url);
   try {
     const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
     await Promise.all(topics.map(async t => {
@@ -370,7 +373,7 @@ async function boot() {
   sim0 = true; $('cover').classList.add('hidden');
   setView(view); start(DEMOS[q.get('card')] ? q.get('card') : 'mushroom');
   if (mode !== 'items') setMode(mode);
-  if (mode === 'show' && ['start', 'pass', 'finish', 'podium'].includes(q.get('show'))) show.play(q.get('show'));
+  if (mode === 'show' && ['start', 'pass', 'finish', 'podium', 'picker'].includes(q.get('show'))) show.play(q.get('show'));
   let last = performance.now();
   const frame = now => { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000) * rate; last = now; if (!document.hidden) tick(dt); };
   requestAnimationFrame(frame);
@@ -388,6 +391,7 @@ $('kmSeg').onclick = e => { const b = e.target.closest('[data-km]'); if (b) { T.
 $('speed').oninput = e => { T.speed = Number(e.target.value); if (tour) tour.speed = T.speed; tourPanel(); };
 $('at').oninput = e => { dragAt = true; tour?.seek(Number(e.target.value) / 1000 * tour.length); };
 $('at').onchange = () => { dragAt = false; };
+$('spots').onclick = e => { const b = e.target.closest('[data-spot]'); if (b && tour?.ready) { tour.recentre(); tour.seek(Number(b.dataset.spot) * tour.length); } };
 $('pauseBtn').onclick = () => { if (tour) { tour.paused = !tour.paused; tourPanel(); } };
 $('againBtn').onclick = () => tour?.seek(0);
 $('seatBtn').onclick = () => { if (tour) { tour.seat = !tour.seat; tourPanel(); } };
@@ -415,7 +419,7 @@ $('zooInfo').onclick = async e => {
   const end = () => { last = null; c.classList.remove('drag'); };
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   c.addEventListener('dblclick', () => { if (mode === 'rift') tour?.recentre(); else if (mode === 'zoo') zoo?.recentre(); });
-  c.addEventListener('wheel', e => { if (mode === 'show' && show?.model) { e.preventDefault(); show.wheel(e.deltaY); return; } if (mode === 'zoo' && zoo) { e.preventDefault(); zoo.zoom = Math.min(6, Math.max(.35, zoo.zoom * Math.exp(-e.deltaY * .0012))); return; } if (mode !== 'rift' || !tour) return; e.preventDefault(); tour.zoom = Math.min(4, Math.max(.6, tour.zoom * Math.exp(-e.deltaY * .0012))); }, { passive: false });
+  c.addEventListener('wheel', e => { if (mode === 'show' && (show?.model || scene.pilot)) { e.preventDefault(); show.wheel(e.deltaY); return; } if (mode === 'zoo' && zoo) { e.preventDefault(); zoo.zoom = Math.min(6, Math.max(.35, zoo.zoom * Math.exp(-e.deltaY * .0012))); return; } if (mode !== 'rift' || !tour) return; e.preventDefault(); tour.zoom = Math.min(4, Math.max(.6, tour.zoom * Math.exp(-e.deltaY * .0012))); }, { passive: false });
 }
 /* 測試用：window.__iv */
 window.__iv = { get show() { return show; }, get tour() { return tour; }, get zoo() { return zoo; }, zooScene, zooShow, setMode, DEMOS, start, setView, get sim() { return sim; }, get scene() { return scene; }, get clock() { return clock; }, get screenFx() { return screenFx; }, get itemFx() { return itemFx; }, get bigShow() { return bigShow; }, step(secs, dt = 1 / 30) { for (let s = 0; s < secs; s += dt) tick(dt); }, set rate(r) { rate = r; } };

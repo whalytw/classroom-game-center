@@ -3,8 +3,8 @@
    地上的一份一份擺好後，每 180 公尺合併成一塊（不管幾個，一塊只畫一次，看不到的整塊略過）；空中的會飄、會轉。
    要增減種類：改素材庫 08_Props/_Shared_CandyKingdom 的 use.json 重新打包，再改這裡的 SETS。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr40';
-import { PlantPool } from './rr-plants.js?v=rr40';
+import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr41';
+import { PlantPool } from './rr-plants.js?v=rr41';
 
 export const CANDY_FOODS_ID = 'RR_Candy-Foods';
 

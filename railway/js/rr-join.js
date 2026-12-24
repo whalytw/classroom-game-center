@@ -2,25 +2,26 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr40';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr40';
-import { skyFor } from './rr-weather.js?v=rr40';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr40';
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr40';
-import { firework } from './rr-ambience.js?v=rr40';
-import { Soundscape } from './rr-soundscape.js?v=rr40';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr40';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr40';
+import { connect, isPermissionError } from './rr-net.js?v=rr41';
+import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr41';
+import { skyFor } from './rr-weather.js?v=rr41';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr41';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr41';
+import { firework } from './rr-ambience.js?v=rr41';
+import { Soundscape } from './rr-soundscape.js?v=rr41';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr41';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr41';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr40';
-import { trexCue } from './rr-trex-chase.js?v=rr40';
-import { sharkCue } from './rr-shark-chase.js?v=rr40';
-import { pteroCue } from './rr-dinosaurs.js?v=rr40';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr40';
-import { GEM_INFO } from './rr-rift-play.js?v=rr40';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr40';
-import { mathHtml } from './rr-math.js?v=rr40';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr40';
+import { dragonCue } from './rr-dragon.js?v=rr41';
+import { trexCue } from './rr-trex-chase.js?v=rr41';
+import { sharkCue } from './rr-shark-chase.js?v=rr41';
+import { pteroCue } from './rr-dinosaurs.js?v=rr41';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr41';
+import { GEM_INFO } from './rr-rift-play.js?v=rr41';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr41';
+import { Showroom } from './rr-showroom.js?v=rr41';
+import { mathHtml } from './rr-math.js?v=rr41';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr41';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -567,7 +568,7 @@ function endRace() {
 }
 
 /* ---------- 每一幀 ---------- */
-let last = performance.now(), hudT = 0, rivalT = 0;
+let last = performance.now(), hudT = 0, rivalT = 0, helloT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   const realDt = Math.min(3, Math.max(0, (t - last) / 1000)), dt = Math.min(0.25, realDt);   // 對手位置用真實經過時間，卡頓時才不會越落越後
@@ -622,7 +623,9 @@ function frame(t) {
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; drawHud(now); drawQuiz(); drawItems(); }
   if (race?.team) itemImpacts(); else { itemStates(() => false); quizInk.sync([]); }
-  scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);
+  if (racing && race.joined && (showroom || picking())) endPicking();
+  if (scene.mode === 'preview' && (helloT += dt) > 6) { helloT = 0; scene.lanes[ML()]?.actor?.play('gesture-positive', 1.8); }   // 等待時，自己的動物每隔幾秒打一次招呼
+  if (!picking() || !showroom) scene.frame(dt, race && !race.spectator ? (race.lane?.clock ?? since) : since);   // 選角畫面蓋住賽道時，先不畫賽道
   watchRift(racing);
   watchSprint(racing);
   watchGhost(racing, since);
@@ -1236,23 +1239,55 @@ function showDriver() {
 function buildPicker() {
   const grid = $('pickGrid');
   grid.innerHTML = scene.manifest.drivers.map(id => `<button type="button" class="rj-pick" data-drv="${id}"><img src="${scene.manifest.models[id].preview}" alt="" loading="lazy"><span>${esc(driverName(scene.manifest, id))}</span></button>`).join('');
-  grid.addEventListener('click', e => { const b = e.target.closest('[data-drv]'); if (b) pickDriver(b.dataset.drv); });
+  grid.addEventListener('click', e => { const b = e.target.closest('[data-drv]'); if (b) tryDriver(b.dataset.drv); });
 }
+/* 立體展示台（rr-showroom.js）：點一隻就先請牠上台，按「就選牠」才真的換。平板開不了第二個 3D 畫布時，退回點了就換 */
+let showroom = null, trying = null;
+const picking = () => !$('pickView').classList.contains('hidden');
 function openPicker() {
   if (race?.joined && !race.ended && gs?.status === 'racing') { toast('比賽中不能換動物，下一場再換！'); return; }
-  document.querySelectorAll('.rj-pick').forEach(b => b.classList.toggle('on', b.dataset.drv === myDriver));
   $('pickView').classList.remove('hidden');
+  if (showroom === null) {
+    try {
+      showroom = new Showroom(scene.store, { lite: scene.quality === 'low' });
+      showroom.attach($('pickStage'), text => { const el = $('pickSay'); el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); });
+      showroom.onLand = () => sfx('sparkle');
+    } catch (e) { console.warn('立體展示台無法使用', e); showroom = false; }
+  }
+  $('pickStage').classList.toggle('flat', !showroom);
+  tryDriver(myDriver, true);
+  document.querySelector('.rj-pick.on')?.scrollIntoView({ block: 'nearest' });
+}
+function tryDriver(id, first = false) {
+  if (!showroom && !first) { pickDriver(id); return; }
+  const again = trying === id && !first;
+  trying = id;
+  document.querySelectorAll('.rj-pick').forEach(b => b.classList.toggle('on', b.dataset.drv === id));
+  $('pickName').textContent = driverName(scene.manifest, id);
+  if (!showroom) return;
+  if (!again && !first) sfx('whoosh');
+  showroom.show(id, Math.max(0, VEHICLES.indexOf(scene.lanes?.[ML()]?.rig?.vehicle)));
+  showroom.start();
+}
+function closePicker() { $('pickView').classList.add('hidden'); trying = null; if (showroom) showroom.stop(); }
+/* 比賽要開始了：幫他選好台上那一隻，並把展示台佔用的記憶體還給賽道 */
+function endPicking() {
+  if (picking() && trying) pickDriver(trying);
+  if (showroom) { showroom.dispose(); showroom = null; }
 }
 function pickDriver(id) {
+  const same = id === myDriver;
+  closePicker();
+  if (same) return;
   myDriver = id;
   try { localStorage.setItem('cgcRailway.driver', id); } catch { /* 略過 */ }
   showDriver();
-  $('pickView').classList.add('hidden');
   focused = null; applyFocus();
   sendPos(true);
 }
 $('meBtn').addEventListener('click', openPicker);
-$('pickClose').addEventListener('click', () => $('pickView').classList.add('hidden'));
+$('pickOk').addEventListener('click', () => trying && pickDriver(trying));
+$('pickClose').addEventListener('click', closePicker);
 
 function showCover(icon, title, text) { $('coverIcon').textContent = icon; $('coverTitle').textContent = title; $('coverText').textContent = text; $('coverView').classList.remove('hidden'); }
 

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, randomGenerator, TAU } from '../engine/core.js?v=13.0.0';
 
-import { SKIES } from './rr-common.js?v=rr40';
+import { SKIES } from './rr-common.js?v=rr41';
 
 const ODDS = [['day', .34], ['dawn', .15], ['dusk', .23], ['night', .14], ['rain', .14]];
 /* 這一場的天色：setting = auto 就用地圖＋場次抽 */
@@ -41,7 +41,7 @@ function fallOf(sky, biome) {
 const COUNT = 1100, KINDS = 8;
 
 /* 一張可以拼接的雲霧雜訊 */
-function cloudNoise() {
+export function cloudNoise() {
   const n = 256, random = randomGenerator('rr-clouds'), out = new Float32Array(n * n);
   for (const [cells, gain] of [[4, .5], [9, .27], [21, .15], [47, .08]]) {
     const a = Array.from({ length: cells * cells }, random), k = cells / n, s = t => t * t * (3 - 2 * t);
@@ -166,6 +166,7 @@ export class Weather {
       this.lamps = [false, true].map(flat => { const o = new THREE.Mesh(q, own(new THREE.ShaderMaterial({ uniforms: this.glow, vertexShader: vertex(flat), fragmentShader: GLOW_FRAGMENT, side: THREE.DoubleSide, ...ADD }))); o.name = flat ? 'LampPools' : 'LampGlow'; o.frustumCulled = false; o.renderOrder = 7; world.group.add(o); return o; });
     } else this.lamps = [];
     this.beams = world.carts.map(rig => { const b = cartLamp(own); rig.root.add(b.group); return { rig, ...b }; });
+    world.horizon?.setLevel(this.level);
     this.set(this.name, true);
   }
 
@@ -181,7 +182,7 @@ export class Weather {
     this.A.sun.color.set(P.sun[0]); this.A.hemi.color.set(P.hemi[0]); this.A.hemi.groundColor.set(P.hemi[1]);
     this.S.scene.environment = this.environment(name);
     this.rain.uLight.value.set(P.hemi[0]).multiplyScalar(name === 'night' ? .5 : name === 'dusk' ? .8 : 1);
-    this.lampPower = P.lamp; for (const o of this.lamps || []) o.visible = P.lamp > 0; if (this.glow) this.glow.uPower.value = P.lamp;
+    this.world?.horizon?.setSky(name, P); this.world?.halts?.setSky(P); this.lampPower = P.lamp; for (const o of this.lamps || []) o.visible = P.lamp > 0; if (this.glow) this.glow.uPower.value = P.lamp;
     const ids = Object.keys(AIR); this.falls = Object.fromEntries(ids.map(id => [id, fallOf(name, id)]));
   }
   environment(name) {
@@ -194,7 +195,7 @@ export class Weather {
   }
 
   update(dt, clock) {
-    this.time = clock; this.sky.uTime.value = clock % 3600; if (this.world?.groundUniforms) this.world.groundUniforms.rrTime.value = clock % 3600;
+    this.time = clock; this.sky.uTime.value = clock % 3600; if (this.world?.groundUniforms) this.world.groundUniforms.rrTime.value = clock % 3600; this.world?.horizon?.update(clock, this.level);
   }
 
   /* 畫每一格之前呼叫（引擎的 atmosphere.update 之後）：太陽方向、霧、遠山、粒子都照這個鏡頭所在的地景調整。inside：在隧道裡的程度 */
@@ -220,6 +221,7 @@ export class Weather {
     /* 太陽方向換成這個天色的；開陰影時一樣對齊到整數格，影子邊緣才不會閃 */
     const c = this.S.world.shadowProfile, texel = c.radius * 2 / c.mapSize, p = A.sun.target.position, a = Math.round(p.dot(this.X) / texel) * texel, b = Math.round(p.dot(this.Y) / texel) * texel, d = p.dot(this.dir);
     p.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b).addScaledVector(this.dir, d); A.sun.position.copy(p).addScaledVector(this.dir, LIGHT_LENGTH); A.sun.target.updateMatrixWorld();
+    world.horizon?.light(A, fog, this.dir, view.viewport.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
     /* 粒子 */
     const R = this.rain, level = this.level * (view.fx?.reduced ? .35 : 1); let sum = 0; for (let i = 0; i < KINDS; i++) sum += amount[i] *= level;
     this.mesh.visible = sum > .01 && inside < .9; R.uShow.value = 1 - inside;

@@ -1,7 +1,7 @@
 /* 礦車競速 — 環境聲：八種地景、五種異次元，加上車站、觀眾、煙火
    全部由程式合成。每種環境有一層一直流動的底聲（風、水、葉子），再隨機穿插遠近左右不同的叫聲；
    換環境時舊的淡出、新的淡入。ambience(名稱) 每一格都可以呼叫，名稱沒變就不做事。 */
-import { audioKit, addSfx } from './rr-audio.js?v=rr40';
+import { audioKit, addSfx } from './rr-audio.js?v=rr41';
 
 const rand = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)];
 let K = null;   // 目前的合成工具（audioKit）

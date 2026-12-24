@@ -8,11 +8,11 @@
    - 霸王龍追車在 rr-trex-chase.js
    供 engine/rift-world.js 的 RaceRift({ environment: dinoEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr40';
-import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, chaseAt, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr40';
-import { PlantPool, RIFT_PLANTS_ID } from './rr-plants.js?v=rr40';
-import { visitPlan, companionAt } from './rr-companions.js?v=rr40';
-import { layDinoTracks, REX, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr40';
+import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr41';
+import { DinoHerds, PteroEscorts, brontoLandmark, flockLook, blobShadows, ringDistance, chaseAt, PTERO_ID, BRONTO_ID, SAUROPOD_ID, HERD_ID } from './rr-dinosaurs.js?v=rr41';
+import { PlantPool, RIFT_PLANTS_ID } from './rr-plants.js?v=rr41';
+import { visitPlan, companionAt } from './rr-companions.js?v=rr41';
+import { layDinoTracks, REX, buildLand, earthMaterial, puffs } from './rr-dino-land.js?v=rr41';
 
 /* 每場換一種天色 */
 const SKIES = [

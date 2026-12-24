@@ -1,25 +1,25 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr40';
+import { connect, isPermissionError } from './rr-net.js?v=rr41';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr40';
-import { Ink } from './rr-ink.js?v=rr40';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr40';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr40';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr40';
-import { firework } from './rr-ambience.js?v=rr40';
-import { Soundscape } from './rr-soundscape.js?v=rr40';
-import { dragonCue } from './rr-dragon.js?v=rr40';
-import { trexCue } from './rr-trex-chase.js?v=rr40';
-import { sharkCue } from './rr-shark-chase.js?v=rr40';
-import { Confetti } from './rr-fx.js?v=rr40';
-import { Podium } from './rr-podium.js?v=rr40';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr40';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr40';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr40';
-import { skyFor } from './rr-weather.js?v=rr40';
-import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr40';
+import { mathHtml } from './rr-math.js?v=rr41';
+import { Ink } from './rr-ink.js?v=rr41';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr41';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr41';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr41';
+import { firework } from './rr-ambience.js?v=rr41';
+import { Soundscape } from './rr-soundscape.js?v=rr41';
+import { dragonCue } from './rr-dragon.js?v=rr41';
+import { trexCue } from './rr-trex-chase.js?v=rr41';
+import { sharkCue } from './rr-shark-chase.js?v=rr41';
+import { Confetti } from './rr-fx.js?v=rr41';
+import { Podium } from './rr-podium.js?v=rr41';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr41';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr41';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr41';
+import { skyFor } from './rr-weather.js?v=rr41';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr41';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -359,6 +359,7 @@ async function setupScene() {
   scene.afterPlace = () => { const on = teamMode() && team.rid && team.t != null && scene.mode === 'race'; itemFx.update(on ? team.sim : null, team.t); };
   try { await scene.init(); scene.setResolution(1); } catch (e) { fatal('無法顯示 3D 畫面：' + (e?.message || e)); return; }
   ensureWorld();
+  if (status() === 'finished') renderResult();   // 比完賽之後重新整理：3D 準備好了，把平面頒獎台換成 3D 的
   let last = performance.now();
   const frame = t => {
     requestAnimationFrame(frame);

@@ -149,6 +149,30 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; border: 3px solid transparent; background: #1d3657; color: #eaf3ff; font: inherit; font-weight: 800; cursor: pointer; }
 .rj-pick img { width: 76px; height: 76px; object-fit: contain; }
 .rj-pick.on { border-color: #ffd34d; background: #2b4a72; }
+.rj-pick { transition: transform .12s; }
+.rj-pick:active { transform: scale(.93); }
+/* 立體展示台：左邊看、右邊挑；直的畫面改成上下 */
+.rj-showbox { width: min(1180px, 97vw) !important; height: min(760px, 94vh); }
+.rj-show { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 12px; }
+.rj-show .rj-pickgrid { scrollbar-width: thin; scrollbar-color: #3f6796 transparent; align-content: start; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); padding: 2px; }
+.rj-demo { position: relative; min-height: 0; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #2f5fa8, #0a1730 75%); }
+.rj-demo3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.rj-demo3d:active { cursor: grabbing; }
+.rj-demo .tip { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-weight: 700; color: rgba(255, 255, 255, .82); text-shadow: 0 1px 3px rgba(0, 0, 0, .55); pointer-events: none; }
+.rj-demo .plate { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+.rj-demo .plate b { font-size: clamp(1.4rem, 3.4vw, 2.3rem); font-weight: 900; color: #fff; -webkit-text-stroke: 6px rgba(8, 20, 42, .85); paint-order: stroke fill; padding-left: 6px; }
+.rj-demo .plate button { pointer-events: auto; font-size: clamp(1.05rem, 2.2vw, 1.4rem); box-shadow: 0 5px 0 rgba(0, 0, 0, .32); }
+.rj-demo .plate button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .32); }
+.rj-demo .say { position: absolute; left: 60%; top: 15%; padding: 9px 18px; border-radius: 20px; background: #fff; color: #17305a; font-weight: 900; font-size: clamp(1.05rem, 2.3vw, 1.5rem); white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transform: scale(0); transform-origin: 0 100%; opacity: 0; pointer-events: none; }
+.rj-demo .say::after { content: ''; position: absolute; left: 12px; bottom: -11px; border: 7px solid transparent; border-top: 9px solid #fff; border-left: 9px solid #fff; }
+.rj-demo .say.on { animation: rj-say 1.9s both; }
+@keyframes rj-say { 0% { transform: scale(0); opacity: 0; } 12% { transform: scale(1.14); opacity: 1; } 20%, 84% { transform: scale(1); opacity: 1; } 100% { transform: scale(.7); opacity: 0; } }
+.rj-demo.busy::after { content: ''; position: absolute; left: 50%; top: 46%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: rj-turn .8s linear infinite; pointer-events: none; }
+@keyframes rj-turn { to { transform: rotate(1turn); } }
+.rj-demo.flat { display: none; }
+.rj-demo.flat + .rj-pickgrid { grid-column: 1 / -1; }
+@media (max-aspect-ratio: 1/1) { .rj-showbox { height: min(1120px, 92vh); max-height: 92vh; } .rj-show { grid-template-columns: none; grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr); } }
+@media (max-height: 520px) { .rj-demo .tip { display: none; } .rj-pickview { padding: 6px; } .rj-showbox { height: 98vh; padding: 8px 10px; } }
 .rj-me .who { display: flex; flex-direction: column; align-items: center; }
 
 /* ---------- 畫質選單 ---------- */

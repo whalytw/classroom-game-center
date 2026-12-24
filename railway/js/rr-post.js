@@ -18,7 +18,8 @@ export const GRADES = {
   candy: { bloom: .16, cut: .97, sat: 1.08, con: 1.08, tint: [1.01, 1, 1], vig: .16 },
   dino: { bloom: .36, cut: .9, sat: 1.1, con: 1.08, tint: [1.03, 1, .95], vig: .28 },
   sky: { bloom: .16, cut: .97, sat: 1.12, con: 1.1, tint: [1, 1, 1.01], vig: .18 },
-  podium: { bloom: .3, cut: .93, sat: 1.08, con: 1.05, tint: [1, 1, 1], vig: .3 }
+  podium: { bloom: .3, cut: .93, sat: 1.08, con: 1.05, tint: [1, 1, 1], vig: .3 },
+  showroom: { bloom: .34, cut: .93, sat: 1.06, con: 1.04, tint: [1, 1, 1], vig: .16 }
 };
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const STEPS = 4;

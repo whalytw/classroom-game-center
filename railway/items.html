@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜檢視工具（道具、異次元、生物植物圖鑑、光影、聲音與典禮）</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr40">
-<link rel="stylesheet" href="css/rr-items.css?v=rr40">
+<link rel="stylesheet" href="css/rr-join.css?v=rr41">
+<link rel="stylesheet" href="css/rr-items.css?v=rr41">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-item-viewer.js?v=rr40"></script>
+<script type="module" src="js/rr-item-viewer.js?v=rr41"></script>
 </head>
 <body class="iv">
 <header class="iv-bar">
@@ -33,7 +33,7 @@
     <h2>異次元主題</h2><div id="themes" class="iv-cards"></div>
     <h2>異次元路線長</h2><div class="iv-seg" id="kmSeg"></div><p id="kmNote" class="iv-hint"></p>
     <h2>礦車速度 <b id="speedOut"></b></h2><input type="range" id="speed" min="0" max="120" step="1" value="60" aria-label="礦車速度（公里／小時）"><div class="iv-scale"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
-    <h2>目前位置 <b id="atOut"></b></h2><input type="range" id="at" min="0" max="1000" step="1" value="0" aria-label="目前位置"><p class="iv-hint">拖曳可以直接跳到路線上任何一處；走到出口會從頭再走一遍。</p>
+    <h2>目前位置 <b id="atOut"></b></h2><input type="range" id="at" min="0" max="1000" step="1" value="0" aria-label="目前位置"><div id="spots" class="iv-chips"></div><p class="iv-hint">拖曳可以直接跳到路線上任何一處；走到出口會從頭再走一遍。</p>
     <div class="iv-tourbtns"><button id="pauseBtn">⏸ 暫停</button><button id="againBtn">⏮ 從頭走</button><button id="seatBtn">🎥 跟在車後</button><button id="centreBtn">🎯 鏡頭回正</button><button id="diceBtn" class="wide">🎲 換一個代號（換風景）</button></div>
     <p class="iv-hint">代號 <b id="seedOut"></b>：同代號、同長度，看到的都一樣。<span id="seedNote"></span></p>
   </aside>

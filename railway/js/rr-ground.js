@@ -97,6 +97,13 @@ const LOOK = {
 };
 const linear = hex => new THREE.Color(hex);
 
+/* 這個位置的石頭是什麼顏色（依地景混合） */
+export function stoneAt(world, x, z) {
+  const q = world.biomeLayout ? world.biomeLayout.weightsAt(x, z, {}) : world.weightsAt(x, z), c = new THREE.Color(0, 0, 0); let sum = 0;
+  for (const id in q) if (LOOK[id] && q[id] > 0) { const s = linear(LOOK[id].stone); c.r += s.r * q[id]; c.g += s.g * q[id]; c.b += s.b * q[id]; sum += q[id]; }
+  return sum > .01 ? c.multiplyScalar(1 / sum) : linear('#aca48f');
+}
+
 /* 哪裡是哪種地景：做成一張小地圖給著色器查（四個顏色通道 = 這張地圖的四種地景） */
 function biomeMap(world) {
   const W = 256, H = 128, d = world.route.squareSize, hd = world.route.halfDepth ?? d / 2, ids = world.activeBiomes, data = new Uint8Array(W * H * 4), w = {};

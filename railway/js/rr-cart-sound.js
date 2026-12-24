@@ -2,7 +2,7 @@
    全部由程式合成，不用音檔：車輪滾動、每 12 公尺一次的軌縫「喀噠」、鋼軌共鳴、風聲、過彎的輪緣摩擦、噴射引擎、隧道回音。
    循環聲都先在背景算好一小段（頭尾接得起來），之後只調播放速度、音量和濾波器，平板負擔很小。
    車輪轉動的起伏和軌縫的間隔都跟著真正的里程走，所以快慢聽得出來。 */
-import { audioKit } from './rr-audio.js?v=rr40';
+import { audioKit } from './rr-audio.js?v=rr41';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const JOINT = 12;            // 軌縫間隔（公尺）

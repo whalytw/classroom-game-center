@@ -4,7 +4,7 @@
    DriverActor：礦車裡的動物：跟著彎道側身、衝刺時壓低、騰空時飄起來、東張西望、回頭看追兵；
          表情動作用模型自己帶的動畫（開心、難過、跳舞）。只改畫面，不影響里程和名次。 */
 import * as THREE from 'three';
-import { JOINT } from './rr-cart-sound.js?v=rr40';
+import { JOINT } from './rr-cart-sound.js?v=rr41';
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

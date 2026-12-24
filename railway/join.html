@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr40">
+<link rel="stylesheet" href="css/rr-join.css?v=rr41">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr40"></script>
+<script type="module" src="js/rr-join.js?v=rr41"></script>
 </head>
 <body class="rj">
 
@@ -88,9 +88,16 @@
 
 <!-- 選動物駕駛 -->
 <section id="pickView" class="rj-pickview hidden">
-  <div class="box">
-    <header><h2>選一隻動物坐進你的礦車</h2><button id="pickClose" class="rj-btn ghost small" type="button">關閉</button></header>
-    <div id="pickGrid" class="rj-pickgrid"></div>
+  <div class="box rj-showbox">
+    <header><h2>選一隻動物坐進你的礦車</h2><button id="pickClose" class="rj-btn ghost small" type="button">不換了</button></header>
+    <div class="rj-show">
+      <div id="pickStage" class="rj-demo">
+        <div id="pickSay" class="say" aria-hidden="true"></div>
+        <div class="plate"><b id="pickName"></b><button id="pickOk" class="rj-btn go" type="button">就選牠！</button></div>
+        <small class="tip">左右拖曳可以轉圈看，點一下牠會打招呼</small>
+      </div>
+      <div id="pickGrid" class="rj-pickgrid"></div>
+    </div>
   </div>
 </section>
 
