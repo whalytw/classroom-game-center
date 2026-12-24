@@ -1,8 +1,9 @@
-/* 礦車競速 — 音效（答對、答錯、出發、完賽、加速），音檔從 math-railway-race 網站載入 */
-import { assetUrl } from './rr-scene.js?v=rr38';
+/* 礦車競速 — 音效（答對、答錯、出發、完賽、加速）與大螢幕配樂，音檔從 math-railway-race 網站載入
+   行進聲在 rr-cart-sound.js、環境聲與觀眾在 rr-ambience.js，都接到這裡的總輸出 */
+import { assetUrl } from './rr-scene.js?v=rr39';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
-let ctx = null, master = null, volume = 0.6;
+let ctx = null, master = null, limiter = null, volume = 0.6;
 const buffers = new Map();
 
 /* 要在使用者點擊時呼叫（瀏覽器規定） */
@@ -11,7 +12,10 @@ export function unlockAudio() {
     if (!ctx) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return;
-      ctx = new C(); master = ctx.createGain(); master.connect(ctx.destination);
+      ctx = new C(); master = ctx.createGain();
+      limiter = ctx.createDynamicsCompressor();   // 總輸出保護：很多聲音疊在一起也不會破音
+      limiter.threshold.value = -9; limiter.knee.value = 6; limiter.ratio.value = 14; limiter.attack.value = .003; limiter.release.value = .18;
+      master.connect(limiter); limiter.connect(ctx.destination);
       master.gain.value = volume;
       for (const [cue, { file }] of Object.entries(CUES)) {
         const p = fetch(assetUrl(`assets/audio/${file}.wav?v=19`)).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
@@ -46,6 +50,8 @@ function noiseBuffer() {
   return noise;
 }
 const live = () => ctx && volume && ctx.state === 'running' && !document.hidden;
+/* 給行進聲、環境聲用：同一個輸出、同一組合成工具（還沒有聲音裝置時回傳 null） */
+export const audioKit = () => (ctx ? { ctx, master, live: live(), noise: noiseBuffer, tone, hiss, bell, roar, whale, chirp, notes: NOTES } : null);
 function env(gainNode, t, attack, peak, release) {
   const g = gainNode.gain;
   g.setValueAtTime(0.0001, t); g.exponentialRampToValueAtTime(peak, t + attack); g.exponentialRampToValueAtTime(0.0001, t + attack + release);
@@ -105,6 +111,8 @@ function chirp(t, peak, out = master) {
   for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) tone('sine', f, t + i * .11, .07, peak, out, f * 1.35);
 }
 
+const EXTRA_SFX = {};
+export const addSfx = list => { Object.assign(EXTRA_SFX, list); };
 export function sfx(name, n = 0) {
   if (!live()) return;
   const t = ctx.currentTime;
@@ -155,6 +163,7 @@ export function sfx(name, n = 0) {
     case 'badge': [0, 2, 4, 7].forEach((s, i) => bell(NOTES[s] * 2, t + i * .09, .12)); tone('triangle', NOTES[7], t + .4, .6, .1); break;
     case 'landmark:space': tone('sine', 55, t, 2.5, .35, master, 41); tone('sine', 82.5, t + .1, 2.4, .2, master, 61); break;
     default: if (ITEM_SFX[name]) ITEM_SFX[name](t);   // 道具卡、升級：見下面
+      else EXTRA_SFX[name]?.(t, n);                    // 觀眾、車站、典禮：rr-ambience.js 加進來的
   }
 }
 
@@ -258,66 +267,63 @@ const ITEM_FX = {
 };
 const ITEM_SFX = Object.fromEntries(Object.entries(ITEM_FX).map(([k, f]) => [k, t => { itemBus(); f(t); }]));
 
-/* 異次元環境音：進去時淡入，出來時淡出 */
-let amb = null;
-export function ambience(theme) {
-  if (amb?.theme === theme) return;
-  if (amb) {
-    const a = amb; amb = null;
-    clearInterval(a.timer);
-    try { a.gain.gain.cancelScheduledValues(ctx.currentTime); a.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, .4); } catch { /* 略過 */ }
-    setTimeout(() => { a.nodes.forEach(n => { try { n.stop?.(); } catch { /* 已停 */ } n.disconnect(); }); a.gain.disconnect(); }, 2500);
-  }
-  if (!theme || !ctx || !master) return;
-  const gain = ctx.createGain(), nodes = [], t = ctx.currentTime;
-  gain.gain.setValueAtTime(0.0001, t); gain.gain.setTargetAtTime(.6, t, .8);
-  gain.connect(master);
-  const bed = (type, f, q, level, lfoRate = 0, lfoDepth = 0) => {   // 一直流動的底噪（水聲、風聲、低鳴）
-    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noiseBuffer(); s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = level;
-    s.connect(fl); fl.connect(g); g.connect(gain); s.start(t, Math.random() * 2);
-    nodes.push(s, fl, g);
-    if (lfoRate) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = lfoRate; lg.gain.value = lfoDepth; l.connect(lg); lg.connect(fl.frequency); l.start(t); nodes.push(l, lg); }
-  };
-  const drone = (f, level) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = level; o.connect(g); g.connect(gain); o.start(t); nodes.push(o, g); };
-  let events = () => {}, every = [1, 2];
-  if (theme === 'deepsea') {
-    bed('lowpass', 320, .7, .55, .08, 120);
-    events = () => Math.random() < .12 ? whale(ctx.currentTime, .18, gain) : tone('sine', 300 + Math.random() * 400, ctx.currentTime, .09, .05, gain, 1200 + Math.random() * 800);
-    every = [.25, 1.1];
-  } else if (theme === 'dino') {
-    bed('lowpass', 110, .8, .9);
-    bed('bandpass', 4200, 6, .05, 7, 600);    // 蟲鳴
-    events = () => Math.random() < .18 ? roar(ctx.currentTime, .12, gain) : chirp(ctx.currentTime, .025, gain);
-    every = [2.5, 6];
-  } else if (theme === 'sky') {
-    bed('bandpass', 650, .9, .45, .11, 330);   // 風
-    events = () => chirp(ctx.currentTime, .04, gain);
-    every = [1.5, 4.5];
-  } else if (theme === 'candy') {
-    bed('lowpass', 500, .5, .08);
-    const scale = [0, 1, 2, 4, 5];   // 五聲音階，怎麼敲都好聽
-    events = () => bell(NOTES[scale[Math.floor(Math.random() * scale.length)] + (Math.random() < .4 ? 2 : 0)], ctx.currentTime, .05, gain);
-    every = [.45, 1.4];
-  } else {   // 宇宙
-    drone(55, .1); drone(82.7, .06); drone(110.4, .03);
-    events = () => tone('sine', 1500 + Math.random() * 2500, ctx.currentTime, 1.6, .015, gain);
-    every = [1, 3];
-  }
-  let next = 0;
-  const timer = setInterval(() => {
-    if (!live()) return;
-    if (ctx.currentTime < next) return;
-    events();
-    next = ctx.currentTime + every[0] + Math.random() * (every[1] - every[0]);
-  }, 120);
-  amb = { theme, gain, nodes, timer };
-}
-
-/* ---------- 背景音樂（大螢幕）：原版的 8 首配樂，每場可指定或隨機 ---------- */
-let music = null, lastTrack = null;
+/* ---------- 背景音樂（大螢幕）：原版的 8 首配樂，每場可指定或隨機 ----------
+   一場只有一首主題曲；開了「隨情境換音樂」時，進異次元、被追、最後衝刺、頒獎會暫時換成別首（交叉淡入淡出），
+   結束後從剛才停下的地方接回主題曲。深海不換歌，而是讓同一首聽起來像在水裡。 */
+export const SCENES = {
+  race: {},
+  'rift:space': { tracks: ['tech-rave-faster', 'hyperflight-racing'] },
+  'rift:sky': { tracks: ['hyperflight-racing', 'racing-game-menu'] },
+  'rift:candy': { tracks: ['retro-level-3', 'racing-game-menu'] },
+  'rift:dino': { tracks: ['battle-rpg-theme', 'super-wreck-roadway'] },
+  'rift:deepsea': { water: true },
+  chase: { tracks: ['determined-pursuit', 'battle-rpg-theme'], gain: 1.12 },
+  sprint: { tracks: ['hyper-ultra-racing', 'super-wreck-roadway'], rate: 1.04, gain: 1.08 },
+  podium: { tracks: ['racing-game-menu', 'hyperflight-racing'], gain: .8 }
+};
+let music = null, lastTrack = null;   // music：{ base, vol, scene, bus, deck, spots }
 const musicFiles = new Map();
 export const audioReady = () => !!ctx && ctx.state === 'running';
+function musicFile(track) {
+  let p = musicFiles.get(track);
+  if (p) musicFiles.delete(track);
+  else {
+    p = fetch(assetUrl(`assets/audio/${track}.mp3`)).then(r => { if (!r.ok) throw new Error('音樂載入失敗'); return r.arrayBuffer(); }).then(b => new OfflineAudioContext(2, 1, 32000).decodeAudioData(b));   // 32 kHz：省三分之一記憶體，聽不出差別
+    p.catch(() => musicFiles.delete(track));
+  }
+  musicFiles.set(track, p);   // 最近用過的排最後，只留四首在記憶體
+  while (musicFiles.size > 4) musicFiles.delete(musicFiles.keys().next().value);
+  return p;
+}
+function startDeck(m, track, S, fade) {
+  const gain = ctx.createGain(), water = ctx.createBiquadFilter(), deck = { track, gain, water, source: null, rate: 1 };
+  gain.gain.value = 0.0001; water.type = 'lowpass'; water.frequency.value = 18000; water.Q.value = .5;
+  water.connect(gain); gain.connect(m.bus);
+  m.deck = deck;
+  musicFile(track).then(buf => {
+    if (m.deck !== deck || music !== m) return;
+    const s = ctx.createBufferSource(), from = (m.spots.get(track) || 0) % buf.duration;
+    s.buffer = buf; s.loop = true; s.connect(water); s.start(0, from);
+    Object.assign(deck, { source: s, at: ctx.currentTime, from });
+    dress(m, S);
+    gain.gain.setTargetAtTime(0.42 * (S.gain || 1), ctx.currentTime, fade);
+  }).catch(e => console.warn('背景音樂', e));
+}
+function endDeck(m, deck, fade) {
+  if (!deck) return;
+  if (deck.source) m.spots.set(deck.track, deck.from + (ctx.currentTime - deck.at) * deck.rate);
+  deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+  deck.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3);
+  setTimeout(() => { try { deck.source?.stop(); } catch { /* 已停 */ } deck.source?.disconnect(); deck.water.disconnect(); deck.gain.disconnect(); }, fade * 1000 + 400);
+}
+/* 同一首歌的裝扮：快慢、是不是在水裡 */
+function dress(m, S) {
+  const d = m.deck;
+  if (!d?.source) return;
+  d.rate = (S.rate || 1) * (S.water ? .94 : 1) * m.rate;
+  d.source.playbackRate.setTargetAtTime(d.rate, ctx.currentTime, .6);
+  d.water.frequency.setTargetAtTime(S.water ? 720 : 18000, ctx.currentTime, .5);
+}
 /* choice：'random' 或曲目代號；回傳實際播放的曲目代號 */
 export function playMusic(choice, vol, tracks) {
   stopMusic(0.3);
@@ -328,35 +334,39 @@ export function playMusic(choice, vol, tracks) {
     track = pool[Math.floor(Math.random() * pool.length)];
   }
   lastTrack = track;
-  if (!musicFiles.has(track)) {
-    const p = fetch(assetUrl(`assets/audio/${track}.mp3`)).then(r => { if (!r.ok) throw new Error('音樂載入失敗'); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b));
-    p.catch(() => musicFiles.delete(track));
-    musicFiles.set(track, p);
-  }
-  const gain = ctx.createGain(), token = { track, gain, source: null };
-  gain.gain.value = 0.0001;
-  gain.connect(ctx.destination);
-  music = token;
-  musicFiles.get(track).then(buf => {
-    if (music !== token) return;
-    const s = ctx.createBufferSource();
-    s.buffer = buf; s.loop = true; s.connect(gain); s.start();
-    token.source = s;
-    gain.gain.setTargetAtTime(0.42 * vol, ctx.currentTime, 0.4);
-  }).catch(e => console.warn('背景音樂', e));
+  const bus = ctx.createGain();
+  bus.gain.value = vol; bus.connect(limiter);
+  music = { base: track, vol, scene: 'race', bus, deck: null, spots: new Map(), rate: 1 };
+  startDeck(music, track, SCENES.race, .4);
   return track;
+}
+/* 換情境：SCENES 裡的代號；回傳正在播的曲目 */
+export function musicScene(name) {
+  const m = music, S = SCENES[name] || SCENES.race;
+  if (!m || m.scene === name) return m?.deck?.track ?? null;
+  m.scene = name;
+  const track = S.tracks ? S.tracks.find(t => t !== m.base) : m.base;
+  if (m.deck?.track === track) { dress(m, S); m.deck.gain.gain.setTargetAtTime(0.42 * (S.gain || 1), ctx.currentTime, .4); return track; }
+  endDeck(m, m.deck, 1.5);
+  startDeck(m, track, S, .45);
+  return track;
+}
+export const musicNow = () => (music ? { track: music.deck?.track, scene: music.scene } : null);
+/* 重要的聲音（衝線、吼叫）出現時，音樂先讓開一下 */
+export function duckMusic(depth = .45, seconds = 1.4) {
+  if (!music || !ctx) return;
+  const g = music.bus.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t); g.setTargetAtTime(music.vol * depth, t, .06); g.setTargetAtTime(music.vol, t + seconds, .5);
 }
 /* 最後衝刺：音樂加快一點（1 = 原速） */
 export function musicRate(rate) {
-  const src = music?.source;
-  if (!src || !ctx) return;
-  try { src.playbackRate.setTargetAtTime(rate, ctx.currentTime, .8); } catch { /* 略過 */ }
+  if (!music || !ctx) return;
+  music.rate = rate; dress(music, SCENES[music.scene] || {});
 }
 export function stopMusic(fade = 1.2) {
   const m = music;
   music = null;
   if (!m || !ctx) return;
-  m.gain.gain.cancelScheduledValues(ctx.currentTime);
-  m.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3);
-  setTimeout(() => { try { m.source?.stop(); } catch { /* 已停 */ } m.source?.disconnect(); m.gain.disconnect(); }, fade * 1000 + 300);
+  endDeck(m, m.deck, fade);
+  setTimeout(() => m.bus.disconnect(), fade * 1000 + 600);
 }

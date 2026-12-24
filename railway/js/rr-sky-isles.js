@@ -5,8 +5,8 @@
    島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr38';
-import { PlantPool } from './rr-plants.js?v=rr38';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr39';
+import { PlantPool } from './rr-plants.js?v=rr39';
 
 const { lerp, clamp } = THREE.MathUtils;
 const LANE_GAP = 24, SQUASH = .8;

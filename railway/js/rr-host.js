@@ -1,19 +1,24 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr38';
+import { connect, isPermissionError } from './rr-net.js?v=rr39';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr38';
-import { Ink } from './rr-ink.js?v=rr38';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr38';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr38';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate } from './rr-audio.js?v=rr38';
-import { Confetti } from './rr-fx.js?v=rr38';
-import { Podium } from './rr-podium.js?v=rr38';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr38';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr38';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr38';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr38';
+import { mathHtml } from './rr-math.js?v=rr39';
+import { Ink } from './rr-ink.js?v=rr39';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr39';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr39';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr39';
+import { firework } from './rr-ambience.js?v=rr39';
+import { Soundscape } from './rr-soundscape.js?v=rr39';
+import { dragonCue } from './rr-dragon.js?v=rr39';
+import { trexCue } from './rr-trex-chase.js?v=rr39';
+import { sharkCue } from './rr-shark-chase.js?v=rr39';
+import { Confetti } from './rr-fx.js?v=rr39';
+import { Podium } from './rr-podium.js?v=rr39';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr39';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr39';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr39';
+import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr39';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -140,14 +145,26 @@ function teamEntries() {
 }
 
 /* 背景音樂：比賽中播放，結束就淡出（瀏覽器規定要先點過畫面才能出聲） */
-let musicRid = null;
+let musicRid = null, podiumUntil = 0;
 function syncMusic() {
   const st = status(), s = sanitize(gs?.settings, books);
   if (st === 'racing' && musicRid !== curRid() && audioReady()) {
-    musicRid = curRid();
+    musicRid = curRid(); podiumUntil = 0; mood.scene = 'race'; mood.since = 0;
     const track = playMusic(s.music, s.musicVol, Object.keys(MUSIC));
     nowPlaying = track ? MUSIC[track] : '';
-  } else if (st !== 'racing' && musicRid) { musicRid = null; nowPlaying = ''; stopMusic(); }
+  } else if (st === 'finished' && musicRid && moodOn && view === 'result' && (!podiumUntil || performance.now() < podiumUntil)) {   // 頒獎：換成頒獎曲，45 秒後淡出
+    if (!podiumUntil) { podiumUntil = performance.now() + 45000; musicRate(1); musicScene('podium'); }
+  } else if (st !== 'racing' && musicRid) { musicRid = null; nowPlaying = ''; stopMusic(podiumUntil ? 3 : 1.2); }
+}
+/* 隨情境換音樂：看第一名（特寫時看那台車）現在在哪裡——異次元、被怪獸追、最後衝刺；每首至少播 6 秒 */
+let moodOn = localStorage.getItem('cgcRailway.mood') !== 'off';
+const mood = { scene: 'race', since: 0 };
+function syncMood(lanes, leader) {
+  if (!moodOn || !musicRid) return;
+  const e = lanes[dir.lane ?? -1] || lanes.find(x => x && x.key === leader.key), lane = e && scene.lanes[e.lane], now = performance.now();
+  const want = !lane ? 'race' : lane.riftTrack ? (lane.chased > .3 ? 'chase' : 'rift:' + (lane.riftTheme || 'space')) : dir.sprint && !dir.champ ? 'sprint' : 'race';
+  if (want === mood.scene || now - mood.since < 6000) return;
+  mood.scene = want; mood.since = now; musicScene(want);
 }
 let nowPlaying = '';
 
@@ -333,6 +350,8 @@ function updateDraftNote() {
 /* ---------- 3D 轉播 ---------- */
 async function setupScene() {
   scene = new RaceScene($('scene'), { views: [0, 1, 2], camera: 'chase', tagScale: 0.8 });
+  sound = new Soundscape(scene, { level: .4, places: false });
+  scene.onLand = (lane, power) => { if (dir.lane === lane.index) sound.land(power * .7); };
   scene.onError = e => fatal(e.message);
   itemFx = new ItemFx(scene); itemShow = new ItemShow($('scene').parentElement, $('scene'));
   scene.afterPlace = () => { const on = teamMode() && team.rid && team.t != null && scene.mode === 'race'; itemFx.update(on ? team.sim : null, team.t); };
@@ -350,11 +369,20 @@ async function setupScene() {
       scene.startRound(curRid()).catch(e => console.warn('異次元預備失敗', e)).finally(() => { roundPending = false; });
     }
     if (status() === 'setup' && scene.roundId) scene.endRound();
-    if (view === 'live' && !(showQR && qrSize === 'huge')) { scene.frame(dt, since); itemShow.update(dt); }
+    const shown = view === 'live' && !(showQR && qrSize === 'huge');
+    if (shown) { scene.frame(dt, since); itemShow.update(dt); }
+    sound.update(dt, shown ? dir.lane : null, status() === 'racing' && since > 0);
   };
   requestAnimationFrame(frame);
 }
-let roundPending = false;
+let roundPending = false, sound = null;
+/* 魔龍、霸王龍、大白鯊追車：第一名或特寫的那台車才放音效（小聲一點，音樂讓開） */
+for (const [cue, kind, loud] of [[dragonCue, 'dragon', ['roar']], [trexCue, 'trex', ['burst']], [sharkCue, 'shark', ['burst']]]) cue.fn = (lane, name) => {
+  if (view !== 'live' || lane !== scene?.lanes[dir.lane ?? heroLane]) return;
+  sfx(kind + ':' + name);
+  if (loud.includes(name)) duckMusic(.5, 2);
+};
+let heroLane = -1;   // 第一名在哪一格
 async function ensureWorld() {
   if (!scene?.renderer || !gs) return;
   const s = sanitize(gs.settings, books), key = mapKey(mapOf(s));
@@ -419,7 +447,7 @@ function updateBroadcast(dt) {
     d += (e.d - d) * Math.min(1, dt * 1.5);
     if (Math.abs(e.d - d) > 80) d = e.d;
     disp.set(e.uid, d);
-    scene.setLane(i, { present: true, distance: d, speed: e.v, tier: e.tier, finished: e.fin != null, coast: 2, tag: { title: `${e.seat}號`, sub: `第 ${e.rank} 名`, colour: seatColour(e.seat) } });
+    scene.setLane(i, { present: true, distance: d, speed: e.v, tier: e.tier, finished: e.fin != null, still: true, coast: 2, tag: e.fin != null ? null : { title: `${e.seat}號`, sub: `第 ${e.rank} 名`, colour: seatColour(e.seat) } });   // 完賽後鏡頭在車前，名牌會擋到上方的名次列
     tags.push(e);
   }
   drawViewTags(tags);
@@ -480,27 +508,30 @@ function direct(lanes, leader) {
     dir.champ = true;
     confetti ??= new Confetti($('scene').parentElement);
     confetti.burst(2);
-    sfx('fanfare');
-    if (dirOn) closeup(champ.lane, champ.key, 'orbit', 7, `🏆 ${name(champ)} 衝線奪冠！`);
+    sfx('fanfare'); sfx('crowd'); duckMusic(.4, 4);
+    [0, 1, 2, 3].forEach(i => firework((i % 2 ? .7 : -.7), 1 + i * 1.1));
+    if (dirOn) { closeup(champ.lane, champ.key, 'cheer', 11, `🏆 ${name(champ)} 衝線奪冠！`); if (scene.finishShot(champ.lane, 'cheer')) sfx('slowmo'); }
     else banner(`🏆 ${name(champ)} 衝線奪冠！`);
-    dir.next = now + 9000;
+    dir.next = now + 12000;
   }
   // 最後衝刺
   if (!dir.sprint && leader.fin == null && leader.d >= L * .85) {
     dir.sprint = true;
     banner(`🏁 最後衝刺！<small>${leader.label} 離終點 ${Math.max(0, Math.round(L - leader.d))} 公尺</small>`);
     sfx('sprint');
-    musicRate(1.08);
+    if (!moodOn) musicRate(1.08);
   }
   // 換第一名（開賽 12 秒後、兩次特寫至少隔 10 秒；第一名要在新位置待 1.5 秒以上，避免來回交換一直切）
   if (leader.key !== dir.leader) { dir.leaderShown = dir.leader === null || t < 10; dir.leader = leader.key; dir.leaderAt = now; }   // 開賽頭 10 秒大家擠在一起，換來換去不算「搶下」
   const top = lanes.find(e => e && e.key === leader.key);
+  heroLane = top ? top.lane : -1;
   if (dirOn && top && !dir.leaderShown && now - dir.leaderAt > 1500 && t > 12 && now > dir.next && dir.lane === null && leader.fin == null && !scene.lanes[top.lane]?.riftTrack) {
     dir.leaderShown = true;
     closeup(top.lane, top.key, 'side', 4.5, `🔥 ${name(top)} 搶下第一！`);
     dir.next = now + 10000;
   }
   $('viewTags').classList.toggle('closeup', dir.lane !== null);
+  syncMood(lanes, leader);
 }
 
 /* 分組競賽：三格畫面固定是黃、藍、紅隊 */
@@ -521,8 +552,8 @@ function teamBroadcast() {
     if (!e) { scene.setLane(g, { present: false }); tags.push(null); continue; }
     const last = sim?.lastScorer(g, t);
     if (swapDrv && last && pos[last.uid]) scene.setLaneDriver(g, driverOf(scene.manifest, pos[last.uid]));
-    scene.setLane(g, { present: true, distance: e.st.distance, speed: e.st.speed, tier: e.st.tier, finished: e.fin != null, coast: e.st.coast,
-      tag: { title: TEAMS[g].name, sub: `第 ${e.rank} 名`, colour: TEAMS[g].colour } });
+    scene.setLane(g, { present: true, distance: e.st.distance, speed: e.st.speed, tier: e.st.tier, finished: e.fin != null, coast: e.st.coast, still: false,
+      tag: e.fin != null ? null : { title: TEAMS[g].name, sub: `第 ${e.rank} 名`, colour: TEAMS[g].colour } });
     tags.push({ ...e, last: last && t - last.t < 4 ? Number(pos[last.uid]?.seat) || null : null });
   }
   drawTeamTags(tags);
@@ -740,9 +771,9 @@ function renderResult() {
   if (!list.length) { box.dataset.html = ''; box.innerHTML = '<div class="rh-empty big">還沒有比賽成績。按上方「▶ 開始比賽」！</div>'; return; }
   const L = (sanitize(gs.settings, books).length || 3) * 1000;
   const podium = [1, 0, 2].map(i => list[i]).map((e, k) => e ? `<div class="pd p${e.rank <= 3 ? e.rank : 4}"><div class="who" style="border-color:${seatColour(e.seat)}">${e.seat}<small>號</small></div><div class="stand"><b>${['🥈', '🥇', '🥉'][k]}</b><span>${e.fin != null ? e.fin.toFixed(2) + ' 秒' : (e.d / 1000).toFixed(2) + ' km'}</span><small>答對 ${e.ok} 題</small></div></div>` : '<div class="pd none"></div>').join('');
-  const rows = list.map(e => `<div class="row${e.rank <= 3 ? ' top' : ''}"><span class="rk">${e.rank}</span><b style="color:${seatColour(e.seat)}">${e.seat} 號</b><span class="t">${e.fin != null ? e.fin.toFixed(2) + ' 秒' : `未完賽・${Math.round(e.raw / L * 100)}%`}</span><span class="ok">答對 ${e.ok} / ${e.n}</span></div>`).join('');
+  const rows = list.map(e => `<div class="row${e.rank <= 3 ? ' top' : ''}"><span class="rk">${e.rank}</span><b style="color:${seatColour(e.seat)}">${e.seat} 號</b><span class="t">${e.fin != null ? e.fin.toFixed(2) + ' 秒' : `未完賽・${Math.round(e.raw / L * 100)}%`}</span><span class="ok"><i>答對 </i>${e.ok} / ${e.n}</span></div>`).join('');
   const p3 = podiumReady() && list.slice(0, 3).map(e => `<b style="color:${seatColour(e.seat)}">${e.seat} 號</b><span>${e.fin != null ? e.fin.toFixed(2) + ' 秒' : (e.d / 1000).toFixed(2) + ' km'}</span><small>答對 ${e.ok} 題</small>`);
-  const html = `${p3 ? podiumHtml(p3) : `<div class="rh-podium">${podium}</div>`}<div class="rh-table" style="--rows:${Math.max(8, Math.ceil(list.length / 3))}">${rows}</div>`;
+  const lines = Math.max(8, Math.ceil(list.length / 3)), html = `${p3 ? podiumHtml(p3) : `<div class="rh-podium">${podium}</div>`}<div class="rh-table" style="--rows:${lines};--cols:${Math.ceil(list.length / lines)}">${rows}</div>`;
   if (html !== box.dataset.html) { box.dataset.html = html; box.innerHTML = html; }   // 不重畫就不會一直重播頒獎動畫
   if (p3) showPodium(box, list.slice(0, 3).map((e, i) => ({ driver: driverOf(scene.manifest, pos[e.uid]), vehicle: i })));
 }
@@ -754,14 +785,22 @@ const podiumHtml = labels => `<div class="rh-podium p3d">${labels.map((l, i) => 
 function showPodium(box, places) {
   const el = box.querySelector('.rh-podium.p3d');
   if (!el) return;
-  try { podium3d ??= new Podium(scene.store); } catch (e) { console.warn('3D 頒獎台無法使用', e); podium3d = false; return; }
-  const fresh = podium3d.container !== el;
+  try { if (!podium3d) { podium3d = new Podium(scene.store); podium3d.onCue = podiumCue; } } catch (e) { console.warn('3D 頒獎台無法使用', e); podium3d = false; return; }
   podium3d.attach(el, [...el.querySelectorAll('.pl')]);
-  podium3d.show(places);
-  if (fresh && status() === 'finished') resultConfetti(el);
+  const live = status() === 'finished' && net.now() - Number(gs.endedAt || 0) < 90000;   // 剛比完才播典禮；重新整理或之後再看就直接看結果
+  podium3d.show(places, (curRid() || '') + status(), live);
 }
 let resultFx = null;
-function resultConfetti(el) { if (resultFx?.canvas.parentElement !== el) resultFx = new Confetti(el); setTimeout(() => resultFx.burst(1.6), 1700); }
+/* 典禮的聲音與彩帶（時間表在 rr-podium.js） */
+function podiumCue(name, el) {
+  if (name === 'third' || name === 'second') { setTimeout(() => sfx('land', .8), 420); sfx('applause'); return; }
+  if (name === 'drum') { duckMusic(.25, 2); sfx('drumroll'); return; }
+  setTimeout(() => sfx('land', 1.2), 420);
+  sfx('cymbal'); sfx('fanfare'); sfx('crowd');
+  [0, 1, 2, 3, 4].forEach(i => firework(i % 2 ? .6 : -.6, .8 + i * .9));
+  if (resultFx?.canvas.parentElement !== el) resultFx = new Confetti(el);
+  resultFx.burst(2);
+}
 
 /* 分組競賽成績：三組頒獎台＋每組組員答對題數（最多的是 MVP） */
 function renderTeamResult() {
@@ -1024,6 +1063,8 @@ function bindUI() {
   $('setForm').addEventListener('click', onFormClick);
   $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);
   $('qrToggle').addEventListener('change', e => setQR(e.target.checked));
+  $('moodToggle').checked = moodOn;
+  $('moodToggle').addEventListener('change', e => { moodOn = e.target.checked; try { localStorage.setItem('cgcRailway.mood', moodOn ? 'on' : 'off'); } catch { /* 略過 */ } if (!moodOn) { mood.scene = 'race'; mood.since = 0; musicScene('race'); } });
   $('dirToggle').checked = dirOn;
   $('dirToggle').addEventListener('change', e => { dirOn = e.target.checked; try { localStorage.setItem('cgcRailway.director', dirOn ? 'on' : 'off'); } catch { /* 略過 */ } if (!dirOn) endCloseup(); });
   $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });

@@ -6,8 +6,8 @@
    - puffs：煙、塵土共用的圓片（霸王龍追車也用） */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr38';
-import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr38';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr39';
+import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr39';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const LANE_GAP = 24, GAP = 16.5, MEADOW = 9, RAIL = .55;   // 傳送門前後三條軌道的間距、路上的間距、散開時多加幾公尺；軌道比地面高多少

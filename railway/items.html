@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>礦車競速｜檢視工具（道具、異次元、生物植物圖鑑）</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr38">
-<link rel="stylesheet" href="css/rr-items.css?v=rr38">
+<title>礦車競速｜檢視工具（道具、異次元、生物植物圖鑑、聲音與典禮）</title>
+<link rel="stylesheet" href="css/rr-join.css?v=rr39">
+<link rel="stylesheet" href="css/rr-items.css?v=rr39">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-item-viewer.js?v=rr38"></script>
+<script type="module" src="js/rr-item-viewer.js?v=rr39"></script>
 </head>
 <body class="iv">
 <header class="iv-bar">
   <b>🎬 礦車競速檢視工具</b>
-  <div class="iv-seg" id="modeSeg"><button data-mode="items">🎴 道具卡效果</button><button data-mode="rift">🌌 異次元路線檢視</button><button data-mode="zoo">🐾 生物植物圖鑑</button></div>
+  <div class="iv-seg" id="modeSeg"><button data-mode="items">🎴 道具卡效果</button><button data-mode="rift">🌌 異次元路線檢視</button><button data-mode="zoo">🐾 生物植物圖鑑</button><button data-mode="show">🔊 聲音與典禮</button></div>
   <div class="iv-seg only-items" id="viewSeg"><button data-view="use">🙋 使用的人（平板）</button><button data-view="hit">🎯 被打到的人（平板）</button><button data-view="big">🖥️ 大螢幕三格</button></div>
   <div class="iv-seg only-items" id="rateSeg"><button data-rate="1">原速</button><button data-rate="0.5">0.5 倍</button><button data-rate="0.25">0.25 倍</button></div>
   <button id="camBtn" class="only-items">🎥 換鏡頭</button>
@@ -43,6 +43,7 @@
     <p id="zooNote" class="iv-hint"></p>
     <div id="zooList" class="iv-zlist"></div>
   </aside>
+  <aside class="iv-side iv-show only-show" id="showUi"></aside>
   <aside class="iv-side only-items">
     <h2>道具卡</h2><div id="cards" class="iv-cards"></div>
     <h2>防守反應</h2><div id="extra" class="iv-cards"></div>

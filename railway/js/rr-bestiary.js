@@ -4,22 +4,22 @@
    植物岩石：rr-plants.js 的 PLANTS 全部都會出現（近看版、遠看版各一顆按鈕），編號照 PLANTS 的順序。
    新增生物：在 BEASTS 加一筆。code 是固定編號（不要重排、不要重複使用），name 不可以和別的重複。 */
 import * as THREE from 'three';
-import { VEHICLES } from './rr-scene.js?v=rr38';
+import { VEHICLES } from './rr-scene.js?v=rr39';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
-import { instanced } from './rr-rift-kit.js?v=rr38';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr38';
-import { SEA_PACK_ID, PACK, packLook, FLOOR_KINDS, SEA_ANIMALS_ID } from './rr-reef.js?v=rr38';
-import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr38';
-import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr38';
-import { skyBird } from './rr-sky.js?v=rr38';
-import { islandBeast, phoenixParts, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr38';
-import { landBird } from './rr-landscape.js?v=rr38';
-import { LAND_ANIMALS_ID, LAND_KINDS, landLook } from './rr-land-animals.js?v=rr38';
-import { PLANTS, PLANTS_ID, plantLook, nearRange } from './rr-plants.js?v=rr38';
-import { makeWhale } from './rr-whale.js?v=rr38';
-import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr38';
-import { skeletonView } from './rr-skeleton.js?v=rr38';
-import { emojiTexture } from './rr-items.js?v=rr38';
+import { instanced } from './rr-rift-kit.js?v=rr39';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, makeDolphin, makeTurtle, makeBottlenose, makeShark, makeClownfish, makeCrab, dolphinPose, turtlePose, sharkPose, clownPose, crabPose } from './rr-sealife.js?v=rr39';
+import { SEA_PACK_ID, PACK, packLook, FLOOR_KINDS, SEA_ANIMALS_ID } from './rr-reef.js?v=rr39';
+import { SEA_LIFE, FISH_COLOURS, JELLY_COLOURS } from './rr-deepsea.js?v=rr39';
+import { HERD_KINDS, PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID, makePterosaur, makeBrontosaurus, makeSauropod, makeTRex, herdLook, flockLook, pteroPose } from './rr-dinosaurs.js?v=rr39';
+import { skyBird } from './rr-sky.js?v=rr39';
+import { islandBeast, phoenixParts, SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr39';
+import { landBird } from './rr-landscape.js?v=rr39';
+import { LAND_ANIMALS_ID, LAND_KINDS, landLook } from './rr-land-animals.js?v=rr39';
+import { PLANTS, PLANTS_ID, plantLook, nearRange } from './rr-plants.js?v=rr39';
+import { makeWhale } from './rr-whale.js?v=rr39';
+import { makeDragon, DRAGON_ID } from './rr-dragon.js?v=rr39';
+import { skeletonView } from './rr-skeleton.js?v=rr39';
+import { emojiTexture } from './rr-items.js?v=rr39';
 
 /* 場景：光線照遊戲裡的設定；floor 是地面格線的顏色 */
 export const BEAST_SCENES = {

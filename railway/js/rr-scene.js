@@ -6,32 +6,34 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr38';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr39';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr38';
+import { RaceRift } from '../engine/rift-world.js?v=rr39';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr38';
-import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr38';
-import { dinoEnvironment, REX_ID } from './rr-dino.js?v=rr38';
-import { DINO_MODELS } from './rr-dinosaurs.js?v=rr38';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr38';
-import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr38';
-import { skyEnvironment } from './rr-sky.js?v=rr38';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr38';
-import { CartFx } from './rr-fx.js?v=rr38';
-import { RiftPlay } from './rr-rift-play.js?v=rr38';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr38';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr38';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr38';
-import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr38';
-import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr38';
-import { DRAGON_ID } from './rr-dragon.js?v=rr38';
-import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr38';
-import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr38';
-import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr38';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr38';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr39';
+import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr39';
+import { dinoEnvironment, REX_ID } from './rr-dino.js?v=rr39';
+import { DINO_MODELS } from './rr-dinosaurs.js?v=rr39';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr39';
+import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr39';
+import { skyEnvironment } from './rr-sky.js?v=rr39';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr39';
+import { CartFx } from './rr-fx.js?v=rr39';
+import { Ride, DriverActor } from './rr-ride.js?v=rr39';
+import { RiftPlay } from './rr-rift-play.js?v=rr39';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr39';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr39';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr39';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr39';
+import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr39';
+import { DRAGON_ID } from './rr-dragon.js?v=rr39';
+import { FESTIVAL_ID, FinishLine, loadFestival, clearFinish } from './rr-finish.js?v=rr39';
+import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr39';
+import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr39';
+import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr39';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr39';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -65,7 +67,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr38', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr39', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -130,6 +132,7 @@ function drawTag(tag, title, sub, colour) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const SLOW = 3;   // 衝線慢動作幾秒
 
 /* ---------- 場景 ---------- */
 export class RaceScene {
@@ -162,8 +165,9 @@ export class RaceScene {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.atmosphere = createAtmosphere(this.scene, renderer);
     this.store = new AssetStore(this.manifest);
-    for (const id of [...Object.values(RIFT_MODELS).flat(), LAND_ANIMALS_ID, PLANTS_ID]) this.manifest.models[id] ??= { url: new URL(`../assets/models/${id.slice(3).toLowerCase()}.glb?v=3`, import.meta.url).href };
+    for (const id of [...Object.values(RIFT_MODELS).flat(), LAND_ANIMALS_ID, PLANTS_ID, FESTIVAL_ID]) this.manifest.models[id] ??= { url: new URL(`../assets/models/${id.slice(3).toLowerCase()}.glb?v=3`, import.meta.url).href };
     for (const load of [loadPlants, loadBalloons, loadLandAnimals]) load(this.store).then(m => { if (m) for (const p of m.parts) if (p.material.map) renderer.initTexture(p.material.map); });   // 地球賽道旁的植物、熱氣球與動物：先載好，貼圖先送進顯示卡
+    loadFestival(this.store);   // 大型終點與頒獎舞台
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onError?.(new Error('3D 畫面中斷（記憶體不足）。請重新整理，或請老師把「場景物件數」調低。')); });
     new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement || this.canvas);
     return this;
@@ -252,6 +256,7 @@ export class RaceScene {
       sleeperFilter: true, sleeperSpacing: 0.75, seed: String(map.seed)
     };
     const next = new RailWorld(this.scene, this.store, config);
+    clearFinish(next);
     next.group.visible = false;
     lightRails(next);
     const terrain = useTerrainCache(next, terrainKey(config, this.manifest.version));   // 同一張地圖第二次起直接讀存好的地面
@@ -260,13 +265,15 @@ export class RaceScene {
       await next.build((p, text) => say(p * .95, p < 1 ? text : '種樹種花、放牛放羊…'));
       for (const o of next.group.children) if (o.isSprite && o.scale.x === 9.6) o.position.y += 3.6;   // 車站的站名看板原本和跟車鏡頭一樣高，經過時會遮住整個畫面：抬到鏡頭上方
       if (epoch === this.buildEpoch) await dressLandscape(next).catch(e => console.warn('豐富地景失敗，改用原本的地景', e));
+      const festival = await Promise.race([loadFestival(this.store), new Promise(r => setTimeout(r, 9000, null))]);
+      if (festival && epoch === this.buildEpoch) try { next.finish = new FinishLine(next, this.store); } catch (e) { console.warn('大型終點蓋不起來，改用原本的拱門', e); }
       say(1, '旅程準備就緒');
     } catch (e) { next.dispose(); throw e; }
     if (epoch !== this.buildEpoch) { next.dispose(); return false; }
     this.terrainCached = terrain.hit;
     for (const l of this.lanes) l.fx?.dispose();
     this.dropGhost();
-    if (this.world) this.world.dispose();
+    if (this.world) { this.world.finish?.dispose(); this.world.dispose(); }
     this.world = next;
     this.roundId = null;
 
@@ -424,9 +431,9 @@ export class RaceScene {
     else if (t === null || !show) lane.label.sprite.visible = false;
   }
 
-  placeLane(lane, elapsed) {
+  placeLane(lane, elapsed, dt = 0) {
     const { rig } = lane, world = this.world;
-    const d = Math.max(0, lane.distance || 0);
+    const d = this.shownDistance(lane, Math.max(0, lane.distance || 0));
     const racing = this.mode === 'race';
     lane.quiz.distance = d;
     lane.quiz.finished = lane.finished ? 1 : null;
@@ -438,7 +445,11 @@ export class RaceScene {
     const rift = racing ? lane.rift : null;
     const track = rift ? rift.routeFor(lane) : rig.track;
     lane.rift?.placeCart(lane, track);
-    world.updateCart(lane.motion.distance, d, lane.speed > 1 ? 0.4 : 0, 0, rig, track);
+    const ride = lane.ride ??= new Ride(), going = racing && (lane.speed || 0) > 1;
+    ride.update(dt, lane.motion.speed, track, lane.motion.distance, going);
+    world.updateCart(lane.motion.distance, d, lane.speed > 1 ? 0.4 : 0, ride.y, rig, track);
+    ride.apply(rig.root);
+    if (rig.driver && lane.actor?.holder !== rig.driver) lane.actor = new DriverActor(rig, this.store.get(lane.driverId || rig.driver.userData.driver.id)?.animations);
     if (rig.turbo) {
       const tier = lane.present && !lane.finished ? lane.tier : 0;
       if (tier && tier !== lane._tier) rig.turbo.setTier(tier);
@@ -454,6 +465,63 @@ export class RaceScene {
       rig.smile.visible = !!lane.finished;
       rig.driver.position.y = lane.finished ? 0.45 * THREE.MathUtils.smoothstep(lane.coast || 0, 0, 1.2) : 0;
     }
+    if (dt && lane.present) lane.actor?.update(dt, { ride, speed: lane.motion.speed, tier: lane.tier, moving: going, finished: !!lane.finished && racing, side: this.neighbourSide(lane), chased: lane.chased || 0 });
+  }
+
+  /* 畫面上的里程：平常就是真正的里程；衝線特寫時把剛剛那一刻用慢動作重播一次，再追上現在 */
+  shownDistance(lane, d) {
+    const L = this.raceLength, hist = lane.hist ??= [];
+    if (!lane.finished) lane.finClock = null;
+    else if (lane.finClock == null) { lane.finClock = this.clock; lane.finFrom = hist.length ? Math.min(hist[hist.length - 1][1], L) : L; }
+    if (lane.finished && lane.still) d = lane.finFrom + (L + 17 - lane.finFrom) * (1 - Math.exp((lane.finClock - this.clock) / 1.1));   // 別人的車只知道到終點了：從畫面上的位置自己滑過終點停下來
+    if (this.mode !== 'race') { hist.length = 0; lane.finale = null; return d; }
+    const last = hist[hist.length - 1];
+    if (last && (d < last[1] - 5 || d > last[1] + 60)) hist.length = 0;
+    hist.push([this.clock, d]);
+    while (hist.length > 2 && hist[0][0] < this.clock - 6) hist.shift();
+    if (lane.askFinish) {   // 要播衝線特寫：等車子真的壓過終點線
+      const cross = hist.find(h => h[1] >= L - .5), ask = lane.askFinish;
+      if (cross) { lane.askFinish = null; lane.finale = { at: Math.max(hist[0][0], cross[0] - .55), t: 0, last: this.clock, next: ask.next }; lane.shot = null; this.setShot(lane.index, 'finish'); }
+      else if (this.clock - ask.at > 2.5) lane.askFinish = null;
+    }
+    const f = lane.finale;
+    if (!f) return d;
+    f.at += (f.t < SLOW ? .3 : 1.7) * (this.clock - f.last); f.t += this.clock - f.last; f.last = this.clock;
+    if (f.at >= this.clock) { lane.finale = null; if (lane.shot === 'finish') this.setShot(lane.index, f.next); return d; }
+    let i = hist.length - 1; while (i > 0 && hist[i - 1][0] > f.at) i--;
+    const b = hist[i], a = hist[Math.max(0, i - 1)], k = b[0] > a[0] ? clamp((f.at - a[0]) / (b[0] - a[0]), 0, 1) : 1;
+    return lerp(a[1], b[1], k);
+  }
+  /* 那條車道的時間流速：衝線慢動作時小於 1 */
+  timeScale(lane) { const f = lane.finale; return f ? (f.t < SLOW ? .3 : 1.7) : 1; }
+  /* 衝線特寫：鏡頭在終點線後面往回看，倒回衝線前半秒、慢動作衝過終點門；next：播完換哪個鏡頭（null＝一般） */
+  finishShot(i, next = null) {
+    const lane = this.lanes[i];
+    if (!lane || this.mode !== 'race' || !lane.hist?.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    lane.askFinish = { next, at: this.clock };
+    return true;
+  }
+  /* 超車特寫（平板）：真的並排時拍兩台車同框，不然拍自己車頭（動物在歡呼）；兩秒就切回來 */
+  passShot(i, other) {
+    const lane = this.lanes[i], r = this.lanes[other], w = this.world;
+    if (!lane || lane.riftTrack || lane.shot || lane.finished || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const p = lane.rig.root.position, s = lane.rig.sample;
+    if (w.structureAt(lane.motion.distance, 45, lane.rig) || (w.stationPasses || []).some(q => Math.hypot(q.x - p.x, q.z - p.z) < 75)) return false;   // 橋、隧道、車站旁邊會擋住
+    let side = Math.random() < .5 ? 1 : -1, near = false;
+    if (r?.present && !r.riftTrack) { const q = r.rig.root.position, dx = q.x - p.x, dz = q.z - p.z, across = dx * s.nx + dz * s.nz; near = Math.abs(across) < 40 && Math.abs(dx * s.tx + dz * s.tz) < 12; if (near) side = Math.sign(across) || 1; }
+    lane.pass = { r, side, near }; this.setShot(i, 'pass');
+    return true;
+  }
+  /* 旁邊有沒有並排的車：1 在自己的左邊（+x）、-1 在右邊、0 沒有 */
+  neighbourSide(lane) {
+    const p = lane.rig.root.position, s = lane.rig.sample;
+    let best = 0, near = 45;
+    for (const o of this.lanes) {
+      if (o === lane || !o.present || !!o.riftTrack !== !!lane.riftTrack) continue;
+      const q = o.rig.root.position, dx = q.x - p.x, dz = q.z - p.z, gap = Math.hypot(dx, dz);
+      if (gap < near && Math.abs(dx * s.tx + dz * s.tz) < 14) { near = gap; best = Math.sign(dx * s.nx + dz * s.nz); }
+    }
+    return best;
   }
 
   resize() {
@@ -479,12 +547,16 @@ export class RaceScene {
     this.clock += dt;
     const at = Math.max(0, raceSeconds);
     if (at < this.raceSeconds - 1) this.world.airshow?.reset();   // 比賽時間歸零（結束、清除紀錄）：飛機全部收掉，連排隊中的也不飛
-    this.raceSeconds = at;
+    this.raceSeconds = at; this.countdown = raceSeconds < 0 ? -raceSeconds : 0;
     if (this.mode === 'preview') this.previewTime += dt;
-    for (const lane of this.lanes) this.placeLane(lane, this.clock);
+    for (const lane of this.lanes) {
+      this.placeLane(lane, this.clock, dt);
+      if (lane.ride.landed && lane.present && this.views.includes(lane)) { lane.fx?.shake(.09 * lane.ride.landed, .35); this.onLand?.(lane, lane.ride.landed); }
+    }
+    const eye = this.views[0]; this.world.finish?.update(dt, this.lanes, this.mode === 'race', (eye?.viewport.height || 600) / (2 * Math.tan(THREE.MathUtils.degToRad((eye?.camera.fov || 57) / 2))));
     for (const lane of this.lanes) if (lane.fx) {
       const cam = lane.camera, scale = (lane.viewport.height || 600) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
-      lane.fx.update(dt, { speed: lane.present ? lane.speed || 0 : 0, tier: lane.present ? lane.tier || 0 : 0, streak: lane.streak || 0, finished: !!lane.finished || this.mode !== 'race', scale });
+      lane.fx.update(dt, { speed: lane.present ? lane.speed || 0 : 0, tier: lane.present ? lane.tier || 0 : 0, streak: lane.streak || 0, finished: !!lane.finished || this.mode !== 'race', scale, curve: lane.ride.curve, landed: lane.ride.landed });
     }
     if (this.mode === 'race') {
       for (const rift of this.rifts.values()) rift.updateRace(this.lanes);
@@ -528,13 +600,32 @@ export class RaceScene {
       V.look.set(ahead.x, ahead.y, ahead.z).lerp(cart, .31);
       V.look.x += p.upX * 1.65; V.look.y += p.upY * 1.65; V.look.z += p.upZ * 1.65;
       if (!view.rift?.reducedMotion) camera.up.set(p.upX * .34, .66 + p.upY * .34, p.upZ * .34).normalize();
-      if (view.rift?.play?.dragon?.shot(view, V.desired, V.look)) camera.up.copy(UP);   // 魔龍來襲、霸王龍追車：鏡頭轉到車前往回看
+      const chased = !!view.rift?.play?.dragon?.shot(view, V.desired, V.look);
+      view.chased = lerp(view.chased || 0, chased ? 1 : 0, 1 - Math.exp(-dt * 3));
+      if (chased) camera.up.copy(UP);   // 魔龍來襲、霸王龍追車：鏡頭轉到車前往回看
       fov = 64; camera.far = 12000;
     } else if (view.shot && !preview) {
       // 導播特寫（大螢幕）
       view.shotTime = (view.shotTime || 0) + dt;
       const st = view.shotTime, nx = p.nx, nz = p.nz;
-      if (view.shot === 'side') {
+      if (view.shot === 'finish') {   // 衝線：站在終點線後面，低低地看著車子穿過終點門衝過來
+        const slim = (camera.aspect || 1.6) < 1, line = rig.track.sample(Math.max(rig.departure + this.raceLength + 21 - Math.min(5, st * 1.6), along + 8.5), {});   // 車子衝過來之後，鏡頭在車前面倒退著拍
+        V.desired.set(line.x + line.nx * (slim ? 2.6 : 4.4), line.y + 1.9 + st * .5, line.z + line.nz * (slim ? 2.6 : 4.4));
+        V.look.set(cart.x, cart.y + 3.1, cart.z);
+        fov = slim ? 66 : 54;
+      } else if (view.shot === 'pass') {
+        const { r, side, near } = view.pass, a = near ? 3 - st * 2 : 6.6 - st * .9, b = near ? -5.6 : 2.3;
+        V.desired.set(cart.x + p.tx * a + nx * side * b, cart.y + (near ? 2.4 : 1.75), cart.z + p.tz * a + nz * side * b);
+        V.look.set(cart.x, cart.y + 1.75, cart.z);
+        if (near) { const q = r.rig.root.position; V.look.x = lerp(cart.x, q.x, .25); V.look.z = lerp(cart.z, q.z, .25); }
+        fov = near ? 58 : 50;
+        if (st > 2 || view.finished) this.setShot(view.index, null);
+      } else if (view.shot === 'cheer') {   // 完賽慶祝：在車前面左右慢慢擺，背景是終點門、看台和煙火
+        const a = p.yaw + .42 * Math.sin(st * .32 + .5), dist = (camera.aspect || 1.6) < 1 ? 9.5 : 7.6;
+        V.desired.set(cart.x + Math.sin(a) * dist, cart.y + 1.9 + .25 * Math.sin(st * .5), cart.z + Math.cos(a) * dist);
+        V.look.set(cart.x, cart.y + 2.5, cart.z);
+        fov = 55;
+      } else if (view.shot === 'side') {
         const side = 7.5 - Math.min(2, st * .5), slide = 4 - st * 1.6;   // 慢慢靠近、從車頭滑到車尾
         V.desired.set(cart.x + nx * side + p.tx * slide, cart.y + 2.2, cart.z + nz * side + p.tz * slide);
         V.look.set(cart.x + p.tx * 1.5, cart.y + 1.3, cart.z + p.tz * 1.5);
@@ -586,6 +677,8 @@ export class RaceScene {
       }
       camera.far = 18000;
     }
+    if (!view.riftTrack) view.chased = 0;
+    if (!view.riftTrack && !preview && !view.shot) this.stageShots(view, dt, p, cart);
     if (!view.riftTrack) {
       const terrainY = world.heightAt(V.desired.x, V.desired.z);
       V.desired.y = Math.max(V.desired.y, terrainY + 2);
@@ -605,10 +698,30 @@ export class RaceScene {
     if (view.fx && !preview) fov += view.fx.fovBoost;
     const reset = !view.snapped, blend = reset ? 1 : 1 - Math.exp(-dt * 6);
     anchorCamera(camera, cart, V.desired, V.look, view.offset, view.lookOffset, dt, reset, preview ? 3 : view.riftTrack ? 10 : 6);
-    const shake = view.fx?.shakeAmount || 0;   // 答錯、恐龍吼叫：鏡頭晃一下
+    const rush = view.fx && !view.fx.reduced && !view.finished && !preview && (view.riftTrack || this.cameraMode === 'chase') ? clamp(((view.speed || 0) - 85) / 40, 0, 1) * .013 : 0;   // 很快的時候鏡頭細細地抖
+    const shake = Math.max(rush, view.fx?.shakeAmount || 0);   // 答錯、恐龍吼叫：鏡頭晃一下
+    const ride = view.ride, plain = !preview && !view.shot && !view.finished && !view.fx?.reduced;
+    if (plain && ride) camera.rotateZ(clamp(ride.curve * .0042, -.045, .045) * (view.riftTrack || this.cameraMode === 'chase' ? 1 : .45) * (1 - (view.chased || 0)));   // 過彎時地平線微微傾斜
     if (shake) camera.position.set(camera.position.x + (Math.random() - .5) * shake * 2, camera.position.y + (Math.random() - .5) * shake * 2, camera.position.z + (Math.random() - .5) * shake * 2);
     camera.fov = lerp(camera.fov, fov, blend); camera.updateProjectionMatrix();
     view.snapped = true;
+  }
+
+  /* 起點月台在軌道的哪一邊（1 左、-1 右）：鏡頭從另一邊繞 */
+  platformSide(view, p) {
+    const w = this.world, s = w.stationPasses?.reduce((a, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d < a[0] ? [d, q] : a; }, [90, null])[1];
+    if (!s) return 1;
+    return w.route.lanes ? (s.turnIndex === 0 ? -1 : 1) : s.turnIndex ? 1 : w.stations[s.index]?.platformSide ?? 1;
+  }
+  /* 起跑前繞車一圈：在一般鏡頭上再混一個鏡頭 */
+  stageShots(view, dt, p, cart) {
+    const V = this._v, E = V.eye2 ??= new THREE.Vector3(), K = V.look2 ??= new THREE.Vector3();
+    if (this.countdown > 0 && !view.fx?.reduced) {   // 倒數時從車頭正面繞到車尾，GO 的時候剛好就定位
+      const k = THREE.MathUtils.smoothstep(this.countdown, .4, 4.2), side = view.sweep ??= this.platformSide(view, p), a = p.yaw - side * Math.PI * (1 - k) + (k > .999 ? Math.sin(this.clock * .25) * .3 : 0), r = lerp(14, 7.2, k);
+      E.set(cart.x + Math.sin(a) * r, cart.y + lerp(4.4, 1.7, k), cart.z + Math.cos(a) * r); K.set(cart.x, cart.y + 1.5, cart.z);
+      const w = THREE.MathUtils.smoothstep(this.countdown, 0, 1.6);
+      V.desired.lerp(E, w); V.look.lerp(K, w);
+    }
   }
 
   farFor() { return this.world.config.viewDistance * (this.cameraMode === 'aerial' && this.mode !== 'preview' ? 1.3 : 1) * (this.quality === 'low' || this.autoLite ? .8 : 1); }
@@ -647,6 +760,7 @@ export class RaceScene {
         if (inSpace) { rift.selectTracks(v); rift.play?.focus(v); return; }
         if (!matricesReady) { this.scene.updateMatrixWorld(); matricesReady = true; }
         this.applyEnvironment(v, cam);
+        world.finish?.focus(v);
         world.updateTrackFilter(this.mode === 'race' ? v.motion.speed : 0, this.filteredFrame);
         if (split || updateVis || renderView.link) { world.setVisibility(cam, this.farFor(), false, gate); world.dressing?.visibility(cam, this.detail, this.views.length); }
       };
@@ -724,5 +838,5 @@ export class RaceScene {
     this.ghost.updateMatrixWorld(true);
   }
 
-  dispose() { this.dropGhost(); this.world?.dispose(); this.world = null; }
+  dispose() { this.dropGhost(); this.world?.finish?.dispose(); this.world?.dispose(); this.world = null; }
 }

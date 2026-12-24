@@ -4,7 +4,7 @@
    ScreenFx：疊在 3D 畫面上的平面特效（速度線、閃光、連對徽章、異次元標題卡）
    粒子用礦車自己的座標（+z 往前），所以不論在地球或異次元裡都會跟著車走。 */
 import * as THREE from 'three';
-import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr38';
+import { ItemShow, ITEM_STYLE, IMPACT, impactText } from './rr-itemshow.js?v=rr39';
 
 const VERT = `attribute float aSize; attribute vec4 aColor; varying vec4 vColor; uniform float uScale;
 void main() { vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(.4, -mv.z); }`;
@@ -84,7 +84,7 @@ export class CartFx {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.spark = 0; this.smokeT = 0; this.cheer = 0; this.cheerBig = false; this.sad = 0;
     this.kick = 0; this.shakeT = 0; this.shakeAmp = 0; this.fov = 0;
-    this.acc = { spark: 0, flame: 0, smoke: 0, trail: 0 };
+    this.acc = { spark: 0, flame: 0, smoke: 0, trail: 0, grind: 0 };
     this.wheels = null; this.driverBase = null;
   }
 
@@ -133,6 +133,17 @@ export class CartFx {
       this.glow.emit(w.x + rnd(-.1, .1), .12, w.z, rnd(-2.5, 2.5) + Math.sign(w.x) * 1.5, rnd(1.5, 4.5), -sp * .45 - rnd(1, 5),
         rnd(.3, .65), rnd(.18, .3), .05, 1, .75 + hot * .25, .3 + hot * .5, 1, 9, .6);
     });
+    // 急彎：外側車輪和鐵軌磨出火花；騰空落地：四輪噴火花、揚起灰塵
+    const grind = live ? Math.min(1, Math.max(0, (Math.abs(s.curve || 0) - 5.5) / 5)) : 0;
+    if (grind > 0) rate('grind', 70 * grind, () => {
+      const out = a.list.filter(w => Math.sign(w.x) === -Math.sign(s.curve)), w = out[Math.floor(Math.random() * out.length)] || a.list[0];
+      this.glow.emit(w.x, .1, w.z, Math.sign(w.x) * rnd(.4, 2), rnd(.4, 2.2), -sp * .5 - rnd(1, 4), rnd(.18, .4), rnd(.12, .22), .04, 1, rnd(.6, .9), .25, 1, 9, .5);
+    });
+    if (live && s.landed) for (let i = 0; i < 26 * L * s.landed; i++) {
+      const w = a.list[i % a.list.length], g = rnd(.55, .72);
+      this.glow.emit(w.x, .12, w.z, rnd(-2, 2) + Math.sign(w.x) * 2, rnd(.8, 3), -sp * .4 - rnd(0, 3), rnd(.25, .5), rnd(.16, .28), .05, 1, .8, .4, 1, 9, .6);
+      if (i % 3 === 0) this.smoke.emit(w.x, .25, w.z, Math.sign(w.x) * rnd(.6, 2.2), rnd(.3, 1), -sp * .4, rnd(.5, .9), rnd(.4, .6), rnd(1.2, 1.9), g, g * .94, g * .82, .4, -.2, 1.4, .08);
+    }
     // 連對 3 題以上而且正在噴射：車尾拖著一道火焰
     if (live && s.streak >= 3 && s.tier) {
       const big = Math.min(1, (s.streak - 2) / 4);

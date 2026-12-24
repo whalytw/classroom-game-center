@@ -72,6 +72,10 @@
 
 `rex-skeleton.glb`：恐龍時代的大型地標，軌道從嘴巴進去、穿過肋骨，112,046 面。由本專案的 Blender 腳本從零產生，沒有使用第三方模型或貼圖；權利屬於作者。原始檔與腳本保存在作者本機素材庫（07_Environment/Landmarks/Environment_Landmark_RexSkeleton_001）。
 
+## 終點與頒獎組（本專案自製）
+
+`festival.glb`：終點門、看台、旗子、頒獎台、獎盃，共 32,976 面。由本專案的 Blender 腳本從零產生，沒有使用第三方模型或貼圖；權利屬於作者。看台上的動物觀眾是 Kenney「Cube Pets」（CC0），和礦車上的動物是同一套模型。原始檔與腳本保存在作者本機素材庫（07_Environment/Landmarks/Environment_Set_RaceFestival_001）。
+
 ## 深海的 CC0 海洋生物
 
 下列 **Grab3D**（https://grab3d.com/ ）的模型，授權 **CC0 1.0**（不需標示，仍註明來源）；減面、骨架與動作由本專案製作（2026-12-23）。小丑魚、大白鯊、瓶鼻海豚的底模由 Grab3D 以 AI（Meshy）產生。

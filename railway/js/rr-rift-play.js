@@ -8,19 +8,19 @@
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr38';
-import { UP } from './rr-rift-kit.js?v=rr38';
-import { whaleGeometry } from './rr-deepsea.js?v=rr38';
-import { DINO_LIFE } from './rr-dino.js?v=rr38';
-import { BRONTO_ID } from './rr-dinosaurs.js?v=rr38';
-import { balloonGeometry } from './rr-sky.js?v=rr38';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr38';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr38';
-import { dragonScene } from './rr-dragon.js?v=rr38';
-import { trexChase } from './rr-trex-chase.js?v=rr38';
-import { sharkChase } from './rr-shark-chase.js?v=rr38';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr38';
-import { CANDY_FOODS_ID, shapes, foodMaterial } from './rr-candy-foods.js?v=rr38';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr39';
+import { UP } from './rr-rift-kit.js?v=rr39';
+import { whaleGeometry } from './rr-deepsea.js?v=rr39';
+import { DINO_LIFE } from './rr-dino.js?v=rr39';
+import { BRONTO_ID } from './rr-dinosaurs.js?v=rr39';
+import { balloonGeometry } from './rr-sky.js?v=rr39';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr39';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr39';
+import { dragonScene } from './rr-dragon.js?v=rr39';
+import { trexChase } from './rr-trex-chase.js?v=rr39';
+import { sharkChase } from './rr-shark-chase.js?v=rr39';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr39';
+import { CANDY_FOODS_ID, shapes, foodMaterial } from './rr-candy-foods.js?v=rr39';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {

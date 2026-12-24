@@ -2,22 +2,24 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr38';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr38';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr38';
-import { unlockAudio, play, setVolume, sfx, ambience } from './rr-audio.js?v=rr38';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr38';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr38';
+import { connect, isPermissionError } from './rr-net.js?v=rr39';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr39';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr39';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr39';
+import { firework } from './rr-ambience.js?v=rr39';
+import { Soundscape } from './rr-soundscape.js?v=rr39';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr39';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr39';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr38';
-import { trexCue } from './rr-trex-chase.js?v=rr38';
-import { sharkCue } from './rr-shark-chase.js?v=rr38';
-import { pteroCue } from './rr-dinosaurs.js?v=rr38';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr38';
-import { GEM_INFO } from './rr-rift-play.js?v=rr38';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr38';
-import { mathHtml } from './rr-math.js?v=rr38';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr38';
+import { dragonCue } from './rr-dragon.js?v=rr39';
+import { trexCue } from './rr-trex-chase.js?v=rr39';
+import { sharkCue } from './rr-shark-chase.js?v=rr39';
+import { pteroCue } from './rr-dinosaurs.js?v=rr39';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr39';
+import { GEM_INFO } from './rr-rift-play.js?v=rr39';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr39';
+import { mathHtml } from './rr-math.js?v=rr39';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr39';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -35,6 +37,7 @@ let progress = null;   // 徽章（這台平板、這個座號）
 let screenFx = null, fxRift = null;   // 答題手感特效、目前所在的異次元
 const quizInk = new QuizInk($('quiz'));   // 墨魚汁噴在題目區的墨漬
 let itemFx = null;                    // 分組競賽：道具在 3D 畫面裡的樣子
+let sound = null, rideOn = localStorage.getItem('cgcRailway.ride') !== 'off';   // 礦車行進聲與環境聲（每台平板可以自己關）
 /* 分組競賽：三組各一台礦車（車道 0、1、2 = 黃、藍、紅隊），自己的車在自己組的車道 */
 const teamMode = () => S?.mode === 'team';
 const myTeam = () => teamMode() && seat ? teamOf(S, seat) : null;
@@ -144,6 +147,8 @@ async function enterGame() {
   screenFx = new ScreenFx($('scene').parentElement);
   screenFx.onJet = tier => sfx('jet' + tier);
   itemFx = new ItemFx(scene);
+  sound = new Soundscape(scene, { level: .62 });
+  scene.onLand = (lane, power) => { if (lane === scene.lanes[ML()] && rideOn) sound.land(power); };
   scene.afterPlace = () => { const on = race?.team && scene.mode === 'race'; itemFx.update(on ? teamSim() : null, on ? teamClock() : 0); };
   screenFx.level = scene.fxLevel;
   progress = new Progress(room, seat);
@@ -287,6 +292,7 @@ function startRace() {
   const mine = pos[uid];
   const resume = mine && mine.rid === gs.rid;
   const late = net.now() - Number(gs.startAt) > 60000;
+  scene?.setShot(ML(), null);
   race = { rid: gs.rid, goAt: Number(gs.startAt), joined: false, spectator: false, lane: null, ended: false, logN: 0, lastSend: 0, departed: false, finSent: false,
     team: teamMode() ? { g: myTeam(), raw: null, sim: null, seen: new Set() } : null };
   if (race.team) watchTeam(race);
@@ -617,19 +623,25 @@ function frame(t) {
   watchRift(racing);
   watchSprint(racing);
   watchGhost(racing, since);
+  watchPass(racing, now);
+  sound.update(dt, ML(), racing && since > 0 && rideOn && !document.hidden);
   screenFx.update(dt, racing && race.lane && race.lane.finished === null ? myState().tier : 0);   // 分組時看組車的 JET
 }
 
 /* ---------- 答題手感 ---------- */
 function fxCorrect(streak) {
   if (streak >= 10) progress?.give('streak10');
-  scene.lanes[ML()]?.fx?.correct(streak);
+  const mine = scene.lanes[ML()];
+  mine?.fx?.correct(streak);
+  mine?.actor?.play('gesture-positive', 1.1);
   screenFx.correct(streak);
   sfx('sparkle');
   if (streak >= 2) sfx('combo', streak);
 }
 function fxWrong(timeout) {
-  scene.lanes[ML()]?.fx?.wrong(timeout);
+  const mine = scene.lanes[ML()];
+  mine?.fx?.wrong(timeout);
+  mine?.actor?.play('gesture-negative', 1.3);
   screenFx.wrong();
   sfx(timeout ? 'timeout' : 'puff');
 }
@@ -643,6 +655,23 @@ function watchSprint(racing) {
   screenFx.sprint(Math.round(L - me.distance));
   sfx('sprint');
 }
+/* 超車：剛剛還在前面的同學（組）被自己追過去，切一個兩秒的特寫（最多每 14 秒一次） */
+const passed = { rid: null, gap: {}, last: 0 };
+function watchPass(racing, now) {
+  if (!racing || !race?.joined || !race.lane) return;
+  if (passed.rid !== race.rid) Object.assign(passed, { rid: race.rid, gap: {}, last: now });
+  const me = scene.lanes[ML()];
+  if (!me || me.finished || me.riftTrack || now - race.goAt < 9000) { passed.gap = {}; return; }
+  scene.lanes.forEach((o, i) => {
+    if (o === me) return;
+    const who = race.team ? i : rivals[i], g = o.present && !o.riftTrack && !o.finished ? o.quiz.distance - me.quiz.distance : null, old = passed.gap[i];
+    passed.gap[i] = g === null ? null : { who, g };
+    if (g === null || !old || old.who !== who || !(old.g > -1.5 && g <= -1.5) || now - passed.last < 14000) return;
+    if (!scene.passShot(ML(), i)) return;
+    passed.last = now; sfx('pass'); me.actor?.play('gesture-positive', 1.8); o.actor?.play('gesture-negative', 1.8);
+    screenFx.wow('💨', `超越 ${race.team ? TEAMS[i].name : `${pos[who]?.seat ?? ''} 號`}！`);
+  });
+}
 let confetti = null;
 /* 穿過傳送門：白光＋標題卡＋呼嘯聲，異次元裡放環境音；快到巨型標誌物時放主題音效（恐龍吼叫、鏡頭震動） */
 function watchRift(racing) {
@@ -652,7 +681,6 @@ function watchRift(racing) {
     if (theme) { screenFx.enterRift(theme, GEM_INFO[theme]); sfx('whoosh'); race && (race.gemSeen = myGems()); if (race?.joined) progress?.visit(theme); }
     else if (racing) { screenFx.leaveRift(); sfx('whoosh'); }
     fxRift = theme;
-    ambience(theme);
   }
   if (!theme || !race || !scene.raceLength) return;
   // 收集品：吸到一個就叮一聲、右上角的數字跳一下
@@ -745,7 +773,7 @@ function myState() {
 function updateLanes(dt, now) {
   if (race?.team) { teamLanes(dt, now); return; }
   const me = myState();
-  scene.setLane(1, { present: true, distance: me.distance, speed: me.speed, tier: me.tier, finished: me.finished, coast: me.coast, streak: me.streak, tag: null });
+  scene.setLane(1, { present: true, distance: me.distance, speed: me.speed, tier: me.tier, finished: me.finished, coast: me.coast, streak: me.streak, still: false, tag: null });
   const list = racers(now);
   rivalT += dt;
   if (rivalT > 0.4) { rivalT = 0; pickRivals(list, me.distance); }
@@ -759,7 +787,7 @@ function updateLanes(dt, now) {
     d += (r.est - d) * Math.min(1, dt * 1.5);
     if (Math.abs(r.est - d) > 80) d = r.est;
     disp.set(u, d);
-    scene.setLane(slot, { present: true, distance: d, speed: r.v, tier: r.tier, finished: r.fin != null, coast: 2, tag: { title: `${r.seat}號`, sub: ranks.get(u) ? `第 ${ranks.get(u)} 名` : '', colour: seatColour(r.seat) } });
+    scene.setLane(slot, { present: true, distance: d, speed: r.v, tier: r.tier, finished: r.fin != null, still: true, coast: 2, tag: { title: `${r.seat}號`, sub: ranks.get(u) ? `第 ${ranks.get(u)} 名` : '', colour: seatColour(r.seat) } });
   }
 }
 /* 分組競賽：三條車道就是三組 */
@@ -780,7 +808,7 @@ function teamLanes(dt, now) {
     const e = list.find(x => x.g === g);
     if (!e) { scene.setLane(g, { present: false }); continue; }
     const mine = g === race.team.g;
-    scene.setLane(g, { present: true, distance: e.st.distance, speed: e.st.speed, tier: e.st.tier, finished: e.fin !== null, coast: e.st.coast,
+    scene.setLane(g, { present: true, distance: e.st.distance, speed: e.st.speed, tier: e.st.tier, finished: e.fin !== null, coast: e.st.coast, still: false,
       streak: mine ? race.lane?.streak || 0 : 0, tag: mine ? null : { title: TEAMS[g].name, sub: `第 ${e.rank} 名`, colour: TEAMS[g].colour } });
     // 別組的駕駛：那組最近一位答對同學的動物
     if (!mine && teamDrvT > 0.5 && sim) {
@@ -847,8 +875,10 @@ function onFinish() {
   play('finish');
   if (net.now() - race.goAt < (race.lane.finished + 5) * 1000) {   // 剛剛衝線才放彩帶（重新整理時不放）
     confetti ??= new Confetti($('scene').parentElement);
+    if (scene.finishShot(ML(), 'cheer')) sfx('slowmo');   // 慢動作重播衝線，之後鏡頭在車前拍慶祝的動物
     confetti.burst(1.4);
-    sfx('fanfare');
+    sfx('fanfare'); sfx('crowd');
+    if (rideOn) [0, 1, 2].forEach(i => firework(i - 1, 1.1 + i * 1.3));
   }
   sendPos(true);
   const fin = race.lane.finished;
@@ -1153,6 +1183,7 @@ function updateCamBtn() { $('camBtn').textContent = scene?.cameraMode === 'chase
 $('camBtn').addEventListener('click', () => {
   if (!scene) return;
   scene.cameraMode = scene.cameraMode === 'chase' ? 'aerial' : 'chase';
+  scene.setShot(ML(), null);
   try { localStorage.setItem('cgcRailway.cam', scene.cameraMode); } catch { /* 略過 */ }
   scene.snapCameras(); updateCamBtn();
 });
@@ -1183,6 +1214,9 @@ function setQuality(q) {
   if (screenFx && scene) screenFx.level = scene.fxLevel;
   updateQualBtn(); drawQual();
 }
+/* 礦車聲、環境聲的開關（答題和提示音效不受影響） */
+$('rideToggle').checked = rideOn;
+$('rideToggle').addEventListener('change', e => { rideOn = e.target.checked; try { localStorage.setItem('cgcRailway.ride', rideOn ? 'on' : 'off'); } catch { /* 略過 */ } });
 /* 「高」畫質跑不動（連續好幾秒不到 28 FPS）：自動改回「自動」，免得整場都卡 */
 function tooSlow() {
   if (quality !== 'high') return;
