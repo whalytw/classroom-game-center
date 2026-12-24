@@ -1,14 +1,14 @@
 /* 賓果連線 — 角色圖鑑（anims.html 的「角色圖鑑」）
    把開獎動畫會載入的模型一個一個拿出來看：外觀、每個動作、骨骼、大小、用在哪支動畫、來源與授權。
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
-   新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了），name 不可以重複。
+   新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了；02、03、05、06、65 是舊的小雞、貓咪、小恐龍、卡通暴龍、紅龍，bg19 起換掉了），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg18';
-import { lights } from './bg-3d-kit.js?v=bg18';
-import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg18';
-import { makeWhale } from './bg-3d-a3.js?v=bg18';
-import { META } from './bg-anim-meta.js?v=bg18';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg18';
+import { THREE, Engine } from './bg-3d.js?v=bg19';
+import { lights } from './bg-3d-kit.js?v=bg19';
+import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg19';
+import { makeWhale } from './bg-3d-a3.js?v=bg19';
+import { META } from './bg-anim-meta.js?v=bg19';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg19';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -18,6 +18,7 @@ const person = (title, slug) => ({ from: `Grab3D「${title}」，本專案減面
 const flora = (title, page) => ({ from: `Grab3D「${title}」，本專案減面、修補`, page, licence: CC0, motion: '場景植物，沒有動作、沒有綁骨' });
 const RIG = '本專案自製的骨架動作', PET = '沒有綁骨；整隻呼吸、蹦跳、壓扁、搖晃由遊戲程式做';
 const petUses = h => [['dinoegg', '1', '從蛋裡孵出，高 ' + h], ['magic', '1', '從帽子跳出，高 ' + h]], PET_USED = { Idle: 'magic', Duck: 'dinoegg', Jump: 'dinoegg magic', Jump_Idle: 'magic', Wave: 'dinoegg magic', Yes: 'dinoegg magic' };
+const PET_MORE = { Idle: 'magic claw dive', Duck: 'dinoegg', Jump: 'hen dinoegg magic', Jump_Idle: 'magic', Wave: 'dinoegg magic', Yes: 'hen dinoegg magic claw dive' };
 const NO_CARROT = { 'Material.024': 'hide', 'Material.011': 'hide' };
 
 /* opts：給 makeActor 的尺寸（取主要出場的那一支）；uses：[動畫, 用在第幾種演出（0～2，空字串＝全部）, 做什麼]
@@ -25,17 +26,6 @@ const NO_CARROT = { 'Material.024': 'hide', 'Material.011': 'hide' };
 export const ACTORS = [
   { code: '賓果-01', id: 'hen', icon: '🐔', name: '母雞', opts: { height: 1.6 }, from: 'Meshy AI 生成，本專案作者以免費方案產生', page: 'https://www.meshy.ai/', licence: BY4, motion: '本專案自製的骨架動作',
     uses: [['hen', '', '下蛋的主角，高 1.6'], ['ufo', '2', '被飛碟吸走的母雞，高 0.95']], clips: { Idle: 'hen ufo', Dance: 'hen', Death: 'hen', Jump: 'hen ufo', No: 'hen' } },
-  { code: '賓果-02', id: 'chicken', icon: '🐤', name: '小雞', opts: { height: .85 }, ...quaternius('Chicken', 'ineV9pU5VL'),
-    uses: [['hen', '2', '蛋裡孵出的小雞，高 0.34'], ['dinoegg', '1', '從蛋裡孵出，高 0.85'], ['magic', '1', '從帽子跳出，高 0.85'], ['claw', '2', '娃娃，高 0.85'], ['dive', '', '評審，高 0.9']],
-    clips: { Idle: 'magic claw dive', Dance: 'hen dinoegg magic', HitRecieve: 'dinoegg', Jump: 'hen dinoegg magic', No: 'dive', Yes: 'hen dinoegg magic claw dive' }, note: '也是母雞模型沒載到時的備用' },
-  { code: '賓果-03', id: 'cat', icon: '🐱', name: '貓咪', opts: { height: .85 }, ...quaternius('Cat', '2f54vbV0In'),
-    uses: [['dinoegg', '1', '從蛋裡孵出，高 0.78'], ['magic', '1', '從帽子跳出，高 0.78'], ['claw', '2', '娃娃，高 0.78'], ['dive', '', '評審，高 0.9']],
-    clips: { Idle: 'magic claw dive', Dance: 'dinoegg magic', HitRecieve: 'dinoegg', Jump: 'dinoegg magic', No: 'dive', Yes: 'dinoegg magic claw dive' }, note: '也是推杯子的橘貓沒載到時的備用' },
-  { code: '賓果-05', id: 'dino', icon: '🦎', name: '小恐龍', opts: { height: .95 }, ...quaternius('Dino', 'wuerCFCWNR'),
-    uses: [['dinoegg', '01', '從蛋裡孵出的寶寶，高 0.95'], ['magic', '1', '從帽子跳出，高 0.95'], ['claw', '2', '娃娃，高 0.95'], ['cat', '2', '推杯子的主角，高 0.9'], ['dive', '', '評審，高 0.95']],
-    clips: { Idle: 'dinoegg magic claw cat dive', Jump_Idle: 'magic', Duck: 'dinoegg', Jump: 'magic', Jump_Land: 'dinoegg', No: 'dive', Punch: 'cat', Walk: 'cat', Wave: 'dinoegg magic cat', Yes: 'dinoegg magic claw dive' }, note: '遊戲裡會換身體顏色，這裡是模型原色' },
-  { code: '賓果-06', id: 'trex', icon: '🦖', name: '卡通暴龍', opts: { height: 1 }, ...quaternius('T-Rex', 'UYtneO5FpF'),
-    uses: [['dinoegg', '2', '從蛋裡孵出的暴龍寶寶，高 1']], clips: { TRex_Idle: 'dinoegg', TRex_Attack: 'dinoegg', TRex_Jump: 'dinoegg' }, note: '也是寫實暴龍沒載到時的備用' },
   { code: '賓果-08', id: 'alien', icon: '👽', name: '外星人', opts: { height: 1.1 }, ...quaternius('Alien', 'sUTLXji0aL'),
     uses: [['dinoegg', '1', '從蛋裡孵出，高 0.9'], ['magic', '1', '從帽子跳出，高 0.9']],
     clips: { Idle: 'magic', Dance: 'magic', HitRecieve: 'dinoegg', Jump: 'dinoegg magic', Yes: 'dinoegg magic' }, note: '也是飛碟裡的灰色外星人沒載到時的備用' },
@@ -48,12 +38,12 @@ export const ACTORS = [
     uses: [['pizza', '2', '「熊貓師傅」的披薩師傅，高 1.95'], ['dive', '', '評審，高 1.05；第 3 種演出是跳水選手，高 1.6'], ['cat', '1', '推杯子的主角，高 0.95'], ['dinoegg', '1', '從蛋裡孵出，高 0.95'], ['magic', '1', '從帽子跳出，高 0.95'], ['claw', '2', '娃娃，高 0.95']],
     clips: { Idle: 'magic claw cat dive', Jump_Idle: 'magic dive', Duck: 'dinoegg', HitReact: 'pizza dive', Idle_Holding: 'pizza', Jump: 'magic dive', Jump_Land: 'dinoegg', No: 'pizza dive', Pan_Loop: 'pizza', Punch: 'cat', Walk: 'cat', Wave: 'dinoegg magic cat', Yes: 'dinoegg magic claw dive' } },
   { code: '賓果-13', id: 'grex', icon: '🦖', name: '寫實暴龍', opts: { length: 9 }, from: 'Grab3D「T-Rex」，本專案減面、綁骨架', page: 'https://grab3d.com/models/creatures/t-rex/', licence: CC0, motion: '本專案自製的骨架動作',
-    uses: [['bull', '1', '衝刺的主角，長 3.6'], ['dinoegg', '', '恐龍媽媽，高 3.6'], ['dinopark', '', '結尾大吼，長 8～9']], clips: { TRex_Idle: 'bull dinoegg dinopark', TRex_Attack: 'bull dinoegg dinopark', TRex_Death: 'bull', TRex_Run: 'bull', TRex_Walk: 'dinoegg dinopark' } },
-  { code: '賓果-14', id: 'spino', icon: '🦕', name: '棘龍', opts: { length: 3.4 }, ...grab3d('Spinosaurus', 'spinosaurus'), uses: [['dinopark', '02', '展品、吃草的恐龍，長 3.7～5.1']], clips: {} },
-  { code: '賓果-15', id: 'stego', icon: '🦕', name: '劍龍', opts: { length: 3 }, ...grab3d('Stegosaurus', 'stegosaurus'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.3～3.9'], ['dinoegg', '', '遠方背景，長 4.2']], clips: {} },
-  { code: '賓果-16', id: 'trice', icon: '🦕', name: '三角龍', opts: { length: 2.8 }, ...grab3d('Triceratops', 'triceratops'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.1～3.2']], clips: {} },
-  { code: '賓果-17', id: 'brachio', icon: '🦕', name: '腕龍', opts: { length: 3.4 }, ...grab3d('Brachiosaurus', 'brachiosaurus'), uses: [['dinopark', '', '展品、遠方的恐龍，長 3.6～9.5'], ['dinoegg', '', '遠方背景，長 10']], clips: {} },
-  { code: '賓果-18', id: 'raptor', icon: '🦖', name: '迅猛龍', opts: { length: 2.2 }, ...grab3d('Velociraptor', 'velociraptor'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 2～2.4']], clips: {} },
+    uses: [['bull', '1', '衝刺的主角，長 3.6'], ['dinoegg', '', '恐龍媽媽，高 3.6；第 3 種演出的暴龍寶寶，長 1.3'], ['cat', '2', '推杯子的主角，高 0.95'], ['dinopark', '', '結尾大吼，長 8～9']], clips: { TRex_Idle: 'bull dinoegg dinopark', TRex_Attack: 'bull dinoegg dinopark', TRex_Death: 'bull', TRex_Run: 'bull', TRex_Walk: 'dinoegg dinopark' } },
+  { code: '賓果-14', id: 'spino', icon: '🦕', name: '棘龍', opts: { length: 3.4 }, ...grab3d('Spinosaurus', 'spinosaurus'), uses: [['dinopark', '02', '展品、吃草的恐龍，長 3.7～5.1'], ['dinoegg', '0', '從蛋裡孵出的寶寶，長 1.1']], clips: {} },
+  { code: '賓果-15', id: 'stego', icon: '🦕', name: '劍龍', opts: { length: 3 }, ...grab3d('Stegosaurus', 'stegosaurus'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.3～3.9'], ['dinoegg', '', '遠方背景，長 4.2；第 1 種演出的寶寶，長 0.95']], clips: {} },
+  { code: '賓果-16', id: 'trice', icon: '🦕', name: '三角龍', opts: { length: 2.8 }, ...grab3d('Triceratops', 'triceratops'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 3.1～3.2'], ['dinoegg', '0', '從蛋裡孵出的寶寶，長 0.95'], ['hen', '2', '蛋裡孵出的小恐龍，高 0.36']], clips: {} },
+  { code: '賓果-17', id: 'brachio', icon: '🦕', name: '腕龍', opts: { length: 3.4 }, ...grab3d('Brachiosaurus', 'brachiosaurus'), uses: [['dinopark', '', '展品、遠方的恐龍，長 3.6～9.5'], ['dinoegg', '', '遠方背景，長 10；第 1 種演出的寶寶，長 1.05']], clips: {} },
+  { code: '賓果-18', id: 'raptor', icon: '🦖', name: '迅猛龍', opts: { length: 2.2 }, ...grab3d('Velociraptor', 'velociraptor'), uses: [['dinopark', '', '展品、旁觀的恐龍，長 2～2.4'], ['dinoegg', '0', '從蛋裡孵出的寶寶，長 1.1']], clips: {} },
   { code: '賓果-19', id: 'ptero', icon: '🦅', name: '翼手龍', opts: { length: 2.6 }, ...grab3d('Pterodactyl', 'pterodactyl'), uses: [['dinopark', '02', '站在石柱或岩石上，長 1.6～2']], clips: {} },
   { code: '賓果-20', id: 'digsite', icon: '⛏️', name: '化石挖掘坑', opts: { length: 6.4 }, from: 'Grab3D「Dig Site Pit Tile」，未修改', page: 'https://grab3d.com/models/nature/dig-site-pit-module/', licence: CC0, motion: '場景物件，沒有動作、沒有綁骨', uses: [['dinopark', '1', '挖出號碼球的坑，寬 6.4']], clips: {} },
   { code: '賓果-21', id: 'matador', icon: '🤺', name: '鬥牛士', opts: { height: 1.9 }, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: 'Running 是 Meshy 內建的動作，其他 5 組為本專案自製',
@@ -135,13 +125,11 @@ export const ACTORS = [
   { code: '賓果-61', id: 'parrot', icon: '🦜', name: '鸚鵡', opts: { height: .62, pet: true }, from: 'Grab3D「Parrot」，本專案減面', page: 'https://grab3d.com/models/animals/parrot/', licence: CC0, motion: PET,
     uses: [['pirate', '01', '帶路的鸚鵡，高 0.5～0.62']], clips: { Idle: 'pirate', Jump: 'pirate' } },
   { code: '賓果-62', id: 'kraken', icon: '🐙', name: '克拉肯', opts: { height: 7.4 }, from: 'Grab3D「Kraken」，本專案重建表面、修復裂縫', page: 'https://grab3d.com/models/creatures/kraken/', licence: CC0, motion: '沒有動作、沒有綁骨；遊戲裡由程式擺動',
-    uses: [['pirate', '1', '從海裡冒出來的海怪，高 7.4']], clips: {}, note: '捲著號碼球的觸手由遊戲程式另外畫' },
+    uses: [['pirate', '1', '從海裡冒出來的海怪，高 7.4'], ['octopus', '', '舉號碼牌的主角，高 3.35（每種演出顏色不同）']], clips: {}, note: '捲著號碼球、舉牌子的觸手由遊戲程式另外畫' },
   { code: '賓果-63', id: 'mimic', icon: '🧰', name: '寶箱怪', opts: { length: 1.75 }, from: 'Grab3D「Mimic Chest」，本專案減面', page: 'https://grab3d.com/models/creatures/mimic-chest/', licence: CC0, motion: '沒有綁骨；箱蓋是分開的零件，由遊戲程式打開、咬合',
     uses: [['pirate', '2', '張嘴吐出號碼球的主角，寬 1.75']], clips: {} },
   { code: '賓果-64', id: 'babydragon', icon: '🐲', name: '幼龍', opts: { height: 1.3, pet: true }, from: 'Grab3D「Baby Dragon」，本專案重建表面、修復裂縫', page: 'https://grab3d.com/models/creatures/baby-dragon/', licence: CC0, motion: PET,
     uses: [['kingdom', '0', '噴火燒出號碼的主角，高 1.3']], clips: { Idle: 'kingdom', Jump: 'kingdom' } },
-  { code: '賓果-65', id: 'reddragon', icon: '🐉', name: '紅龍', opts: { height: 3.15 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: RIG,
-    uses: [['kingdom', '2', '吐火球的紅龍，高 3.15']], clips: { Threaten: 'kingdom', Idle_WingFlap: 'kingdom', FireBall: 'kingdom' } },
   { code: '賓果-66', id: 'witchhouse', icon: '🏚️', name: '女巫小屋', opts: { height: 4.7 }, from: 'Grab3D「Witch Cottage」，本專案減面', page: 'https://grab3d.com/models/buildings/witch-cottage/', licence: CC0, motion: '場景物件，沒有動作、沒有綁骨',
     uses: [['kingdom', '1', '背景的小屋，高 4.7']], clips: {} },
   { code: '賓果-67', id: 'townhouse', icon: '🏠', name: '半木構街屋', opts: { height: 3.4 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: '場景物件，沒有動作、沒有綁骨',
@@ -185,7 +173,16 @@ export const ACTORS = [
   { code: '賓果-86', id: 'poinsettia', icon: '🌺', name: '聖誕紅', opts: { height: 0.5 }, ...flora('Potted Poinsettia', 'https://grab3d.com/models/nature/poinsettia-plant/'),
     uses: [['santa', '0', '工作桌和窗下的盆栽，高 0.5～0.75']], clips: {} },
   { code: '賓果-87', id: 'cactus', icon: '🌵', name: '仙人掌', opts: { height: 2.5 }, ...flora('Saguaro Cactus', 'https://grab3d.com/models/nature/cactus/'),
-    uses: [['bull', '2', '牧場圍欄邊的仙人掌，高 1.7～2.7']], clips: {} }
+    uses: [['bull', '2', '牧場圍欄邊的仙人掌，高 1.7～2.7']], clips: {} },
+  { code: '賓果-88', id: 'duck', icon: '🦆', name: '綠頭鴨', opts: { height: .78, pet: true }, ...animal('Mallard Duck', 'duck'), motion: PET,
+    uses: [['hen', '2', '蛋裡孵出的小鴨，高 0.4'], ...petUses(.78), ['claw', '2', '娃娃，高 0.78'], ['dive', '', '評審，高 0.92']], clips: PET_MORE, note: '和礦車競速湖畔路邊的鴨子是同一個模型' },
+  { code: '賓果-89', id: 'tabby', icon: '🐱', name: '虎斑貓', opts: { height: .8, pet: true }, ...animal('Tabby Cat', 'cat'), motion: PET,
+    uses: [...petUses(.8), ['claw', '2', '娃娃，高 0.8'], ['dive', '', '評審，高 1']], clips: PET_MORE },
+  { code: '賓果-90', id: 'penguin', icon: '🐧', name: '皇帝企鵝', opts: { height: .9, pet: true }, ...animal('Penguin', 'penguin'), motion: PET,
+    uses: [['hen', '2', '蛋裡孵出的小企鵝，高 0.44'], ...petUses(.9), ['claw', '2', '娃娃，高 0.9'], ['dive', '', '評審，高 1（一輪開 5 個號碼時）']], clips: PET_MORE, note: '和礦車競速雪地路邊的企鵝是同一個模型' },
+  { code: '賓果-91', id: 'inferno', icon: '🐉', name: '獄炎魔龍', opts: { height: 3.9 }, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: '本專案自製的骨架動作',
+    uses: [['kingdom', '2', '噴火球的魔王，高 3.9']], clips: { Idle: 'kingdom', Roar: 'kingdom', FireBreath: 'kingdom' },
+    zh: { Idle: '待機', Walk: '走路', Charge: '衝撞', Roar: '大吼', FireBreath: '噴火', FireSweep: '橫掃噴火', Bite: '咬', ClawSwipe: '揮爪', TailSwipe: '甩尾', WingGust: '振翅颳風', RearSlam: '人立重踏', Enrage: '暴怒', Stagger: '踉蹌', TakeOff: '起飛', Fly: '飛行', FlyFast: '快速飛行', Glide: '滑翔', Dive: '俯衝', Hover: '停在空中', FlyFire: '空中噴火', Land: '降落', Sleep: '睡覺', Death: '倒下' }, note: '面數比其他角色多（21,849 面），因為是近看的大魔王；和礦車競速的獄炎魔龍是同一隻' }
 ];
 const CLIP_ZH = {
   Idle: '待機', Idle_2: '待機二', Idle_Headlow: '低頭待機', Idle_HitReact_Left: '左側被打', Idle_HitReact_Right: '右側被打', Idle_Holding: '端著待機', Walk: '走路', WalkSlow: '慢走', Walk_Holding: '端著走', Run: '跑步', Run_Holding: '端著跑',
@@ -320,7 +317,7 @@ export class Gallery {
       + row('模型', `${Math.round(o.triangles).toLocaleString()} 個三角形${o.hidden ? `（其中 ${Math.round(o.hidden).toLocaleString()} 個在遊戲裡藏起來）` : ''}`)
       + row('骨架', o.skeleton ? `${o.skeleton.count} 根骨頭` : '沒有綁骨') + (A.clips.length ? row('動作', `${A.clips.length} 個，遊戲用到 ${used.length} 個${o.repeats ? `；檔案另有 ${o.repeats} 個同名的重複動作，遊戲讀不到` : ''}`) : '') + row('動作來源', b.motion)
       + row('模型來源', link(b.from, b.page)) + row('授權', link(...b.licence)) + (b.note ? row('備註', b.note) : '') + `</dl><h3>用在這些開獎動畫</h3><div class="gl-uses">${where}</div><button type="button" data-t="copy">📋 複製編號和名字</button>` : '');
-    this.clips.innerHTML = [...used, ...A.clips.filter(c => !(c in b.clips))].map(c => { const at = (b.clips[c] || '').split(' ').filter(Boolean).map(id => META[id].name); return `<button type="button" data-clip="${c}" class="${V.clip === c ? 'on' : ''}${c in b.clips ? '' : ' spare'}" title="${c}｜${at.length ? '用在：' + at.join('、') : '遊戲沒用到'}">${clipName(c)}</button>`; }).join('') + (used.length < A.clips.length ? '<span>斜線底＝遊戲沒用到</span>' : '') || '<span>這個模型沒有動作</span>';
+    this.clips.innerHTML = [...used, ...A.clips.filter(c => !(c in b.clips))].map(c => { const at = (b.clips[c] || '').split(' ').filter(Boolean).map(id => META[id].name); return `<button type="button" data-clip="${c}" class="${V.clip === c ? 'on' : ''}${c in b.clips ? '' : ' spare'}" title="${c}｜${at.length ? '用在：' + at.join('、') : '遊戲沒用到'}">${b.zh?.[c] || clipName(c)}</button>`; }).join('') + (used.length < A.clips.length ? '<span>斜線底＝遊戲沒用到</span>' : '') || '<span>這個模型沒有動作</span>';
     const tool = (t, on, text) => { const e = this.bar.querySelector(`[data-t="${t}"]`); e.classList.toggle('on', on); if (text) e.textContent = text; return e; };
     tool('bones', V.bones, `🦴 ${V.bones ? '隱藏' : '顯示'}骨骼`).hidden = !o.skeleton; tool('slow', V.rate < 1).hidden = !A.clips.length; tool('pause', V.paused, V.paused ? '▶ 繼續' : '⏸ 暫停').hidden = !A.clips.length;
     this.layout();

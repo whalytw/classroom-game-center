@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg18';
-import { seg, smooth, bell, lerp, ease, group, track, mesh, rbox, cyl, sphere, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg18';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg18';
-import { human } from './bg-3d-parts.js?v=bg18';
+import { THREE } from './bg-3d.js?v=bg19';
+import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg19';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg19';
+import { human } from './bg-3d-parts.js?v=bg19';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -61,12 +61,19 @@ export function hold(C, side, obj) {
 }
 
 /* ---------- 道具（都以握把處為原點、往 +Y 長） ---------- */
+/* 刀劍：刀身是一整片（刃口斜邊、收尖都做在同一個輪廓裡，前端不會再凸出一塊）。round＝日本刀（微彎、單刃斜尖、圓鍔），否則是直的雙刃劍 */
 export function sword(len = 0.95, o = {}) {
-  const g = new THREE.Group(), w = o.w || 0.06;
-  mesh(rbox(w, len, 0.018, 0.007), metal(o.blade || '#eef2f8', 0.12), 0, 0.12 + len / 2, 0, g);
-  const tip = mesh(new THREE.ConeGeometry(w * 0.68, w * 1.6, 4), metal(o.blade || '#eef2f8', 0.12), 0, 0.12 + len + w * 0.75, 0, g); tip.scale.z = 0.3; tip.rotation.y = Math.PI / 4; tip.scale.set(0.72, 1, 0.25);
-  if (o.round) mesh(cyl(0.075, 0.075, 0.02, 20), metal(o.guard || '#d8a84a', 0.25), 0, 0.115, 0, g); else mesh(rbox(0.24, 0.035, 0.05, 0.012), metal(o.guard || '#d8a84a', 0.25), 0, 0.115, 0, g);
-  mesh(cyl(0.018, 0.018, 0.24, 10), mat(o.grip || '#3a1a10', { r: 0.7 }), 0, 0, 0, g); mesh(sphere(0.028, 12, 8), metal(o.guard || '#d8a84a', 0.25), 0, -0.13, 0, g);
+  const g = new THREE.Group(), w = (o.w || 0.06) * 0.72, y0 = 0.13, y1 = y0 + len + w * 0.4, sh = new THREE.Shape(), steel = metal(o.blade || '#eef2f8', 0.14), gold = metal(o.guard || '#d8a84a', 0.25), bend = o.round ? 0.055 * len : 0, bx = y => bend * ((y - y0) / len) ** 2;
+  sh.moveTo(-w / 2, y0); for (let i = 1; i <= 10; i++) { const y = lerp(y0, o.round ? y1 : y1 - w * 1.7, i / 10); sh.lineTo(-w / 2 + bx(y), y); }
+  if (o.round) sh.quadraticCurveTo(w * 0.42 + bx(y1), y1 - w * 0.75, w / 2 + bx(y1 - w * 2.0), y1 - w * 2.0); else { sh.lineTo(0, y1); sh.lineTo(w / 2, y1 - w * 1.7); }
+  for (let i = 9; i >= 0; i--) { const y = lerp(y0, y1 - w * (o.round ? 2.0 : 1.7), i / 10); sh.lineTo(w / 2 + bx(y), y); }
+  mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.006, bevelSize: w * 0.2, bevelOffset: -w * 0.2, bevelSegments: 1, steps: 1 }).translate(0, 0, -0.002), steel, 0, 0, 0, g);
+  if (!o.round) mesh(rbox(w * 0.2, len * 0.72, 0.019, 0.004), metal('#aab4c4', 0.3), 0, y0 + len * 0.36, 0, g);   // 劍脊血槽
+  if (o.round) { mesh(cyl(0.062, 0.062, 0.014, 28), gold, 0, 0.115, 0, g).scale.z = 0.86; mesh(rbox(w * 1.25, 0.05, 0.024, 0.006), gold, 0, 0.142, 0, g); }
+  else { mesh(capsule(0.017, 0.2, 6, 12), gold, 0, 0.115, 0, g).rotation.z = Math.PI / 2; for (const s of [-1, 1]) mesh(sphere(0.026, 14, 10), gold, s * 0.115, 0.115, 0, g); }
+  const grip = mat(o.grip || '#3a1a10', { r: 0.75 }), wrap = mat(new THREE.Color(o.grip || '#3a1a10').lerp(new THREE.Color('#ffffff'), 0.28), { r: 0.7 }); mesh(cyl(0.017, 0.018, 0.23, 14), grip, 0, 0, 0, g).scale.z = 0.8;
+  for (let i = 0; i < 7; i++) { const r = mesh(new THREE.TorusGeometry(0.0175, 0.0032, 6, 18), wrap, 0, -0.09 + i * 0.03, 0, g); r.rotation.set(Math.PI / 2 + (i % 2 ? 0.35 : -0.35), 0, 0); }
+  mesh(o.round ? cyl(0.021, 0.021, 0.022, 16) : sphere(0.03, 16, 12), gold, 0, -0.125, 0, g);
   return shadowAll(g);
 }
 export function shovel() {
@@ -84,8 +91,9 @@ export function staff(col = '#8ad8ff', len = 1.5) {
 }
 
 /* ---------- 號碼球：開獎前是素色的神祕球（看不到號碼），到 T0 才換成有號碼的球 ---------- */
+export { faceNumber };
 export function secretBall(n, r, col = '#ffe7a0', o = {}) {
-  const g = new THREE.Group(), m = mesh(sphere(r * 0.985, 28, 18), o.mat || mat(o.plain || '#f4c94a', { r: 0.25, cc: 1 }), 0, 0, 0, g), b = ball(n, r), h = halo(col, r * 4.4, 1.6);
+  const g = new THREE.Group(), m = mesh(sphere(r * 0.985, 28, 18), o.mat || mat(o.plain || '#f4c94a', { r: 0.25, cc: 1 }), 0, 0, 0, g), b = faceNumber(ball(n, r)), h = halo(col, r * 4.4, 1.6);
   g.add(b, h); g.userData = { b, m, h };
   /* open 之後露出號碼；glowK＝光暈多亮 */
   g.userData.show = (open, glowK = 0.2, spin = 0) => { b.visible = open; m.visible = !open; h.material.opacity = glowK; b.rotation.y = spin; };
@@ -111,4 +119,33 @@ export function chest(w = 1.0, o = {}) {
   mesh(rbox(w * 0.16, h * 0.34, d * 0.07, 0.015), gold, 0, -h * 0.04, d * 1.02, lid); mesh(cyl(0.012 * w * 2, 0.012 * w * 2, 0.02, 12), dark, 0, -h * 0.06, d * 1.06, lid).rotation.x = Math.PI / 2;
   shadowAll(g); inner.castShadow = false;
   return { g, lid, inner, h, d };
+}
+
+/* ---------- 克拉肯：模型沒有骨架，觸手的擺動用頂點著色器做（越下面、越外側擺得越大），頭部會呼吸起伏 ----------
+   回傳 { g, tick(t, 擺幅), H 身高 }；模型沒載到回傳 null。o：emi 自發光色、emiI 強度、color 染色 */
+export function krakenRig(H, o = {}) {
+  const A = makeActor('kraken', { height: H }); if (!A) return null;
+  const U = { t: { value: 0 }, a: { value: 0.1 } }, g = new THREE.Group(); g.add(A.root);
+  A.model.traverse(m => {
+    if (!m.isMesh) return; const q = m.material = m.material.clone(); if (o.color) q.color = new THREE.Color(o.color); if (o.emi) { q.emissive = new THREE.Color(o.emi); q.emissiveIntensity = o.emiI ?? 0.25; if (o.emiMap) q.emissiveMap = q.map; } q.roughness = 0.5;
+    q.onBeforeCompile = s => { s.uniforms.kT = U.t; s.uniforms.kA = U.a; s.vertexShader = 'uniform float kT, kA;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float k = smoothstep(1.5, .25, position.y) * smoothstep(.12, 1.3, length(position.xz)) * kA; vec3 p = position;
+        transformed += k * vec3(sin(kT * 1.9 + p.y * 2.6 + p.z * 2.1), .7 * sin(kT * 1.5 + p.x * 2.4 + p.z * 1.7), cos(kT * 1.6 + p.y * 2.3 + p.x * 2.2));
+        float h = smoothstep(1.45, 2.2, position.y); transformed += normal * h * .035 * sin(kT * 2.2); }`); };
+    q.customProgramCacheKey = () => 'krakenRig';
+  });
+  return { g, H, tick(t, a = 0.1) { U.t.value = t; U.a.value = a; } };
+}
+/* 和克拉肯同色系的觸手皮膚：暗紅底、深藍斑、奶油色斑點 */
+export function tentacleSkin(o = {}) {
+  const R = rng(91), t = canvasTex(256, 1024, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); for (const [p, c] of [[0, '#c89a86'], [0.13, '#8a3a3a'], [0.3, '#6a1f2a'], [0.5, '#4a1620'], [0.7, '#6a1f2a'], [0.87, '#8a3a3a'], [1, '#c89a86']]) q.addColorStop(p, c); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = w * (0.18 + 0.64 * R()), y = R() * h, r = 3 + R() * 13; g.fillStyle = R() < 0.55 ? 'rgba(30,34,62,.42)' : R() < 0.6 ? 'rgba(150,50,54,.5)' : 'rgba(214,188,160,.5)'; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + R() * 0.8), R() * 3, 0, 7); g.fill(); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, o.rep || 2); return mat(o.color || '#ffffff', { map: t, r: 0.46, cc: 0.6, e: o.e, ei: o.ei });
+}
+
+/* 腳底最低點（相對人物根節點）：動作裡腳離地多少都算得出來，用來把腳貼在跳板、台階上。人物朝 +Z、站姿腳底在 y=0 時建立 */
+export function soles(A) {
+  const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), v = new THREE.Vector3(), F = ['Foot.L', 'Foot.R'].map(n => A.model.getObjectByName(n) || A.model.getObjectByName(n.replace('.', ''))).filter(Boolean);
+  const rel = b => M.copy(inv.copy(A.root.matrixWorld).invert()).multiply(b.matrixWorld);
+  A.root.updateMatrixWorld(true); const pts = F.map(b => { rel(b); const p = v.setFromMatrixPosition(M).clone(), i = M.clone().invert(); return [-0.06, 0.16].map(z => new THREE.Vector3(p.x, 0, p.z + z).applyMatrix4(i)); });
+  return () => { if (!F.length) return 0; A.root.updateMatrixWorld(true); let y = 9; F.forEach((b, i) => { rel(b); for (const q of pts[i]) y = Math.min(y, v.copy(q).applyMatrix4(M).y); }); return y; };
 }

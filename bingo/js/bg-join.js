@@ -3,15 +3,15 @@
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { ask } from '../../ask.js?v=1';
-import { connect, isPermissionError } from './bg-net.js?v=bg18';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg18';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg18';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg18';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg18';
-import { WaitPets } from './bg-pets.js?v=bg18';
-import { QuizPanel } from './bg-quiz.js?v=bg18';
-import { deckFor } from './bg-bank.js?v=bg18';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg18';
+import { connect, isPermissionError } from './bg-net.js?v=bg19';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg19';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg19';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg19';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg19';
+import { WaitPets } from './bg-pets.js?v=bg19';
+import { QuizPanel } from './bg-quiz.js?v=bg19';
+import { deckFor } from './bg-bank.js?v=bg19';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg19';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -39,7 +39,7 @@ function goFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen?.(); p?.catch?.(() => {}); } catch { /* 不支援時略過 */ }
 }
-window.addEventListener('pointerup', () => { goFullscreen(); unlockAudio(); }, { capture: true });
+window.addEventListener('pointerup', () => { goFullscreen(); unlockAudio({ lite: true }); }, { capture: true });
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch { /* 略過 */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && seat) keepAwake(); });
@@ -93,7 +93,7 @@ function askSeat(n) {
   $('confirmNo').onclick = () => $('seatConfirm').classList.add('hidden');
 }
 async function joinSeat(n) {
-  goFullscreen(); unlockAudio();
+  goFullscreen(); unlockAudio({ lite: true });
   $('confirmYes').disabled = true;
   try {
     const now = Date.now();

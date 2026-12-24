@@ -1,18 +1,18 @@
 /* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
-import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg18';
-import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg18';
-import { META } from './bg-anim-meta.js?v=bg18';
-import { preloadModels, loadFor } from './bg-3d-models.js?v=bg18';
-import { SCENES as A1 } from './bg-3d-a1.js?v=bg18';
-import { SCENES as A2 } from './bg-3d-a2.js?v=bg18';
-import { SCENES as A3 } from './bg-3d-a3.js?v=bg18';
-import { SCENES as A4 } from './bg-3d-a4.js?v=bg18';
-import { SCENES as A5 } from './bg-3d-a5.js?v=bg18';
-import { SCENES as A6 } from './bg-3d-a6.js?v=bg18';
-import { SCENES as A7 } from './bg-3d-a7.js?v=bg18';
-import { SCENES as A8 } from './bg-3d-a8.js?v=bg18';
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg19';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg19';
+import { META } from './bg-anim-meta.js?v=bg19';
+import { preloadModels, loadFor } from './bg-3d-models.js?v=bg19';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg19';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg19';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg19';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg19';
+import { SCENES as A5 } from './bg-3d-a5.js?v=bg19';
+import { SCENES as A6 } from './bg-3d-a6.js?v=bg19';
+import { SCENES as A7 } from './bg-3d-a7.js?v=bg19';
+import { SCENES as A8 } from './bg-3d-a8.js?v=bg19';
 
 export const SCENES = Object.assign({}, A1, A2, A3, A4, A5, A6, A7, A8);
 
@@ -35,9 +35,14 @@ export class Player3D {
     CAM.style = cs;   // 場景裡的 track() 建立時讀取：同一份鏡頭表套上不同運鏡風格
     let inst;
     try { inst = build(X); } finally { CAM.style = 0; }
-    if (!inst.scene.environment) inst.scene.environment = this.engine.env;
+    this.skyRt = inst.scene.userData.daySky && !inst.scene.environment ? this.engine.skyEnv(inst.scene.userData.daySky) : null;
+    if (!inst.scene.environment) inst.scene.environment = this.skyRt ? this.skyRt.texture : this.engine.env;
     if (inst.scene.userData.envI === undefined) inst.scene.environmentIntensity = 0.6; else inst.scene.environmentIntensity = inst.scene.userData.envI;
+    // 材質自己指定較弱的反光（mat 的 env < 1）：three.js 對 scene.environment 不看 envMapIntensity，要直接掛上環境貼圖才有效
+    const eI = inst.scene.environmentIntensity, eM = inst.scene.environment;
+    inst.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m.isMeshStandardMaterial && !m.envMap && m.envMapIntensity < 1) { m.envMap = eM; m.envMapIntensity *= eI; } });
     this.hud = new Hud(nums, times, this.engine.env, Object.assign({ fx: o.hf | 0 }, inst.hud || {}));
+    inst.camera.userData.lift ??= 0.1;
     this.inst = inst; this.times = times; this.dur = dur;
     // 預熱：開獎前有幾秒空檔（DRAW_LEAD，畫面變暗、顯示過場俏皮話），趁這時把所有物件（含之後才出現的）的著色器編好、貼圖先上傳，
     // 避免動畫進行到一半第一次出現某物件時卡頓
@@ -83,7 +88,9 @@ export class Player3D {
     const f = Object.assign({}, fx);
     f.flash = Math.max(fx.flash || 0, H.flash);
     f.ca = (fx.ca ?? 0.0025) + H.ca;
-    f.bloom = (fx.bloom ?? 0.9) + H.bloomAdd * 0.5;
+    f.bloom = (fx.bloom ?? 0.9) + H.bloomAdd * 0.35;
+    f.streak = (fx.streak ?? 0.1) + H.bloomAdd * 0.55;   // 開獎瞬間拉出電影感的光條
+    f.zoom = Math.min(0.055, (fx.zoom || 0) * 0.7);
     f.fade = Math.max(fx.fade || 0, 1 - seg(t, 0, 0.5));
     f.bars = Math.max(fx.bars || 0, 0.11 * (1 - seg(t, 1.4, 2.4)));
     if (this.showAll) {
@@ -99,6 +106,6 @@ export class Player3D {
   end() {
     if (this.inst) { try { (this.inst.scene.userData.tex || []).forEach(t => t.dispose()); disposeScene(this.inst.scene); this.inst.dispose?.(); } catch { /* 略過 */ } }
     if (this.hud) { try { disposeScene(this.hud.scene); } catch { /* 略過 */ } }
-    this.inst = null; this.hud = null;
+    this.inst = null; this.hud = null; this.skyRt?.dispose(); this.skyRt = null;
   }
 }

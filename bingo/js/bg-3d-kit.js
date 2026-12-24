@@ -2,7 +2,7 @@
    全部用程式產生（不載入模型檔）：材質、圓角方塊、號碼球、文字牌、GPU 粒子（火花／煙／光點）、彩帶、碎片、
    天空、星星、燈光、運鏡軌道、HUD（畫面下方的「本輪號碼」托盤）、開獎亮相特效。
    所有動態都是時間 t 的函式（粒子在頂點著色器裡算），所以每台裝置同一秒的畫面都一樣。 */
-import { THREE } from './bg-3d.js?v=bg18';
+import { THREE } from './bg-3d.js?v=bg19';
 
 /* ---------- 數學 ---------- */
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -39,10 +39,10 @@ export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /* ---------- 顏色、材質 ---------- */
 export const BALL_COLORS = ['#ffc21a', '#2f86ff', '#ff4040', '#8f9aa6', '#22c063', '#ff7a1f', '#a55cff', '#ff4fa8', '#13c2c2', '#5b6cff'];
 export const ballColor = n => BALL_COLORS[Math.floor((n - 1) / 10) % BALL_COLORS.length];
-// 玩具質感：塑膠＋透明漆；o = { r 粗糙度, m 金屬, cc 透明漆, e 自發光色, ei 自發光強度, map, flat, t 透明度, side }
+// 玩具質感：塑膠＋透明漆（粗糙的東西如草地、石頭、布不上漆，免得地上出現一條條反光）；o = { r 粗糙度, m 金屬, cc 透明漆, e 自發光色, ei 自發光強度, map, flat, t 透明度, side }
 export function mat(color, o = {}) {
   const m = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(color), roughness: o.r ?? 0.42, metalness: o.m ?? 0, clearcoat: o.cc ?? 0.35, clearcoatRoughness: o.ccr ?? 0.25,
+    color: new THREE.Color(color), roughness: o.r ?? 0.42, metalness: o.m ?? 0, clearcoat: o.cc ?? ((o.r ?? 0.42) >= 0.75 ? 0 : 0.35), clearcoatRoughness: o.ccr ?? 0.25,
     emissive: new THREE.Color(o.e ?? 0x000000), emissiveIntensity: o.ei ?? 1, map: o.map || null, flatShading: !!o.flat,
     transparent: o.t !== undefined, opacity: o.t ?? 1, side: o.side ?? THREE.FrontSide, envMapIntensity: o.env ?? 1
   });
@@ -149,8 +149,8 @@ export function textTex(text, o = {}) {
 export function label(text, o = {}) {
   const tex = textTex(text, o), W = o.width || 2, H = W * (o.h || 512) / (o.w || 1024);
   const m = o.lit
-    ? new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, side: o.double ? THREE.DoubleSide : THREE.FrontSide })
-    : new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: new THREE.Color(1, 1, 1).multiplyScalar(o.emit ?? 1), side: o.double ? THREE.DoubleSide : THREE.FrontSide, depthWrite: o.dw ?? false, fog: o.fog ?? false });
+    ? new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.02, roughness: 0.6, side: o.double ? THREE.DoubleSide : THREE.FrontSide })
+    : new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: new THREE.Color(1, 1, 1).multiplyScalar(o.emit ?? 1), side: o.double ? THREE.DoubleSide : THREE.FrontSide, depthWrite: o.dw ?? true, alphaTest: 0.02, fog: o.fog ?? false });   // 寫入深度：散景才不會把字當成遠景模糊掉
   const g = o.round ? rrectGeo(W, H, o.round) : new THREE.PlaneGeometry(W, H);
   const p = new THREE.Mesh(g, m);
   p.renderOrder = o.order ?? 2;
@@ -158,11 +158,22 @@ export function label(text, o = {}) {
 }
 /* 號碼球 */
 export function ball(n, r = 0.5, o = {}) {
-  const m = mat('#ffffff', { map: ballTex(n, o.color, o.tex || 1024), r: 0.18, cc: 1, ccr: 0.04, env: 1.2 });
+  const m = mat('#ffffff', { map: ballTex(n, o.color, o.tex || 1024), r: 0.22, cc: 1, ccr: 0.09, env: 0.62 });
   const b = new THREE.Mesh(sphere(r, 48, 32), m);
   b.castShadow = true; b.receiveShadow = true;
   b.userData.n = n;
   return b;
+}
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q2 = new THREE.Quaternion();
+/* 讓號碼永遠朝向鏡頭：繪製前才改這顆球的矩陣；b.rotation.y 當成「離正面多少」（轉場時的自轉） */
+export function faceNumber(b) {
+  b.onBeforeRender = (_r, _sc, cam) => { const m = b.matrixWorld; _p.setFromMatrixPosition(m); _s.setFromMatrixScale(m); const c = cam.matrixWorld.elements, dx = c[12] - _p.x, dy = c[13] - _p.y, dz = c[14] - _p.z; m.compose(_p, _q2.setFromEuler(_e.set(-0.7 * Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz) + b.rotation.y, 0)), _s); };
+  return b;
+}
+/* 開獎前先當素面球（同色、沒有號碼），免得在空中轉動時被瞄到號碼；open＝可以露出號碼了 */
+export function veil(b, open) {
+  const u = b.userData; if (!u.num) { u.num = b.material; u.plain = mat(ballColor(u.n), { r: 0.22, cc: 1, ccr: 0.09, env: 0.62 }); }
+  b.material = open ? u.num : u.plain;
 }
 /* 柔光貼圖（光暈、煙） */
 let softCache = null;
@@ -258,6 +269,14 @@ export class Particles {
       const u2 = R() * 2 - 1, b2 = R() * Math.PI * 2, s2 = Math.sqrt(1 - u2 * u2);
       const p = [o.at[0] + s2 * Math.cos(b2) * rr, o.at[1] + u2 * rr * (o.flatY ?? 1), o.at[2] + s2 * Math.sin(b2) * rr];
       this.add(p, [tmp.x * sp + (o.vel?.[0] || 0), tmp.y * sp + (o.vel?.[1] || 0), tmp.z * sp + (o.vel?.[2] || 0)], o.t + (o.spreadT || 0) * R(), lerp(o.life?.[0] ?? 0.6, o.life?.[1] ?? 1.4, R()), lerp(o.size?.[0] ?? 0.05, o.size?.[1] ?? 0.15, R()), cs[Math.floor(R() * cs.length)], o.k ?? 2);
+    }
+  }
+  /* 有拖尾的爆發：每顆星複製 tail 份、出生時間錯開 gap 秒，走同一條軌跡 */
+  streaks(o) {
+    const n0 = this.n, tail = o.tail ?? 5, gap = o.gap ?? 0.035; this.burst(o); const n1 = this.n;
+    for (let j = 1; j < tail; j++) for (let i = n0; i < n1 && this.n < this.max; i++) {
+      const q = this.n++, k = 1 - j / tail; this.pos.copyWithin(q * 3, i * 3, i * 3 + 3); this.vel.copyWithin(q * 3, i * 3, i * 3 + 3);
+      this.dat.set([this.dat[i * 4] + j * gap, this.dat[i * 4 + 1], this.dat[i * 4 + 2] * (0.45 + 0.5 * k), this.dat[i * 4 + 3]], q * 4); this.col.set([this.col[i * 3] * k, this.col[i * 3 + 1] * k, this.col[i * 3 + 2] * k], q * 3);
     }
   }
   done() { const g = this.geo; for (const k of ['position', 'aVel', 'aD', 'aCol']) g.attributes[k].needsUpdate = true; g.setDrawRange(0, this.n); return this; }
@@ -369,6 +388,7 @@ gl_FragColor = vec4(c * k, 1.); }`
   });
   const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), m);
   s.renderOrder = -10; s.frustumCulled = false;
+  const c = m.uniforms.mid.value; if ((c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * m.uniforms.k.value > 0.28 && o.env !== false) scene.userData.daySky = s;   // 白天、黃昏：反射改用這片天空（見 Engine.skyEnv）
   scene.add(s);
   return s;
 }
@@ -382,7 +402,7 @@ export function stars(scene, n = 1500, R = rng(7), o = {}) {
   return p;
 }
 export function ground(scene, color, o = {}) {
-  const g = mesh(new THREE.CircleGeometry(o.r || 80, 64), o.mat || mat(color, { r: o.rough ?? 0.85, cc: o.cc ?? 0 }), 0, o.y || 0, 0, scene);
+  const g = mesh(new THREE.CircleGeometry(o.r || 80, 64), o.mat || mat(color, { r: o.rough ?? 0.85, cc: o.cc ?? 0, env: o.env ?? (o.cc ? 0.3 : 1) }), 0, o.y || 0, 0, scene);
   g.rotation.x = -Math.PI / 2; g.castShadow = false;
   return g;
 }
@@ -408,6 +428,26 @@ export function spot(scene, color, i, pos, target, angle = 0.4, o = {}) {
   scene.add(s, s.target);
   return s;
 }
+/* 積雲：畫布畫出上亮下暗的雲，用永遠面向鏡頭的薄片擺出來。
+   list：[[x, y, z, 寬], …]；o = { color 亮面色, shade 暗面色, o 透明度 }。回傳 sprite 陣列（可自行移動） */
+const cloudTexs = {};
+function cloudTex(color, shade, kind) {
+  const key = color + shade + kind; if (cloudTexs[key]) return cloudTexs[key];
+  const r = rng(kind * 77 + 5), t = canvasTex(512, 256, (g, w, h) => {
+    const puffs = Array.from({ length: 46 }, () => { const u = r() * 2 - 1, hh = Math.pow(1 - u * u, 0.7); return [w / 2 + u * w * 0.36, h * 0.7 - r() * hh * h * 0.4, lerp(18, 52, r() * hh)]; }).sort((a, b) => a[1] - b[1]);
+    const put = (x, y, q, c, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, c + a[0]); gr.addColorStop(0.55, c + a[1]); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - q, y - q, q * 2, q * 2); };
+    for (const [x, y, q] of puffs) { put(x, y + q * 0.3, q * 1.05, shade, ['cc', '88']); put(x - q * 0.12, y - q * 0.16, q * 0.9, color, ['ee', '99']); }
+    const fade = g.createLinearGradient(0, h * 0.6, 0, h * 0.92); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.fillRect(0, 0, w, h);
+  });
+  t.userData.shared = true; return (cloudTexs[key] = t);
+}
+export function clouds(scene, list, o = {}) {
+  return list.map(([x, y, z, w], i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex(o.color || '#ffffff', o.shade || '#a8bcd8', i % 4), color: new THREE.Color(1, 1, 1).multiplyScalar(o.k ?? 1), transparent: true, opacity: o.o ?? 0.95, depthWrite: false, fog: o.fog ?? false })); s.position.set(x, y, z); s.scale.set(w * (i % 2 ? -1 : 1), w * 0.5, 1); s.renderOrder = o.order ?? -6; scene.add(s); return s; });
+}
+/* 物體要轉多少才會正對鏡頭（號碼球亮出來之後用，免得號碼轉到側面） */
+export const yawTo = (cam, p) => Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
+/* 把一組點往下最低的位置算出來：物體轉到 q 時，中心要離地多高才不會陷進地面 */
+export const restHeight = (verts, q, v = new THREE.Vector3()) => { let m = 0; for (const p of verts) m = Math.max(m, -v.copy(p).applyQuaternion(q).y); return m; };
 /* 體積光柱（加法混色的圓錐，越往下越淡） */
 export function beamCone(color, rTop, rBot, h, k = 1) {
   const m = new THREE.ShaderMaterial({
@@ -474,7 +514,7 @@ export function track(keys) {
     const hh = (o.hand ?? 0.025) * (style === 2 ? 2.4 : 1), sh = o.shake || 0;
     P.x += noise1(t * 0.7 + 3) * hh + noise1(t * 23) * sh; P.y += noise1(t * 0.6 + 9) * hh + noise1(t * 19 + 5) * sh; P.z += noise1(t * 0.5 + 1) * hh * 0.5;
     L.x += noise1(t * 0.8 + 7) * hh * 0.6 + noise1(t * 21 + 2) * sh * 0.6; L.y += noise1(t * 0.9 + 4) * hh * 0.6;
-    cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(L);
+    cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(L); cam.userData.focus = P.distanceTo(L);
     const roll = lerp(a.roll || 0, B.roll || 0, k) + sRoll;
     if (roll) cam.rotateZ(roll);
     cam.userData.fov = lerp(a.fov || 40, B.fov || 40, k) * sFov;
@@ -496,7 +536,7 @@ export function hitFx(t, times, o = {}) {
   let f = 0, ca = 0, bl = 0, sh = 0;
   for (const h of times) {
     const d = t - h;
-    if (d >= 0 && d < 0.6) { const u = 1 - d / 0.6; f = Math.max(f, u * u * u * (o.flash ?? 0.22)); ca = Math.max(ca, u * 0.008); bl = Math.max(bl, u * 0.6); sh = Math.max(sh, u * u * (o.shake ?? 0.12)); }
+    if (d >= 0 && d < 0.6) { const u = 1 - d / 0.6; f = Math.max(f, u * u * u * (o.flash ?? 0.13)); ca = Math.max(ca, u * 0.008); bl = Math.max(bl, u * 0.6); sh = Math.max(sh, u * u * (o.shake ?? 0.12)); }
   }
   return { flash: f, ca, bloomAdd: bl, shake: sh };
 }
@@ -509,19 +549,27 @@ export class Hud {
     const s = this.scene = new THREE.Scene();
     s.environment = env;
     const cam = this.camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 50);
-    cam.userData.fov = 30;
+    cam.userData.fov = 30; cam.userData.keepFov = true;
     s.add(new THREE.HemisphereLight('#ffffff', '#445', 1.1));
     const d = new THREE.DirectionalLight('#ffffff', 2.2); d.position.set(2, 4, 6); s.add(d);
     const k = nums.length, gap = 1.02;
     this.root = group(s, 0, 0, -10);
-    this.panel = mesh(rrectGeo(k * gap + 0.35, 1.05, 0.5), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.4, depthWrite: false }), 0, 0, -0.5, this.root, false);
+    // 托盤：深色玻璃底＋金框＋上緣高光
+    const PW = k * gap + 0.35, trayTex = canvasTex(1024, Math.round(1024 * 1.05 / PW), (g, w, h) => {
+      const r = h * 0.48, b = h * 0.035, path = q => { g.beginPath(); g.roundRect(q, q, w - q * 2, h - q * 2, r - q); };
+      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, 'rgba(38,48,84,.78)'); bg.addColorStop(0.5, 'rgba(12,16,34,.72)'); bg.addColorStop(1, 'rgba(24,18,40,.8)'); path(b); g.fillStyle = bg; g.fill();
+      const hi = g.createLinearGradient(0, 0, 0, h * 0.5); hi.addColorStop(0, 'rgba(255,255,255,.22)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); path(b * 2); g.clip(); g.fillStyle = hi; g.beginPath(); g.ellipse(w / 2, 0, w * 0.6, h * 0.42, 0, 0, 7); g.fill(); g.restore();
+      const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#fff0b8'); gold.addColorStop(0.45, '#d99a2e'); gold.addColorStop(0.55, '#8a5510'); gold.addColorStop(1, '#ffd977'); path(b); g.lineWidth = b * 1.8; g.strokeStyle = gold; g.stroke();
+    });
+    this.panel = mesh(rrectGeo(PW, 1.05, 0.5), new THREE.MeshBasicMaterial({ map: trayTex, transparent: true, opacity: 0.4, depthWrite: false }), 0, 0, -0.5, this.root, false);
     this.panel.renderOrder = 0;
+    const socket = canvasTex(256, 256, (g, w) => { const c = w / 2, q = g.createRadialGradient(c, c * 0.8, 6, c, c, c); q.addColorStop(0, 'rgba(0,0,0,.25)'); q.addColorStop(0.72, 'rgba(0,0,0,.62)'); q.addColorStop(0.86, 'rgba(0,0,0,.75)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); const e = g.createLinearGradient(0, 0, 0, w); e.addColorStop(0, '#8a5a14'); e.addColorStop(1, '#ffe39a'); g.strokeStyle = e; g.lineWidth = 9; g.beginPath(); g.arc(c, c, c * 0.9, 0, 7); g.stroke(); });
     this.slots = nums.map((n, i) => {
       const g = group(this.root, (i - (k - 1) / 2) * gap, 0, 0);
-      const ring = mesh(new THREE.RingGeometry(0.4, 0.45, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#9fb8e0').multiplyScalar(0.6), transparent: true, opacity: 0.6, depthWrite: false }), 0, 0, -0.3, g, false);
+      const ring = mesh(new THREE.PlaneGeometry(0.94, 0.94), new THREE.MeshBasicMaterial({ map: socket, transparent: true, opacity: 0.6, depthWrite: false }), 0, 0, -0.42, g, false); ring.renderOrder = 1;
       const b = ball(n, 0.4); g.add(b); b.rotation.y = 0;
-      const glowS = halo('#ffd88a', 2.2, 2.5); glowS.position.z = -0.35; g.add(glowS);
-      const sr = shockRing(fx === 9 ? '#a8e4ff' : '#fff1b8', 3); g.add(sr);
+      const glowS = halo('#ffd88a', 1.7, 0.8); glowS.position.z = -0.35; g.add(glowS);
+      const sr = shockRing(fx === 9 ? '#a8e4ff' : '#ffe08a', 1.6); g.add(sr);
       const sr2 = fx === 6 ? shockRing('#ffe18a', 3) : null; if (sr2) g.add(sr2);
       return { g, ring, b, glowS, sr, sr2 };
     });
@@ -545,7 +593,9 @@ export class Hud {
     this.root.position.y = -halfH + 0.72 - (1 - vis) * 1.6;
     const sc = Math.min(1, (halfH * cam.aspect * 2 - 0.4) / (k * 1.02 + 0.5));
     this.root.scale.setScalar(sc);
-    this.panel.material.opacity = 0.42 * vis;
+    // 格子和托盤在球的後面一點點：依透視補回位移，球才會正好在格子中央
+    const Y = this.root.position.y, q = 0.042; this.slots.forEach((s, i) => s.ring.position.set((i - (k - 1) / 2) * 1.02 * q * sc, Y * q, -0.42)); this.panel.position.y = Y * 0.05;
+    this.panel.material.opacity = 0.95 * vis;
     this.slots.forEach((s, i) => {
       const t0 = this.times[i] + this.delay;
       this.enter(s, i, t, t0, vis);
@@ -576,7 +626,7 @@ export class Hud {
       case 5: { // 彩虹光環：環和光暈跟著彩虹變色
         sc = ease.outBack(u, 2.6); ry = (1 - ease.out(u)) * Math.PI * 4 + sway;
         s.glowS.material.color.setHSL((t * 0.6 + i * 0.15) % 1, 1, 0.6).multiplyScalar(2.2);
-        s.ring.material.color.setHSL((t * 0.6 + i * 0.15 + 0.5) % 1, 1, 0.6); gl = 0.35 + 0.55 * bell(seg(t, t0, t0 + 0.9)); break;
+        s.ring.material.color.setHSL((t * 0.6 + i * 0.15 + 0.5) % 1, 1, 0.75); gl = 0.35 + 0.55 * bell(seg(t, t0, t0 + 0.9)); break;
       }
       case 6: { // 星光爆發：兩道震波＋大火花
         sc = ease.outBack(u, 3.2); ry = (1 - ease.out(u)) * Math.PI * 6 + sway; ringSize = 4; gl = bell(seg(t, t0, t0 + 1.2)) * 1.2; break;
@@ -600,7 +650,7 @@ export class Hud {
     if (fx !== 8) b.scale.setScalar(Math.max(0.001, sc));
     b.position.set(x, y + idle * Math.min(1, u), z);
     b.rotation.set(rx, ry, rz);
-    s.ring.material.opacity = 0.55 * vis * (1 - Math.min(1, u) * 0.6);
+    s.ring.material.opacity = 0.95 * vis;
     s.glowS.material.opacity = gl + 0.12 * Math.min(1, u);
     s.sr.userData.anim(t, ring, ringSize, 0.6);
     if (fx === 6 && s.sr2) s.sr2.userData.anim(t, ring + 0.18, ringSize * 0.7, 0.6);
@@ -614,7 +664,7 @@ export class Showcase {
     this.g = group(parent);
     this.rays = rays(o.color || '#ffe7a0', o.size || 5, 16, o.k ?? 0.9); this.g.add(this.rays);
     this.ring = shockRing(o.ring || '#fff3c4', 3); this.g.add(this.ring);
-    this.halo = halo(o.color || '#ffd77a', (o.size || 5) * 0.5, 1.2); this.g.add(this.halo);
+    this.halo = halo(o.color || '#ffd77a', (o.size || 5) * 0.5, 1.2); this.g.add(this.halo); this.hk = o.hk ?? 1;   // hk：光暈強度（白天、淺色場景調低，免得洗白）
   }
   update(t, t0, t1 = t0 + 1.6, cam = null) {
     const on = t >= t0 && t < t1 + 0.4, u = seg(t, t0, t0 + 0.5), out = seg(t, t1, t1 + 0.4);
@@ -623,7 +673,7 @@ export class Showcase {
     if (cam) this.g.quaternion.copy(cam.quaternion);
     this.rays.rotation.z = t * 0.6; this.rays.scale.setScalar(ease.outBack(u, 2) * (1 - out));
     this.rays.material.opacity = 0.32 * (1 - out);
-    this.halo.material.opacity = (0.06 + bell(seg(t, t0, t0 + 0.6)) * 0.22) * (1 - out);
+    this.halo.material.opacity = (0.06 + bell(seg(t, t0, t0 + 0.6)) * 0.22) * (1 - out) * this.hk;
     this.ring.userData.anim(t, t0, 7, 0.7);
   }
 }

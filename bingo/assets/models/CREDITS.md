@@ -6,11 +6,11 @@
 
 | 檔案 | 模型 | 來源頁面 | 用在哪支動畫 |
 |---|---|---|---|
-| chicken.glb | Chicken（Ultimate Monsters） | https://poly.pizza/m/ineV9pU5VL | 母雞下蛋（小雞、母雞模型沒載到時的備用）、跳水評審 |
-| cat.glb | Cat（Ultimate Monsters） | https://poly.pizza/m/2f54vbV0In | 恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審（貓咪推杯子的橘貓沒載到時的備用） |
+| chicken.glb | Chicken（Ultimate Monsters） | https://poly.pizza/m/ineV9pU5VL | 母雞下蛋、跳水評審（2026-12-24 起改用下方 Grab3D 的鴨子、企鵝；檔案保留備用，不再載入） |
+| cat.glb | Cat（Ultimate Monsters） | https://poly.pizza/m/2f54vbV0In | 恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審（2026-12-24 起改用下方 Grab3D 的虎斑貓；檔案保留備用，不再載入） |
 | bull.glb | Bull（Ultimate Animated Animals） | https://poly.pizza/m/a8PIIYwF7r | 鬥牛場（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
-| dino.glb | Dino（Ultimate Monsters） | https://poly.pizza/m/wuerCFCWNR | 恐龍蛋孵化（寶寶）、跳水評審 |
-| trex.glb | T-Rex（Animated Dinosaurs） | https://poly.pizza/m/UYtneO5FpF | 恐龍蛋孵化（暴龍寶寶；grex 沒載到時的備用） |
+| dino.glb | Dino（Ultimate Monsters） | https://poly.pizza/m/wuerCFCWNR | 恐龍蛋孵化、跳水評審（2026-12-24 起改用下方 Grab3D 的寫實恐龍與動物；檔案保留備用，不再載入） |
+| trex.glb | T-Rex（Animated Dinosaurs） | https://poly.pizza/m/UYtneO5FpF | 恐龍蛋孵化（2026-12-24 起改用下方的 grex.glb；檔案保留備用，不再載入） |
 | cow.glb | Cow | https://poly.pizza/m/5XSc2Fka3F | 外星飛碟（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
 | alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 恐龍蛋孵化、魔術帽（外星飛碟 2026-12-23 起改用下方的灰色外星人，這個檔案當備用） |
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、跳水評審 |
@@ -41,6 +41,13 @@
 其他 5 組動作（Idle、Cite、Pase、Celebrate、Bow）、布幔的 10 根骨頭與 3 組動作（Idle、Shake、Swing）、布幔背面的號碼片與貼圖縮小為本專案自行製作。
 原始檔與製作腳本保存在作者本機素材庫（Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001），不放在公開網站。
 
+## inferno.glb（魔法王國「騎士鬥魔龍」的獄炎魔龍）
+
+以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者於 2026-12-22 以 Meshy Pro 方案產生，
+可商用、可修改、可放在公開網站，不強制標示。骨架由 Meshy 自動產生，下顎骨頭、權重修正、23 組動作與貼圖縮小為本專案自行製作。
+共 21,849 個三角面；因為是近看的大魔王，面數比其他角色多。
+原始檔與製作腳本保存在作者本機素材庫（Creature_InfernoDragon_Rigged_001），不放在公開網站。
+
 ## 動物（Grab3D，CC0 1.0）
 
 下列模型來自 **Grab3D**（https://grab3d.com/ ），授權 **CC0 1.0（公眾領域）**，不需標示作者（仍註明來源）。
@@ -55,6 +62,9 @@
 | kitten.glb | 幼貓 | 3,930 | https://grab3d.com/models/animals/kitten/ | 恐龍蛋孵化、魔術帽 |
 | hamster.glb | 黃金鼠 | 3,986 | https://grab3d.com/models/animals/golden-hamster/ | 恐龍蛋孵化、魔術帽 |
 | redpanda.glb | 小貓熊 | 4,033 | https://grab3d.com/models/animals/red-panda/ | 恐龍蛋孵化、魔術帽 |
+| tabby.glb | 虎斑貓 | 3,943 | https://grab3d.com/models/animals/cat/ | 恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審 |
+| duck.glb | 綠頭鴨 | 3,939 | https://grab3d.com/models/animals/duck/ | 母雞下蛋、恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審 |
+| penguin.glb | 皇帝企鵝 | 3,921 | https://grab3d.com/models/animals/penguin/ | 母雞下蛋、恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審 |
 | clownschool.glb | 小丑魚（簡化版） | 699 | https://grab3d.com/models/animals/clownfish/ | 章魚舉牌（小魚群） |
 | clownfish.glb | 小丑魚（9 根骨頭、3 組動作；和礦車競速的 railway/assets/models/clownfish.glb 是同一個檔案） | 7,500 | https://grab3d.com/models/animals/clownfish/ | 抓娃娃機「海洋機台」、恐龍蛋孵化 |
 
@@ -67,12 +77,12 @@
 
 | 檔案 | 模型 | 來源頁面 | 用在哪支動畫 |
 |---|---|---|---|
-| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍衝刺」、恐龍蛋孵化（媽媽）、恐龍樂園 |
-| spino.glb | Spinosaurus | https://grab3d.com/models/creatures/spinosaurus/ | 恐龍樂園 |
-| stego.glb | Stegosaurus | https://grab3d.com/models/creatures/stegosaurus/ | 恐龍樂園、恐龍蛋孵化（背景） |
-| trice.glb | Triceratops | https://grab3d.com/models/creatures/triceratops/ | 恐龍樂園 |
-| brachio.glb | Brachiosaurus | https://grab3d.com/models/creatures/brachiosaurus/ | 恐龍樂園、恐龍蛋孵化（背景） |
-| raptor.glb | Velociraptor | https://grab3d.com/models/creatures/velociraptor/ | 恐龍樂園 |
+| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍衝刺」、恐龍蛋孵化（媽媽、暴龍寶寶）、貓咪推杯子、恐龍樂園 |
+| spino.glb | Spinosaurus | https://grab3d.com/models/creatures/spinosaurus/ | 恐龍樂園、恐龍蛋孵化（寶寶） |
+| stego.glb | Stegosaurus | https://grab3d.com/models/creatures/stegosaurus/ | 恐龍樂園、恐龍蛋孵化（背景、寶寶） |
+| trice.glb | Triceratops | https://grab3d.com/models/creatures/triceratops/ | 恐龍樂園、恐龍蛋孵化（寶寶）、母雞下蛋（小恐龍） |
+| brachio.glb | Brachiosaurus | https://grab3d.com/models/creatures/brachiosaurus/ | 恐龍樂園、恐龍蛋孵化（背景、寶寶） |
+| raptor.glb | Velociraptor | https://grab3d.com/models/creatures/velociraptor/ | 恐龍樂園、恐龍蛋孵化（寶寶） |
 | ptero.glb | Pterodactyl | https://grab3d.com/models/creatures/pterodactyl/ | 恐龍樂園 |
 | digsite.glb | Dig Site Pit Tile（Cozy Dino Dig & Museum Kit，程序生成，未修改） | https://grab3d.com/models/nature/dig-site-pit-module/ | 恐龍樂園「化石挖掘」 |
 
@@ -126,11 +136,11 @@
 |---|---|---|---|---|
 | reindeer.glb | 馴鹿（11 根骨頭、3 組動作） | 3,938 | https://grab3d.com/models/animals/reindeer/ | 聖誕老人送禮 |
 | parrot.glb | 鸚鵡 | 3,933 | https://grab3d.com/models/animals/parrot/ | 海盜尋寶 |
-| kraken.glb | 克拉肯 | 9,500 | https://grab3d.com/models/creatures/kraken/ | 海盜尋寶 |
+| kraken.glb | 克拉肯 | 9,500 | https://grab3d.com/models/creatures/kraken/ | 海盜尋寶、章魚舉牌 |
 | mimic.glb | 寶箱怪 | 7,988 | https://grab3d.com/models/creatures/mimic-chest/ | 海盜尋寶 |
 | babydragon.glb | 幼龍 | 9,500 | https://grab3d.com/models/creatures/baby-dragon/ | 魔法王國 |
 | witchhouse.glb | 女巫小屋 | 8,998 | https://grab3d.com/models/buildings/witch-cottage/ | 魔法王國 |
-| reddragon.glb | 紅龍（61 根骨頭、4 組動作） | 10,000 | 本專案自製 | 魔法王國 |
+| reddragon.glb | 紅龍（61 根骨頭、4 組動作） | 10,000 | 本專案自製 | 魔法王國（2026-12-24 起改用上方的 inferno.glb；檔案保留備用，不再載入） |
 | townhouse.glb | 半木構街屋 | 1,480 | 本專案自製 | 聖誕老人送禮 |
 | cedar.glb | 雪松 | 3,372 | 本專案自製 | 聖誕老人送禮 |
 | rowboat.glb | 小木船 | 476 | 本專案自製 | 鯨魚噴水 |

@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（六）：聖誕老人送禮
    演出變化：0 精靈工坊（拆禮物開出號碼）、1 雪夜村莊（馴鹿雪橇把禮物投進煙囪）、2 聖誕樹廣場（號碼吊飾逐一點亮） */
-import { THREE } from './bg-3d.js?v=bg18';
+import { THREE } from './bg-3d.js?v=bg19';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, label, halo,
   Particles, Confetti, sky, stars, ground, lights, rays, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg18';
-import { makeActor, plant } from './bg-3d-models.js?v=bg18';
-import { bearGeo, plushMat } from './bg-3d-parts.js?v=bg18';
-import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg18';
+} from './bg-3d-kit.js?v=bg19';
+import { makeActor, plant } from './bg-3d-models.js?v=bg19';
+import { bearGeo, plushMat, moonDisc } from './bg-3d-parts.js?v=bg19';
+import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg19';
 
 const GIFT = [['#d8202a', '#ffe27a'], ['#1f8a4c', '#ff5a5a'], ['#2a5ad8', '#ffffff'], ['#8a3ac8', '#ffd34d'], ['#f0a01e', '#d8202a']];
 /* 禮物盒：底在 y=0，lid 是蓋子（含蝴蝶結） */
@@ -161,8 +161,8 @@ function village(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'village'), last = times[k - 1], S = new THREE.Scene();
   sky(S, { top: '#04082a', mid: '#13225a', bot: '#4a5a98', sun: [0, -0.3, -1], sunCol: '#000000' }); stars(S, 1500, R, { minY: 0.08 }); S.fog = new THREE.Fog('#26346e', 26, 90);
   lights(S, { key: '#c4d4ff', keyI: 1.25, keyPos: [-6, 11, 8], rim: '#8aa8ff', rimI: 1.0, hemiSky: '#6a80d0', hemiGround: '#c8d4f0', hemiI: 0.62, size: 11 }); S.userData.envI = 0.35;
-  ground(S, '#e6eeff', { rough: 0.95, r: 120 });
-  const MX = -1.5, MY = 17, moon = mesh(sphere(3.6, 40, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4d0').multiplyScalar(1.25), fog: false }), MX, MY, -34, S, false), mh = halo('#cfdcff', 22, 0.7); mh.position.set(MX, MY, -34.5); mh.material.fog = false; S.add(mh);
+  ground(S, '#b8c6e8', { rough: 0.95, r: 120 });
+  const MX = -1.5, MY = 17, moon = moonDisc(S, MX, MY, -34, 4.2, { k: 1.1, hs: 5.2, hk: 0.4 });
   const gap = Math.min(3.6, 15 / k), slotX = i => (i - (k - 1) / 2) * gap, CH = 3.4;
   const homes = nums.map((n, i) => { const h = house(S, slotX(i), 0), q = secretBall(n, 0.42, '#ffe7a0'), g = gift(0.42, i), L = new THREE.PointLight('#ffc070', 1.4, 5, 1.6); S.add(q, g.g); L.position.set(slotX(i) - 0.55, 1.1, 3.1); S.add(L); return { ...h, q, box: g.g, L, x: slotX(i), T0: times[i] }; });
   for (const s of [-1, 1]) { house(S, s * (slotX(k - 1) + 3.7), -1.4, -s * 0.25); house(S, s * (slotX(k - 1) + 7.2), -4, -s * 0.35); } for (let i = 0; i < 5; i++) house(S, -8 + i * 4.2, -8.5 - (i % 2) * 2);
@@ -190,7 +190,7 @@ function village(X) {
   shot(keys, 0, 2.1, [x0 - 6.5, 1.5, 11.5], [x0 - 3.5, 5.0, 0], [x0 - 3.4, 2.6, 10.5], [x0 - 1.8, 4.7, 0], 44, 44, 'out');
   if (f0 - 2.1 > 0.6) shot(keys, 2.1, f0, [fx - 0.6, 1.5, 8.4], [fx - 0.6, 2.4, 0], [fx - 1.2, 1.8, 9.2], [x0, 4.4, 0], 42, 42);
   homes.forEach((o, i) => { const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : f; shot(keys, T0 - L, T0 - 0.12, [o.x - 2.4, 4.6, 7.4], [o.x - 0.2, 4.9, 0], [o.x + 0.6, 4.6, 6.2], [o.x + 0.1, 3.85, 0], 44, 42); shot(keys, T0 - 0.12, nx, [o.x + 0.35, 4.55, 4.7], [o.x, 3.8, 0], [o.x - 0.5, 4.75, 5.8], [o.x, 3.9, 0], 42, 42, 'out'); });
-  shot(keys, f, dur + 0.5, [-0.4, 2.2, 13.2], [-0.8, 8.2, -20], [0.4, 1.9, 14.2], [-0.6, 8.0, -20], 48, 48, 'lin');
+  shot(keys, f, dur + 0.5, [-0.4, 2.4, 10.6], [-0.7, 8.4, -20], [0.4, 2.1, 11.8], [-0.6, 8.2, -20], 54, 54, 'lin');
   const { rig, cuts } = rigOf(keys);
   const pK = [[0, 'Wave'], [2.0, 'LookUp'], ...times.flatMap(T0 => [[T0 - 0.1, 'Cheer'], [T0 + 1.2, 'LookUp']]).filter(q => q[0] < f), [f, 'Wave']], pS = [[0, 'SitWave'], [2.4, 'Sit'], [f, 'SitWave']];
   return { scene: S, camera: cam, update(t, H) {
@@ -202,10 +202,10 @@ function village(X) {
       o.box.visible = t > T0 - 0.97 && t < T0 - 0.33; o.box.position.set(lerp(o.x - 0.1, o.x, d), lerp(FY + 0.35, CH - 0.35, ease.in(d)), 0); o.box.rotation.set(d * 4, d * 5, d * 2); o.box.scale.setScalar(lerp(1, 0.62, seg(d, 0.6, 1)));
       const wob = bell(seg(t, T0 - 0.34, T0 + 0.12)); o.h.scale.set(1 + 0.045 * wob * Math.sin(t * 40), 1 + 0.05 * wob, 1); o.h.rotation.z = 0.018 * wob * Math.sin(t * 36); o.gl.material.color.setRGB(1, 0.8, 0.4).multiplyScalar(1.2 + 4 * glowK * (1 - 0.7 * seg(t, T0 + 0.6, T0 + 1.6)));
       o.L.intensity = 1.4 + 9 * glowK * (1 - 0.6 * seg(t, T0 + 0.6, T0 + 1.6));
-      o.q.visible = t >= T0 - 0.02; o.q.userData.show(t >= T0 - 0.02, 0.12 + 0.35 * bell(seg(t, T0, T0 + 0.9)), settleSpin(t, T0)); o.q.position.set(o.x, CH + lerp(-0.2, 0.82, up) + 0.05 * Math.sin(t * 1.9 + i), 0); o.q.scale.setScalar(Math.max(0.01, 0.4 + 0.6 * up));
+      o.q.visible = t >= T0 - 0.02; o.q.userData.show(t >= T0 - 0.02, 0.12 + 0.35 * bell(seg(t, T0, T0 + 0.9)), settleSpin(t, T0)); o.q.scale.setScalar(1); o.q.position.set(o.x, CH + lerp(-0.2, 0.82, up) + 0.05 * Math.sin(t * 1.9 + i), 0); o.q.scale.setScalar(Math.max(0.01, 0.4 + 0.6 * up) * (1 + 0.35 * smooth(seg(t, f, f + 0.5))));
     });
-    const mu = popUp(t, f + 0.45, 0.5, 1.8); mx.visible = t > f + 0.45; mx.position.set(0, 5.9, -3); mx.scale.setScalar(Math.max(0.01, mu)); mx.quaternion.copy(cam.quaternion);
-    dust.update(t); puff.update(t); snow.update(t); const cf = cutFx(t, cuts); return { flash: cf.flash, zoom: cf.zoom, bloom: 1.15, exposure: 1.05, vignette: 0.55, sat: 1.1, tint: [0.97, 1.0, 1.05] };
+    const mu = popUp(t, f + 0.45, 0.5, 1.8); mx.visible = t > f + 0.45; mx.position.set(0, 9.15, -3); mx.scale.setScalar(Math.max(0.01, mu)); mx.quaternion.copy(cam.quaternion);
+    dust.update(t); puff.update(t); snow.update(t); const cf = cutFx(t, cuts); return { flash: cf.flash, zoom: cf.zoom, bloom: 0.95, exposure: 1.0, vignette: 0.5, sat: 1.12, dof: t > f ? 0.2 : 0.85, tint: [0.97, 1.0, 1.05] };
   } };
 }
 
@@ -228,19 +228,19 @@ function plaza(X) {
   const SA = cast('santa', { height: 1.98 }, { suit: '#c4161f', pants: '#c4161f', hair: '#ffffff' }).at(-2.75, 0.02, 1.7, 0.5), E1 = cast('elf', { height: 1.3 }, { suit: '#1f8a4c' }).at(2.55, 0.02, 1.8, -0.4), E2 = cast('elfgirl', { height: 1.3 }, { suit: '#d8202a' }).at(3.55, 0.02, 1.25, -0.6), KID = cast('snowkid', { height: 1.12 }, { suit: '#2a7ad8' }).at(4.35, 0.02, 2.2, -0.9); [SA, E1, E2, KID].forEach(c => S.add(c.root));
   const spk = new Particles(3000, { shape: 'star', gravity: [0, -0.9, 0], drag: 1.1 }), conf = new Confetti(420), HAND = V3(-2.35, 1.7, 2.2);
   orn.forEach(o => { for (let j = 0; j < 130; j++) { const u = j / 130, a = u * 20, v = V3(0, 0, 0).lerpVectors(HAND, o.p, u); v.y += Math.sin(u * Math.PI) * 0.7; spk.add([v.x + Math.cos(a) * 0.12, v.y + Math.sin(a) * 0.12, v.z + 0.1], [R.range(-0.2, 0.2), R.range(-0.2, 0.2), 0.1], o.T0 - 0.62 + u * 0.58, R.range(0.35, 0.8), R.range(0.05, 0.11), R.pick(['#fff1b0', '#ffd34d', '#ffffff']), 3); } spk.burst({ t: o.T0, n: 150, at: o.p.toArray(), r: 0.2, speed: [1.4, 4], life: [0.6, 1.3], size: [0.05, 0.12], colors: ['#fff6c8', '#ffd34d', '#ff8a8a', '#8ad8ff'], k: 3, R }); });
-  const f = last + 0.6; spk.burst({ t: f + 0.15, n: 420, at: [0, TH + 0.3, TZ], r: 0.3, speed: [2, 7], life: [0.9, 1.9], size: [0.07, 0.16], colors: ['#fff6c8', '#ffd34d', '#ffffff'], k: 3, R }); for (const x of [-4, 4]) conf.burst({ t: f + 0.1, n: 200, at: [x, 0.6, 2], dir: [-x * 0.08, 1, 0], cone: 0.45, speed: [6, 10], R }); spk.done(); conf.done(); S.add(spk.points, conf.mesh);
+  const f = last + 0.6; spk.burst({ t: f + 0.15, n: 260, at: [0, TH + 0.3, TZ], r: 0.3, speed: [2, 7], life: [0.9, 1.9], size: [0.07, 0.16], colors: ['#fff6c8', '#ffd34d', '#ffffff'], k: 3, R }); for (const x of [-4, 4]) conf.burst({ t: f + 0.1, n: 200, at: [x, 0.6, 2], dir: [-x * 0.08, 1, 0], cone: 0.45, speed: [6, 10], R }); spk.done(); conf.done(); S.add(spk.points, conf.mesh);
   const snow = snowfall(S, R, dur, 800, [11, 11, -9, 7]), mx = label('聖誕快樂！', { w: 1024, h: 280, fg: '#fff6d8', stroke: '#b3121c', sw: 26, glow: '#ffcf6a', font: ZH_FONT, size: 190, width: 4.4, emit: 1.35 }); S.add(mx);
   const cam = cam0(), keys = [], L = lead(times, k, 1.35), f0 = times[0] - L;
   shot(keys, 0, 2.1, [5.8, 1.1, 10.5], [0, 4.6, -1], [2.6, 1.6, 9.8], [0, 3.6, -1], 46, 44, 'out'); if (f0 - 2.1 > 0.6) shot(keys, 2.1, f0, [2.0, 1.4, 5.6], [3.2, 1.0, 1.6], [0.2, 1.7, 7.2], [0.4, 2.2, 0], 42, 42);
   orn.forEach((o, i) => { const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : f; shot(keys, T0 - L, T0 - 0.5, [-0.6, 1.7, 5.9], [-2.0, 1.75, 1.2], [0.2, 2.2, 6.6], [o.p.x * 0.5 - 0.6, 2.4, 0], 42, 42); keys.push({ t: T0 - 0.02, p: [o.p.x * 0.8, o.y - 0.1, 5.2], l: [o.p.x, o.y, 0.6], fov: 40, e: 'inOut' }); keys.push({ t: Math.max(T0 + 0.3, nx), p: [o.o.x * 0.8, o.y + 0.15, 4.9], l: [o.o.x * 0.85, o.y, 0.6], fov: 40, e: 'out' }); });
-  shot(keys, f, dur + 0.5, [0, 1.5, 9.6], [0, 3.7, -1], [0, 1.9, 11.4], [0, 4.1, -1], 48, 50, 'out');
+  shot(keys, f, dur + 0.5, [0, 1.6, 9.4], [0, 3.6, -1], [0, 2.0, 10.8], [0, 3.95, -1], 50, 52, 'out');
   const { rig, cuts } = rigOf(keys), jo = (i, a) => [[0, a], [2.0, i], ...times.flatMap(T0 => [[T0, 'Cheer'], [T0 + 1.5, i]]).filter(q => q[0] < f), [f, 'Cheer']], pS = [[0, 'Wave'], [2.0, 'Idle'], ...times.flatMap(T0 => [[T0 - 1.15, 'Present', false], [T0 + 0.6, 'Laugh'], [T0 + 1.7, 'Idle']]).filter(q => q[0] < f), [f, 'Laugh'], [f + 1.0, 'Wave']], p1 = jo('Dance', 'Wave'), p2 = jo('Clap', 'Dance'), p3 = jo('LookUp', 'Wave');
   return { scene: S, camera: cam, update(t, H) {
     rig(cam, t, { shake: H.shake * 0.5, hand: 0.028 }); const all = smooth(seg(t, f, f + 0.5));
     SA.act(t, pS); E1.act(t, p1); E2.act(t + 0.1, p2); KID.act(t, p3); SA.root.rotation.y = 0.5 + 0.5 * peak(t, times, -1.2, 0.3); lamps(t, Math.max(all, 0.6 * peak(t, times, -0.05, 0.6)));
     orn.forEach((o, i) => { const T0 = o.T0, on = t >= T0, u = ease.outBack(seg(t, T0, T0 + 0.6), 1.6); o.q.userData.show(on, on ? 0.14 + 0.4 * bell(seg(t, T0, T0 + 0.9)) : 0, o.a * 0.7 + settleSpin(t, T0, 1)); o.q.position.lerpVectors(o.p, o.o, u); o.q.position.y += on ? 0.03 * Math.sin(t * 1.9 + i) : 0; o.q.rotation.z = on ? 0 : 0.09 * Math.sin(t * 2.2 + i) + 0.2 * Math.sin(t * 30) * bell(seg(t, T0 - 0.4, T0)); o.q.scale.setScalar(1 + 0.32 * u); o.ring.position.copy(o.o); o.ring.quaternion.copy(cam.quaternion); o.ring.userData.anim(t, T0, 3.2, 0.6); });
-    starM.color.setRGB(1, 0.83, 0.36).multiplyScalar(0.8 + 2.6 * all); star.scale.setScalar(1 + 0.35 * bell(seg(t, f, f + 0.6))); star.rotation.y = 0.5 * Math.sin(t * 0.8); sr.visible = all > 0; sr.quaternion.copy(cam.quaternion); sr.rotateZ(t * 0.5); sr.material.opacity = 0.5 * all; sh.material.opacity = 0.12 + 0.4 * all;
-    const mu = popUp(t, f + 0.5, 0.45, 2); mx.visible = t > f + 0.5; mx.position.set(0, 5.6, 1.4); mx.scale.setScalar(Math.max(0.01, mu)); mx.quaternion.copy(cam.quaternion);
+    starM.color.setRGB(1, 0.83, 0.36).multiplyScalar(0.8 + 2.6 * all); star.scale.setScalar(1 + 0.35 * bell(seg(t, f, f + 0.6))); star.rotation.y = 0.5 * Math.sin(t * 0.8); sr.visible = all > 0; sr.quaternion.copy(cam.quaternion); sr.rotateZ(t * 0.5); sr.material.opacity = 0.3 * all; sh.material.opacity = 0.1 + 0.16 * all;
+    const mu = popUp(t, f + 0.5, 0.45, 2); mx.visible = t > f + 0.5; mx.position.set(0, 5.05, 1.9); mx.scale.setScalar(Math.max(0.01, mu)); mx.quaternion.copy(cam.quaternion);
     spk.update(t); conf.update(t); snow.update(t); const cf = cutFx(t, cuts); return { flash: cf.flash, zoom: cf.zoom, bloom: 1.1, exposure: 1.05, vignette: 0.5, sat: 1.14 };
   } };
 }

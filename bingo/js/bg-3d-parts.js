@@ -1,9 +1,9 @@
 /* 賓果連線 — 3D 開獎動畫的精細零件（全部用程式產生，不是素材庫的模型）
    人物（有五官、頭髮、手指、鞋子）、看台觀眾、棕櫚樹、蕨類與草叢、平滑的觸手、燈籠、穀倉、絨毛小熊。
    大量複製的東西（觀眾、蕨類、小熊）都合併成一個網格再用 InstancedMesh 畫，數量多也只有一兩次繪製。 */
-import { THREE } from './bg-3d.js?v=bg18';
+import { THREE } from './bg-3d.js?v=bg19';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { lerp, mat, metal, glow, halo, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, eyes } from './bg-3d-kit.js?v=bg18';
+import { lerp, rng, mat, metal, glow, halo, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, eyes } from './bg-3d-kit.js?v=bg19';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -251,4 +251,40 @@ export function volcanoCone(parent, r, h, c) {
   const m = mesh(geo, tinted({ r: 1, cc: 0 }), 0, h / 2, 0, parent);
   [1.25, 1.75, 2.15].forEach((a, j) => { const T = new Tube(22, 8).update((u, v) => { const w = Math.max(0, 1 - u * (0.42 + j * 0.12)), R0 = lerp(r, c, Math.pow(w, 0.62)); const q = a + 0.09 * Math.sin(u * 7 + j * 2); v.set(Math.cos(q) * R0 * 1.0, w * h, Math.sin(q) * R0 * 1.0); }, u => lerp(0.55, 0.18, u) * r / 17, V3(0, 0, 1)); mesh(T.geometry, glow('#ff5a1a', 2.2), 0, 0, 0, parent, false); });
   return m;
+}
+
+/* 遊樂場背景：兩排會發光的電玩機台、霓虹燈管與地板倒影（在鏡頭散景裡，模型簡單、每種零件只畫一次） */
+export function arcade(S, cols, main, o = {}) {
+  const pos = []; for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const x = (i - 4) * 1.7 + (r ? 0.85 : 0), z = (o.z ?? -3.6) - r * 2.6; if (r || Math.abs(x) > 1.2) pos.push([x, z]); }
+  const im = (g, m, f) => { const q = new THREE.InstancedMesh(g, m, pos.length), M = new THREE.Matrix4(); pos.forEach((p, i) => { q.setMatrixAt(i, M.makeTranslation(p[0], 0, p[1])); if (f) q.setColorAt(i, new THREE.Color(cols[(i * 3 + 1) % cols.length]).multiplyScalar(f)); }); S.add(q); return q; };
+  im(rbox(1.15, 2.1, 0.9, 0.08).translate(0, 1.05, 0), mat('#ffffff', { r: 0.35, cc: 0.8 }), 0.55); im(rbox(1.2, 0.4, 0.5, 0.1).translate(0, 2.3, 0.15), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 1.5); im(rbox(1.1, 0.12, 0.4, 0.04).translate(0, 1.0, 0.55), mat('#20222c', { r: 0.4 }));
+  const scr = canvasTex(256, 256, (g, w) => { const q = g.createLinearGradient(0, 0, 0, w); q.addColorStop(0, '#1a2a8a'); q.addColorStop(1, '#c83a9a'); g.fillStyle = q; g.fillRect(0, 0, w, w); g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) g.fillRect((i * 67) % 256, (i * 97) % 256, 4, 4); g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(80, 150, 34, 0.6, 5.7); g.lineTo(80, 150); g.fill(); g.fillStyle = '#7af0ff'; for (let i = 0; i < 4; i++) g.fillRect(130 + i * 30, 142, 14, 14); g.fillStyle = '#5aff9a'; g.fillRect(20, 210, 216, 14); });
+  im(new THREE.PlaneGeometry(0.95, 0.85).translate(0, 1.58, 0.47), new THREE.MeshBasicMaterial({ map: scr }), 1.7);
+  for (let i = 0; i < 3; i++) { const c = [main, cols[1 % cols.length], cols[2 % cols.length]][i], y = 3.3 + i * 0.32, t = mesh(cyl(0.035, 0.035, 15, 8), glow(c, 2.2), 0, y, (o.z ?? -3.6) - 3.6, S, false); t.rotation.z = Math.PI / 2; }
+  for (let i = 0; i < 16; i++) { const h = halo(cols[i % cols.length], 0.7 + (i % 4) * 0.25, 0.9); h.position.set(((i * 5) % 16 - 7.5) * 0.9, 2.9 + (i * 7 % 5) * 0.5, (o.z ?? -3.6) - 1 - i % 3); S.add(h); }
+}
+
+/* ---------- 月亮：有月海與隕石坑的圓盤，外面一圈柔光 ---------- */
+export function moonDisc(S, x, y, z, r, o = {}) {
+  const t = canvasTex(512, 512, (g, w) => {
+    const c = w / 2, q = g.createRadialGradient(c * 0.82, c * 0.8, c * 0.1, c, c, c); q.addColorStop(0, '#ffffff'); q.addColorStop(0.75, '#f0ead8'); q.addColorStop(1, '#c8c0b0'); g.clearRect(0, 0, w, w); g.beginPath(); g.arc(c, c, c - 3, 0, 7); g.clip(); g.fillStyle = q; g.fillRect(0, 0, w, w);
+    for (const [px, py, pr] of [[180, 170, 74], [250, 130, 52], [330, 190, 62], [160, 280, 56], [230, 250, 40], [350, 300, 34], [110, 210, 34]]) { const m = g.createRadialGradient(px, py, 0, px, py, pr); m.addColorStop(0, 'rgba(120,124,140,.55)'); m.addColorStop(0.7, 'rgba(130,132,146,.38)'); m.addColorStop(1, 'rgba(130,132,146,0)'); g.fillStyle = m; g.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+    for (let i = 0; i < 34; i++) { const a = i * 2.4, d = c * 0.9 * Math.sqrt((i + 0.5) / 34), px = c + Math.cos(a) * d, py = c + Math.sin(a) * d, pr = 5 + (i * 7) % 15; g.fillStyle = 'rgba(110,112,126,.28)'; g.beginPath(); g.arc(px, py, pr, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, pr, 2.4, 5.2); g.stroke(); }
+  });
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: new THREE.Color(o.color || '#fff6e0').multiplyScalar(o.k ?? 1.25), fog: false, depthWrite: false })); m.scale.setScalar(r * 2); m.position.set(x, y, z); m.renderOrder = -7; S.add(m);
+  const h = halo(o.halo || '#bcd0ff', r * (o.hs || 6), o.hk ?? 0.42); h.position.set(x, y, z - 0.5); h.material.fog = false; h.renderOrder = -8; S.add(h); return { m, h };
+}
+/* ---------- 串燈：兩點之間垂下來的電線＋燈泡 ---------- */
+export function bulbString(S, a, b, sag, n, cols, k = 2.4) {
+  const at = u => V3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u), T = new Tube(24, 5).update((u, v) => v.copy(at(u)), () => 0.009); mesh(T.geometry, mat('#1c1a18', { r: 0.8 }), 0, 0, 0, S, false);
+  return Array.from({ length: n }, (_, i) => { const p = at((i + 0.5) / n); mesh(cyl(0.018, 0.018, 0.05, 8), mat('#2a2622', { r: 0.6 }), p.x, p.y - 0.03, p.z, S, false); const m = mesh(sphere(0.042, 14, 10), glow(cols[i % cols.length], k), p.x, p.y - 0.085, p.z, S, false); m.scale.y = 1.2; return m; });
+}
+
+/* 天然岩石：把球面用幾個隨機平面削平＋細微起伏，上亮下暗；s＝大約半徑，seed 不同形狀就不同 */
+export function boulder(parent, x, y, z, s, color = '#8a8478', seed = 1) {
+  const R = rng('rock' + seed), g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, v = new THREE.Vector3(), cut = Array.from({ length: 13 }, () => { const n = new THREE.Vector3(R.range(-1, 1), R.range(-0.6, 1), R.range(-1, 1)).normalize(); return [n, R.range(0.62, 0.86)]; }), c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [n, d] of cut) { const q = v.dot(n); if (q > d) v.addScaledVector(n, d - q); } v.multiplyScalar(1 + 0.018 * Math.sin(v.x * 17 + seed) * Math.sin(v.y * 19) + 0.014 * Math.sin(v.z * 31 + v.x * 11)); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < p.count; i++) { const k = 0.62 + 0.3 * Math.max(0, N.getY(i)) + 0.12 * p.getY(i) + 0.05 * Math.sin(p.getX(i) * 23 + p.getZ(i) * 17); c[i * 3] = k * 1.04; c[i * 3 + 1] = k; c[i * 3 + 2] = k * 0.95; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const M = mat(color, { r: 0.95 }); M.vertexColors = true;
+  const m = mesh(g, M, x, y, z, parent); m.scale.set(s * R.range(1.05, 1.35), s * R.range(0.7, 0.95), s * R.range(0.95, 1.2)); m.rotation.y = R.range(0, 6.28); return m;
 }
