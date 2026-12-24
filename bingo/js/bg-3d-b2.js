@@ -2,11 +2,11 @@
    同一間廚房、同一排馬克杯，三隻搗蛋鬼各有各的壞法：
    0 虎斑貓（看著你，慢慢把杯子撥下桌）、1 山羊（倒退、刨地、衝刺一頭撞飛）、2 小暴龍（咬住桌巾一扯，杯子全飛上天再接連摔破）
    模型沒載到時，改用 bg-3d-a3.js 原本的推杯子（cat）。 */
-import { THREE } from './bg-3d.js?v=bg20';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg20';
-import { hasModel } from './bg-3d-models.js?v=bg20';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg20';
-import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg21';
+import { hasModel } from './bg-3d-models.js?v=bg21';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg21';
+import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg21';
 
 const PI = Math.PI, WHO = ['tabbycat', 'goat', 'grex'], MUG = ['#ff6a6a', '#4aa8ff', '#ffd04a', '#6ad08a', '#b48aff'];
 /* 杯子、碎片、咖啡、號碼球：at＝摔破的位置 [x, y, z]（y＝地面或檯面高度）；摔破時間 T0-0.1 */
@@ -23,8 +23,8 @@ function mugs(S, X, R, xs, at) {
     list.forEach(m => { const on = t >= m.T0 - 0.01, a = t - m.T0; m.b.visible = m.h.visible = on; if (!on) return; const y = m.at[1] + rest * ease.outBack(seg(a, 0, 0.42), 2.6) + 0.03 * Math.sin(a * 2.4) * seg(a, 0.4, 0.8); m.b.position.set(m.at[0], y, m.at[2]); m.b.rotation.y = settleSpin(t, m.T0); m.b.scale.setScalar(Math.min(1, 0.4 + a * 6)); m.h.position.set(m.at[0], y, m.at[2] - 0.12); m.h.material.opacity = 0.2 + 0.6 * (1 - seg(a, 0, 0.6)); });
   } };
 }
-const say = (S, text, bd, fg, w = 0.8) => { const s = label(text, { w: 512, h: 256, bg: '#ffffff', border: bd, bw: 14, radius: 120, fg, font: ZH_FONT, size: 150, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };
-const look = (cf, slow = 0) => ({ flash: cf.flash, zoom: cf.zoom, bloom: 0.6, exposure: 1.0, vignette: 0.5 + 0.35 * slow, sat: 1.05 + 0.1 * slow, ca: 0.004 * slow });
+export const say = (S, text, bd, fg, w = 0.8) => { const s = label(text, { w: 512, h: 256, bg: '#ffffff', border: bd, bw: 14, radius: 120, fg, font: ZH_FONT, size: 150, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };
+export const look = (cf, slow = 0) => ({ flash: cf.flash, zoom: cf.zoom, bloom: 0.6, exposure: 1.0, vignette: 0.5 + 0.35 * slow, sat: 1.05 + 0.1 * slow, ca: 0.004 * slow });
 
 /* ======================================================================
    0. 虎斑貓：沿著檯面走到杯子後面 → 轉過來盯著你看 → 伸出前腳試探兩下，撥下去 → 探頭看它摔破

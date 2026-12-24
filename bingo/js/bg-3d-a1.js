@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT, clouds, yawTo
-} from './bg-3d-kit.js?v=bg20';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg20';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg20';
+} from './bg-3d-kit.js?v=bg21';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg21';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg21';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -619,7 +619,7 @@ function bull(X) {
 /* ======================================================================
    4. 母雞下蛋：用力 → 噗！蛋滾出來 → 裂縫透光 → 蛋殼彈開、號碼球升起 → 最後母雞累到昏倒
    ====================================================================== */
-function makeHen() {
+export function makeHen() {
   // 主角母雞：自製的 Meshy 母雞（綁好骨架）；沒載到用程式產生的
   const A = makeActor('hen', { height: 1.6, yaw: Math.PI / 2 }) ;
   if (A) {
@@ -659,9 +659,8 @@ function eggRim() {
   return g;
 }
 function interpR(pts, y) { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= y) { const a = pts[i - 1], b = pts[i]; return lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1])); } return 0.3; }
-/* 演出變化：0 農場母雞、1 金蛋母雞（下的是金蛋，裂開噴金光）、2 驚喜動物蛋（每顆蛋裡除了號碼球還蹦出不一樣的動物：小鴨、小企鵝、小三角龍，最後把母雞嚇昏） */
-function hen(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'hen'), last = times[k - 1], V = X.v;
+/* 白天的農場：穀倉、圍欄、蘋果樹、向日葵、南瓜、乾草捲、草叢。三種演出共用（bg-3d-b8.js） */
+export function farmStage(R) {
   const S = new THREE.Scene();
   sky(S, { top: '#5aa8ff', mid: '#bfe3ff', bot: '#fff1d0', sun: [0.6, 0.35, -0.6], sunCol: '#fff4d0' });
   S.fog = new THREE.Fog('#cfe6f5', 18, 60);
@@ -674,7 +673,6 @@ function hen(X) {
   makeBarn(S, -4.5, -7, { d: 3 });
   for (let i = 0; i < 14; i++) { const x = -7 + i * 1.1; mesh(rbox(0.12, 1.0, 0.12, 0.03), mat('#e8d9b8', { r: 0.8 }), x, 0.5, -3.2, S); }
   for (const y of [0.4, 0.8]) mesh(rbox(15.4, 0.1, 0.06, 0.02), mat('#e8d9b8', { r: 0.8 }), 0.15, y, -3.2, S);
-  const hay = mat('#e9c35a', { r: 0.95 });
   // 圍欄後面的蘋果樹與向日葵、菜園的南瓜
   for (const [x, z, h, ry] of [[1.6, -7.4, 4.0, 0.4], [8.2, -6.6, 4.4, 2.1], [-9.2, -5.6, 4.2, 4.0]]) plant(S, 'appletree', h, x, 0, z, ry);
   for (let i = 0; i < 9; i++) plant(S, 'sunflower', 1.75 + 0.18 * (i % 3), [-2.2, -1.5, -0.7, 0.1, 0.9, 1.7, 2.5, 7.0, 7.8][i], 0, -3.75 - 0.25 * (i % 2), 0.25 * Math.sin(i * 2.4));
@@ -683,10 +681,16 @@ function hen(X) {
   const tuft = new THREE.InstancedMesh(grassGeo(['#5fae42', '#7cc654', '#4c9a38']), leafMat(), 260), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(); tuft.receiveShadow = true;
   for (let i = 0; i < 260; i++) { let x = R.range(-9, 9), z = R.range(-6, 2.6); if (Math.hypot(x, z + 0.6) < 1.9 || (z > 0.2 && Math.abs(x) < 3.4)) { x += Math.sign(x || 1) * 4; } const s = R.range(0.22, 0.42); tuft.setMatrixAt(i, tm.compose(V3(x, 0, z), tq.setFromEuler(te.set(0, R() * TAU, 0)), V3(s, s, s))); }
   S.add(tuft);
+  return S;
+}
+/* 演出變化：0 農場母雞、1 金蛋母雞（下的是金蛋，裂開噴金光）、2 驚喜動物蛋（每顆蛋裡除了號碼球還蹦出不一樣的動物：小鴨、小企鵝、小三角龍，最後把母雞嚇昏） */
+function hen(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'hen'), last = times[k - 1], V = X.v;
+  const S = farmStage(R), hay = mat('#e9c35a', { r: 0.95 }), m4 = new THREE.Matrix4();
   // 巢
   const nest = group(S, 0, 0, -0.6);
   makeNest(nest, 0, 0.25, 0, 0.95, 0.32, [1, 1, 1]);
-  const straw = new THREE.InstancedMesh(cyl(0.015, 0.015, 0.7, 4), hay, 160), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const straw = new THREE.InstancedMesh(cyl(0.015, 0.015, 0.7, 4), hay, 160), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 0.7 + R() * 0.55; e.set(R() * 3, R() * 3, R() * 3); straw.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0.2 + R() * 0.35, Math.sin(a) * r), q.setFromEuler(e), V3(1, 1, 1))); }
   nest.add(straw);
   const Hn = makeHen(); nest.add(Hn.h); Hn.h.position.set(0, 0.15, 0); Hn.h.rotation.y = -Math.PI / 2 + 0.25;

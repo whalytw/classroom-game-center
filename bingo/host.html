@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜教師大螢幕</title>
-<link rel="stylesheet" href="css/bg-host.css?v=bg20">
-<link rel="stylesheet" href="css/bg-show.css?v=bg20">
+<link rel="stylesheet" href="css/bg-host.css?v=bg21">
+<link rel="stylesheet" href="css/bg-show.css?v=bg21">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bh">
@@ -107,7 +107,7 @@
   </div>
   <footer class="bv-tools">
     <div id="wqColors" class="bv-colors"></div>
-    <label class="bv-size"><span id="wqDot" class="bv-dot"></span><input id="wqWidth" type="range" min="2" max="36" value="6"></label>
+    <label class="bv-size"><span id="wqDot" class="bv-dot"></span><input id="wqWidth" type="range" min="2" max="36" step=".5" value="6" aria-label="畫筆粗細"></label>
     <button id="wqEraser" class="bh-btn" type="button">橡皮擦</button>
     <button id="wqUndo" class="bh-btn" type="button">↶ 復原</button>
     <button id="wqRedo" class="bh-btn" type="button">↷ 重作</button>
@@ -118,6 +118,6 @@
   </footer>
 </section>
 
-<script type="module" src="js/bg-host.js?v=bg20"></script>
+<script type="module" src="js/bg-host.js?v=bg21"></script>
 </body>
 </html>

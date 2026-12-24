@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg20';
-import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg20';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg20';
-import { human } from './bg-3d-parts.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
+import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg21';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg21';
+import { human } from './bg-3d-parts.js?v=bg21';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -149,3 +149,16 @@ export function soles(A) {
   A.root.updateMatrixWorld(true); const pts = F.map(b => { rel(b); const p = v.setFromMatrixPosition(M).clone(), i = M.clone().invert(); return [-0.06, 0.16].map(z => new THREE.Vector3(p.x, 0, p.z + z).applyMatrix4(i)); });
   return () => { if (!F.length) return 0; A.root.updateMatrixWorld(true); let y = 9; F.forEach((b, i) => { rel(b); for (const q of pts[i]) y = Math.min(y, v.copy(q).applyMatrix4(M).y); }); return y; };
 }
+/* 頭頂在哪裡（相對人物／動物的根節點）：取最高 5% 的頂點平均。頭上要頂球、戴帽子時用；站姿量一次就好 */
+export function crown(A) {
+  const inv = new THREE.Matrix4(), v = new THREE.Vector3(), P = []; A.root.updateMatrixWorld(true); inv.copy(A.root.matrixWorld).invert();
+  A.model.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 2500)); for (let i = 0; i < p.count; i += st) { v.fromBufferAttribute(p, i); if (m.isSkinnedMesh) m.applyBoneTransform(i, v); P.push(v.applyMatrix4(m.matrixWorld).applyMatrix4(inv).clone()); } });
+  let hi = -9, lo = 9; for (const q of P) { hi = Math.max(hi, q.y); lo = Math.min(lo, q.y); } const o = new THREE.Vector3(); let n = 0; for (const q of P) if (q.y > hi - (hi - lo) * 0.05) { o.add(q); n++; } o.multiplyScalar(1 / n); o.y = hi; return o;
+}
+/* 把帽子之類的東西戴在沒有骨架的小動物頭上：掛在會跟著蹦跳、壓扁的那一層；dy＝往下壓多少 */
+export function wear(A, obj, dy = 0, s = 1) {
+  const c = crown(A), h = A.model.parent, k = new THREE.Vector3(); A.root.localToWorld(c); h.worldToLocal(c); const g = new THREE.Group(); g.position.copy(c); h.getWorldScale(k); const r = A.root.getWorldScale(new THREE.Vector3()).x; g.scale.setScalar(s * r / k.x); obj.position.y -= dy; g.add(obj); h.add(g); return g;
+}
+/* 在動作之後再把某根骨頭繞世界座標的軸多轉一點（低頭聞、抬頭看）：每格 pose 之後呼叫 */
+const _bq = new THREE.Quaternion(), _bp = new THREE.Quaternion();
+export function bend(bone, axis, ang) { if (!bone || !ang) return; bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_bp); _bq.setFromAxisAngle(axis, ang); bone.quaternion.premultiply(_bp.clone().invert().multiply(_bq).multiply(_bp)); bone.updateMatrixWorld(true); }

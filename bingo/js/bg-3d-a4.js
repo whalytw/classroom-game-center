@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg20';
-import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg20';
-import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg20';
-import { makeWhale } from './bg-3d-a3.js?v=bg20';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg20';
+} from './bg-3d-kit.js?v=bg21';
+import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg21';
+import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg21';
+import { makeWhale } from './bg-3d-a3.js?v=bg21';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg21';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -259,19 +259,18 @@ function makeCow() {
   shadowAll(g);
   return { g, head, legs };
 }
-/* 演出變化：0 月夜農場（吸走乳牛）、1 外星人跳舞（最後外星人自己被光束送到地上跳舞）、2 黃昏農場（吸走一隻母雞） */
-function ufo(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'ufo'), last = times[k - 1], V = X.v;
+/* 夜晚（dusk＝黃昏）的農場：月亮、穀倉、圍籬、玉米田、草叢、螢火蟲、三頭乳牛；clearX＝中間留空多寬 */
+export function nightFarm(R, dusk, clearX) {
   const S = new THREE.Scene();
-  if (V === 2) sky(S, { top: '#1a1a4a', mid: '#a04a6a', bot: '#ffa24a', sun: [-0.5, 0.06, -0.8], sunCol: '#ffcf8a' });
+  if (dusk) sky(S, { top: '#1a1a4a', mid: '#a04a6a', bot: '#ffa24a', sun: [-0.5, 0.06, -0.8], sunCol: '#ffcf8a' });
   else sky(S, { top: '#030616', mid: '#0c1a3a', bot: '#2a3a5a', sun: [-0.5, 0.35, -0.8], sunCol: '#000000' });
-  if (V !== 2) stars(S, 1500, R);
-  S.fog = new THREE.Fog(V === 2 ? '#6a3a4a' : '#0c1a30', 18, 70);
+  if (!dusk) stars(S, 1500, R);
+  S.fog = new THREE.Fog(dusk ? '#6a3a4a' : '#0c1a30', 18, 70);
   ground(S, '#1e3a1e', { rough: 0.95, r: 80 });
   lights(S, { key: '#9ab8ff', keyI: 0.9, keyPos: [-8, 12, -6], rim: '#6a8aff', rimI: 0.8, hemiSky: '#3a4a8a', hemiGround: '#0a140a', hemiI: 0.45, size: 9 });
   S.userData.envI = 0.3;
-  if (V === 2) S.children.filter(o => o.isHemisphereLight || o.isDirectionalLight).forEach(o => { if (o.isDirectionalLight) o.color.set('#ffb07a'); else { o.color.set('#ffb8a0'); o.intensity *= 1.6; } });
-  moonDisc(S, V === 2 ? -30 : -24, V === 2 ? 36 : 21, -70, 4.6, { k: V === 2 ? 0.8 : 1.15, hs: 5.5, hk: V === 2 ? 0.2 : 0.4 });
+  if (dusk) S.children.filter(o => o.isHemisphereLight || o.isDirectionalLight).forEach(o => { if (o.isDirectionalLight) o.color.set('#ffb07a'); else { o.color.set('#ffb8a0'); o.intensity *= 1.6; } });
+  moonDisc(S, dusk ? -30 : -24, dusk ? 36 : 21, -70, 4.6, { k: dusk ? 0.8 : 1.15, hs: 5.5, hk: dusk ? 0.2 : 0.4 });
   // 穀倉、圍籬、乾草
   const barn = makeBarn(S, -6.5, -6, { lit: true }), winL = barn.children.find(o => o.material?.isMeshBasicMaterial);
   const fence = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), mat('#8a6a4a', { r: 0.9 }), 40), m4 = new THREE.Matrix4();
@@ -281,7 +280,7 @@ function ufo(X) {
   for (const [x, z] of [[4, -5], [5.4, -4.6], [6.5, -6.5], [-3, -8]]) hayBale(S, x, z, 0.6, 1.0, x * 0.3);
   // 圍籬後面的玉米田
   for (let i = 0; i < 27; i++) { const c = i % 9, r = Math.floor(i / 9); plant(S, 'corn', 1.95 + 0.14 * ((i * 7) % 4), -3.2 + c * 0.86 + 0.3 * (r % 2), 0, -4.1 - r * 0.95, i * 2.4); }
-  const grass = new THREE.InstancedMesh(grassGeo(['#2f5a2a', '#3a6a30', '#264c24']), leafMat(), 400), clearX = Math.min(1.3, 6 / k) * (k - 1) / 2 + 1.7;
+  const grass = new THREE.InstancedMesh(grassGeo(['#2f5a2a', '#3a6a30', '#264c24']), leafMat(), 400);
   for (let i = 0; i < 400; i++) grass.setMatrixAt(i, m4.compose((() => { let x = R.range(-10, 10), z = R.range(-2.5, 6); if (z > 0.2 && Math.abs(x) < clearX + (z - 1) * 0.25) { if (i % 3) z = R.range(-2.5, 0); else x = Math.sign(x || 1) * R.range(clearX + 1.4, 10); } return V3(x, 0, z); })(), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(0.42, R.range(0.25, 0.5), 0.42)));
   S.add(grass);
   // 螢火蟲
@@ -290,16 +289,10 @@ function ufo(X) {
   flies.done(); S.add(flies.points);
   // 乳牛
   const cows = [[3.2, 0.6, -0.8], [-2.8, -1.4, 0.4], [5.5, -2.0, 2.6]].map(([x, z, ry]) => { const c = makeCow(); c.g.position.set(x, 0, z); c.g.rotation.y = ry; S.add(c.g); return c; });
-  // 黃昏版：被吸走的是一隻母雞（模型沒載入就還是吸乳牛）
-  const HEN = V === 2 ? makeActor('hen', { height: 0.95 }) : null;
-  if (HEN) { cows[0].g.position.x = 4.6; const g = new THREE.Group(); g.add(HEN.root); g.position.set(2.6, 0, 0.9); g.rotation.y = -0.5; S.add(g); }
-  const star = HEN ? { g: HEN.root.parent, head: group(HEN.root.parent, 0, 0.6, 0), legs: [], A: HEN, hen: true } : cows[0];
-  // 跳舞版：地上的外星人（光束送下來）
-  const AL2 = V === 1 ? makeActor('greyalien', { height: 1.35 }) || makeActor('alien', { height: 1.1 }) : null;
-  if (AL2) { AL2.root.visible = false; S.add(AL2.root); }
-  // 農夫：抬頭看飛碟，看到有東西被吸走（或外星人下來）嚇一跳
-  const FM = makeActor('farmer', { height: 1.78 }), FP = AL2 ? [4.9, 0.3] : HEN ? [0.9, -0.5] : [1.2, -0.7];
-  if (FM) { FM.root.position.set(FP[0], 0, FP[1]); S.add(FM.root); }
+  return { S, flies, cows, winL };
+}
+/* 飛碟：艙殼、舷窗、透明罩裡的外星人、一圈跑馬燈、底部光源 */
+export function makeSaucer(S) {
   // 飛碟
   const U = group(S), hull = metal('#c8d0dc', 0.2);
   mesh(lathe([[0.01, -0.25], [0.9, -0.2], [1.75, 0.02], [1.8, 0.1], [1.6, 0.22], [0.8, 0.38], [0.01, 0.4]], 64), hull, 0, 0, 0, U);
@@ -321,6 +314,23 @@ function ufo(X) {
   const under = mesh(new THREE.CircleGeometry(0.6, 32), glow('#6affd0', 2), 0, -0.26, 0, U, false); under.rotation.x = Math.PI / 2;
   const uL = new THREE.PointLight('#6affd0', 0, 12, 1.4); uL.position.set(0, -1, 0); U.add(uL);
   shadowAll(U);
+  return { U, alien, GA, AL, bulbs, under, uL, dome };
+}
+/* 演出變化：0 月夜農場（吸走乳牛）、1 外星人跳舞（最後外星人自己被光束送到地上跳舞）、2 黃昏農場（吸走一隻母雞） */
+function ufo(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'ufo'), last = times[k - 1], V = X.v;
+  const { S, flies, cows, winL } = nightFarm(R, V === 2, Math.min(1.3, 6 / k) * (k - 1) / 2 + 1.7);
+  // 黃昏版：被吸走的是一隻母雞（模型沒載入就還是吸乳牛）
+  const HEN = V === 2 ? makeActor('hen', { height: 0.95 }) : null;
+  if (HEN) { cows[0].g.position.x = 4.6; const g = new THREE.Group(); g.add(HEN.root); g.position.set(2.6, 0, 0.9); g.rotation.y = -0.5; S.add(g); }
+  const star = HEN ? { g: HEN.root.parent, head: group(HEN.root.parent, 0, 0.6, 0), legs: [], A: HEN, hen: true } : cows[0];
+  // 跳舞版：地上的外星人（光束送下來）
+  const AL2 = V === 1 ? makeActor('greyalien', { height: 1.35 }) || makeActor('alien', { height: 1.1 }) : null;
+  if (AL2) { AL2.root.visible = false; S.add(AL2.root); }
+  // 農夫：抬頭看飛碟，看到有東西被吸走（或外星人下來）嚇一跳
+  const FM = makeActor('farmer', { height: 1.78 }), FP = AL2 ? [4.9, 0.3] : HEN ? [0.9, -0.5] : [1.2, -0.7];
+  if (FM) { FM.root.position.set(FP[0], 0, FP[1]); S.add(FM.root); }
+  const { U, alien, GA, AL, bulbs, under, uL } = makeSaucer(S);
   const beam = beamCone('#6affd0', 0.55, 1.5, 1, 0.9); S.add(beam);
   const beamDust = new Particles(1200, { shape: 'glow', drag: 0, fadeIn: 0.2, fadeOut: 0.6 });
   S.add(beamDust.points);

@@ -2,7 +2,7 @@
    全部用程式產生（不載入模型檔）：材質、圓角方塊、號碼球、文字牌、GPU 粒子（火花／煙／光點）、彩帶、碎片、
    天空、星星、燈光、運鏡軌道、HUD（畫面下方的「本輪號碼」托盤）、開獎亮相特效。
    所有動態都是時間 t 的函式（粒子在頂點著色器裡算），所以每台裝置同一秒的畫面都一樣。 */
-import { THREE } from './bg-3d.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
 
 /* ---------- 數學 ---------- */
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -226,14 +226,15 @@ void main(){
   if (uShape == 0) a = exp(-r * r * 4.5);
   else if (uShape == 1) a = exp(-r * r * 14.) + .3 * exp(-r * r * 3.);
   else if (uShape == 2) { a = smoothstep(1., .1, r); a *= .7 + .3 * sin(vSeed * 50. + c.x * 4. + c.y * 3. + uT * .5); a *= .55; }
+  else if (uShape == 4) { vec2 h = vec2(c.x, -c.y) * 1.3; float q = dot(h, h) - 1.; a = smoothstep(.05, -.05, q * q * q - h.x * h.x * h.y * h.y * h.y); }
   else { float s = max(0., 1. - abs(c.x * c.y) * 30.) * (1. - r); a = s * 1.4 + exp(-r * r * 12.); }
   a *= vA * uOpacity;
   if (a < .004) discard;
   gl_FragColor = vec4(vCol, a);
 }`;
-const SHAPES = { glow: 0, spark: 1, smoke: 2, star: 3 };
+const SHAPES = { glow: 0, spark: 1, smoke: 2, star: 3, heart: 4 };
 export class Particles {
-  /* o = { shape: glow|spark|smoke|star, add: true, gravity:[x,y,z], drag, grow, fadeIn, fadeOut, opacity, depthTest } */
+  /* o = { shape: glow|spark|smoke|star|heart, add: true, gravity:[x,y,z], drag, grow, fadeIn, fadeOut, opacity, depthTest } */
   constructor(max, o = {}) {
     this.max = max; this.n = 0;
     this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3); this.dat = new Float32Array(max * 4); this.col = new Float32Array(max * 3);

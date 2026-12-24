@@ -213,13 +213,18 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bv-colors { display: flex; gap: .5vw; }
 .bv-color { font: inherit; font-size: .85em; font-weight: 800; width: 3.2em; height: 3.2em; border-radius: 50%; border: 3px solid transparent; background: var(--c); color: rgba(0, 0, 0, .55); cursor: pointer; }
 .bv-color.on { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); transform: scale(1.08); }
-.bv-size { display: flex; align-items: center; gap: .6em; }
-.bv-size input { width: 12vw; accent-color: #ffc233; }
-.bv-dot { display: inline-block; border-radius: 50%; border: 2px solid; min-width: 4px; }
+/* 圓點固定佔一格：粗細改變時滑桿不會被推走（被推走就會抖）；滑桿加高、握把加大，手指比較好拖 */
+.bv-size { display: grid; grid-template: 48px / 52px auto; align-items: center; gap: .6em; }
+.bv-size input { -webkit-appearance: none; appearance: none; width: clamp(130px, 13vw, 260px); height: 48px; margin: 0; cursor: pointer; touch-action: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 4.4L100 0V10L0 5.6Z' fill='%236f8fb8'/%3E%3C/svg%3E") center / calc(100% - 26px) 14px no-repeat; }
+.bv-size input::-webkit-slider-runnable-track { height: 48px; background: none; }
+.bv-size input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: 11px; border: 3px solid #fff; border-radius: 50%; background: #ffc233; box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+.bv-size input::-moz-range-track { background: none; }
+.bv-size input::-moz-range-thumb { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: #ffc233; box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+.bv-dot { display: block; box-sizing: border-box; justify-self: center; border-radius: 50%; border: 2px solid; min-width: 4px; }
 .bv-gap { flex: 1 !important; }
 .bv-tools .bh-btn.on { background: #ffc233; color: #2a1d00; }
 .bh-towrong { margin-left: auto; align-self: center; background: #7a2a3a; }
-@media (max-width: 1200px) { .bv-tools { gap: 6px; } .bv-colors { gap: 4px; } .bv-color { width: 2.5em; height: 2.5em; } .bv-size input { width: 8vw; } .bv-tools .bh-btn { padding: .5em .7em; font-size: .9rem; } }
+@media (max-width: 1200px) { .bv-tools { gap: 6px; } .bv-colors { gap: 4px; } .bv-color { width: 2.5em; height: 2.5em; } .bv-size { gap: 4px; } .bv-size input { width: 110px; } .bv-tools .bh-btn { padding: .5em .7em; font-size: .9rem; } }
 .bh-seg button { white-space: nowrap; }
 .bh-wrong { container-type: inline-size; }
 @container (max-width: 560px) {

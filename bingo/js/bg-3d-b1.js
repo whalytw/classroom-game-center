@@ -2,11 +2,11 @@
    三位劍客的節奏、招式、鏡頭、號碼出現的方式都不一樣：
    0 武士拔刀（一刀一停，收刀入鞘後木樁才滑開）、1 忍者瞬斬（後空翻、結印、化煙、一刀全斬，號碼接連跳出）、2 女忍者飛鏢（踩竹竿、空中旋身、射落卷軸）
    人物模型沒載到時，改用 bg-3d-a4.js 原本的程式畫劍客（sword）。 */
-import { THREE } from './bg-3d.js?v=bg20';
-import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg20';
-import { hasModel } from './bg-3d-models.js?v=bg20';
-import { cast, hold, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg20';
-import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
+import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg21';
+import { hasModel } from './bg-3d-models.js?v=bg21';
+import { cast, hold, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg21';
+import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg21';
 
 const PI = Math.PI, WHO = ['samurai', 'ninja', 'kunoichi'];
 

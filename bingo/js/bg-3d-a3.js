@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、廚房搗蛋鬼（舊版「貓咪推杯子」） */
-import { THREE } from './bg-3d.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT, clouds as puffs, yawTo
-} from './bg-3d-kit.js?v=bg20';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg20';
-import { hold } from './bg-3d-cast.js?v=bg20';
-import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg20';
+} from './bg-3d-kit.js?v=bg21';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg21';
+import { hold } from './bg-3d-cast.js?v=bg21';
+import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg21';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -250,7 +250,7 @@ function makeBaby(color) {
   return { g, head, arms };
 }
 /* 蛋裡孵出來的生物（演出變化用）：沒有模型時退回程式產生的恐龍寶寶 */
-const HATCH = {
+export const HATCH = {
   // 小恐龍：素材庫的寫實恐龍縮小（孵出後從蛋殼裡探出前半身）
   trice: () => makeActor('trice', { length: 0.95, pet: true }), raptor: () => makeActor('raptor', { length: 1.1, pet: true }), stego: () => makeActor('stego', { length: 0.95, pet: true }), brachio: () => makeActor('brachio', { length: 1.05, pet: true }), spino: () => makeActor('spino', { length: 1.1, pet: true }), trex: () => makeActor('grex', { length: 1.3 }),
   duck: () => makeActor('duck', { height: 0.78, pet: true }), tabby: () => makeActor('tabby', { height: 0.8, pet: true }), penguin: () => makeActor('penguin', { height: 0.9, pet: true }), panda: () => makeActor('panda', { height: 0.95 }),
@@ -258,7 +258,7 @@ const HATCH = {
   cow: () => makeActor('holstein', { height: 0.75 }), fish: () => makeActor('clownfish', { height: 0.5 }),
   puppy: () => makeActor('puppy', { height: 0.8, pet: true }), kitten: () => makeActor('kitten', { height: 0.75, pet: true }), hamster: () => makeActor('hamster', { height: 0.6, pet: true }), redpanda: () => makeActor('redpanda', { height: 0.66, pet: true })
 };
-function makeHatchling(kind, color) {
+export function makeHatchling(kind, color) {
   const A = HATCH[kind]?.(color);
   if (!A) return makeBaby(color);
   const out = ['trice', 'raptor', 'stego', 'brachio', 'spino', 'trex'].includes(kind), g = new THREE.Group(); g.add(A.root); if (out) {
@@ -271,7 +271,7 @@ function makeHatchling(kind, color) {
 }
 /* 恐龍蛋：上下兩半沿同一條「不均勻鋸齒」裂線分開。
    bnd(φ)：裂線在各經度的極角（0＝蛋底、1＝蛋頂），大小不一的尖齒＋整體歪斜＋幾道往上／往下竄的長裂口 */
-function crackLine(R) {
+export function crackLine(R) {
   const N = 34, phis = [], bnd = [];
   const tilt = R.range(0.03, 0.06), tiltA = R() * Math.PI * 2;
   const deep = new Set([Math.floor(R() * N), Math.floor(R() * N), Math.floor(R() * N)]);
@@ -284,7 +284,7 @@ function crackLine(R) {
   return { phis, bnd };
 }
 /* 依裂線做殼：part＝'low'（蛋底到裂線）或 'cap'（裂線到蛋頂）；eggR(a)→[半徑, 高度] */
-function eggShell(cl, part, eggR, rows = 12) {
+export function eggShell(cl, part, eggR, rows = 12) {
   const { phis, bnd } = cl, N = phis.length, pos = [], uv = [], idx = [], nor = [];
   for (let j = 0; j <= N; j++) {
     const jj = j % N, phi = j === N ? phis[0] + Math.PI * 2 : phis[jj], b = bnd[jj];
@@ -303,7 +303,7 @@ function eggShell(cl, part, eggR, rows = 12) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
 /* 發光裂縫：沿裂線（略往外）的細管，外加幾條分岔小裂紋；回傳 { main, spurs } 方便逐段長出 */
-function crackGlow(cl, eggR, R) {
+export function crackGlow(cl, eggR, R) {
   const { phis, bnd } = cl, N = phis.length, at = (phi, a, out = 1.008) => { const [rad, h] = eggR(a); return new THREE.Vector3(rad * out * Math.sin(phi), h, rad * out * Math.cos(phi)); };
   const pts = []; for (let j = 0; j <= N; j++) { const jj = j % N; pts.push(at(j === N ? phis[0] + Math.PI * 2 : phis[jj], bnd[jj])); }
   const main = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.05), N * 4, 0.012, 5, false);
@@ -317,17 +317,15 @@ function crackGlow(cl, eggR, R) {
   return { main, spurs };
 }
 
-/* 演出變化：0 恐龍寶寶、1 動物大集合（每顆蛋孵出不同的動物）、2 暴龍蛋（孵出小暴龍跟著媽媽一起吼，火山爆發） */
-function dinoegg(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'dino'), last = times[k - 1], V = X.v;
-  const zoo = ['duck', 'tabby', 'bunny', 'panda', 'alien', 'cow', 'fish', 'penguin', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
+/* 恐龍叢林：黃昏的天空、火山冒煙、棕櫚樹、蕨類、遠方的腕龍與劍龍。三種演出共用（bg-3d-b7.js）；o.clear(x, z)＝這裡不要長蕨類 */
+export function jungleStage(R, dur, o = {}) {
   const S = new THREE.Scene();
   sky(S, { top: '#3a6fb0', mid: '#ffb07a', bot: '#ffd9a0', sun: [-0.3, 0.12, -1], sunCol: '#ffcf8a' });
   puffs(S, [[-30, 16, -62, 34], [20, 24, -70, 40], [44, 14, -64, 34], [-6, 28, -76, 38]], { color: '#ffd9b0', shade: '#c07a70' });
   S.fog = new THREE.Fog('#e8b58a', 18, 70);
   const grass = canvasTex(512, 512, (g, w) => { g.fillStyle = '#3d7a2a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 70},${20 + Math.random() * 30},.35)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 5); } });
   grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(14, 14);
-  ground(S, '#fff', { mat: mat('#ffffff', { map: grass, r: 0.95, cc: 0 }), r: 60 });
+  ground(S, '#fff', { mat: mat('#ffffff', { map: grass, r: 0.95, cc: 0 }), r: 60 }); S.userData.grass = grass;
   lights(S, { key: '#ffe0b8', keyI: 2.6, keyPos: [-6, 9, 4], rim: '#ff9a5a', rimI: 1.4, hemiSky: '#ffd9b0', hemiGround: '#2a3a14', hemiI: 0.7, size: 6 });
   // 火山
   const volc = group(S, 8, 0, -38);
@@ -339,10 +337,17 @@ function dinoegg(X) {
   // 棕櫚樹、蕨類
   const palms = [[-5, -4], [5.5, -5], [-8, -9], [9, -10], [-3, -12], [2, -15], [-12, -6], [12, -4]].map(([x, z], i) => palm(S, x, z, { h: 5.2 + (i % 3) * 0.5, bend: 0.8 + (i % 2) * 0.5, yaw: i * 1.9 }));
   const fern = new THREE.InstancedMesh(fernGeo(), leafMat(), 60), m4 = new THREE.Matrix4(); fern.castShadow = fern.receiveShadow = true;
-  for (let i = 0; i < 60; i++) { let a = R() * TAU, r = R.range(3.5, 12); if (Math.sin(a) * r - 2 > -1.5 && Math.abs(Math.cos(a) * r) < 5) a += Math.PI; const s = R.range(0.8, 1.5); fern.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0, Math.sin(a) * r - 2), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(s, s * R.range(0.8, 1.2), s))); }
+  for (let i = 0; i < 60; i++) { let a = R() * TAU, r = R.range(3.5, 12); if (Math.sin(a) * r - 2 > -1.5 && Math.abs(Math.cos(a) * r) < 5) a += Math.PI; const s = R.range(0.8, 1.5) * (o.clear?.(Math.cos(a) * r, Math.sin(a) * r - 2) ? 0.001 : 1); fern.setMatrixAt(i, m4.compose(V3(Math.cos(a) * r, 0, Math.sin(a) * r - 2), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(s, s * R.range(0.8, 1.2), s))); }
   S.add(fern);
   // 背景：遠方的腕龍、劍龍（Grab3D 靜態模型）；沒載到就省略
   [['brachio', -15, -24, 0.7, 10], ['stego', 13, -17, -0.9, 4.2]].forEach(([m, x, z, ry, len]) => { const A = makeActor(m, { length: len }); if (A) { A.root.position.set(x, 0, z); A.root.rotation.y = ry; S.add(A.root); } });
+  return { S, palms, vSmoke };
+}
+/* 演出變化：0 恐龍寶寶、1 動物大集合（每顆蛋孵出不同的動物）、2 暴龍蛋（孵出小暴龍跟著媽媽一起吼，火山爆發） */
+function dinoegg(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dino'), last = times[k - 1], V = X.v;
+  const zoo = ['duck', 'tabby', 'bunny', 'panda', 'alien', 'cow', 'fish', 'penguin', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
+  const { S, palms, vSmoke } = jungleStage(R, dur);
   // 巢
   makeNest(S, 0, 0.2, 0, 1.0 + k * 0.35, 0.35, [1, 0.6, 0.55], { n: 340 });
   mesh(cyl(1.0 + k * 0.35, 1.0 + k * 0.35, 0.1, 40), mat('#8a6a3a', { r: 1 }), 0, 0.06, 0, S).scale.set(1, 1, 0.55);
@@ -517,10 +522,8 @@ function makePlayCard(n, R) {
   c.add(front, back);
   return { g, head: c, ears: [group(g), group(g)], card: c };
 }
-/* 演出變化：0 兔子魔術、1 動物魔術（每次蹦出不同動物）、2 撲克牌魔術（藍色布幕，飛出旋轉的大撲克牌） */
-function magic(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'magic'), last = times[k - 1], V = X.v;
-  const zoo = ['tabby', 'duck', 'panda', 'alien', 'penguin', 'cow', 'bunny', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
+/* 魔術舞台：布幕、星形燈牌、羅馬柱與花瓶、前緣燈（blue＝藍色布幕）。三種演出共用（bg-3d-b6.js） */
+export function magicStage(o = {}) {
   const S = new THREE.Scene();
   S.background = new THREE.Color('#07040c'); S.fog = new THREE.Fog('#0d0614', 10, 30);
   const boards = canvasTex(1024, 1024, (g, w) => { for (let i = 0; i < 16; i++) { g.fillStyle = `hsl(25, 45%, ${18 + Math.random() * 8}%)`; g.fillRect(0, i * w / 16, w, w / 16 - 3); } g.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 16; i++) g.fillRect(0, i * w / 16 + w / 16 - 3, w, 3); });
@@ -529,7 +532,7 @@ function magic(X) {
   lights(S, { key: '#ffd9b8', keyI: 0.5, keyPos: [0, 8, 6], rim: '#8a5aff', rimI: 1.2, hemiSky: '#4a2a6a', hemiGround: '#100608', hemiI: 0.35, shadow: false });
   S.userData.envI = 0.3;
   // 布幕：很多直條圓柱排成波浪
-  const curtM = V === 2 ? mat('#173a8a', { r: 0.6, sheen: '#5a8aff' }) : mat('#9a0e22', { r: 0.6, sheen: '#ff4060' });
+  const curtM = o.blue ? mat('#173a8a', { r: 0.6, sheen: '#5a8aff' }) : mat('#9a0e22', { r: 0.6, sheen: '#ff4060' });
   const curtain = new THREE.InstancedMesh(cyl(0.18, 0.18, 7, 12), curtM, 120), m4 = new THREE.Matrix4();
   let ci = 0;
   for (let i = 0; i < 60; i++) { const x = -8 + i * 0.27; curtain.setMatrixAt(ci++, m4.makeTranslation(x, 3.5, -3.2 + 0.1 * Math.sin(i * 1.7))); }
@@ -544,6 +547,13 @@ function magic(X) {
     for (const s of [-1, 1]) { const c = group(S, s * 3.7, 0, -1.6), st = mat('#efe6f8', { r: 0.5, cc: 0.3 }); mesh(cyl(0.34, 0.38, 0.18, 32), st, 0, 0.09, 0, c); mesh(cyl(0.24, 0.27, 1.25, 28), st, 0, 0.8, 0, c); for (let i = 0; i < 14; i++) mesh(cyl(0.022, 0.026, 1.2, 8), st, Math.cos(i / 14 * TAU) * 0.255, 0.8, Math.sin(i / 14 * TAU) * 0.255, c); mesh(cyl(0.36, 0.28, 0.16, 32), st, 0, 1.5, 0, c); mesh(lathe([[0.001, 0], [0.12, 0], [0.2, 0.16], [0.22, 0.28], [0.12, 0.42], [0.15, 0.5]], 28), gold, 0, 1.58, 0, c); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.08 + 0.016 * i; mesh(sphere(0.085, 12, 9), mat(['#ff4a7a', '#ff9ac0', '#fff0f6', '#b03aff'][i % 4], { r: 0.6, sheen: '#ffffff' }), Math.cos(a) * r, 2.28 - r * 0.7, Math.sin(a) * r, c).scale.y = 0.8; } } }
   // 舞台前緣燈
   for (let i = 0; i < 22; i++) mesh(sphere(0.06, 10, 8), glow('#ffd98a', 3), -7 + i * 0.67, 0.08, 3.2, S, false);
+  return S;
+}
+/* 演出變化：0 兔子魔術、1 動物魔術（每次蹦出不同動物）、2 撲克牌魔術（藍色布幕，飛出旋轉的大撲克牌） */
+function magic(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'magic'), last = times[k - 1], V = X.v;
+  const zoo = ['tabby', 'duck', 'panda', 'alien', 'penguin', 'cow', 'bunny', 'puppy', 'kitten', 'hamster', 'redpanda'].sort(() => R() - 0.5);
+  const S = magicStage({ blue: V === 2 });
   // 桌子與帽子
   const table = group(S, 0, 0, 0);
   mesh(cyl(0.65, 0.65, 0.06, 40), mat('#1a1a22', { r: 0.3, cc: 1 }), 0, 1.0, 0, table);
@@ -656,18 +666,12 @@ function magic(X) {
    14. 抓娃娃機：粉紅機台 → 爪子移動、下降、夾起號碼球 → 送到出口掉下 → 出貨口彈出
    ====================================================================== */
 /* 演出變化：0 粉紅機台、1 海洋藍機台（娃娃堆裡有小魚）、2 大獎娃娃（金色機台，夾到的是抱著號碼球的動物娃娃） */
-function claw(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'claw'), last = times[k - 1], V = X.v;
-  const P = [
+export const CLAWP = [
     { bg: '#14081e', main: '#ff5fa8', white: '#fff4fb', side: '#ffd0ec', b0: '#ffb8e0', b1: '#8a5aff', neon: [1, 0.48, 0.82], sign: 'CLAW  ★  CATCH', signBg: '#2a0a3a', plush: ['#ff8ac0', '#8ad8ff', '#ffe27a', '#b48aff', '#8af0b0'] },
     { bg: '#06142a', main: '#2a9cff', white: '#eef8ff', side: '#cfeaff', b0: '#9ae6ff', b1: '#2a4aff', neon: [0.35, 0.85, 1], sign: 'CLAW  ✦  OCEAN', signBg: '#06203a', plush: ['#5ac8ff', '#2a7aff', '#8af0f0', '#ffffff', '#4ae0c0'] },
-    { bg: '#1c1004', main: '#ffb21a', white: '#fff8e8', side: '#ffe8b0', b0: '#ffe08a', b1: '#ff6a2a', neon: [1, 0.78, 0.3], sign: 'JACKPOT  ★  DOLL', signBg: '#3a1e04', plush: ['#ff8a5a', '#ffe27a', '#ffb0c8', '#ffd0a0', '#c8a0ff'] }][V];
-  const S = new THREE.Scene();
-  S.background = new THREE.Color(P.bg); S.fog = new THREE.Fog(P.bg, 10, 30);
-  ground(S, '#2a1a3a', { rough: 0.3, cc: 1 });
-  lights(S, { key: '#ffe6f6', keyI: 1.6, keyPos: [2, 8, 6], rim: '#7ad8ff', rimI: 1.2, hemiSky: '#ffc8ec', hemiGround: '#1a0a20', hemiI: 0.6, size: 4 });
-  S.userData.envI = 0.55;
-  arcade(S, P.plush.concat(P.main), P.main);
+    { bg: '#1c1004', main: '#ffb21a', white: '#fff8e8', side: '#ffe8b0', b0: '#ffe08a', b1: '#ff6a2a', neon: [1, 0.78, 0.3], sign: 'JACKPOT  ★  DOLL', signBg: '#3a1e04', plush: ['#ff8a5a', '#ffe27a', '#ffb0c8', '#ffd0a0', '#c8a0ff'] }];
+/* 抓娃娃機的機台（寬 2.4、深 1.6、內部地板 y＝0.9、頂 3.2，出口在左前角）。演出 0、2 共用（bg-3d-b10.js） */
+export function clawMachine(S, P) {
   // 機台：寬 2.4、深 1.6，內部地板 y=0.9
   const Wd = 2.4, D = 1.6, FY = 0.9, TOP = 3.2;
   const pinkM = mat(P.main, { r: 0.3, cc: 1 }), whiteM = mat(P.white, { r: 0.35, cc: 0.8 }), chrome = metal('#e8eef8', 0.15);
@@ -697,6 +701,33 @@ function claw(X) {
   const panel = mesh(rbox(1.0, 0.12, 0.45, 0.04), whiteM, 0.5, FY - 0.02, D / 2 + 0.3, S); panel.rotation.x = 0.25;
   const stick = group(S, 0.3, FY + 0.05, D / 2 + 0.32); mesh(cyl(0.025, 0.025, 0.25, 10), chrome, 0, 0.12, 0, stick); mesh(sphere(0.07, 16, 12), mat('#ff3a5a', { r: 0.2, cc: 1 }), 0, 0.26, 0, stick);
   const btn = mesh(cyl(0.08, 0.08, 0.06, 20), mat('#3ad0ff', { r: 0.2, cc: 1, e: '#1a80ff', ei: 0.5 }), 0.75, FY + 0.06, D / 2 + 0.32, S);
+  return { Wd, D, FY, TOP, whiteM, chrome, neon, chute, door, flap, stick, btn, sign, box };
+}
+/* 爪子：滑軌、台車、鋼索、三爪 */
+export function clawCrane(S, D = 1.6, Wd = 2.4, TOP = 3.2) {
+  const chrome = metal('#e8eef8', 0.15);
+  // 爪子：滑軌＋台車＋鋼索＋三爪
+  const railY = TOP - 0.08;
+  for (const z of [-D / 2 + 0.1, D / 2 - 0.1]) mesh(rbox(Wd, 0.05, 0.05, 0.02), chrome, 0, railY, z, S);
+  const bridge = group(S, 0, railY, 0); mesh(rbox(0.08, 0.06, D - 0.2, 0.02), chrome, 0, 0, 0, bridge);
+  const cart = group(bridge); mesh(rbox(0.22, 0.12, 0.22, 0.04), mat('#ffd04a', { r: 0.3, cc: 1 }), 0, -0.05, 0, cart);
+  const cable = mesh(cyl(0.008, 0.008, 1, 6), chrome, 0, -0.5, 0, cart);
+  const head = group(cart); mesh(cyl(0.08, 0.1, 0.12, 20), chrome, 0, 0, 0, head); mesh(sphere(0.06, 14, 10), mat('#ff5fa8', { r: 0.2, cc: 1 }), 0, 0.06, 0, head);
+  // 彎爪：沿著號碼球（半徑 0.16）外側彎下去，爪尖勾在球的下半部，合起來也不會插進球裡
+  const pc = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.085, -0.05, 0), V3(0.125, -0.15, 0), V3(0.118, -0.25, 0), V3(0.08, -0.33, 0), V3(0.045, -0.365, 0)]), prongG = new Tube(20, 10).update((u, v) => pc.getPoint(u, v), u => lerp(0.02, 0.011, u), V3(0, 0, 1)).geometry;
+  const prongs = [0, 1, 2].map(i => { const a = i * TAU / 3, p = group(head, Math.cos(a) * 0.07, -0.05, Math.sin(a) * 0.07); p.rotation.y = -a; mesh(prongG, chrome, 0, 0, 0, p); mesh(sphere(0.022, 12, 8), chrome, 0, 0, 0, p); mesh(sphere(0.02, 10, 8), mat('#ff5fa8', { r: 0.3, cc: 1 }), 0.045, -0.365, 0, p); return p; });
+  return { railY, bridge, cart, cable, head, prongs };
+}
+function claw(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'claw'), last = times[k - 1], V = X.v;
+  const P = CLAWP[V];
+  const S = new THREE.Scene();
+  S.background = new THREE.Color(P.bg); S.fog = new THREE.Fog(P.bg, 10, 30);
+  ground(S, '#2a1a3a', { rough: 0.3, cc: 1 });
+  lights(S, { key: '#ffe6f6', keyI: 1.6, keyPos: [2, 8, 6], rim: '#7ad8ff', rimI: 1.2, hemiSky: '#ffc8ec', hemiGround: '#1a0a20', hemiI: 0.6, size: 4 });
+  S.userData.envI = 0.55;
+  arcade(S, P.plush.concat(P.main), P.main);
+  const { Wd, D, FY, TOP, whiteM, chrome, neon, chute, door, flap, stick, btn } = clawMachine(S, P);
   // 娃娃堆：絨毛小熊。先隨機撒，再互相推開、避開牆面、出口與上層的號碼球，所以不會疊穿
   const NB = 34, BR = 0.165, homeOf = i => V3((i - (k - 1) / 2) * Math.min(0.45, 1.6 / k) + 0.35, FY + 0.42, i % 2 ? -0.25 : 0.1);
   const bears = Array.from({ length: NB }, (_, i) => V3(R.range(-Wd / 2 + 0.75, Wd / 2 - 0.2), FY + 0.17 + (i > 19 ? 0.26 : 0), R.range(-D / 2 + 0.2, D / 2 - 0.2))), fixed = nums.map((_, i) => homeOf(i)), dv = V3();
@@ -725,16 +756,7 @@ function claw(X) {
   S.userData.tex = [mystery, ...targets.map(o => o.real)];
   // 海洋機台：娃娃堆裡躺著幾隻小魚
   const fishes = V === 1 ? [0, 1, 2, 3].map(i => { const A = makeActor('clownfish', { length: 0.36 }); if (!A) return null; A.root.position.set(R.range(-0.6, 1.0), FY + 0.62, R.range(-0.62, -0.5)); A.root.rotation.y = R() * TAU; S.add(A.root); return A; }).filter(Boolean) : [];
-  // 爪子：滑軌＋台車＋鋼索＋三爪
-  const railY = TOP - 0.08;
-  for (const z of [-D / 2 + 0.1, D / 2 - 0.1]) mesh(rbox(Wd, 0.05, 0.05, 0.02), chrome, 0, railY, z, S);
-  const bridge = group(S, 0, railY, 0); mesh(rbox(0.08, 0.06, D - 0.2, 0.02), chrome, 0, 0, 0, bridge);
-  const cart = group(bridge); mesh(rbox(0.22, 0.12, 0.22, 0.04), mat('#ffd04a', { r: 0.3, cc: 1 }), 0, -0.05, 0, cart);
-  const cable = mesh(cyl(0.008, 0.008, 1, 6), chrome, 0, -0.5, 0, cart);
-  const head = group(cart); mesh(cyl(0.08, 0.1, 0.12, 20), chrome, 0, 0, 0, head); mesh(sphere(0.06, 14, 10), mat('#ff5fa8', { r: 0.2, cc: 1 }), 0, 0.06, 0, head);
-  // 彎爪：沿著號碼球（半徑 0.16）外側彎下去，爪尖勾在球的下半部，合起來也不會插進球裡
-  const pc = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.085, -0.05, 0), V3(0.125, -0.15, 0), V3(0.118, -0.25, 0), V3(0.08, -0.33, 0), V3(0.045, -0.365, 0)]), prongG = new Tube(20, 10).update((u, v) => pc.getPoint(u, v), u => lerp(0.02, 0.011, u), V3(0, 0, 1)).geometry;
-  const prongs = [0, 1, 2].map(i => { const a = i * TAU / 3, p = group(head, Math.cos(a) * 0.07, -0.05, Math.sin(a) * 0.07); p.rotation.y = -a; mesh(prongG, chrome, 0, 0, 0, p); mesh(sphere(0.022, 12, 8), chrome, 0, 0, 0, p); mesh(sphere(0.02, 10, 8), mat('#ff5fa8', { r: 0.3, cc: 1 }), 0.045, -0.365, 0, p); return p; });
+  const { railY, bridge, cart, cable, head, prongs } = clawCrane(S);
   const sp = new Particles(800, { shape: 'star', gravity: [0, -2, 0], drag: 1.3 });
   targets.forEach(o => sp.burst({ t: o.T0, n: 100, at: [door.x, door.y + 0.1, door.z + 0.4], r: 0.2, dir: [0.3, 1, 1], cone: 0.9, speed: [1.5, 3.5], life: [0.5, 1.2], size: [0.025, 0.06], colors: ['#ffe27a', '#ff8ad8', '#ffffff'], k: 3, R }));
   const conf = new Confetti(400); conf.burst({ t: last + 0.7, n: 400, at: [0, 3.9, 1.0], dir: [0, 1, 0.4], cone: 0.9, speed: [3, 6], R });
@@ -766,7 +788,7 @@ function claw(X) {
   plan.forEach((p, i) => {
     const nx = i < k - 1 ? plan[i + 1].a : last + 0.6;
     shot(keys, p.a, p.grab, [p.o.x + 0.9, TOP - 0.2, 1.4], [p.o.x, FY + 0.5, p.o.z], [p.o.x + 0.6, 2.2, 1.3], [p.o.x, FY + 0.4, p.o.z], 40, 36);
-    shot(keys, p.grab, p.rel + 0.08, [p.o.x + 0.3, FY + 0.55, 1.3], [p.o.x, FY + 1.0, p.o.z], [chute.x + 0.9, FY + 0.9, 1.6], [chute.x, FY + 0.8, chute.z], 40, 40, 'inOut');
+    shot(keys, p.grab, p.upE, [p.o.x + 0.3, FY + 0.8, 2.0], [p.o.x, FY + 0.9, p.o.z], [p.o.x + 0.4, FY + 1.25, 2.35], [p.o.x, FY + 1.42, p.o.z], 42, 42, 'inOut'); keys.push({ t: p.rel + 0.08, p: [chute.x + 0.9, FY + 1.15, 2.4], l: [chute.x, FY + 1.1, chute.z], fov: 42, e: 'inOut' });
     // 先看出貨口，球彈出來後鏡頭跟著球到托盤上，停在號碼正前方慢慢推近
     shot(keys, p.rel + 0.08, p.T0 + 0.06, [door.x + 0.9, 0.8, door.z + 1.9], [door.x + 0.15, 0.55, door.z + 0.3], [door.x + 0.85, 0.85, door.z + 1.85], [door.x + 0.2, 0.62, door.z + 0.35], 38, 38, 'lin');
     keys.push({ t: Math.min(p.T0 + 0.5, nx - 0.1), p: [trayX(i) + 0.12, trayY + 0.42, trayZ + 1.75], l: [trayX(i), trayY + 0.16, trayZ], fov: 36, e: 'inOut' }, { t: nx, p: [trayX(i) + 0.04, trayY + 0.36, trayZ + 1.45], l: [trayX(i), trayY + 0.17, trayZ], fov: 35, e: 'lin' });

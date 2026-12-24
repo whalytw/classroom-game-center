@@ -23,8 +23,11 @@ const defs = {
     cues: (k, tm, v) => v === 1 ? [[0.3, 'cheer'], [0.75, 'rawr'], ...runs(1.8, last(tm, k) + 1.3, 0.34).filter(t => !tm(k).some(T => t > T - 0.2 && t < T + 0.9)).map(t => [t, 'stomp']), ...each(k, tm, t => [[t - 0.95, 'rawrs'], [t - 0.08, 'crash'], [t - 0.04, 'crack'], [t + 0.03, 'ding'], [t + 0.35, 'stomp']]), [last(tm, k) + 2.1, 'huff'], [last(tm, k) + 2.55, 'stomp'], [last(tm, k) + 2.6, 'crash'], [last(tm, k) + 2.75, 'ole'], [last(tm, k) + 2.8, 'cheer']]
       : v === 2 ? [[0.1, 'lasso'], [0.65, 'lasso'], ...each(k, tm, t => [[t - 2.95, 'scrape'], [t - 2.6, 'huff'], [t - 2.1, 'gallop'], [t - 1.55, 'lasso'], [t - 1.3, 'whoosh'], [t - 0.98, 'strain'], [t - 0.85, 'scrape'], [t - 0.4, 'scrape'], [t - 0.1, 'crash'], [t - 0.06, 'wood'], [t, 'pop'], [t + 0.04, 'ding'], [t + 0.35, 'bonk']]), [last(tm, k) + 1.05, 'flip'], [last(tm, k) + 1.35, 'ole'], [last(tm, k) + 1.4, 'cheer'], [last(tm, k) + 1.8, 'moo']]
       : [[0.4, 'cheer'], ...each(k, tm, t => [[t - 1.6, 'huff'], [t - 1.4, 'stomp'], [t - 1.0, 'stomp'], [t - 0.6, 'stomp'], [t - 0.05, 'whoosh'], [t + 0.1, 'ole']]), [last(tm, k) + 1.15, 'crash'], [last(tm, k) + 1.25, 'bonk']] },
-  hen: { name: '母雞下蛋', icon: '🐔', mood: 'playful', times: k => T(k, 4.0, 10.0, 7.2),
-    cues: (k, tm, v) => [[0.6, v === 2 ? 'chirp' : 'cluck'], ...each(k, tm, t => [[t - 1.3, 'strain'], [t - 0.55, 'plop'], [t - 0.3, v === 2 ? 'chirp' : 'cluck'], [t - 0.1, 'crack'], [t, 'pop'], [t + 0.05, v === 1 ? 'coins' : 'sparkle']]), [last(tm, k) + 1.0, 'boing']] },
+  hen: { name: '母雞下蛋', icon: '🐔', mood: 'playful', times: (k, v) => (v === 1 ? T(k, 4.3, 10.3, 7.4) : v === 2 ? T(k, 4.6, 10.6, 7.6) : T(k, 4.0, 10.0, 7.2)),
+    tail: (k, v) => (v === 1 ? 3.9 : v === 2 ? 3.5 : TAIL),
+    cues: (k, tm, v) => v === 1 ? [[0.6, 'cluck'], ...each(k, tm, t => [[t - 2.3, 'strain'], [t - 1.95, 'boing'], [t - 1.6, 'boing'], [t - 1.25, 'boing'], [t - 0.45, 'whoosh'], [t, 'shatter'], [t + 0.05, 'coins'], [t + 0.12, 'cluck']]), [last(tm, k) + 1.15, 'strain'], [last(tm, k) + 1.6, 'strain'], [last(tm, k) + 2.1, 'plop'], [last(tm, k) + 2.45, 'ding'], [last(tm, k) + 3.1, 'cluck']]
+      : v === 2 ? [[0.9, 'rattle'], [tm(k)[0] - 2.95, 'pop'], [tm(k)[0] - 2.75, 'cluck'], ...tm(k).flatMap((t, i) => (i % 3 === 0 ? [[t - 1.9, 'cluck'], [t - 1.3, 'cluck'], [t, 'bonk'], [t + 0.03, 'splash'], [t + 0.05, 'pop']] : i % 3 === 1 ? [[t - 1.9, 'creak'], [t - 1.05, 'roll'], [t - 0.5, 'cluck'], [t, 'crack'], [t + 0.03, 'pop'], [t + 0.1, 'slash']] : [[t - 1.85, 'boing'], [t - 1.5, 'boing'], [t - 1.16, 'boing'], [t - 0.98, 'chop'], [t - 0.7, 'chop'], [t - 0.4, 'chop'], [t, 'shatter'], [t + 0.05, 'rawrs']])), [last(tm, k) + 1.05, 'cluck'], [last(tm, k) + 1.65, 'chirp'], [last(tm, k) + 1.8, 'heart'], [last(tm, k) + 2.2, 'chirp']]
+      : [[0.6, 'cluck'], ...each(k, tm, t => [[t - 1.3, 'strain'], [t - 0.55, 'plop'], [t - 0.3, 'cluck'], [t - 0.1, 'crack'], [t, 'pop'], [t + 0.05, 'sparkle']]), [last(tm, k) + 1.0, 'boing']] },
   gacha: { name: '扭蛋機', icon: '🥚', mood: 'playful', times: k => T(k, 4.2, 10.2, 7.4),
     cues: (k, tm) => [[0.3, 'sparkle'], ...each(k, tm, t => [[t - 1.35, 'crank'], [t - 0.95, 'plop'], [t - 0.85, 'roll'], [t, 'pop'], [t + 0.05, 'sparkle']]), [last(tm, k) + 0.8, 'chirp']] },
   stick: { name: '廟宇籤筒', icon: '🎋', mood: 'oriental', times: k => T(k, 4.4, 10.2, 7.4),
@@ -39,12 +42,21 @@ const defs = {
     cues: (k, tm) => [[0.4, 'cheer'], ...each(k, tm, t => [[t - 1.35, 'whistle'], [t - 0.45, 'boom'], [t, 'sparkle']]), [last(tm, k) + 0.6, 'boom'], [last(tm, k) + 0.9, 'boom'], [last(tm, k) + 1.2, 'boom'], [last(tm, k) + 1.0, 'cheer']] },
   whale: { name: '鯨魚噴水', icon: '🐋', mood: 'ocean', times: k => T(k, 4.4, 10.2, 7.4),
     cues: (k, tm) => [[0.9, 'splash'], ...each(k, tm, t => [[t - 1.05, 'water'], [t - 0.9, 'splash'], [t, 'ding']]), [last(tm, k) + 1.0, 'splash'], [last(tm, k) + 1.1, 'water']] },
-  dinoegg: { name: '恐龍蛋孵化', icon: '🦖', mood: 'epic', times: k => T(k, 4.0, 9.6, 7.0),
-    cues: (k, tm, v) => [[0.5, v === 2 ? 'rawrs' : 'chirp'], ...each(k, tm, t => [[t - 1.2, 'rattle'], [t - 0.5, 'crack'], [t - 0.15, 'crack'], [t, 'pop'], [t + 0.15, v === 1 ? 'chirp' : 'rawrs']]), [last(tm, k) + 0.8, 'stomp'], [last(tm, k) + 1.25, 'stomp'], [last(tm, k) + 1.7, 'rawr']] },
-  magic: { name: '魔術帽', icon: '🎩', mood: 'spooky', times: k => T(k, 4.2, 10.2, 7.4),
-    cues: (k, tm) => [[0.3, 'drumroll'], ...each(k, tm, t => [[t - 0.95, 'magic'], [t - 0.4, 'rattle'], [t, 'pop'], [t + 0.1, 'boing']]), [last(tm, k) + 0.7, 'sparkle'], [last(tm, k) + 0.8, 'cheer']] },
-  claw: { name: '抓娃娃機', icon: '🧸', mood: 'playful', times: k => T(k, 3.6, 10.4, 7.2),
-    cues: (k, tm) => [[0.3, 'sparkle'], ...each(k, tm, t => [[t - 1.65, 'servo'], [t - 1.2, 'clank'], [t - 1.05, 'servo'], [t - 0.3, 'pop'], [t, 'ding']]), [last(tm, k) + 0.7, 'cheer']] },
+  dinoegg: { name: '恐龍蛋孵化', icon: '🦖', mood: 'epic', times: (k, v) => (v === 1 ? T(k, 4.4, 10.4, 7.4) : v === 2 ? T(k, 4.7, 10.7, 7.6) : T(k, 4.0, 9.6, 7.0)),
+    tail: (k, v) => (v === 1 ? 3.8 : v === 2 ? 3.9 : TAIL),
+    cues: (k, tm, v) => v === 1 ? [...[1.0, 1.55, 2.05, 2.5, 2.95, 3.35].map(q => [q * tm(k)[0] / 4.4, 'pop']), ...each(k, tm, t => [[t - 0.5, 'rattle'], [t, 'boing'], [t + 0.04, 'ding'], [t + 0.62, 'plop']]), ...tm(k).slice(1).flatMap(t => [[t - 2.4, 'pop'], [t - 2.0, 'pop'], [t - 1.65, 'pop'], [t - 1.3, 'pop'], [t - 0.95, 'pop']]), [last(tm, k) + 0.8, 'stomp'], [last(tm, k) + 1.18, 'stomp'], [last(tm, k) + 1.3, 'whoosh'], [last(tm, k) + 1.72, 'clank'], [last(tm, k) + 2.15, 'huff'], [last(tm, k) + 2.95, 'pop']]
+      : v === 2 ? [[0.55, 'giggle'], [tm(k)[0] - 3.2, 'swish'], [tm(k)[0] - 2.85, 'rawr'], ...each(k, tm, t => [[t - 2.25, 'stomp'], [t - 1.85, 'stomp'], [t - 1.5, 'stomp'], [t - 1.25, 'chop'], [t - 1.15, 'whoosh'], [t - 0.8, 'bonk'], [t - 0.55, 'roll'], [t, 'crack'], [t + 0.03, 'pop'], [t + 0.1, 'ding']]), [last(tm, k) + 1.65, 'rawrs'], [last(tm, k) + 2.15, 'rawr'], [last(tm, k) + 2.55, 'giggle'], [last(tm, k) + 2.7, 'cheer']]
+      : [[0.5, 'chirp'], ...each(k, tm, t => [[t - 1.2, 'rattle'], [t - 0.5, 'crack'], [t - 0.15, 'crack'], [t, 'pop'], [t + 0.15, 'rawrs']]), [last(tm, k) + 0.8, 'stomp'], [last(tm, k) + 1.25, 'stomp'], [last(tm, k) + 1.7, 'rawr']] },
+  magic: { name: '魔術帽', icon: '🎩', mood: 'spooky', times: (k, v) => (v === 1 ? T(k, 4.6, 10.6, 7.6) : v === 2 ? T(k, 4.4, 10.4, 7.4) : T(k, 4.2, 10.2, 7.4)),
+    tail: (k, v) => (v === 1 ? 3.7 : v === 2 ? 3.2 : TAIL),
+    cues: (k, tm, v) => v === 1 ? [[0.3, 'drumroll'], ...each(k, tm, t => [[t - 1.5, 'whoosh'], [t - 1.08, 'flip'], [t - 0.9, 'scrape'], [t - 0.6, 'boing'], [t - 0.45, 'rattle'], [t - 0.18, 'swish'], [t, 'pop'], [t + 0.04, 'sparkle'], [t + 1.5, 'plop']]), [last(tm, k) + 0.95, 'whoosh'], [last(tm, k) + 1.4, 'poof'], [last(tm, k) + 1.75, 'rattle'], [last(tm, k) + 2.15, 'pop'], [last(tm, k) + 2.55, 'boing'], [last(tm, k) + 2.7, 'cheer']]
+      : v === 2 ? [[0.3, 'flip'], [1.4, 'riser'], ...each(k, tm, t => [[t - 1.9, 'flip'], [t - 1.25, 'magic'], [t - 1.0, 'whoosh'], [t - 0.1, 'flip'], [t, 'ding'], [t + 0.05, 'sparkle'], [t + 1.0, 'swish']]), [last(tm, k) + 0.95, 'drumroll'], [last(tm, k) + 1.5, 'poof'], [last(tm, k) + 1.55, 'cheer'], [last(tm, k) + 1.9, 'flip']]
+      : [[0.3, 'drumroll'], ...each(k, tm, t => [[t - 0.95, 'magic'], [t - 0.4, 'rattle'], [t, 'pop'], [t + 0.1, 'boing']]), [last(tm, k) + 0.7, 'sparkle'], [last(tm, k) + 0.8, 'cheer']] },
+  claw: { name: '抓娃娃機', icon: '🧸', mood: 'playful', times: (k, v) => (v === 1 ? T(k, 4.4, 10.4, 7.4) : v === 2 ? T(k, 4.9, 10.9, 7.8) : T(k, 3.6, 10.4, 7.2)),
+    tail: (k, v) => (v === 1 ? 3.9 : v === 2 ? 3.9 : TAIL),
+    cues: (k, tm, v) => v === 1 ? [[0.4, 'bubble'], ...each(k, tm, t => [[t - 2.1, 'plop'], [t - 1.45, 'chop'], [t - 1.35, 'crank'], [t - 0.82, 'splash'], [t - 0.7, 'whoosh'], [t - 0.24, 'clank'], [t - 0.15, 'rattle'], [t, 'pop'], [t + 0.03, 'shimmer']]), [last(tm, k) + 1.1, 'crank'], [last(tm, k) + 1.35, 'strain'], [last(tm, k) + 2.05, 'splash'], [last(tm, k) + 2.65, 'pop'], [last(tm, k) + 2.95, 'chirp'], [last(tm, k) + 3.1, 'giggle']]
+      : v === 2 ? [[0.2, 'servo'], [1.0, 'clank'], [1.46, 'plop'], [2.05, 'giggle'], ...tm(k).flatMap((t, i) => [...(i % 3 === 0 ? [[t - 2.0, 'boing'], [t - 1.7, 'boing'], [t - 1.38, 'boing'], [t - 0.94, 'bonk']] : i % 3 === 1 ? [[t - 1.72, 'bonk'], [t - 1.42, 'bonk'], [t - 1.12, 'bonk'], [t - 0.82, 'boing']] : [[t - 2.1, 'servo'], [t - 1.6, 'whoosh'], [t - 1.02, 'hit']]), [t - 0.48, 'plop'], [t - 0.3, 'roll'], [t, 'ding']]), [last(tm, k) + 1.1, 'cheer'], [last(tm, k) + 1.6, 'stomp'], [last(tm, k) + 1.95, 'stomp'], [last(tm, k) + 2.05, 'plop'], [last(tm, k) + 2.8, 'pop'], [last(tm, k) + 3.3, 'stomp']]
+      : [[0.3, 'sparkle'], ...each(k, tm, t => [[t - 1.65, 'servo'], [t - 1.2, 'clank'], [t - 1.05, 'servo'], [t - 0.3, 'pop'], [t, 'ding']]), [last(tm, k) + 0.7, 'cheer']] },
   cat: { name: '廚房搗蛋鬼', icon: '☕', mood: 'playful', times: (k, v) => (v === 2 ? quick(k, 5.6, 1.2, 5.8) : T(k, 4.2, 10.2, 7.4)),
     tail: (k, v) => (v === 1 ? 3.0 : TAIL),
     cues: (k, tm, v) => v === 1 ? [[0.8, 'bleat'], ...each(k, tm, t => [[t - 1.7, 'scrape'], [t - 1.5, 'scrape'], [t - 1.3, 'gallop'], [t - 0.8, 'bonk'], [t - 0.76, 'whoosh'], [t - 0.5, 'clank'], [t - 0.1, 'shatter'], [t, 'pop'], [t + 0.05, 'ding']]), [last(tm, k) + 0.85, 'boing'], [last(tm, k) + 1.2, 'boing'], [last(tm, k) + 1.5, 'clank'], [last(tm, k) + 1.75, 'bleat']]
@@ -55,8 +67,11 @@ const defs = {
     cues: (k, tm, v) => v === 1 ? [[0.5, 'ole'], ...each(k, tm, t => [[t - 1.6, 'whoosh'], ...[0, 1, 2, 3, 4, 5].map(j => [t - 1.2 + j * 0.17, j % 2 ? 'chop' : 'slash']), [t - 0.32, 'swish'], [t - 0.08, 'splat'], [t + 0.04, 'ding'], [t + 0.1, 'sparkle']]), [last(tm, k) + 1.0, 'swish'], [last(tm, k) + 1.55, 'boing'], [last(tm, k) + 1.72, 'cheer']]
       : v === 2 ? [[0.5, 'gong'], ...each(k, tm, t => [[t - 2.0, 'splat'], [t - 1.96, 'stomp'], [t - 1.7, 'whoosh'], [t - 1.38, 'bonk'], [t - 1.34, 'whoosh'], [t - 0.98, 'flame'], [t - 0.9, 'rumble'], [t - 0.14, 'boom'], [t + 0.03, 'ding'], [t + 0.12, 'sparkle'], [t + 1.05, 'plop']]), [last(tm, k) + 1.1, 'chop'], [last(tm, k) + 1.35, 'chop'], [last(tm, k) + 1.55, 'flame'], [last(tm, k) + 1.6, 'gong']]
       : [[0.5, 'ole'], ...each(k, tm, t => [[t - 1.45, 'whoosh'], [t - 0.05, 'splat'], [t + 0.05, 'ding']]), [last(tm, k) + 1.05, 'splat'], [last(tm, k) + 1.2, 'boing']] },
-  ufo: { name: '外星飛碟', icon: '🛸', mood: 'space', times: k => T(k, 4.4, 10.2, 7.4),
-    cues: (k, tm, v) => [[0.5, 'engine'], [1.6, 'beam'], ...each(k, tm, t => [[t - 1.0, 'laser'], [t, 'ding']]), [last(tm, k) + 0.6, 'beam'], [last(tm, k) + 0.9, v === 2 ? 'cluck' : v === 1 ? 'giggle' : 'moo']] },
+  ufo: { name: '外星飛碟', icon: '🛸', mood: 'space', times: (k, v) => (v === 1 ? T(k, 4.9, 10.9, 7.8) : v === 2 ? T(k, 4.6, 10.6, 7.6) : T(k, 4.4, 10.2, 7.4)),
+    tail: (k, v) => (v === 1 ? 4.2 : v === 2 ? 3.8 : TAIL),
+    cues: (k, tm, v) => v === 1 ? [[0.3, 'engine'], [1.4, 'beam'], ...each(k, tm, t => [[t - 2.0, 'servo'], [t - 1.55, 'swish'], [t - 1.1, 'swish'], [t - 0.42, 'whoosh'], [t, 'stomp'], [t + 0.03, 'shimmer'], [t + 0.08, 'ding'], [t + 0.35, 'giggle']]), [last(tm, k) + 1.6, 'boing'], [last(tm, k) + 1.85, 'beep'], [last(tm, k) + 2.35, 'beam'], [last(tm, k) + 3.05, 'engine']]
+      : v === 2 ? [[0.2, 'engine'], [1.15, 'beam'], [1.6, 'cluck'], ...each(k, tm, t => [[t - 2.0, 'cluck'], [t - 1.6, 'strain'], [t - 1.05, 'creak'], [t - 0.75, 'riser'], [t - 0.4, 'rattle'], [t, 'boom'], [t + 0.04, 'clank'], [t + 0.1, 'ding'], [t + 0.84, 'boing']]), [last(tm, k) + 1.1, 'strain'], [last(tm, k) + 1.5, 'cluck'], [last(tm, k) + 2.0, 'plop'], [last(tm, k) + 2.1, 'engine'], [last(tm, k) + 2.45, 'cheer']]
+      : [[0.5, 'engine'], [1.6, 'beam'], ...each(k, tm, t => [[t - 1.0, 'laser'], [t, 'ding']]), [last(tm, k) + 0.6, 'beam'], [last(tm, k) + 0.9, 'moo']] },
   dive: { name: '跳水選手', icon: '🤿', mood: 'epic', times: (k, v) => (v ? T(k, 4.6, 10.4, 7.2) : T(k, 4.0, 9.8, 7.0)),
     tail: (k, v) => (v === 1 ? 3.7 : v === 2 ? 3.0 : TAIL),
     cues: (k, tm, v) => v === 1 ? [[0.3, 'shimmer'], [0.6, 'cheer'], ...each(k, tm, t => [[t - 2.3, 'drumroll'], [t - 2.0, 'whoosh'], [t - 1.3, 'swish'], [t - 0.62, 'plop'], [t - 0.58, 'splash'], [t - 0.4, 'shimmer'], [t, 'magic'], [t + 0.04, 'ding']]), [last(tm, k) + 1.65, 'splash'], ...[1.75, 1.95, 2.2, 2.45, 2.7, 2.95].map(a => [last(tm, k) + a, 'fwork']), [last(tm, k) + 2.15, 'cheer']]
@@ -83,11 +98,11 @@ export const CAM_NAMES = ['經典運鏡', '環繞運鏡', '手持跟拍'];
 export const HUD_FX = ['彈出亮相', '天降彈跳', '滾輪入場', '巨大縮入', '翻牌揭曉', '彩虹光環', '星光爆發', '螺旋飛入', '果凍彈跳', '電光閃現'];
 const VARS = {
   slot: ['經典賭城', '霓虹夜店', '黃金寶庫'], balls: ['電視直播', '彩虹糖果', '太空實驗室'], bull: ['西班牙鬥牛', '暴龍追逐', '牛仔套牛'],
-  hen: ['農場母雞', '金蛋母雞', '驚喜動物蛋'], gacha: ['粉紅扭蛋', '星空扭蛋', '糖果扭蛋'], stick: ['夜晚廟口', '白天廟埕', '元宵燈會'],
+  hen: ['農場母雞', '巨大金蛋', '蛋蛋逃跑記'], gacha: ['粉紅扭蛋', '星空扭蛋', '糖果扭蛋'], stick: ['夜晚廟口', '白天廟埕', '元宵燈會'],
   dice: ['綠絨賭桌', '冰晶骰子', '黃金骰子'], scratch: ['金色彩券', '寶藏地圖', '彩虹彩券'], rocket: ['黃昏發射', '夜間發射', '白天發射'],
-  firework: ['河邊夏夜', '雪地煙火', '城市跨年'], whale: ['晴天大海', '夕陽海面', '鯨魚家族'], dinoegg: ['恐龍寶寶', '動物大集合', '暴龍蛋'],
-  magic: ['兔子魔術', '動物魔術', '撲克牌魔術'], claw: ['粉紅機台', '海洋機台', '大獎娃娃'], cat: ['虎斑貓推杯子', '山羊衝撞', '小暴龍扯桌巾'],
-  pizza: ['窯烤披薩', '飛刀切鳳梨', '熊貓旋風踢'], ufo: ['月夜農場', '外星人跳舞', '黃昏吸母雞'], dive: ['動物評審', '夜間高台', '熊貓砸水'],
+  firework: ['河邊夏夜', '雪地煙火', '城市跨年'], whale: ['晴天大海', '夕陽海面', '鯨魚家族'], dinoegg: ['恐龍寶寶', '蛋蛋躲貓貓', '迅猛龍偷蛋'],
+  magic: ['兔子魔術', '大布變動物', '撲克牌飛橋'], claw: ['粉紅機台', '水族箱垂釣', '娃娃疊羅漢'], cat: ['虎斑貓推杯子', '山羊衝撞', '小暴龍扯桌巾'],
+  pizza: ['窯烤披薩', '飛刀切鳳梨', '熊貓旋風踢'], ufo: ['月夜農場', '麥田圈舞會', '拔河搶母雞'], dive: ['動物評審', '夜間高台', '熊貓砸水'],
   octopus: ['克拉肯舉牌', '深海螢光', '鯨魚來訪'], sword: ['武士拔刀', '忍者瞬斬', '女忍者飛鏢'],
   dinopark: ['夜間博物館', '化石挖掘', '火山噴球'],
   santa: ['精靈工坊', '雪夜村莊', '聖誕樹廣場'], pirate: ['荒島挖寶', '海怪來襲', '骷髏船艙'], kingdom: ['巫師與幼龍', '女巫大鍋', '騎士鬥魔龍']

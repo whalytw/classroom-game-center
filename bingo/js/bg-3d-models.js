@@ -4,7 +4,7 @@
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg20';
+import { THREE } from './bg-3d.js?v=bg21';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
@@ -18,7 +18,7 @@ export const NEEDS = {
   octopus: [[...REEF, 'kraken'], ['kraken'], [...REEF, 'kraken']], cat: [['tabbycat', 'monstera'], ['goat', 'monstera'], ['monstera']], bull: [[], [], ['farmer', 'cactus']],
   pizza: [['chef'], ['chefw'], []], sword: [['samurai'], ['ninja'], ['kunoichi', 'sakura']], dive: [['swimm'], ['swimw'], []],
   ufo: each3(['greyalien', 'farmer', 'corn']), hen: each3(['farmerw', 'appletree', 'sunflower', 'pumpkins']), rocket: each3(['astronaut']), dinopark: [[], ['explorer'], []],
-  magic: [['wizard'], ['wizard'], ['inventor']], whale: each3(['fisherman', 'rowboat']), firework: [['child', 'lady', 'grandpa', 'willow'], ['snowkid', 'lady', 'grandpa'], ['child', 'lady', 'grandpa']],
+  magic: [['wizard'], ['wizard'], ['inventor']], dinoegg: [[], [], ['raptorrig']], claw: [[], [...REEF, 'fisherman'], []], whale: each3(['fisherman', 'rowboat']), firework: [['child', 'lady', 'grandpa', 'willow'], ['snowkid', 'lady', 'grandpa'], ['child', 'lady', 'grandpa']],
   santa: [['santa', 'toymaker', 'elf', 'elfgirl', 'xmastree', 'poinsettia'], ['santa', 'reindeer', 'townhouse', 'cedar', 'snowkid'], ['santa', 'elf', 'elfgirl', 'cedar', 'townhouse', 'snowkid']],
   pirate: [['pirate', 'parrot'], ['pirate', 'kraken', 'parrot'], ['mimic', 'skeleton', 'pirate']],
   kingdom: [['wizard', 'babydragon', 'magictree', 'crystals'], ['witch', 'witchhouse', 'spookytree', 'toadstool'], ['knight', 'king', 'inferno']]
@@ -69,11 +69,11 @@ let garden = null;   // plants.glb（18 種植物共用）
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  if (PLANTS[name]) return (garden ??= loader.loadAsync(new URL('plants.glb?v=bg20', BASE).href)).then(g => {
+  if (PLANTS[name]) return (garden ??= loader.loadAsync(new URL('plants.glb?v=bg21', BASE).href)).then(g => {
     const scene = g.scene.getObjectByName(PLANTS[name]); scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.DoubleSide; } });
     const rec = { scene, clips: new Map(), total: 0 }; cache.set(name, rec); return rec;
   }).catch(e => { garden = null; console.warn('植物模型載入失敗，改用程式產生的版本：', name, e); cache.set(name, null); return null; });
-  return loader.loadAsync(new URL(name + '.glb?v=bg20', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg21', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (TORN[name] && o.isSkinnedMesh) sealSkin(o.geometry, ...TORN[name]); if (FACETED.has(name)) { smoothNormals(o.geometry); for (const m of [].concat(o.material)) m.flatShading = false; } } });
