@@ -6,10 +6,10 @@
    每條車道各自計時、各有一隻；畫某一台車的畫面時只看得到自己那一隻（focus）。介面和霸王龍追車（rr-trex-chase.js）相同。
    位置都由「第幾秒、車子走到哪裡」算出來，所以重新整理、倒轉、暫停都對得上 */
 import * as THREE from 'three';
-import { makeShark, SHARK_ID } from './rr-sealife.js?v=rr39';
-import { sharkAt } from './rr-deepsea.js?v=rr39';
-import { puffs } from './rr-dino-land.js?v=rr39';
-import { curve } from './rr-companions.js?v=rr39';
+import { makeShark, SHARK_ID } from './rr-sealife.js?v=rr40';
+import { sharkAt } from './rr-deepsea.js?v=rr40';
+import { puffs } from './rr-dino-land.js?v=rr40';
+import { curve } from './rr-companions.js?v=rr40';
 
 /* 通知頁面放音效：fn(車道, 'near' | 'burst' | 'snap' | 'give') */
 export const sharkCue = { fn: null };

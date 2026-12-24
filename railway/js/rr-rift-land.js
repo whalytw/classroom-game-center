@@ -5,7 +5,7 @@
    - trackBed：軌道底下的路基，騰空的那一段沒有 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr39';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr40';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 export const LANE_GAP = 24, RAIL = .55;   // 傳送門前後三條軌道的間距；軌道比地面高多少

@@ -1,19 +1,25 @@
-/* 礦車競速 — 檢視工具第四頁「聲音與典禮」（items.html）
+/* 礦車競速 — 檢視工具第四頁「光影、聲音與典禮」（items.html）
+   天色與天氣、八種地景、光暈調色隨時切換；
    行進聲、環境聲、叫聲、現場音效、情境音樂一個一個單獨聽；起跑繞拍、超車特寫、衝線慢動作、頒獎典禮隨時重播；
    終點門、看台、頒獎台、獎盃可以轉著看。全部直接用比賽的程式，改了遊戲，這裡就跟著變。 */
 import * as THREE from 'three';
-import { sfx, playMusic, musicScene, musicNow, stopMusic, SCENES } from './rr-audio.js?v=rr39';
-import { ambience, AMBIENT_PLACES, AMBIENT_CALLS, callSound, muffleAmbience, warmCrowd, firework } from './rr-ambience.js?v=rr39';
-import { CartSound } from './rr-cart-sound.js?v=rr39';
-import { BIOMES, RIFT_THEMES, MUSIC } from './rr-common.js?v=rr39';
-import { Podium } from './rr-podium.js?v=rr39';
-import { loadFestival, paint, bulbMaterial } from './rr-finish.js?v=rr39';
+import { sfx, playMusic, musicScene, musicNow, stopMusic, SCENES } from './rr-audio.js?v=rr40';
+import { ambience, AMBIENT_PLACES, AMBIENT_CALLS, callSound, muffleAmbience, warmCrowd, firework } from './rr-ambience.js?v=rr40';
+import { CartSound } from './rr-cart-sound.js?v=rr40';
+import { BIOMES, RIFT_THEMES, MUSIC, SKIES, DEFAULTS, mapOf } from './rr-common.js?v=rr40';
+import { Podium } from './rr-podium.js?v=rr40';
+import { loadFestival, paint, bulbMaterial } from './rr-finish.js?v=rr40';
 
 const CALL_NAMES = { bird: '小鳥', song: '鳥鳴', cuckoo: '布穀鳥', knock: '啄木鳥', owl: '貓頭鷹', hawk: '老鷹', cow: '乳牛', sheep: '綿羊', rooster: '公雞', hen: '母雞', dog: '狗', duck: '鴨子', frog: '青蛙', cricket: '蟋蟀', drip: '水滴', lap: '水波', bubble: '岩漿冒泡', steam: '蒸氣', rumble: '地鳴', gust: '陣風', whistle: '風哨', crack: '裂冰', twinkle: '冰晶', rattle: '響尾蛇', bell: '鐘聲', cowbell: '牛鈴' };
 const PLACE_ICONS = { Forest: '🌲', Hills: '⛰️', Pastoral: '🐄', Rural: '🐓', Lakeside: '🦆', Snow: '❄️', Volcano: '🌋', Desert: '🏜️', deepsea: '🐳', dino: '🦖', sky: '🏰', candy: '🍭', space: '🪐' };
 const ROADS = { flat: ['🛤️', '一般路段', {}], bend: ['↩️', '急彎（輪緣摩擦）', { curve: 11 }], tunnel: ['🕳️', '隧道（回音）', { tunnel: 1 }], bridge: ['🌉', '高架橋（空鳴）', { bridge: 1 }], jet: ['🚀', '噴射加速', { tier: 3 }], deepsea: ['🐳', '深海（悶悶的）', { theme: 'deepsea' }], space: ['🪐', '宇宙（真空）', { theme: 'space' }] };
 const MOODS = { race: ['🏁', '一般比賽'], chase: ['🦖', '怪獸追車'], sprint: ['⚡', '最後衝刺'], podium: ['🏆', '頒獎'], 'rift:space': ['🪐', '宇宙'], 'rift:sky': ['🏰', '天空之城'], 'rift:candy': ['🍭', '糖果王國'], 'rift:dino': ['🦖', '恐龍時代'], 'rift:deepsea': ['🐳', '深海（水下音色）'] };
 const EFFECTS = { station: ['🚉', '進站'], pass: ['💨', '超車'], land: ['💥', '騰空落地'], slowmo: ['🎬', '衝線慢動作'], 'crowd:small': ['👏', '月台歡呼'], crowd: ['🎉', '全場歡呼'], applause: ['👐', '掌聲'], drumroll: ['🥁', '小鼓滾奏'], cymbal: ['✨', '揭曉銅鈸'], firework: ['🎆', '煙火'] };
+const SKY_ICONS = { day: '☀️', dawn: '🌅', dusk: '🌇', night: '🌙', rain: '🌧️' };
+/* 光影的三種看法：光暈調色開或關，加上「高」畫質才有的即時陰影 */
+const LIGHTS = { full: ['✨', '光暈＋調色'], shadow: ['🌳', '再加即時陰影（高）'], off: ['▫️', '都關掉（低）'] };
+/* 八種地景分成兩張示範賽道，點了才換 */
+const LANDS = [['Forest', 'Pastoral', 'Rural', 'Lakeside'], ['Hills', 'Snow', 'Volcano', 'Desert']];
 const SHOWS = { run: ['🛒', '一直往前開'], start: ['🎥', '起跑前繞車一圈'], pass: ['💨', '超車特寫'], finish: ['🏁', '衝線慢動作'], podium: ['🏆', '頒獎典禮'] };
 const MODELS = { Gate: ['🏁', '終點門', '兩座塔樓、燈泡看板'], Stand: ['🎪', '看台', '四層座位，比賽時坐滿動物'], Flag: ['🚩', '旗子', '終點前兩側'], Stage: ['🎭', '頒獎台', '舞台、布幕、三座台子'], Trophy: ['🏆', '獎盃', '依名次換成金、銀、銅色'] };
 const DEMO = { start: 9, pass: 6.5, finish: 12 };   // 每一段示範播幾秒，播完回到「一直往前開」
@@ -28,7 +34,9 @@ export class ShowTour {
   buttons() {
     const group = (title, key, list, more = '') => `<h2>${title}</h2><div class="iv-cards">${Object.entries(list).map(([id, [icon, name]]) => `<button type="button" data-${key}="${id}"><i>${icon}</i><span>${name}</span></button>`).join('')}</div>${more}`;
     const names = id => [PLACE_ICONS[id], BIOMES[id] || RIFT_THEMES[id]?.name || id];
-    this.ui.innerHTML = group('鏡頭與典禮', 'show', SHOWS) + group('自製 3D 模型', 'model', MODELS)
+    this.sky = this.S.weather?.name || 'day'; this.light = 'full';
+    this.ui.innerHTML = group('天色與天氣', 'sky', Object.fromEntries(Object.entries(SKIES).map(([id, n]) => [id, [SKY_ICONS[id], n]]))) + group('地景（切換時要重鋪賽道）', 'land', Object.fromEntries(LANDS.flat().map(id => [id, names(id)]))) + group('光影', 'light', LIGHTS)
+      + group('鏡頭與典禮', 'show', SHOWS) + group('自製 3D 模型', 'model', MODELS)
       + `<h2>礦車速度 <b data-out="speed"></b></h2><input type="range" data-speed min="0" max="120" value="60" aria-label="礦車速度（公里／小時）"><div class="iv-scale"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>`
       + group('礦車行進聲', 'road', ROADS) + group('環境聲（再點一次關掉）', 'place', Object.fromEntries(AMBIENT_PLACES.map(id => [id, names(id)])))
       + `<h2>叫聲、自然聲</h2><div class="iv-chips">${AMBIENT_CALLS.map(id => `<button type="button" data-call="${id}">${CALL_NAMES[id] || id}</button>`).join('')}</div>`
@@ -39,17 +47,36 @@ export class ShowTour {
       if (k === 'call') callSound(v); else if (k === 'effect') this.effect(v);
       else if (k === 'show') this.play(v); else if (k === 'model') this.look(v);
       else if (k === 'road') { this.road = v; if (this.show !== 'run') this.play('run'); }
-      else if (k === 'place') { this.place = this.place === v ? null : v; ambience(this.sound ? this.place : null); }
+      else if (k === 'place') { this.place = this.place === v ? null : v; ambience(this.sound ? this.place : null, this.sky); }
+      else if (k === 'sky') this.setSky(v); else if (k === 'light') this.setLight(v); else if (k === 'land') this.goLand(v);
       else if (k === 'mood') this.music(this.mood === v ? null : v);
       this.refresh();
     });
     this.ui.querySelector('[data-speed]').addEventListener('input', e => { this.speed = Number(e.target.value); this.refresh(); });
   }
   refresh() {
-    for (const k of ['show', 'model', 'road', 'place', 'mood']) this.ui.querySelectorAll(`[data-${k}]`).forEach(b => b.classList.toggle('on', b.dataset[k] === (k === 'show' && this.model ? null : this[k])));
+    for (const k of ['show', 'model', 'road', 'place', 'mood', 'sky', 'land', 'light']) this.ui.querySelectorAll(`[data-${k}]`).forEach(b => b.classList.toggle('on', b.dataset[k] === (k === 'show' && this.model ? null : this[k])));
     this.ui.querySelector('[data-out=speed]').textContent = this.speed + ' km/h';
     this.ui.querySelector('[data-out=track]').textContent = this.mood ? `正在播放：${MUSIC[musicNow()?.track] || musicNow()?.track || '…'}` : '比賽時大螢幕會依情況自動換曲、交叉淡入。';
     this.note(this.model ? `${MODELS[this.model][0]} ${MODELS[this.model][1]}：${MODELS[this.model][2]}。本專案用 Blender 自製（festival.glb）。按住滑鼠拖曳轉方向，滾輪拉近拉遠。` : `${SHOWS[this.show][0]} ${SHOWS[this.show][1]}　｜　行進聲：${ROADS[this.road][1]}，時速 ${this.speed} 公里。`);
+  }
+  /* 天色、光影、地景：直接用比賽的程式 */
+  setSky(id) { this.sky = id; this.S.setSky(id); if (this.place) ambience(this.sound ? this.place : null, id); if (this.model) this.play('run'); }
+  setLight(id) { this.light = id; const S = this.S; S.setQuality(id === 'shadow' ? 'high' : 'mid'); S.setPost(id !== 'off'); if (id === 'off') S.weather.level = .4; }
+  async goLand(id) {
+    const S = this.S, set = LANDS.findIndex(l => l.includes(id)), jump = () => {
+      const r = S.lanes[0].rig, L = S.raceLength; let best = 60, run = 0, from = 60, long = 0;   // 找這種地景最長的一段，停在開頭
+      for (let d = 60; d < L - 200; d += 20) { const p = r.track.sample(r.departure + d + 40); if (S.world.dominantBiomeAt(p.x, p.z) === id) { if (!run) from = d; run += 20; if (run > long) { long = run; best = from; } } else run = 0; }
+      this.at = best + long * .3; this.play('run');
+    };
+    this.land = id;
+    if (this.set_ !== set) {
+      if (this.busy) return; this.busy = true; this.note('⏳ 正在鋪設示範賽道…');
+      const map = mapOf({ ...DEFAULTS, seed: 'LAND' + set, length: 3, stations: 2, elevation: 75, rift: 0, airshow: false, mix: LANDS[set].map(biome => ({ biome, percent: 25 })) });
+      try { await S.build(map, S.lanes.map(l => l.driverId), p => this.note(`⏳ 正在鋪設示範賽道 ${Math.round(p * 100)}%`), { density: 2000, view: 300 }); this.set_ = set; } finally { this.busy = false; }
+      if (!this.on) return; S.mode = 'race'; S.cameraMode = 'chase'; S.setViews([0]); S.setSky(this.sky);
+    }
+    jump();
   }
   effect(id) { if (!this.sound) return; if (id === 'firework') [-1, 0, 1].forEach((x, i) => firework(x * .7, i * .6)); else { warmCrowd(); sfx(id, 1); } }
   music(id) {
@@ -60,9 +87,9 @@ export class ShowTour {
     const S = this.S; this.on = true; S.mode = 'race'; S.cameraMode = 'chase'; S.tagScale = 1; S.setViews([0]); S.snapCameras(); warmCrowd(); this.play('run'); this.refresh();
   }
   leave() {
-    this.on = false; this.cart.update(0, { on: false }); ambience(null); muffleAmbience(1); this.music(null); this.place = null; this.closePodium(); this.closeModel(); this.clean();
+    this.on = false; this.setSky('day'); this.setLight('full'); this.cart.update(0, { on: false }); ambience(null); muffleAmbience(1); this.music(null); this.place = null; this.closePodium(); this.closeModel(); this.clean();
   }
-  setSound(on) { this.sound = on; ambience(on ? this.place : null); if (!on) { this.music(null); this.cart.update(0, { on: false }); } this.refresh(); }
+  setSound(on) { this.sound = on; ambience(on ? this.place : null, this.sky); if (!on) { this.music(null); this.cart.update(0, { on: false }); } this.refresh(); }
   clean() { for (const l of this.S.lanes) Object.assign(l, { hist: [], finale: null, askFinish: null, finClock: null, shot: null, sweep: null, still: false, finished: false, coast: 0 }); }
   play(id) {
     const S = this.S; this.closeModel(); this.closePodium(); this.clean(); this.show = id; this.t = 0; this.asked = false; S.snapCameras();
@@ -71,7 +98,7 @@ export class ShowTour {
   }
   set(i, distance, speed, more = {}) { this.S.setLane(i, { present: true, distance, speed, tier: 0, finished: false, coast: 0, streak: 0, tag: null, ...more }); }
   frame(dt) {
-    if (!this.on) return;
+    if (!this.on || this.busy) return;
     if (this.model) { this.turn(dt); return; }
     if (this.show === 'podium') return;
     const S = this.S, L = S.raceLength, v = this.speed / 3.6, R = ROADS[this.road][2]; this.t += dt; let clock = 60 + this.t, me = [this.at, this.speed];

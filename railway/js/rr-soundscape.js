@@ -1,8 +1,8 @@
 /* 礦車競速 — 聲景：把 3D 場景現在的狀況（車速、彎道、隧道、地景、車站…）變成聲音
    平板：自己那台車的行進聲＋所在地景的環境聲。大螢幕：只在特寫時小聲放那台車的行進聲（平常放音樂）。 */
-import { sfx } from './rr-audio.js?v=rr39';
-import { ambience, muffleAmbience, warmCrowd } from './rr-ambience.js?v=rr39';
-import { CartSound } from './rr-cart-sound.js?v=rr39';
+import { sfx } from './rr-audio.js?v=rr40';
+import { ambience, muffleAmbience, warmCrowd } from './rr-ambience.js?v=rr40';
+import { CartSound } from './rr-cart-sound.js?v=rr40';
 
 export class Soundscape {
   /* level：行進聲大小；places：要不要放環境聲 */
@@ -31,7 +31,7 @@ export class Soundscape {
     const p = lane.rig.root.position;
     if (this.places) {
       const place = theme || world.dominantBiomeAt(p.x, p.z);
-      if (place !== this.place) { this.place = place; ambience(place); }
+      this.place = place; ambience(place, theme ? null : s.weather?.name);
     }
     // 進站：叮咚＋月台上的觀眾歡呼（每一站只響一次）
     if (!theme && !lane.finished && (lane.speed || 0) > 15 && lane.quiz.distance > 60) {

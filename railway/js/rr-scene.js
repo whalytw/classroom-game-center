@@ -6,34 +6,39 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr39';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr40';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr39';
+import { RaceRift } from '../engine/rift-world.js?v=rr40';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr39';
-import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr39';
-import { dinoEnvironment, REX_ID } from './rr-dino.js?v=rr39';
-import { DINO_MODELS } from './rr-dinosaurs.js?v=rr39';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr39';
-import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr39';
-import { skyEnvironment } from './rr-sky.js?v=rr39';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr39';
-import { CartFx } from './rr-fx.js?v=rr39';
-import { Ride, DriverActor } from './rr-ride.js?v=rr39';
-import { RiftPlay } from './rr-rift-play.js?v=rr39';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr39';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr39';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr39';
-import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr39';
-import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr39';
-import { DRAGON_ID } from './rr-dragon.js?v=rr39';
-import { FESTIVAL_ID, FinishLine, loadFestival, clearFinish } from './rr-finish.js?v=rr39';
-import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr39';
-import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr39';
-import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr39';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr39';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr40';
+import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr40';
+import { dinoEnvironment, REX_ID } from './rr-dino.js?v=rr40';
+import { DINO_MODELS } from './rr-dinosaurs.js?v=rr40';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr40';
+import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr40';
+import { skyEnvironment } from './rr-sky.js?v=rr40';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr40';
+import { CartFx } from './rr-fx.js?v=rr40';
+import { Ride, DriverActor } from './rr-ride.js?v=rr40';
+import { RiftPlay } from './rr-rift-play.js?v=rr40';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr40';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr40';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr40';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr40';
+import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr40';
+import { DRAGON_ID } from './rr-dragon.js?v=rr40';
+import { FESTIVAL_ID, FinishLine, loadFestival, clearFinish } from './rr-finish.js?v=rr40';
+import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr40';
+import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr40';
+import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr40';
+import { balanceBiomes } from './rr-biomes.js?v=rr40';
+import { enrichGround, useBallast } from './rr-ground.js?v=rr40';
+import { Weather } from './rr-weather.js?v=rr40';
+import { Post, GRADES } from './rr-post.js?v=rr40';
+import { RiftLight } from './rr-rift-light.js?v=rr40';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr40';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
@@ -67,7 +72,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr39', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr40', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -132,6 +137,7 @@ function drawTag(tag, title, sub, colour) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const v4 = p => ({ x: p.x, y: p.y, width: p.width, height: p.height });
 const SLOW = 3;   // 衝線慢動作幾秒
 
 /* ---------- 場景 ---------- */
@@ -164,6 +170,7 @@ export class RaceScene {
     renderer.setClearColor('#b9cebd');
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.atmosphere = createAtmosphere(this.scene, renderer);
+    this.weather = new Weather(this); this.weather.level = this.fxLevel;   // 天色與天氣
     this.store = new AssetStore(this.manifest);
     for (const id of [...Object.values(RIFT_MODELS).flat(), LAND_ANIMALS_ID, PLANTS_ID, FESTIVAL_ID]) this.manifest.models[id] ??= { url: new URL(`../assets/models/${id.slice(3).toLowerCase()}.glb?v=3`, import.meta.url).href };
     for (const load of [loadPlants, loadBalloons, loadLandAnimals]) load(this.store).then(m => { if (m) for (const p of m.parts) if (p.material.map) renderer.initTexture(p.material.map); });   // 地球賽道旁的植物、熱氣球與動物：先載好，貼圖先送進顯示卡
@@ -178,11 +185,25 @@ export class RaceScene {
   /* 平板自己的畫質：high = 至少原尺寸、mid = 老師設定、low = 一半解析度＋看近一點＋粒子少、auto = 從老師設定開始，卡頓就自動降 */
   setQuality(q) {
     this.quality = ['auto', 'high', 'mid', 'low'].includes(q) ? q : 'auto';
-    this.autoRes = null; this.autoLite = false; this.autoSlow = this.autoFast = 0;
+    this.autoRes = null; this.autoLite = this.postTired = this.postKeep = false; this.postTrial = null; this.autoSlow = this.autoFast = this.postSlow = 0;
+    for (const rift of this.rifts?.values() || []) rift.light?.shadows(this.shadows);
+    if (this.weather) this.weather.level = this.fxLevel;
     for (const l of this.lanes) if (l.fx) l.fx.level = this.fxLevel;
     setDetail(this.world, this.detail);
     this.resize();
   }
+  /* 光暈與調色：跑不動（連續 3 秒低於約 38 FPS）先關掉試 3 秒；真的變快就不再開，沒變快（問題不在光暈）就打開，之後不再試 */
+  setPost(on) { this.postOn = on !== false; this.postTired = this.postKeep = false; this.postTrial = null; if (!this.postOn) this.post?.release(); }
+  get postActive() { return this.postOn !== false && !this.postTired && this.quality !== 'low'; }
+  finishFrame(list) { if (this.postActive) (this.post ??= new Post(this.renderer)).render(list); }
+  gradeOf(view) {
+    const theme = view.riftTrack ? view.riftTheme || 'space' : this.weather.name, g = GRADES[theme] || GRADES.day;
+    const boost = view.fx && !view.fx.reduced && !view.shot && this.mode === 'race' && !view.finished && view.present ? Math.min(1, (view.tier || 0) / 4) * clamp(((view.speed || 0) - 62) / 40, 0, 1) : 0;
+    view.rush = lerp(view.rush || 0, boost, .06);
+    return { viewport: v4(view.viewport), grade: !view.riftTrack && view.inTunnel > .5 ? GRADES.tunnel : g, rush: view.rush };
+  }
+  /* 天色：day／dawn／dusk／night／rain（見 rr-weather.js 的 skyFor） */
+  setSky(name) { this.skyName = name; this.weather?.set(name); }
   /* 平板：自己的車在哪條車道（分組競賽時就是自己那一組的車道），鏡頭與答題特效跟著它 */
   setFocus(i) {
     if (this.viewLanes.length === 1 && this.viewLanes[0] === i && this.fxLanes.length === 1 && this.fxLanes[0] === i) return;
@@ -226,6 +247,17 @@ export class RaceScene {
   autoQuality(dt) {
     if (document.hidden || dt > .5) return;
     const now = this.autoRes ?? this.resolution, fps = this.fps;
+    if (this.quality !== 'high' && this.quality !== 'low' && this.postOn !== false && !this.postKeep) {   // 先關光暈，再談別的
+      if (this.postTrial) {
+        if ((this.postTrial.left -= dt) > 0) return;
+        if (fps < this.postTrial.fps * 1.12) { this.postTired = false; this.postKeep = true; }
+        this.postTrial = null; this.autoSlow = 0;
+      } else if (!this.postTired) {
+        this.postSlow = fps < 38 ? (this.postSlow || 0) + dt : 0;
+        if (this.postSlow > 3) { this.postSlow = 0; this.postTired = true; this.postTrial = { left: 3, fps }; }
+        if (fps < 38) return;
+      }
+    }
     if (this.quality === 'high') {
       this.autoSlow = fps < 28 ? this.autoSlow + dt : 0;
       if (this.autoSlow > 4) { this.autoSlow = 0; this.onSlow?.(); }
@@ -256,13 +288,15 @@ export class RaceScene {
       sleeperFilter: true, sleeperSpacing: 0.75, seed: String(map.seed)
     };
     const next = new RailWorld(this.scene, this.store, config);
+    balanceBiomes(next);   // 地景照軌道長度分配
     clearFinish(next);
     next.group.visible = false;
-    lightRails(next);
+    lightRails(next); useBallast(next);
     const terrain = useTerrainCache(next, terrainKey(config, this.manifest.version));   // 同一張地圖第二次起直接讀存好的地面
     try {
       const say = (p, text) => { if (epoch === this.buildEpoch) onProgress(p, text); };
       await next.build((p, text) => say(p * .95, p < 1 ? text : '種樹種花、放牛放羊…'));
+      try { enrichGround(next); } catch (e) { console.warn('地面細節沒有套用', e); }
       for (const o of next.group.children) if (o.isSprite && o.scale.x === 9.6) o.position.y += 3.6;   // 車站的站名看板原本和跟車鏡頭一樣高，經過時會遮住整個畫面：抬到鏡頭上方
       if (epoch === this.buildEpoch) await dressLandscape(next).catch(e => console.warn('豐富地景失敗，改用原本的地景', e));
       const festival = await Promise.race([loadFestival(this.store), new Promise(r => setTimeout(r, 9000, null))]);
@@ -318,7 +352,7 @@ export class RaceScene {
     next.group.visible = true;
     this.renderer.renderLists.dispose();
     this.atmosphere.setShadowProfile(next.shadowProfile);
-    this.atmosphere.setTerrainHaze(next.skyColor());
+    this.atmosphere.setTerrainHaze(next.skyColor()); this.weather.bind(next);
     for (const l of this.lanes) this.placeLane(l, 0);
     this.resize();
     this.snapCameras();
@@ -375,6 +409,8 @@ export class RaceScene {
     if (rift) rift.users.add(lane);
   }
 
+  /* 建好異次元場景並裝上光影（異次元不受地球的天色影響，一律用原本的環境光） */
+  lightRift(rift) { rift.build(); rift.scene.environment = this.weather.dayEnv; rift.light = new RiftLight(rift); rift.light.shadows(this.shadows); }
   /* 某個主題的異次元場景：第一次用到時建立並預備（一次只預備一個，避免同時塞爆顯示卡） */
   async riftScene(theme) {
     const world = this.world;
@@ -388,6 +424,7 @@ export class RaceScene {
       rift.preparing ??= this.prepareQueue = this.prepareQueue.catch(() => {}).then(async () => {
         await loadRiftModels(this.store, theme);
         if (world !== this.world || rift.disposed) return;
+        if (!rift.scene) this.lightRift(rift);
         const width = Math.max(...this.views.map(v => v.viewport.width));
         return rift.prepare(this.renderer, this.lanes, width, innerHeight, (lane, camera, gate) => {
           this.applyEnvironment(lane, camera);
@@ -569,7 +606,7 @@ export class RaceScene {
     this.autoQuality(realDt);
     const mainSpeed = (this.views[0]?.speed || 0) / 3.6;
     this.world.updateEnvironment(dt, this.mode === 'race' ? mainSpeed : 0, this.filteredFrame);
-    this.world.dressing?.update(this.clock);
+    this.world.dressing?.update(this.clock); this.weather.update(dt, this.clock);
     this.visibilityElapsed += dt;
     this.render(dt);
   }
@@ -678,7 +715,7 @@ export class RaceScene {
       camera.far = 18000;
     }
     if (!view.riftTrack) view.chased = 0;
-    if (!view.riftTrack && !preview && !view.shot) this.stageShots(view, dt, p, cart);
+    if (!view.riftTrack && !preview && !view.shot) { if (this.cameraMode !== 'aerial' && !view.finished) world.finish?.duck(V.desired, view); this.stageShots(view, dt, p, cart); }
     if (!view.riftTrack) {
       const terrainY = world.heightAt(V.desired.x, V.desired.z);
       V.desired.y = Math.max(V.desired.y, terrainY + 2);
@@ -733,6 +770,7 @@ export class RaceScene {
     const inside = this.mode === 'race' && this.cameraMode !== 'aerial' ? world.tunnelFactor(view.motion.distance - 7.5, rig) : 0;
     scene.fog.near = lerp(scene.fog.near, 3, inside); scene.fog.far = lerp(scene.fog.far, 68, inside);
     this.atmosphere.update(camera, rig.root.position, this.shadows, inside);
+    this.weather.apply(view, camera, inside); view.inTunnel = inside;
     this.atmosphere.sun.updateMatrixWorld();
     this.atmosphere.sky.updateMatrixWorld();
   }
@@ -757,7 +795,7 @@ export class RaceScene {
       const renderView = rift?.cameraFor(v) ?? { camera: v.camera, space: false };
       const { camera, space } = renderView;
       const configure = (cam, inSpace, gate = null) => {
-        if (inSpace) { rift.selectTracks(v); rift.play?.focus(v); return; }
+        if (inSpace) { rift.selectTracks(v); rift.play?.focus(v, cam); rift.light?.focus(v, this.lanes); this.weather.dive(v.riftTheme); return; }
         if (!matricesReady) { this.scene.updateMatrixWorld(); matricesReady = true; }
         this.applyEnvironment(v, cam);
         world.finish?.focus(v);
@@ -775,6 +813,7 @@ export class RaceScene {
       }
     }
     if (split) r.setScissorTest(false);
+    this.finishFrame(this.views.map(v => this.gradeOf(v)));
     if (updateVis) this.visibilityElapsed = 0;
   }
 

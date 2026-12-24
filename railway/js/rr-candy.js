@@ -6,10 +6,10 @@
    - 巨型標誌物：四層蛋糕城堡，三條軌道從第一層的大廳穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr39';
-import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr39';
-import { TAU, animate, merge, instanced, cameraParticles } from './rr-rift-kit.js?v=rr39';
-import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr39';
+import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr40';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr40';
+import { TAU, animate, merge, instanced, cameraParticles } from './rr-rift-kit.js?v=rr40';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr40';
 
 /* 每場換一種天空 */
 const SKIES = [

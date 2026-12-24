@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createGroundMaterial } from '../engine/ground-cover.js?v=13.0.0';
 
-const FORMAT = 'terrain-1';   // 原版地面程式或這裡的格式改了就換版本，舊的快取自動作廢
+const FORMAT = 'terrain-2';   // 原版地面程式或這裡的格式改了就換版本，舊的快取自動作廢
 const DB = 'cgcRailway', STORE = 'terrain', KEEP = 6;
 
 /* 會影響地面的設定（駕駛、車子、解析度、陰影不影響） */

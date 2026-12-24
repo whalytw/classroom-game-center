@@ -192,7 +192,13 @@ export class FinishLine {
   focus(view) {
     const on = !view.riftTrack && view.motion.odometer > this.length * .55; this.group.visible = on;
     if (!on) return;
+    this.gates.forEach((e, i) => { for (const h of e.ribbon) h.visible = i === view.index; });   // 只看得到自己的終點彩帶，經過別人的門時不會被擋
     const left = Math.abs(this.length - view.motion.odometer); this.crowd.group.visible = left < 420; if (this.flags) for (const f of this.flags) f.visible = left < 600;
+  }
+  /* 追車鏡頭穿過終點門（環形賽道會先經過別條車道的門）：壓低，從布條下面過去 */
+  duck(eye, view) {
+    if (view.motion.odometer <= this.length * .55) return;
+    for (const { p } of this.gates) { const d = Math.hypot(eye.x - p.x, eye.z - p.z); if (d < 26) eye.y += (Math.min(eye.y, p.y + 4.3) - eye.y) * (1 - THREE.MathUtils.smoothstep(d, 9, 26)); }
   }
   update(dt, lanes, racing, height) {
     this.clock += dt; this.time.value = this.clock % 1000; let near = 0;

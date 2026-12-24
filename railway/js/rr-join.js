@@ -2,24 +2,25 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr39';
-import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr39';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr39';
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr39';
-import { firework } from './rr-ambience.js?v=rr39';
-import { Soundscape } from './rr-soundscape.js?v=rr39';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr39';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr39';
+import { connect, isPermissionError } from './rr-net.js?v=rr40';
+import { RaceScene, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr40';
+import { skyFor } from './rr-weather.js?v=rr40';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr40';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr40';
+import { firework } from './rr-ambience.js?v=rr40';
+import { Soundscape } from './rr-soundscape.js?v=rr40';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr40';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr40';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr39';
-import { trexCue } from './rr-trex-chase.js?v=rr39';
-import { sharkCue } from './rr-shark-chase.js?v=rr39';
-import { pteroCue } from './rr-dinosaurs.js?v=rr39';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr39';
-import { GEM_INFO } from './rr-rift-play.js?v=rr39';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr39';
-import { mathHtml } from './rr-math.js?v=rr39';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr39';
+import { dragonCue } from './rr-dragon.js?v=rr40';
+import { trexCue } from './rr-trex-chase.js?v=rr40';
+import { sharkCue } from './rr-shark-chase.js?v=rr40';
+import { pteroCue } from './rr-dinosaurs.js?v=rr40';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr40';
+import { GEM_INFO } from './rr-rift-play.js?v=rr40';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr40';
+import { mathHtml } from './rr-math.js?v=rr40';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr40';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -576,6 +577,8 @@ function frame(t) {
   const racing = gs?.status === 'racing' && race && !race.ended && worldReady();
   let since = racing ? (now - race.goAt) / 1000 : 0;
   scene.mode = racing || (race && race.ended && race.joined) ? 'race' : 'preview';
+  const sky = skyFor(S.sky, S.seed, gs?.status === 'setup' ? '' : gs?.rid);   // 天色：每場不同，和大螢幕、同學一樣
+  if (sky !== scene.skyName) scene.setSky(sky);
   // 這場有沒有異次元、進哪一個：每位學生各自抽（地圖代號＋比賽代號＋自己的 uid），和同學無關
   if (racing && scene.roundId !== race.rid && !race.roundPending) {
     race.roundPending = true;

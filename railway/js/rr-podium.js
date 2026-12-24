@@ -4,11 +4,12 @@
    名字、成績是 HTML 標籤，每一幀跟著台子正面的位置移動。用大螢幕 3D 場景已經載好的模型（AssetStore），
    另開一個 WebGL 畫布，只在成績頁看得到時才畫。 */
 import * as THREE from 'three';
+import { Post, GRADES } from './rr-post.js?v=rr40';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
 import { finishSmile } from '../engine/celebration.js?v=30';
-import { VEHICLES } from './rr-scene.js?v=rr39';
-import { DriverActor } from './rr-ride.js?v=rr39';
-import { FESTIVAL_ID, loadFestival, animalCrowd, bulbMaterial, paint, signTexture, Fireworks } from './rr-finish.js?v=rr39';
+import { VEHICLES } from './rr-scene.js?v=rr40';
+import { DriverActor } from './rr-ride.js?v=rr40';
+import { FESTIVAL_ID, loadFestival, animalCrowd, bulbMaterial, paint, signTexture, Fireworks } from './rr-finish.js?v=rr40';
 
 const { smoothstep, clamp, lerp } = THREE.MathUtils;
 const PLACES = [   // 名次 → 台子位置、高度、獎盃顏色、獎盃大小
@@ -154,6 +155,7 @@ export class Podium {
     if (t > C.first && !calm) { this.fire = (this.fire ?? 0) - dt; if (this.fire <= 0) { this.fire = t < C.first + 6 ? .38 : 2.4 + Math.random() * 2; const s = Math.random() < .5 ? -1 : 1; this.works.burst(s * (7 + Math.random() * 14), 8 + Math.random() * 7, -12 - Math.random() * 8, 4 + Math.random() * 3.5, 0); } }
     this.shot(t, C); this.works.update(dt, h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))));
     r.render(this.scene, this.camera);
+    if (this.glow !== false) (this.post ??= new Post(r)).render([{ grade: GRADES.podium }]);   // 燈泡、煙火的光暈
     // 標籤跟著台子正面；太擠時左右兩塊往外讓，不壓到中間那塊
     let midX = 0, midW = 0;
     this.labels.forEach((el, i) => {

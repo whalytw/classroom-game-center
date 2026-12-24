@@ -1,7 +1,7 @@
 /* 礦車競速 — 環境聲：八種地景、五種異次元，加上車站、觀眾、煙火
    全部由程式合成。每種環境有一層一直流動的底聲（風、水、葉子），再隨機穿插遠近左右不同的叫聲；
    換環境時舊的淡出、新的淡入。ambience(名稱) 每一格都可以呼叫，名稱沒變就不做事。 */
-import { audioKit, addSfx } from './rr-audio.js?v=rr39';
+import { audioKit, addSfx } from './rr-audio.js?v=rr40';
 
 const rand = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)];
 let K = null;   // 目前的合成工具（audioKit）
@@ -87,9 +87,19 @@ export const AMBIENT_PLACES = Object.keys(PLACES), AMBIENT_CALLS = Object.keys(C
 export function callSound(name, far = 0) { K = audioKit(); if (K?.live) CALLS[name]?.(call(name, K.master, far, 0), K.ctx.currentTime + .03); }
 
 let now = null, muffle = 1;
-/* name：地景或異次元代號；null＝安靜 */
-export function ambience(name) {
-  if (now?.name === name || !now && !name) return;
+/* 天色改變環境聲：下雨多一層雨聲、鳥獸少叫；夜晚換成蟲鳴、貓頭鷹和青蛙 */
+const GREEN = new Set(['Forest', 'Hills', 'Pastoral', 'Rural', 'Lakeside']), DRY = { Desert: .5, Volcano: .5 };
+function under(name, sky) {
+  const P = PLACES[name];
+  if (!P?.calls) return P;
+  if (sky === 'rain' && name !== 'Snow') { const k = DRY[name] || 1; return { ...P, beds: [...P.beds, ['bandpass', 1900, .45, .2 * k, .13, 260], ['highpass', 4600, .5, .055 * k, .21, 700]], calls: [...P.calls.map(([c, w]) => [c, w * (GREEN.has(name) && c !== 'frog' ? .3 : 1)]), ['drip', 4 * k], ['frog', GREEN.has(name) ? .8 : 0]] }; }
+  if (sky === 'night' && GREEN.has(name)) return { ...P, calls: [['cricket', 6], ['owl', name === 'Forest' ? 2 : .9], ['frog', name === 'Lakeside' ? 4 : 1], ['gust', .6]], every: [.7, 2.2] };
+  return P;
+}
+/* name：地景或異次元代號；null＝安靜。sky：天色（rr-weather.js），下雨和夜晚的聲音不同 */
+export function ambience(name, sky = null) {
+  const key = name && name + (sky === 'rain' || sky === 'night' ? ':' + sky : '');
+  if (now?.name === key || !now && !name) return;
   K = audioKit();
   if (now) {
     const a = now; now = null;
@@ -97,7 +107,7 @@ export function ambience(name) {
     try { a.gain.gain.cancelScheduledValues(K.ctx.currentTime); a.gain.gain.setTargetAtTime(.0001, K.ctx.currentTime, .6); } catch { /* 略過 */ }
     setTimeout(() => { a.nodes.forEach(n => { try { n.stop?.(); } catch { /* 已停 */ } n.disconnect(); }); a.gain.disconnect(); }, 3200);
   }
-  const P = PLACES[name];
+  const P = under(name, sky);
   if (!P || !K) return;
   const { ctx } = K, gain = ctx.createGain(), nodes = [], t = ctx.currentTime;
   gain.gain.setValueAtTime(.0001, t); gain.gain.setTargetAtTime((P.gain ?? .5) * muffle, t, .8);
@@ -122,7 +132,7 @@ export function ambience(name) {
     const [name] = P.calls.find(c => (r -= c[1]) <= 0) || P.calls[0];
     CALLS[name](call(name, gain, rand(.05, .85)), ctx.currentTime + .02);
   }, 120);
-  now = { name, gain, nodes, timer, level: P.gain ?? .5 };
+  now = { name: key, gain, nodes, timer, level: P.gain ?? .5 };
 }
 /* 進隧道時外面的聲音變小（1＝正常） */
 export function muffleAmbience(k) {

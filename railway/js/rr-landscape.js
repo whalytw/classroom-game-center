@@ -9,9 +9,9 @@ import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr39';
-import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr39';
-import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr39';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr40';
+import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr40';
+import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr40';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -566,7 +566,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     pool.arrange(eyes, k);
   };
   world.dressing = {
-    count: list.length, herds, marks, plants: pool, get animals() { return animals; },
+    count: list.length, herds, marks, poles: list.filter(o => o.id === 'pole' && Number.isFinite(o.y)).map(o => ({ x: o.x, y: o.y, z: o.z, yaw: o.yaw })), plants: pool, get animals() { return animals; },
     update(t) {
       clock.value = t;
       fleet?.update(t);

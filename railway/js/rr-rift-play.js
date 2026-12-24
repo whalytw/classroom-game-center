@@ -8,19 +8,19 @@
    畫面只看每台車的里程，平板與大螢幕各自算 */
 import * as THREE from 'three';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr39';
-import { UP } from './rr-rift-kit.js?v=rr39';
-import { whaleGeometry } from './rr-deepsea.js?v=rr39';
-import { DINO_LIFE } from './rr-dino.js?v=rr39';
-import { BRONTO_ID } from './rr-dinosaurs.js?v=rr39';
-import { balloonGeometry } from './rr-sky.js?v=rr39';
-import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr39';
-import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr39';
-import { dragonScene } from './rr-dragon.js?v=rr39';
-import { trexChase } from './rr-trex-chase.js?v=rr39';
-import { sharkChase } from './rr-shark-chase.js?v=rr39';
-import { wrappedCandyGeometry } from './rr-candy.js?v=rr39';
-import { CANDY_FOODS_ID, shapes, foodMaterial } from './rr-candy-foods.js?v=rr39';
+import { gemLayout, RIFT_EVENT_AT } from './rr-lane.js?v=rr40';
+import { UP } from './rr-rift-kit.js?v=rr40';
+import { whaleGeometry } from './rr-deepsea.js?v=rr40';
+import { DINO_LIFE } from './rr-dino.js?v=rr40';
+import { BRONTO_ID } from './rr-dinosaurs.js?v=rr40';
+import { balloonGeometry } from './rr-sky.js?v=rr40';
+import { makeWhale, BLOWHOLE } from './rr-whale.js?v=rr40';
+import { makeBalloon, swing, BALLOON_ID, BALLOON_KINDS } from './rr-balloons.js?v=rr40';
+import { dragonScene } from './rr-dragon.js?v=rr40';
+import { trexChase } from './rr-trex-chase.js?v=rr40';
+import { sharkChase } from './rr-shark-chase.js?v=rr40';
+import { wrappedCandyGeometry } from './rr-candy.js?v=rr40';
+import { CANDY_FOODS_ID, shapes, foodMaterial } from './rr-candy-foods.js?v=rr40';
 
 /* 收集品長相與名字（頁面的計數也用這裡的圖示） */
 export const GEM_INFO = {
@@ -65,6 +65,19 @@ function gemMaterial(theme, own) {
   return own(new THREE.MeshStandardMaterial(m));
 }
 
+/* 收集品不擋畫面：正好夾在鏡頭和自己的車子中間的縮小，貼到鏡頭前的消失（每一格畫面各自算） */
+function makeWay(material, { eye, cart }) {
+  material.onBeforeCompile = s => {
+    s.uniforms.rrEye = eye; s.uniforms.rrCart = cart;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 rrEye, rrCart;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 c = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, line = rrCart - rrEye; float t = clamp(dot(c - rrEye, line) / max(.01, dot(line, line)), 0., 1.), off = distance(c, rrEye + line * t), span = length(line);
+        float between = (1. - smoothstep(1.1 + 1.6 * (1. - t), 3. + 2. * (1. - t), off)) * (1. - smoothstep(.86, .95, t)) * smoothstep(.02, .1, t);
+        transformed *= mix(1., .3, between) * smoothstep(2.5, 7., distance(c, rrEye)); }`);
+  };
+  material.customProgramCacheKey = () => 'rr-gem-way';
+  return material;
+}
+
 const _a = {}, _b = {}, _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(),
   _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -86,7 +99,8 @@ export class RiftPlay {
     this.rift = rift; this.theme = theme; this.length = raceLength;
     const own = rift.own, scene = rift.scene;
     this.gems = gemLayout(raceLength);
-    const geometry = gemGeometry(theme, own), material = gemMaterial(theme, own), colour = new THREE.Color();
+    this.sight = { eye: { value: new THREE.Vector3() }, cart: { value: new THREE.Vector3() } };
+    const geometry = gemGeometry(theme, own), material = makeWay(gemMaterial(theme, own), this.sight), colour = new THREE.Color();
     this.sets = [];
     for (const [rig, track] of rift.tracks) {
       const mesh = new THREE.InstancedMesh(geometry, material, this.gems.length);
@@ -104,7 +118,7 @@ export class RiftPlay {
   }
 
   /* 畫某一台車的畫面之前：追車的怪獸、糖果雨只畫這台車自己的 */
-  focus(view) { this.dragon?.focus(view); this.event?.focus(view); }
+  focus(view, camera = view.camera) { this.sight.eye.value.copy(camera.position); this.sight.cart.value.copy(view.rig.root.position); this.sight.cart.value.y += 1; this.dragon?.focus(view); this.event?.focus(view); }
 
   /* lanes：場景的三條車道；seconds：出發後幾秒 */
   update(lanes, seconds) {

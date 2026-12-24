@@ -8,11 +8,14 @@ export const DEFAULTS = {
   mix: [],                        // 空的 = 依地圖代號隨機 2～4 種地形；否則 [{ biome, percent }]，合計 100
   density: 1000, view: 300, res: 0.75,
   features: true, skyline: true, airshow: true,
+  sky: 'auto',                    // 天色與天氣：auto = 每場隨機；否則 day / dawn / dusk / night / rain（rr-weather.js 的 SKIES）
   classSize: 30, volume: 0.6, seed: 'CLASS1',
   music: 'random', musicVol: 0.5,  // 大螢幕背景音樂：off / random / 曲目代號
   mode: 'solo',                   // solo = 個人賽；team = 分組競賽（三組各一台礦車）
   teams: {}                       // 分組競賽：{ s座號: 0|1|2 }（鍵加 s，避免 Firebase 把數字鍵當陣列）
 };
+/* 天色與天氣（畫面在 rr-weather.js）：換天色不必重鋪賽道 */
+export const SKIES = { day: '晴天', dawn: '清晨', dusk: '黃昏', night: '夜晚', rain: '雨天' };
 export const CAP_MAX = 130;   // 噴射速度上限（km/h）
 /* 分組競賽的三組，對應三台礦車（金橡木、蔚藍湖、紅銅）。emoji：隊伍標誌；deep：深一點的底色 */
 export const TEAMS = [{ name: '黃隊', colour: '#ffd21f', deep: '#6b5000', emoji: '🟡' }, { name: '藍隊', colour: '#3fa9ff', deep: '#0b4a8a', emoji: '🔵' }, { name: '紅隊', colour: '#ff5d6c', deep: '#8a1424', emoji: '🔴' }];
@@ -76,6 +79,7 @@ export function sanitize(raw, books) {
     features: v => typeof v === 'boolean',
     skyline: v => typeof v === 'boolean',
     airshow: v => typeof v === 'boolean',
+    sky: v => v === 'auto' || Object.hasOwn(SKIES, v),
     classSize: v => Number.isInteger(v) && v >= 5 && v <= 60,
     volume: v => VOLUMES.includes(v),
     music: v => v === 'off' || v === 'random' || Object.hasOwn(MUSIC, v),
@@ -129,7 +133,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr39`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr40`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

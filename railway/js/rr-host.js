@@ -1,24 +1,25 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr39';
+import { connect, isPermissionError } from './rr-net.js?v=rr40';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr39';
-import { Ink } from './rr-ink.js?v=rr39';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr39';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr39';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr39';
-import { firework } from './rr-ambience.js?v=rr39';
-import { Soundscape } from './rr-soundscape.js?v=rr39';
-import { dragonCue } from './rr-dragon.js?v=rr39';
-import { trexCue } from './rr-trex-chase.js?v=rr39';
-import { sharkCue } from './rr-shark-chase.js?v=rr39';
-import { Confetti } from './rr-fx.js?v=rr39';
-import { Podium } from './rr-podium.js?v=rr39';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr39';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr39';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr39';
-import { SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr39';
+import { mathHtml } from './rr-math.js?v=rr40';
+import { Ink } from './rr-ink.js?v=rr40';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr40';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr40';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr40';
+import { firework } from './rr-ambience.js?v=rr40';
+import { Soundscape } from './rr-soundscape.js?v=rr40';
+import { dragonCue } from './rr-dragon.js?v=rr40';
+import { trexCue } from './rr-trex-chase.js?v=rr40';
+import { sharkCue } from './rr-shark-chase.js?v=rr40';
+import { Confetti } from './rr-fx.js?v=rr40';
+import { Podium } from './rr-podium.js?v=rr40';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr40';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr40';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr40';
+import { skyFor } from './rr-weather.js?v=rr40';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr40';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -268,6 +269,7 @@ function renderForm() {
       <div class="rh-seg small rh-mixmode"><button type="button" data-mixmode="random" class="${custom ? '' : 'on'}">隨地圖代號</button><button type="button" data-mixmode="custom" class="${custom ? 'on' : ''}">自訂比例</button></div>
       ${custom ? `<div class="rh-mixrows">${rows.map((r, i) => `<div class="rh-mixrow"><i style="background:${BIOME_DOT[r.biome] || '#26405f'}"></i><select data-mixb="${i}">${opt('', '—', r.biome)}${Object.entries(BIOMES).map(([k, v]) => opt(k, v, r.biome)).join('')}</select><input type="number" min="0" max="100" data-mixp="${i}" value="${r.biome ? r.percent : ''}" placeholder="%"><span>%</span></div>`).join('')}</div>
         <button type="button" class="rh-chipbtn" data-mixrand="1">↻ 隨機環境</button>` : ''}
+      <div class="rh-f"><label>天色與天氣</label><select data-k="sky">${opt('auto', '每場隨機', d.sky)}${Object.entries(SKIES).map(([k, v]) => opt(k, v, d.sky)).join('')}</select></div>
       <small class="rh-hint">${custom ? '最多 4 種地形，比例會自動換算成合計 100%。' : '換地圖時隨機 2～4 種地形。'}<br>目前：${mixText}</small>`)}
     ${sec('view', '平板畫面', `
       <div class="rh-grid2">
@@ -369,6 +371,7 @@ async function setupScene() {
       scene.startRound(curRid()).catch(e => console.warn('異次元預備失敗', e)).finally(() => { roundPending = false; });
     }
     if (status() === 'setup' && scene.roundId) scene.endRound();
+    if (gs) { const s = draft || gs.settings, sky = skyFor(s.sky, s.seed, status() === 'setup' ? '' : curRid()); if (sky !== scene.skyName) scene.setSky(sky); }   // 天色：每場不同，全班的平板都一樣
     const shown = view === 'live' && !(showQR && qrSize === 'huge');
     if (shown) { scene.frame(dt, since); itemShow.update(dt); }
     sound.update(dt, shown ? dir.lane : null, status() === 'racing' && since > 0);
@@ -447,7 +450,7 @@ function updateBroadcast(dt) {
     d += (e.d - d) * Math.min(1, dt * 1.5);
     if (Math.abs(e.d - d) > 80) d = e.d;
     disp.set(e.uid, d);
-    scene.setLane(i, { present: true, distance: d, speed: e.v, tier: e.tier, finished: e.fin != null, still: true, coast: 2, tag: e.fin != null ? null : { title: `${e.seat}號`, sub: `第 ${e.rank} 名`, colour: seatColour(e.seat) } });   // 完賽後鏡頭在車前，名牌會擋到上方的名次列
+    scene.setLane(i, { present: true, distance: d, speed: e.v, tier: e.tier, finished: e.fin != null, still: true, coast: 4, tag: e.fin != null ? null : { title: `${e.seat}號`, sub: `第 ${e.rank} 名`, colour: seatColour(e.seat) } });   // 完賽後鏡頭在車前，名牌會擋到上方的名次列
     tags.push(e);
   }
   drawViewTags(tags);
