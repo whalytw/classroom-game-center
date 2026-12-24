@@ -2,12 +2,12 @@
    1 夜間高台：星空下的十公尺高台，選手轉體翻騰直落，幾乎沒有水花；水面的螢光漣漪往外散開，再聚成號碼
    2 熊貓砸水：熊貓助跑抱膝砸進池子，巨浪把評審和鏡頭都淋濕，浪退之後泳圈載著號碼球浮上來；每砸一次水就少一截，最後坐在見底的池子裡
    模型沒載到時，改用原本的彈板跳水。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, glyphPoints, spot, Particles, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg21';
-import { hasModel } from './bg-3d-models.js?v=bg21';
-import { moonDisc } from './bg-3d-parts.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, poolStage, makeJudge } from './bg-3d-a4.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, glyphPoints, spot, Particles, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg22';
+import { hasModel } from './bg-3d-models.js?v=bg22';
+import { moonDisc } from './bg-3d-parts.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, poolStage, makeJudge } from './bg-3d-a4.js?v=bg22';
 
 const PI = Math.PI;
 const say = (S, text, bd, fg, w, size = 120) => { const s = label(text, { w: 512, h: 220, bg: '#ffffff', border: bd, bw: 14, radius: 105, fg, font: ZH_FONT, size, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };

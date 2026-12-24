@@ -1,9 +1,9 @@
 /* 賓果連線 — 3D 開獎動畫的精細零件（全部用程式產生，不是素材庫的模型）
    人物（有五官、頭髮、手指、鞋子）、看台觀眾、棕櫚樹、蕨類與草叢、平滑的觸手、燈籠、穀倉、絨毛小熊。
    大量複製的東西（觀眾、蕨類、小熊）都合併成一個網格再用 InstancedMesh 畫，數量多也只有一兩次繪製。 */
-import { THREE } from './bg-3d.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { lerp, rng, mat, metal, glow, halo, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, eyes } from './bg-3d-kit.js?v=bg21';
+import { lerp, rng, mat, metal, glow, halo, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, eyes } from './bg-3d-kit.js?v=bg22';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();

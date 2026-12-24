@@ -2,14 +2,14 @@
    恐龍模型：Grab3D CC0（棘龍、劍龍、三角龍、腕龍、迅猛龍、翼手龍、化石挖掘坑）；暴龍是以 Grab3D 暴龍自製骨架與動作的版本。
    三種演出：0 夜間博物館（展台上的恐龍一隻隻醒來送出號碼球）、1 化石挖掘（從挖掘坑刷出號碼球）、2 火山噴球（火山噴出火球落進恐龍巢、碎開變成號碼球）
    最後都是暴龍走進畫面大吼。模型還沒載好時，恐龍改用程式產生的簡單造型，暴龍改用 Quaternius 暴龍或省略。 */
-import { THREE } from './bg-3d.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, halo, Particles, Debris, sky, ground, lights, spot, beamCone, shockRing, track, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg21';
-import { makeActor } from './bg-3d-models.js?v=bg21';
-import { settleSpin, faceNumber, hold, shovel } from './bg-3d-cast.js?v=bg21';
-import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone, boulder } from './bg-3d-parts.js?v=bg21';
+} from './bg-3d-kit.js?v=bg22';
+import { makeActor } from './bg-3d-models.js?v=bg22';
+import { settleSpin, faceNumber, hold, shovel } from './bg-3d-cast.js?v=bg22';
+import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone, boulder } from './bg-3d-parts.js?v=bg22';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

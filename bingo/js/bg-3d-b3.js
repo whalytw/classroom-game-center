@@ -2,12 +2,12 @@
    1 暴龍追逐：鬥牛士被暴龍追著繞場跑，暴龍收不住腳，一面一面撞穿木板牆，寫著號碼的木板飛到鏡頭前
    2 牛仔套牛：牛仔甩繩圈套住蠻牛，被拖著滑行，牛撞進木桶堆，號碼球彈出來；最後牛仔被自己的繩子捆成一圈
    模型沒載到時，改用 bg-3d-a1.js 原本的鬥牛。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, Particles, Debris, Confetti, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg21';
-import { hasModel } from './bg-3d-models.js?v=bg21';
-import { Tube } from './bg-3d-parts.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, bullring } from './bg-3d-a1.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, Particles, Debris, Confetti, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg22';
+import { hasModel } from './bg-3d-models.js?v=bg22';
+import { Tube } from './bg-3d-parts.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, bullring } from './bg-3d-a1.js?v=bg22';
 
 const PI = Math.PI;
 const say = (S, text, bd, fg, w, size = 120) => { const s = label(text, { w: 512, h: 256, bg: '#ffffff', border: bd, bw: 14, radius: 120, fg, font: ZH_FONT, size, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };

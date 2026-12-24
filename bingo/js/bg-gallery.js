@@ -3,12 +3,12 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了；02、03、05、06、65 是舊的小雞、貓咪、小恐龍、卡通暴龍、紅龍，bg19 起換掉了；25 的橘貓從版本 20 起不再載入，留作備用），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg21';
-import { lights } from './bg-3d-kit.js?v=bg21';
-import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg21';
-import { makeWhale } from './bg-3d-a3.js?v=bg21';
-import { META } from './bg-anim-meta.js?v=bg21';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg21';
+import { THREE, Engine } from './bg-3d.js?v=bg22';
+import { lights } from './bg-3d-kit.js?v=bg22';
+import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg22';
+import { makeWhale } from './bg-3d-a3.js?v=bg22';
+import { META } from './bg-anim-meta.js?v=bg22';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg22';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -29,13 +29,13 @@ export const ACTORS = [
   { code: '賓果-08', id: 'alien', icon: '👽', name: '外星人', opts: { height: 1.1 }, ...quaternius('Alien', 'sUTLXji0aL'),
     uses: [], clips: {}, note: '備用：飛碟裡的灰色外星人（賓果-39）沒載到時才會出場；bg21 起魔術帽、恐龍蛋不再用到' },
   { code: '賓果-09', id: 'bunny', icon: '🐰', name: '兔子', opts: { height: 1.15, tint: NO_CARROT }, ...quaternius('Bunny', 'irZjWFARyl'),
-    uses: [['magic', '01', '從帽子跳出的主角，高 1.15；第 2 種演出大布變出來的動物，高 0.95'], ['claw', '2', '「娃娃疊羅漢」的娃娃、盪爪子踢球，高 0.43'], ['dive', '', '評審，高 1']],
-    clips: { Idle: 'magic claw dive', Jump_Idle: 'magic claw', Duck: 'claw', Jump: 'magic claw', No: 'claw dive', Wave: 'magic', Yes: 'magic claw dive' }, note: '遊戲裡把手上的紅蘿蔔藏起來，這裡也一樣' },
+    uses: [['magic', '01', '從帽子跳出的主角，高 1.15；第 2 種演出大布變出來的動物，高 0.95'], ['claw', '2', '「娃娃疊羅漢」的娃娃、盪爪子踢球，高 0.43'], ['dive', '', '評審，高 1'], ['balls','1','「彩虹滑道」頂端推球的工作人員，高 1.05']],
+    clips: { Idle: 'magic claw dive', Jump_Idle: 'magic claw', Duck: 'claw', Jump: 'magic claw', No: 'claw dive', Wave: 'magic balls', Yes: 'magic claw dive' }, note: '遊戲裡把手上的紅蘿蔔藏起來，這裡也一樣' },
   { code: '賓果-10', id: 'bluewhale', icon: '🐋', name: '藍鯨', whale: true, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: '本專案自製的骨架動作',
     uses: [['whale', '', '噴水的主角，長 9.4；第 3 種演出多一隻小鯨魚'], ['octopus', '2', '從背景和章魚前面游過，長約 8～11.8']], clips: { Blow: 'whale', Breach: 'whale', Swim: 'whale octopus', TailSlap: 'whale' }, note: '和礦車競速的藍鯨是同一個檔案；膚色照遊戲壓暗' },
   { code: '賓果-11', id: 'panda', icon: '🐼', name: '熊貓', opts: { height: 1.95 }, ...quaternius('Panda', 'q1uJ28Hs8T'),
-    uses: [['pizza', '2', '「熊貓旋風踢」的披薩師傅，高 1.95'], ['dive', '02', '評審，高 1.05；第 3 種演出「熊貓砸水」的主角，高 1.85'], ['dinoegg', '1', '「蛋蛋躲貓貓」從蛋裡冒出頭，高 0.55'], ['magic', '1', '「大布變動物」變出來的動物，高 0.95'], ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.36']],
-    clips: { Idle: 'dinoegg magic claw pizza dive', Jump_Idle: 'claw pizza dive', Duck: 'dinoegg claw', Jump: 'magic claw pizza dive', Jump_Land: 'pizza', No: 'claw dive', Punch: 'pizza', Run: 'dive', Sitting_Idle: 'dive', Wave: 'pizza dive', Yes: 'dinoegg magic claw pizza dive' } },
+    uses: [['pizza', '2', '「熊貓旋風踢」的披薩師傅，高 1.95'], ['dive', '02', '評審，高 1.05；第 3 種演出「熊貓砸水」的主角，高 1.85'], ['dinoegg', '1', '「蛋蛋躲貓貓」從蛋裡冒出頭，高 0.55'], ['magic', '1', '「大布變動物」變出來的動物，高 0.95'], ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.36'], ['scratch','2','「隱形墨水」踩出彩色腳印、甩顏料，高 0.92']],
+    clips: { Walk: 'scratch', Idle: 'dinoegg magic claw pizza dive scratch', Jump_Idle: 'claw pizza dive', Duck: 'dinoegg claw', Jump: 'magic claw pizza dive', Jump_Land: 'pizza', No: 'claw dive scratch', Punch: 'pizza', Run: 'dive', Sitting_Idle: 'dive', Wave: 'pizza dive scratch', Yes: 'dinoegg magic claw pizza dive' } },
   { code: '賓果-13', id: 'grex', icon: '🦖', name: '寫實暴龍', opts: { length: 9 }, from: 'Grab3D「T-Rex」，本專案減面、綁骨架', page: 'https://grab3d.com/models/creatures/t-rex/', licence: CC0, motion: '本專案自製的骨架動作',
     uses: [['bull', '1', '「暴龍追逐」撞破木牆的主角，長 3.6'], ['dinoegg', '', '恐龍媽媽，高 3.6；第 2 種演出低頭聞蛋；第 3 種演出追偷蛋賊（高 2.75），蛋裡是小暴龍（高 0.78）'], ['cat', '2', '「小暴龍扯桌巾」的主角，高 0.86'], ['dinopark', '', '結尾大吼，長 8～9']], clips: { TRex_Idle: 'bull cat dinoegg dinopark', TRex_Attack: 'bull cat dinoegg dinopark', TRex_Death: 'bull', TRex_Run: 'bull', TRex_Walk: 'cat dinoegg dinopark' } },
   { code: '賓果-14', id: 'spino', icon: '🦕', name: '棘龍', opts: { length: 3.4 }, ...grab3d('Spinosaurus', 'spinosaurus'), uses: [['dinopark', '02', '展品、吃草的恐龍，長 3.7～5.1'], ['dinoegg', '0', '從蛋裡孵出的寶寶，長 1.1']], clips: {} },
@@ -55,10 +55,10 @@ export const ACTORS = [
     uses: [['ufo', '02', '農場的牛，長 1.65；第 1 種演出最後被飛碟吸走'], ['magic', '1', '「大布變動物」變出來的動物，高 0.75']], clips: { Idle: 'magic ufo', Jump: 'magic', Run: 'ufo' }, note: '待機＝低頭吃草；跑步＝被吸到半空中時四腳亂踢' },
   { code: '賓果-25', id: 'kitty', icon: '🐈', name: '橘貓', opts: { height: 1 }, ...animal('Cartoon Cat', 'cartoon-cat'), motion: RIG,
     uses: [], clips: {}, note: '備用：這隻貓一直坐著、不能走路，「廚房搗蛋鬼」改用虎斑貓（賓果-92）後不再載入' },
-  { code: '賓果-26', id: 'puppy', icon: '🐶', name: '小狗', opts: { height: .8, pet: true }, ...animal('Puppy', 'puppy'), motion: PET, uses: petUses, clips: PET_USED },
-  { code: '賓果-27', id: 'kitten', icon: '😺', name: '小貓', opts: { height: .75, pet: true }, ...animal('Kitten', 'kitten'), motion: PET, uses: petUses, clips: PET_USED },
-  { code: '賓果-28', id: 'hamster', icon: '🐹', name: '黃金鼠', opts: { height: .6, pet: true }, ...animal('Golden Hamster', 'golden-hamster'), motion: PET, uses: petUses, clips: PET_USED },
-  { code: '賓果-29', id: 'redpanda', icon: '🦊', name: '小貓熊', opts: { height: .66, pet: true }, ...animal('Red Panda', 'red-panda'), motion: PET, uses: [...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.25']], clips: { ...PET_USED, Jump: 'magic claw', Jump_Idle: 'claw', No: 'claw', Yes: 'dinoegg magic claw' } },
+  { code: '賓果-26', id: 'puppy', icon: '🐶', name: '小狗', opts: { height: .8, pet: true }, ...animal('Puppy', 'puppy'), motion: PET, uses: [...petUses, ['gacha', '1', '「流星星座」最後跑進來看流星雨，高 0.62']], clips: { ...PET_USED, Walk: 'gacha', Yes: 'dinoegg magic gacha' } },
+  { code: '賓果-27', id: 'kitten', icon: '😺', name: '小貓', opts: { height: .75, pet: true }, ...animal('Kitten', 'kitten'), motion: PET, uses: [...petUses, ['balls', '2', '「無重力艙」戴著太空頭盔漂浮的小貓，高 0.62']], clips: { ...PET_USED, Walk: 'balls' } },
+  { code: '賓果-28', id: 'hamster', icon: '🐹', name: '黃金鼠', opts: { height: .6, pet: true }, ...animal('Golden Hamster', 'golden-hamster'), motion: PET, uses: [...petUses, ['slot', '2', '「金庫轉盤」跑轉輪開門、跳進金幣堆，高 0.52']], clips: { ...PET_USED, Idle: 'dinoegg magic slot', Walk: 'slot', Jump_Idle: 'slot', Yes: 'dinoegg magic slot' } },
+  { code: '賓果-29', id: 'redpanda', icon: '🦊', name: '小貓熊', opts: { height: .66, pet: true }, ...animal('Red Panda', 'red-panda'), motion: PET, uses: [...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.25'], ['balls','1','「彩虹滑道」最後自己溜下來，高 0.62']], clips: { ...PET_USED, Idle: 'dinoegg magic balls', Duck: 'dinoegg balls', Jump: 'magic claw', Jump_Idle: 'claw balls', No: 'claw', Yes: 'dinoegg magic claw balls' } },
   { code: '賓果-30', id: 'clownfish', icon: '🐠', name: '小丑魚', opts: { length: .36 }, ...animal('Clownfish', 'clownfish'), motion: RIG,
     uses: [['claw', '1', '「水族箱垂釣」的魚，長 0.3～0.35；結尾從雨靴裡冒出來']], clips: { Hover: 'claw', Swim: 'claw' }, note: '和礦車競速的小丑魚是同一個檔案' },
   { code: '賓果-31', id: 'clownschool', icon: '🐟', name: '小丑魚群', opts: { length: .4 }, ...animal('Clownfish (Low Poly)', 'clownfish'), motion: '沒有動作、沒有綁骨；遊戲裡由程式讓整隻游動、擺動',
@@ -84,7 +84,7 @@ export const ACTORS = [
   { code: '賓果-41', id: 'farmerw', icon: '👩‍🌾', name: '農婦', opts: { height: 1.72 }, ...person('Farmer Woman', 'farmer-woman'),
     uses: [['hen', '', '第 1 種演出撿蛋、拍手；「巨大金蛋」拿木槌敲蛋；「蛋蛋逃跑記」嚇一跳，高 1.72']], clips: { Wave: 'hen', Idle: 'hen', Kneel: 'hen', Clap: 'hen', Cheer: 'hen', Hold: 'hen', Mallet: 'hen', Scared: 'hen' }, note: '木槌由遊戲程式另外畫' },
   { code: '賓果-42', id: 'astronaut', icon: '👨‍🚀', name: '太空人', opts: { height: 1.75 }, ...person('Astronaut in Spacesuit', 'astronaut-in-spacesuit'),
-    uses: [['rocket', '', '走向火箭、揮手，高 1.75']], clips: { Wave: 'rocket', Walk: 'rocket', Cheer: 'rocket' } },
+    uses: [['rocket', '', '走向火箭、揮手，高 1.75'], ['balls','2','「無重力艙」飄過去抓彩球，高 1.72']], clips: { Tuck: 'balls', Grab: 'balls', Float: 'balls', Wave: 'rocket balls', Walk: 'rocket', Cheer: 'rocket' } },
   { code: '賓果-43', id: 'explorer', icon: '🧭', name: '叢林探險家', opts: { height: 1.8 }, ...person('Jungle Explorer', 'jungle-explorer'),
     uses: [['dinopark', '1', '拿鏟子挖化石，高 1.8']], clips: { Wave: 'dinopark', Idle: 'dinopark', Dig: 'dinopark', Kneel: 'dinopark', Cheer: 'dinopark' }, note: '鏟子由遊戲程式另外畫' },
   { code: '賓果-44', id: 'wizard', icon: '🧙', name: '巫師', opts: { height: 1.95 }, ...person('Wizard', 'wizard'),
@@ -94,7 +94,7 @@ export const ACTORS = [
   { code: '賓果-46', id: 'fisherman', icon: '🎣', name: '漁夫', opts: { height: 1.75 }, ...person('Fisherman', 'fisherman'),
     uses: [['whale', '', '坐在小船上釣魚、揮手'], ['claw', '1', '「水族箱垂釣」的主角，高 1.42']], clips: { SitWave: 'whale claw', Rod: 'whale claw', Reel: 'claw' }, note: '釣竿由遊戲程式另外畫' },
   { code: '賓果-47', id: 'child', icon: '🧒', name: '小孩', opts: { height: 1.18 }, ...person('Child', 'child'),
-    uses: [['firework', '02', '前排看煙火，高 1.18']], clips: { Wave: 'firework', LookUp: 'firework', Cheer: 'firework' } },
+    uses: [['firework', '02', '前排看煙火，高 1.18'], ['gacha','1','「流星星座」用望遠鏡找流星，高 1.32'], ['scratch','2','「隱形墨水」推著大水彩筆，高 1.42']], clips: { Laugh: 'scratch', Brush: 'scratch', Clap: 'gacha scratch', Scared: 'gacha scratch', Point: 'gacha', Wave: 'firework', LookUp: 'firework gacha', Cheer: 'firework gacha' } },
   { code: '賓果-48', id: 'lady', icon: '👩', name: '毛衣女士', opts: { height: 1.66 }, ...person('Woman in Knit Sweater and Jeans', 'woman-in-sweater'),
     uses: [['firework', '', '前排看煙火，高 1.66']], clips: { LookUp: 'firework', Cheer: 'firework' } },
   { code: '賓果-49', id: 'grandpa', icon: '👴', name: '老爺爺', opts: { height: 1.66 }, ...person('Elderly Man', 'elderly-man'),
@@ -110,7 +110,7 @@ export const ACTORS = [
   { code: '賓果-54', id: 'elfgirl', icon: '🧝‍♀️', name: '聖誕精靈（女）', opts: { height: 1.3 }, ...person('Christmas Elf Girl', 'christmas-elf-girl'),
     uses: [['santa', '02', '拍手、跳舞的小幫手，高 1.3']], clips: { Dance: 'santa', Clap: 'santa', Cheer: 'santa' } },
   { code: '賓果-55', id: 'pirate', icon: '🏴‍☠️', name: '海盜船長', opts: { height: 1.9 }, ...person('Pirate Captain', 'pirate'),
-    uses: [['pirate', '', '挖寶、對抗海怪、被寶箱怪嚇到，高 1.9']], clips: { Idle: 'pirate', Look: 'pirate', Point: 'pirate', Dig: 'pirate', Cheer: 'pirate', Laugh: 'pirate', Ready: 'pirate', Slash: 'pirate' }, note: '鏟子、刀由遊戲程式另外畫' },
+    uses: [['pirate', '', '挖寶、對抗海怪、被寶箱怪嚇到，高 1.9'], ['scratch','1','「火苗藏寶圖」划著小船的迷你船長，高 0.56']], clips: { Idle: 'pirate', Look: 'pirate scratch', Point: 'pirate scratch', Dig: 'pirate', Cheer: 'pirate scratch', Laugh: 'pirate scratch', Ready: 'pirate', Slash: 'pirate' }, note: '鏟子、刀由遊戲程式另外畫' },
   { code: '賓果-56', id: 'skeleton', icon: '💀', name: '骷髏戰士', opts: { height: 1.86 }, ...person('Skeleton Warrior', 'skeleton-warrior'),
     uses: [['pirate', '2', '在船艙裡跳舞，高 1.86']], clips: { Dance: 'pirate', Scared: 'pirate', Laugh: 'pirate' } },
   { code: '賓果-57', id: 'witch', icon: '🧙‍♀️', name: '女巫', opts: { height: 1.95 }, ...person('Witch', 'witch'),
@@ -118,11 +118,11 @@ export const ACTORS = [
   { code: '賓果-58', id: 'knight', icon: '🛡️', name: '鎧甲騎士', opts: { height: 1.9 }, ...person('Armored Knight', 'armored-knight'),
     uses: [['kingdom', '2', '劈開火球，高 1.9']], clips: { Idle: 'kingdom', Ready: 'kingdom', Slash: 'kingdom', Slash2: 'kingdom', Cheer: 'kingdom' }, note: '劍由遊戲程式另外畫' },
   { code: '賓果-59', id: 'king', icon: '👑', name: '國王', opts: { height: 1.95 }, ...person('Winter King', 'king'),
-    uses: [['kingdom', '2', '在高台上頒布號碼，高 1.95']], clips: { Idle: 'kingdom', Present: 'kingdom', Clap: 'kingdom', Proud: 'kingdom', Wave: 'kingdom' } },
+    uses: [['kingdom', '2', '在高台上頒布號碼，高 1.95'], ['dice','2','「國王換盅」換金盅的國王，高 1.86']], clips: { Laugh: 'dice', Scared: 'dice', Idle: 'kingdom dice', Present: 'kingdom', Clap: 'kingdom', Proud: 'kingdom dice', Wave: 'kingdom' } },
   { code: '賓果-60', id: 'reindeer', icon: '🦌', name: '馴鹿', opts: { length: 1.35 }, ...animal('Reindeer', 'reindeer'), motion: RIG,
     uses: [['santa', '1', '拉雪橇的四隻馴鹿，長 1.35']], clips: { Gallop: 'santa' } },
   { code: '賓果-61', id: 'parrot', icon: '🦜', name: '鸚鵡', opts: { height: .62, pet: true }, from: 'Grab3D「Parrot」，本專案減面', page: 'https://grab3d.com/models/animals/parrot/', licence: CC0, motion: PET,
-    uses: [['pirate', '01', '帶路的鸚鵡，高 0.5～0.62']], clips: { Idle: 'pirate', Jump: 'pirate' } },
+    uses: [['pirate', '01', '帶路的鸚鵡，高 0.5～0.62'], ['scratch','1','「火苗藏寶圖」站在船頭，高 0.24']], clips: { Yes: 'scratch', Idle: 'pirate scratch', Jump: 'pirate' } },
   { code: '賓果-62', id: 'kraken', icon: '🐙', name: '克拉肯', opts: { height: 7.4 }, from: 'Grab3D「Kraken」，本專案重建表面、修復裂縫', page: 'https://grab3d.com/models/creatures/kraken/', licence: CC0, motion: '沒有動作、沒有綁骨；遊戲裡由程式擺動',
     uses: [['pirate', '1', '從海裡冒出來的海怪，高 7.4'], ['octopus', '', '舉號碼牌的主角，高 3.35（每種演出顏色不同）']], clips: {}, note: '捲著號碼球、舉牌子的觸手由遊戲程式另外畫' },
   { code: '賓果-63', id: 'mimic', icon: '🧰', name: '寶箱怪', opts: { length: 1.75 }, from: 'Grab3D「Mimic Chest」，本專案減面', page: 'https://grab3d.com/models/creatures/mimic-chest/', licence: CC0, motion: '沒有綁骨；箱蓋是分開的零件，由遊戲程式打開、咬合',
@@ -136,7 +136,7 @@ export const ACTORS = [
   { code: '賓果-68', id: 'cedar', icon: '🌲', name: '雪松', opts: { height: 4 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: '場景物件，沒有動作、沒有綁骨',
     uses: [['santa', '12', '村莊的樹，高 3.6～5.4；第 3 種演出是 7.4 公尺高的大聖誕樹']], clips: {} },
   { code: '賓果-69', id: 'rowboat', icon: '🚣', name: '小木船', opts: { length: 4.1 }, from: '本專案自製', page: '', licence: ['可商用、可修改，不強制標示', ''], motion: '場景物件，沒有動作、沒有綁骨',
-    uses: [['whale', '', '漁夫坐的小船，長 4.1']], clips: {} },
+    uses: [['whale', '', '漁夫坐的小船，長 4.1'], ['scratch','1','「火苗藏寶圖」在地圖上航行的小船，長 0.98']], clips: {} },
   { code: '賓果-70', id: 'sakura', icon: '🌸', name: '櫻花樹', opts: { height: 4.5 }, ...flora('Large Sakura Tree', 'https://grab3d.com/models/nature/sakura-tree-large/'),
     uses: [['sword', '2', '庭院的櫻花樹，高 4.5～5.4']], clips: {} },
   { code: '賓果-71', id: 'spookytree', icon: '🌳', name: '鬼臉枯樹', opts: { height: 3.7 }, ...flora('Spooky Tree', 'https://grab3d.com/models/nature/spooky-tree/'),
@@ -152,7 +152,7 @@ export const ACTORS = [
   { code: '賓果-76', id: 'monstera', icon: '🪴', name: '龜背芋盆栽', opts: { height: 0.9 }, ...flora('Monstera Plant', 'https://grab3d.com/models/nature/monstera-plant/'),
     uses: [['cat', '', '窗邊的盆栽，高 0.9']], clips: {} },
   { code: '賓果-77', id: 'appletree', icon: '🍎', name: '蘋果樹', opts: { height: 4 }, ...flora('Apple Tree', 'https://grab3d.com/models/nature/apple-tree/'),
-    uses: [['hen', '', '圍欄後面的果樹，高 4～4.4']], clips: {} },
+    uses: [['hen', '', '圍欄後面的果樹，高 4～4.4'], ['gacha','1','「流星星座」草地旁的樹']], clips: {} },
   { code: '賓果-78', id: 'sunflower', icon: '🌻', name: '向日葵', opts: { height: 1.75 }, ...flora('Sunflower', 'https://grab3d.com/models/nature/sunflower/'),
     uses: [['hen', '', '圍欄邊的向日葵，高 1.75～2.1']], clips: {} },
   { code: '賓果-79', id: 'pumpkins', icon: '🎃', name: '南瓜田', opts: { height: 0.6 }, ...flora('Pumpkin Patch', 'https://grab3d.com/models/nature/pumpkin-patch/'),
@@ -174,20 +174,22 @@ export const ACTORS = [
   { code: '賓果-87', id: 'cactus', icon: '🌵', name: '仙人掌', opts: { height: 2.5 }, ...flora('Saguaro Cactus', 'https://grab3d.com/models/nature/cactus/'),
     uses: [['bull', '2', '牧場圍欄邊的仙人掌，高 1.7～2.7']], clips: {} },
   { code: '賓果-88', id: 'duck', icon: '🦆', name: '綠頭鴨', opts: { height: .78, pet: true }, ...animal('Mallard Duck', 'duck'), motion: PET,
-    uses: [['hen', '2', '「蛋蛋逃跑記」蛋裡的小鴨，高 0.68'], ...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.44'], ['dive', '', '評審，高 0.92']], clips: PET_MORE, note: '和礦車競速湖畔路邊的鴨子是同一個模型' },
+    uses: [['hen', '2', '「蛋蛋逃跑記」蛋裡的小鴨，高 0.68'], ...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.44'], ['dive', '', '評審，高 0.92'], ['slot','1','「霓虹夜店」站在唱盤上轉到頭暈，高 0.36'], ['dice','2','「國王換盅」藏在金盅裡、戴著小王冠，高 0.3']], clips: { ...PET_MORE, Idle: 'hen dinoegg magic claw dive slot dice', Duck: 'dinoegg claw slot', Yes: 'hen dinoegg magic claw dive dice' }, note: '和礦車競速湖畔路邊的鴨子是同一個模型' },
   { code: '賓果-89', id: 'tabby', icon: '🐱', name: '虎斑貓', opts: { height: .8, pet: true }, ...animal('Tabby Cat', 'cat'), motion: PET,
     uses: [...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.44'], ['dive', '', '評審，高 1']], clips: PET_MORE },
   { code: '賓果-90', id: 'penguin', icon: '🐧', name: '皇帝企鵝', opts: { height: .9, pet: true }, ...animal('Penguin', 'penguin'), motion: PET,
-    uses: [['hen', '2', '「蛋蛋逃跑記」蛋裡的企鵝，高 0.8'], ...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.44'], ['dive', '', '評審，高 1（一輪開 5 個號碼時）']], clips: PET_MORE, note: '和礦車競速雪地路邊的企鵝是同一個模型' },
+    uses: [['hen', '2', '「蛋蛋逃跑記」蛋裡的企鵝，高 0.8'], ...petUses, ['claw', '2', '「娃娃疊羅漢」的娃娃，高 0.44'], ['dive', '', '評審，高 1（一輪開 5 個號碼時）'], ['dice','1','「冰湖碎冰」趴著推冰塊的兩隻企鵝，高 1；最後滑過去的小企鵝，高 0.6']], clips: { ...PET_MORE, Idle: 'hen dinoegg magic claw dive dice', Walk: 'dice', Jump_Idle: 'claw dice', Yes: 'hen dinoegg magic claw dive dice' }, note: '和礦車競速雪地路邊的企鵝是同一個模型' },
   { code: '賓果-91', id: 'inferno', icon: '🐉', name: '獄炎魔龍', opts: { height: 3.9 }, from: 'Meshy AI 生成，本專案作者以 Pro 方案產生', page: 'https://www.meshy.ai/', licence: ['可商用、可修改，不強制標示', ''], motion: '本專案自製的骨架動作',
     uses: [['kingdom', '2', '噴火球的魔王，高 3.9']], clips: { Idle: 'kingdom', Roar: 'kingdom', FireBreath: 'kingdom' },
     zh: { Idle: '待機', Walk: '走路', Charge: '衝撞', Roar: '大吼', FireBreath: '噴火', FireSweep: '橫掃噴火', Bite: '咬', ClawSwipe: '揮爪', TailSwipe: '甩尾', WingGust: '振翅颳風', RearSlam: '人立重踏', Enrage: '暴怒', Stagger: '踉蹌', TakeOff: '起飛', Fly: '飛行', FlyFast: '快速飛行', Glide: '滑翔', Dive: '俯衝', Hover: '停在空中', FlyFire: '空中噴火', Land: '降落', Sleep: '睡覺', Death: '倒下' }, note: '面數比其他角色多（21,849 面），因為是近看的大魔王；和礦車競速的獄炎魔龍是同一隻' },
   { code: '賓果-92', id: 'tabbycat', icon: '🐈', name: '虎斑貓（會走路）', opts: { height: 0.66 }, ...animal('Tabby Cat', 'cat'), motion: RIG,
-    uses: [['cat', '0', '「虎斑貓推杯子」的主角，高 0.66']], clips: { Idle: 'cat', Walk: 'cat', Paw: 'cat', Peek: 'cat', Lick: 'cat', Proud: 'cat' }, zh: { Proud: '抬頭得意' }, note: '和賓果-89 是同一隻貓，另外綁上骨架，四隻腳都能動' },
+    uses: [['cat', '0', '「虎斑貓推杯子」的主角，高 0.66'], ['gacha','2','「超級彈珠台」跳上機台玩扭蛋、把機台拍到傾斜，高 1.28']], clips: { Pounce: 'gacha', Idle: 'cat', Walk: 'cat gacha', Paw: 'cat gacha', Peek: 'cat', Lick: 'cat', Proud: 'cat gacha' }, zh: { Proud: '抬頭得意' }, note: '和賓果-89 是同一隻貓，另外綁上骨架，四隻腳都能動' },
   { code: '賓果-93', id: 'goat', icon: '🐐', name: '山羊', opts: { height: 0.95 }, ...animal('Goat', 'goat'), motion: RIG,
     uses: [['cat', '1', '「山羊衝撞」的主角，高 0.95']], clips: { Idle: 'cat', Walk: 'cat', Charge: 'cat', Scrape: 'cat', Butt: 'cat', Hop: 'cat', Bleat: 'cat' } },
   { code: '賓果-94', id: 'raptorrig', icon: '🦖', name: '迅猛龍（會跑）', opts: { height: 1.07 }, from: 'Grab3D「Velociraptor」，本專案減面、綁骨架', page: 'https://grab3d.com/models/creatures/velociraptor/', licence: CC0, motion: RIG,
-    uses: [['dinoegg', '2', '「迅猛龍偷蛋」的兩隻小偷，高 1.07～1.17']], clips: { Idle: 'dinoegg', Run: 'dinoegg', RunCarry: 'dinoegg', Sneak: 'dinoegg', Startle: 'dinoegg', Cower: 'dinoegg' }, note: '和賓果-18 是同一隻迅猛龍，另外綁上骨架，手腳、脖子和尾巴都能動' }
+    uses: [['dinoegg', '2', '「迅猛龍偷蛋」的兩隻小偷，高 1.07～1.17']], clips: { Idle: 'dinoegg', Run: 'dinoegg', RunCarry: 'dinoegg', Sneak: 'dinoegg', Startle: 'dinoegg', Cower: 'dinoegg' }, note: '和賓果-18 是同一隻迅猛龍，另外綁上骨架，手腳、脖子和尾巴都能動' },
+  { code: '賓果-95', id: 'dj', icon: '🎧', name: '夜店 DJ', opts: { height: 1.82 }, ...person('Cyberpunk Character', 'cyberpunk-character'),
+    uses: [['slot', '1', '「霓虹夜店」推桿放歌，高 1.82']], clips: { Mix: 'slot', Groove: 'slot', Push: 'slot', Drop: 'slot', Cheer: 'slot' }, zh: { Push: '推音量桿' }, note: '耳機、唱盤、混音器由遊戲程式另外畫' }
 ];
 const CLIP_ZH = {
   Idle: '待機', Idle_2: '待機二', Idle_Headlow: '低頭待機', Idle_HitReact_Left: '左側被打', Idle_HitReact_Right: '右側被打', Idle_Holding: '端著待機', Walk: '走路', WalkSlow: '慢走', Walk_Holding: '端著走', Run: '跑步', Run_Holding: '端著跑',
@@ -201,10 +203,11 @@ const CLIP_ZH = {
   IaiReady: '拔刀預備', IaiCut: '拔刀斬', Sheathe: '收刀入鞘', Seal: '結印', DashReady: '反手握刀預備', DashCut: '瞬間前衝斬', Land: '落地', Perch: '蹲踞', Leap: '跳躍', Throw: '擲飛鏢',
   Chop: '連續快刀', Twist: '轉體', Lasso: '甩繩圈', LassoThrow: '拋繩套', Drag: '被拖著跑', Tied: '被捆住', Paw: '伸掌撥東西', Peek: '探頭往下看', Lick: '舔手掌', Pounce: '撲', Charge: '衝撞', Scrape: '前蹄刨地', Butt: '頭槌', Hop: '蹦跳', Bleat: '仰頭叫',
   Cards: '兩手拉牌', Flick: '彈指甩牌', Drape: '蓋上大布', Whisk: '掀開大布', Mallet: '掄木槌', Stomp: '踩踏', Tug: '拔河', Reel: '用力收線', RunCarry: '抱著東西跑', Sneak: '踮腳偷偷走', Startle: '嚇得跳起來', Cower: '縮成一團發抖',
+  Groove: '跟著節奏搖', Mix: '轉唱盤', Drop: '高舉雙手帶動', Float: '無重力漂浮', Reach: '伸手去搆', Grab: '一把抓住', Brush: '推大筆刷',
   Threaten: '張翅威嚇', Idle_WingFlap: '待機拍翅', Fly_Normal: '飛行', FireBall: '吐火球'
 };
 const clipName = c => CLIP_ZH[c.replace(/^TRex_/, '')] || c;
-const LOOPS = /Idle|Walk|Run|Gallop$|Swim|Dance|Loop|Eating|Yes|No$|Wave|Cite|Celebrate|Shake|Look|Hover|Cheer|Clap|Laugh|Dig|Stir|Ready|Proud|Sit|Rod|Hold|Hammer|Kneel|Tuck|Dive$|Fly|Threaten|Lasso$|Drag|Perch|Lick|Stomp|Tug|Reel|Sneak|Cower|Cards/;   // 會一直重複的動作；其他的演完停一下再重來
+const LOOPS = /Idle|Walk|Run|Gallop$|Swim|Dance|Loop|Eating|Yes|No$|Wave|Cite|Celebrate|Shake|Look|Hover|Cheer|Clap|Laugh|Dig|Stir|Ready|Proud|Sit|Rod|Hold|Hammer|Kneel|Tuck|Dive$|Fly|Threaten|Lasso$|Drag|Perch|Lick|Stomp|Tug|Reel|Sneak|Cower|Cards|Groove|Mix|Float|Brush/;   // 會一直重複的動作；其他的演完停一下再重來
 const REST = .7;                                                               // 停多久（秒）
 
 const _v = new THREE.Vector3(), UNIT = 2;   // 每個模型都縮放成最長邊 2，燈光、影子、鏡頭就不用一個一個調

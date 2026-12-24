@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg21';
-import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg21';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg21';
-import { human } from './bg-3d-parts.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg22';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg22';
+import { human } from './bg-3d-parts.js?v=bg22';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -162,3 +162,19 @@ export function wear(A, obj, dy = 0, s = 1) {
 /* 在動作之後再把某根骨頭繞世界座標的軸多轉一點（低頭聞、抬頭看）：每格 pose 之後呼叫 */
 const _bq = new THREE.Quaternion(), _bp = new THREE.Quaternion();
 export function bend(bone, axis, ang) { if (!bone || !ang) return; bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_bp); _bq.setFromAxisAngle(axis, ang); bone.quaternion.premultiply(_bp.clone().invert().multiply(_bq).multiply(_bp)); bone.updateMatrixWorld(true); }
+/* 伸手碰東西（兩段式 IK）：每格 pose／act 之後呼叫，把手腕拉到世界座標 target；w＝0～1 混合、pole＝手肘朝向（世界座標） */
+const _ik = Array.from({ length: 9 }, () => new THREE.Vector3()), _iq = new THREE.Quaternion(), _ip = new THREE.Quaternion();
+const turnBone = (b, from, to) => { _iq.setFromUnitVectors(from.normalize(), to.normalize()); b.parent.getWorldQuaternion(_ip); b.quaternion.premultiply(_ip.clone().invert().multiply(_iq).multiply(_ip)); b.updateMatrixWorld(true); };
+export function reach(C, side, target, w = 1, pole = [0, -1, -0.3]) {
+  if (!C.A || w <= 0.001) return;
+  const M = C.A.model, B = (C.arms ??= {})[side] ??= ['Arm', 'ForeArm', 'Hand'].map(n => M.getObjectByName(n + side) || M.getObjectByName(n + '.' + side)); if (!B[0] || !B[1] || !B[2]) return;
+  const [S, E, W, T, d, p, E2, u, v] = _ik; C.root.updateMatrixWorld(true); S.setFromMatrixPosition(B[0].matrixWorld); E.setFromMatrixPosition(B[1].matrixWorld); W.setFromMatrixPosition(B[2].matrixWorld);
+  T.copy(W).lerp(target, w); const l1 = S.distanceTo(E), l2 = E.distanceTo(W); d.subVectors(T, S); const D = Math.min(Math.max(d.length(), Math.abs(l1 - l2) + 1e-3), (l1 + l2) * 0.996); d.normalize(); const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  p.set(...pole); p.addScaledVector(d, -p.dot(d)); if (p.lengthSq() < 1e-6) p.set(0, -1, 0); p.normalize(); E2.copy(S).addScaledVector(d, x).addScaledVector(p, y); T.copy(S).addScaledVector(d, D);
+  turnBone(B[0], u.subVectors(E, S), v.subVectors(E2, S)); E.setFromMatrixPosition(B[1].matrixWorld); W.setFromMatrixPosition(B[2].matrixWorld); turnBone(B[1], u.subVectors(W, E), v.subVectors(T, E));
+}
+/* 把東西固定在某根骨頭上：obj 先用「人物站著時」的座標擺好（腳底中心為原點、朝 +z），之後跟著那根骨頭動 */
+export function pin(C, bone, obj) {
+  if (!C.A) { C.root.add(obj); return obj; }
+  C.pose('Idle', 0); C.root.add(obj); C.root.updateMatrixWorld(true); const b = C.A.model.getObjectByName(bone); if (b) b.attach(obj); return obj;
+}

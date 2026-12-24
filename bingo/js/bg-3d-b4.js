@@ -2,11 +2,11 @@
    1 飛刀切鳳梨：女廚師把整顆鳳梨拋上天，六刀切成小塊，鳳梨丁在慢動作裡旋轉，落到披薩上正好排成號碼
    2 熊貓旋風踢：熊貓一掌把麵團拍扁彈起，跳起來旋身一踢，麵皮飛進窯裡，轟隆幾聲後烤好的披薩噴出來
    模型沒載到時，改用原本的甩麵皮。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, shockRing, glyphPoints, Particles, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg21';
-import { hasModel } from './bg-3d-models.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, hold, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, pizzaShop, pizzaTex } from './bg-3d-a4.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, shockRing, glyphPoints, Particles, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg22';
+import { hasModel } from './bg-3d-models.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, hold, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, pizzaShop, pizzaTex } from './bg-3d-a4.js?v=bg22';
 
 const PI = Math.PI;
 const say = (S, text, bd, fg, w, size = 120, font = ZH_FONT) => { const s = label(text, { w: 512, h: 220, bg: '#ffffff', border: bd, bw: 14, radius: 105, fg, font, size, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };

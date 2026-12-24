@@ -2,11 +2,11 @@
    同一間廚房、同一排馬克杯，三隻搗蛋鬼各有各的壞法：
    0 虎斑貓（看著你，慢慢把杯子撥下桌）、1 山羊（倒退、刨地、衝刺一頭撞飛）、2 小暴龍（咬住桌巾一扯，杯子全飛上天再接連摔破）
    模型沒載到時，改用 bg-3d-a3.js 原本的推杯子（cat）。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg21';
-import { hasModel } from './bg-3d-models.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg22';
+import { hasModel } from './bg-3d-models.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg22';
 
 const PI = Math.PI, WHO = ['tabbycat', 'goat', 'grex'], MUG = ['#ff6a6a', '#4aa8ff', '#ffd04a', '#6ad08a', '#b48aff'];
 /* 杯子、碎片、咖啡、號碼球：at＝摔破的位置 [x, y, z]（y＝地面或檯面高度）；摔破時間 T0-0.1 */

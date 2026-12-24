@@ -2,12 +2,12 @@
    1 大布變動物：巫師把大布甩到空台上 → 布底下鼓起一團、東竄西竄、長出兩隻耳朵 → 一把抽掉，動物現身 → 最後把自己也蓋住，變成一隻戴巫師帽的鴨子
    2 撲克牌飛橋：發明家在兩手之間拉出一道牌橋（每次換一種形狀）→ 一張牌自己飄出來、越飛越大 → 翻面亮號碼
    模型沒載到時，改用原本的帽子魔術。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, rrectGeo, ball, faceNumber, halo, spot, beamCone, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg21';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, peak, settleSpin, crown, wear, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, HATCH, magicStage } from './bg-3d-a3.js?v=bg21';
-import { say } from './bg-3d-b2.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, rrectGeo, ball, faceNumber, halo, spot, beamCone, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg22';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, peak, settleSpin, crown, wear, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, HATCH, magicStage } from './bg-3d-a3.js?v=bg22';
+import { say } from './bg-3d-b2.js?v=bg22';
 
 const PI = Math.PI;
 /* 舞台燈：一盞有陰影的主聚光燈、兩道會掃動的側光柱；回傳 (t, times) => 更新 */

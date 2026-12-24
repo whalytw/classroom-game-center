@@ -2,7 +2,7 @@
    全部用程式產生（不載入模型檔）：材質、圓角方塊、號碼球、文字牌、GPU 粒子（火花／煙／光點）、彩帶、碎片、
    天空、星星、燈光、運鏡軌道、HUD（畫面下方的「本輪號碼」托盤）、開獎亮相特效。
    所有動態都是時間 t 的函式（粒子在頂點著色器裡算），所以每台裝置同一秒的畫面都一樣。 */
-import { THREE } from './bg-3d.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
 
 /* ---------- 數學 ---------- */
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -396,7 +396,7 @@ gl_FragColor = vec4(c * k, 1.); }`
 export function stars(scene, n = 1500, R = rng(7), o = {}) {
   const p = new Particles(n, { shape: 'glow', fadeIn: 0, fadeOut: 1, order: -5 });
   for (let i = 0; i < n; i++) {
-    const u = R() * (o.minY ?? 0.05) + (1 - (o.minY ?? 0.05)) * R(), b = R() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    const m = o.minY ?? 0.05, r1 = R(), r2 = R(), u = m < 0 ? m + (1 - m) * r2 : r1 * m + (1 - m) * r2, b = R() * Math.PI * 2, s = Math.sqrt(1 - u * u);
     p.add([s * Math.cos(b) * 300, u * 300, s * Math.sin(b) * 300], [0, 0, 0], -1, 1e6, lerp(0.6, 2.2, R() * R()), R() < 0.2 ? '#ffd9b0' : R() < 0.3 ? '#b8d4ff' : '#ffffff', lerp(0.8, 3, R() * R()));
   }
   p.done(); scene.add(p.points);

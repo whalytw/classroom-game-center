@@ -2,13 +2,13 @@
    1 水族箱垂釣：機台變成大水族箱，漁夫坐在上面垂釣 → 貝殼咬住魚鉤、被甩出水面 → 落在托盤上打開，珍珠就是號碼球 → 最後釣到一隻雨靴，裡面住著小丑魚
    2 娃娃疊羅漢：爪子抓不起來，娃娃們決定自己來 → 疊羅漢頂球、排成一排傳球、抓著爪子盪過來踢球，三種方法把球送進洞口 → 有人來了，全部倒下裝成玩具
    模型沒載到時，改用原本的抓娃娃機。 */
-import { THREE } from './bg-3d.js?v=bg21';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, mesh, group, canvasTex, label, ball, ballTex, faceNumber, halo, ground, lights, beamCone, Particles, Confetti, shockRing, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg21';
-import { makeActor, clipOf, hasModel, plant } from './bg-3d-models.js?v=bg21';
-import { arcade, Tube, bearGeo, plushMat } from './bg-3d-parts.js?v=bg21';
-import { cast, cam0, shot, rigOf, shadowAll, peak, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg21';
-import { SCENES as OLD, HATCH, CLAWP, clawMachine, clawCrane } from './bg-3d-a3.js?v=bg21';
-import { say } from './bg-3d-b2.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, mesh, group, canvasTex, label, ball, ballTex, faceNumber, halo, ground, lights, beamCone, Particles, Confetti, shockRing, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg22';
+import { makeActor, clipOf, hasModel, plant } from './bg-3d-models.js?v=bg22';
+import { arcade, Tube, bearGeo, plushMat } from './bg-3d-parts.js?v=bg22';
+import { cast, cam0, shot, rigOf, shadowAll, peak, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg22';
+import { SCENES as OLD, HATCH, CLAWP, clawMachine, clawCrane } from './bg-3d-a3.js?v=bg22';
+import { say } from './bg-3d-b2.js?v=bg22';
 
 const PI = Math.PI;
 

@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg21';
+import { THREE } from './bg-3d.js?v=bg22';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, veil, faceNumber, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT, clouds, restHeight
-} from './bg-3d-kit.js?v=bg21';
-import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg21';
+} from './bg-3d-kit.js?v=bg22';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg22';
 
-import { makeActor, plant } from './bg-3d-models.js?v=bg21';
+import { makeActor, plant } from './bg-3d-models.js?v=bg22';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -223,7 +223,7 @@ function stick(X) {
 /* ======================================================================
    7. 十面骰子：紅骰（十位）＋藍骰（個位）擲上綠絨桌，翻滾彈跳停下 → 浮出「60 ＋ 1 ＝ 61」
    ====================================================================== */
-function d10() {
+export function d10() {
   const sx = 0.36, sy = 0.4, h = 0.105, P = [];
   const T = [0, 1, 0], B = [0, -1, 0];
   const U = i => [Math.cos(i * TAU / 5), h, Math.sin(i * TAU / 5)], L = i => [Math.cos(i * TAU / 5 + TAU / 10), -h, Math.sin(i * TAU / 5 + TAU / 10)];
@@ -419,7 +419,7 @@ function scratch(X) {
   const coinAt = (i, u) => { const p = path[i], n = p.length - 1, x = u * n, j = Math.min(n - 1, Math.floor(x)), f = x - j; return [lerp(p[j][0], p[j + 1][0], f), lerp(p[j][1], p[j + 1][1], f)]; };
   let lastDrawn = -1;
   const drawSilver = t => {
-    const key = times.map(T0 => Math.round(seg(t, T0 - 1.15, T0 - 0.1) * 34) + Math.round(seg(t, T0 - 0.12, T0 + 0.05) * 6)).join(); if (key === lastDrawn) return;   // 沒在刮就不重畫 lastDrawn = key;
+    const key = times.map(T0 => Math.round(seg(t, T0 - 1.15, T0 - 0.1) * 34) + Math.round(seg(t, T0 - 0.12, T0 + 0.05) * 6)).join(); if (key === lastDrawn) return; lastDrawn = key;   // 沒在刮就不重畫
     cg.globalCompositeOperation = 'source-over'; cg.clearRect(0, 0, cv.width, cv.height);
     wins.forEach(wd => {
       const [cx, cy] = toPx(wd.cx, winY), w = wd.w / TW * cv.width, h = wd.h / TD * cv.height;
