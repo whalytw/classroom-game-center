@@ -54,6 +54,9 @@ class Ink {
   constructor(canvas) {
     this.cv = canvas;
     this.g = canvas.getContext('2d');
+    this.base = document.createElement('canvas');   // 已經寫完的筆跡：動筆時只要貼上這張，不必整頁重畫
+    this.b = this.base.getContext('2d');
+    this.raf = 0;
     this.color = '#ff4d5e';
     this.width = 6;
     this.mode = 'pen';
@@ -66,13 +69,14 @@ class Ink {
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!r.width || !r.height) return;
     this.w = r.width; this.h = r.height;
-    this.cv.width = Math.round(r.width * pr); this.cv.height = Math.round(r.height * pr);
-    this.g.setTransform(pr, 0, 0, pr, 0, 0);
+    for (const c of [this.cv, this.base]) { c.width = Math.round(r.width * pr); c.height = Math.round(r.height * pr); }
+    this.g.setTransform(pr, 0, 0, pr, 0, 0); this.b.setTransform(pr, 0, 0, pr, 0, 0);
     this.redraw();
   }
   setPage(page) { this.page = page; this.live.clear(); this.redraw(); }
-  pt(e) { const r = this.cv.getBoundingClientRect(); return [(e.clientX - r.left) / this.w, (e.clientY - r.top) / this.h]; }
+  pt(e, r = this.cv.getBoundingClientRect()) { return [(e.clientX - r.left) / this.w, (e.clientY - r.top) / this.h]; }
   // 線寬以 1920 寬的畫面為準，換螢幕大小時比例不變
   px(w) { return w * this.w / 1920 * 1.6; }
   down(e) {
@@ -80,7 +84,7 @@ class Ink {
     try { this.cv.setPointerCapture(e.pointerId); } catch { /* 略過 */ }
     const s = { mode: this.mode, color: this.color, w: this.mode === 'eraser' ? this.width * 4 : this.width, pts: [this.pt(e)] };
     this.live.set(e.pointerId, s);
-    this.drawStroke(s, true);
+    this.later();
     e.preventDefault();
   }
   move(e) {
@@ -88,8 +92,9 @@ class Ink {
     if (!s) return;
     let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     if (!evs.length) evs = [e];
-    for (const ev of evs) s.pts.push(this.pt(ev));
-    this.redraw();
+    const r = this.cv.getBoundingClientRect();
+    for (const ev of evs) s.pts.push(this.pt(ev, r));
+    this.later();
   }
   up(e) {
     const s = this.live.get(e.pointerId);
@@ -97,8 +102,9 @@ class Ink {
     this.live.delete(e.pointerId);
     this.page.strokes.push(s);
     this.page.redo = [];
-    this.redraw();
-    this.onChange && this.onChange();
+    this.drawStroke(s, this.b);
+    this.paint();
+    this.onChange?.();
   }
   undo() { const s = this.page.strokes.pop(); if (s) { this.page.redo.push(s); this.redraw(); this.onChange && this.onChange(); } }
   redo() { const s = this.page.redo.pop(); if (s) { this.page.strokes.push(s); this.redraw(); this.onChange && this.onChange(); } }
@@ -115,14 +121,38 @@ class Ink {
     while (i >= 0 && st[i].mode !== 'clear') i--;
     return st.slice(i + 1);
   }
+  /* 全部重畫：換頁、復原、清除、改變大小時才需要 */
   redraw() {
-    const g = this.g;
-    g.clearRect(0, 0, this.w, this.h);
-    for (const s of this.visible()) this.drawStroke(s);
-    for (const s of this.live.values()) this.drawStroke(s);
+    if (!this.w) return;
+    this.b.clearRect(0, 0, this.w, this.h);
+    for (const s of this.visible()) this.drawStroke(s, this.b);
+    this.paint();
   }
-  drawStroke(s) {
-    const g = this.g, p = s.pts;
+  /* 貼上寫完的，再畫正在寫的那幾筆；寫字途中只更新這幾筆經過的那一塊（part） */
+  paint(part) {
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (!this.w) return;
+    const g = this.g, k = this.cv.width / this.w;
+    let x0 = 0, y0 = 0, x1 = this.cv.width, y1 = this.cv.height;
+    if (part) {
+      let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+      for (const s of this.live.values()) {
+        const m = this.px(s.w) / 2 + 3;
+        for (const p of s.pts) { const x = p[0] * this.w, y = p[1] * this.h; a = Math.min(a, x - m); b = Math.min(b, y - m); c = Math.max(c, x + m); d = Math.max(d, y + m); }
+      }
+      x0 = Math.max(0, Math.floor(a * k)); y0 = Math.max(0, Math.floor(b * k)); x1 = Math.min(x1, Math.ceil(c * k)); y1 = Math.min(y1, Math.ceil(d * k));
+      if (x1 <= x0 || y1 <= y0) return;
+    }
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(x0, y0, x1 - x0, y1 - y0);
+    g.drawImage(this.base, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    g.restore();
+    for (const s of this.live.values()) this.drawStroke(s, g);
+  }
+  later() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(true); }); }
+  drawStroke(s, g) {
+    const p = s.pts;
     if (!p || !p.length) return;
     g.save();
     g.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';

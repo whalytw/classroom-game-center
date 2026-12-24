@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>礦車競速｜教師大螢幕</title>
-<link rel="stylesheet" href="css/rr-host.css?v=rr41">
+<link rel="stylesheet" href="css/rr-host.css?v=rr42">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-host.js?v=rr41"></script>
+<script type="module" src="js/rr-host.js?v=rr42"></script>
 </head>
 <body class="rh">
 <div id="app" class="rh-app">
@@ -117,7 +117,7 @@
   </div>
   <footer class="rv-tools">
     <div id="wqColors" class="rv-colors"></div>
-    <label class="rv-size"><span id="wqDot" class="rv-dot"></span><input id="wqWidth" type="range" min="2" max="36" value="6"></label>
+    <label class="rv-size"><span id="wqDot" class="rv-dot"></span><input id="wqWidth" type="range" min="2" max="36" step=".5" value="6" aria-label="畫筆粗細"></label>
     <button id="wqEraser" class="rh-btn" type="button">橡皮擦</button>
     <button id="wqUndo" class="rh-btn" type="button">↶ 復原</button>
     <button id="wqRedo" class="rh-btn" type="button">↷ 重作</button>

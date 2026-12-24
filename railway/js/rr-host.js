@@ -1,25 +1,25 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr41';
+import { connect, isPermissionError } from './rr-net.js?v=rr42';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr41';
-import { Ink } from './rr-ink.js?v=rr41';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr41';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr41';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr41';
-import { firework } from './rr-ambience.js?v=rr41';
-import { Soundscape } from './rr-soundscape.js?v=rr41';
-import { dragonCue } from './rr-dragon.js?v=rr41';
-import { trexCue } from './rr-trex-chase.js?v=rr41';
-import { sharkCue } from './rr-shark-chase.js?v=rr41';
-import { Confetti } from './rr-fx.js?v=rr41';
-import { Podium } from './rr-podium.js?v=rr41';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr41';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr41';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr41';
-import { skyFor } from './rr-weather.js?v=rr41';
-import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr41';
+import { mathHtml } from './rr-math.js?v=rr42';
+import { Ink } from './rr-ink.js?v=rr42';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr42';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr42';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr42';
+import { firework } from './rr-ambience.js?v=rr42';
+import { Soundscape } from './rr-soundscape.js?v=rr42';
+import { dragonCue } from './rr-dragon.js?v=rr42';
+import { trexCue } from './rr-trex-chase.js?v=rr42';
+import { sharkCue } from './rr-shark-chase.js?v=rr42';
+import { Confetti } from './rr-fx.js?v=rr42';
+import { Podium } from './rr-podium.js?v=rr42';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr42';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr42';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr42';
+import { skyFor } from './rr-weather.js?v=rr42';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr42';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -662,18 +662,20 @@ function drawViewTags(tags) {
   }).join('');
   if (html !== lastTags) { lastTags = html; $('viewTags').innerHTML = html; }
 }
-const stripDots = new Map();
+const stripDots = new Map(), clampUnit = v => Math.max(0, Math.min(1, v || 0));
+let stripWide = 0;
+new ResizeObserver(e => { stripWide = e[0].contentRect.width; }).observe($('strip').querySelector('.track'));
 function drawStrip(list) {
   const track = $('strip').querySelector('.track'), L = scene.raceLength || 1, keep = new Set();
   for (const e of list) {
     keep.add(e.uid);
     let dot = stripDots.get(e.uid);
     if (!dot) { dot = document.createElement('span'); dot.className = 'dot'; track.appendChild(dot); stripDots.set(e.uid, dot); }
-    dot.style.left = (Math.min(1, e.d / L) * 100).toFixed(2) + '%';
+    dot.style.transform = `translateX(${(clampUnit(e.d / L) * stripWide).toFixed(1)}px)`;
     dot.style.background = e.colour || seatColour(e.seat);
     dot.style.zIndex = 100 - e.rank;
     dot.classList.toggle('fin', e.fin != null);
-    dot.textContent = e.label || e.seat;
+    const text = String(e.label || e.seat); if (dot.textContent !== text) dot.textContent = text;
   }
   for (const [u, dot] of stripDots) if (!keep.has(u)) { dot.remove(); stripDots.delete(u); }
   $('strip').classList.toggle('empty', !list.length);

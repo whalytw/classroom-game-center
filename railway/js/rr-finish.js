@@ -3,6 +3,7 @@
    觀眾是 Kenney Cube Pets（CC0，和礦車駕駛同一套）。只影響畫面，終點線的位置照引擎的。
    三圈軌道並排：別條車道的終點門會出現在自己起跑後不久的路上，所以跑過半程之後才把終點門畫出來。 */
 import * as THREE from 'three';
+import { simplify, simplifyCrowd } from './rr-lod.js?v=rr42';
 
 export const FESTIVAL_ID = 'RR_Festival';
 export const FAN_KINDS = ['Bunny', 'Dog', 'Pig', 'Polar', 'Fox', 'Cow'].map(n => `Animal_CubePet_${n}_001`);
@@ -64,7 +65,7 @@ export function petGeometry(asset) {
 }
 /* seats：[{ x, y, z, yaw }]；excite：0 坐著輕輕晃、1 又跳又叫。回傳一個群組與釋放函式 */
 export function animalCrowd(store, seats, time, excite, size = .92, random = Math.random) {
-  const group = new THREE.Group(), own = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); group.name = 'AnimalCrowd';
+  const group = new THREE.Group(), own = [], swaps = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); group.name = 'AnimalCrowd';
   const kinds = FAN_KINDS.filter(id => { try { return !!store.get(id); } catch { return false; } }), lists = kinds.map(() => []);
   seats.forEach(a => { if (lists.length) lists[Math.floor(random() * lists.length)].push(a); });
   kinds.forEach((id, k) => {
@@ -80,9 +81,9 @@ export function animalCrowd(store, seats, time, excite, size = .92, random = Mat
     };
     const mesh = new THREE.InstancedMesh(pet.geometry, material, lists[k].length);
     lists[k].forEach((a, i) => { const f = size * (.9 + random() * .22) / Math.max(1.2, pet.wide); m.compose(p.set(a.x, a.y, a.z), q.setFromAxisAngle(up, a.yaw + (random() - .5) * .5), s.setScalar(f)); mesh.setMatrixAt(i, m); });
-    mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1; group.add(mesh); own.push(pet.geometry, material, mesh);
+    mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1; group.add(mesh); const lite = simplifyCrowd(pet.geometry, .2); if (lite) { own.push(lite); swaps.push([mesh, pet.geometry, lite]); } own.push(pet.geometry, material, mesh);
   });
-  return { group, dispose: () => own.forEach(o => o.dispose()) };
+  return { group, swaps, dispose: () => own.forEach(o => o.dispose()) };
 }
 
 /* ---------- 煙火：最多同時 8 發，全部在顯示卡上算 ---------- */
@@ -174,6 +175,7 @@ export class FinishLine {
       mesh.computeBoundingSphere(); mesh.name = 'FinishStands'; group.add(mesh); own.push(mesh); this.stands = mesh;
     }
     this.crowd = animalCrowd(store, seats, time, joy, .95, random); group.add(this.crowd.group);
+    if (this.stands) { const lite = simplify(this.stands.geometry, .2); if (lite) { own.push(lite); this.crowd.swaps.push([this.stands, this.stands.geometry, lite]); } }
     // 旗海
     goals.forEach((_, i) => { for (let s = -66; s <= -6; s += 6) for (const side of [1, -1]) { if (Math.abs(s) < 4) continue; const p = nearGoal(world, i, s), x = p.x + p.nx * side * 5.4, z = p.z + p.nz * side * 5.4; if (far(x, z, 4.6) && !stands.some(o => o.cells.some(c => Math.hypot(c[0] - x, c[1] - z) < 1.6))) flags.push({ x, y: world.groundHeight(x, z), z, yaw: p.yaw + (side > 0 ? 0 : Math.PI), c: ['#ff4b4b', '#ffc92e', '#2f8bff', '#25c08a'][(flags.length >> 1) % 4] }); } });
     if (flags.length) {
@@ -193,7 +195,9 @@ export class FinishLine {
     const on = !view.riftTrack && view.motion.odometer > this.length * .55; this.group.visible = on;
     if (!on) return;
     this.gates.forEach((e, i) => { for (const h of e.ribbon) h.visible = i === view.index; });   // 只看得到自己的終點彩帶，經過別人的門時不會被擋
-    const left = Math.abs(this.length - view.motion.odometer); this.crowd.group.visible = left < 420; if (this.flags) for (const f of this.flags) f.visible = left < 600;
+    const left = Math.abs(this.length - view.motion.odometer); this.crowd.group.visible = left < 420;
+    if (left > 70 !== this.lite) { this.lite = left > 70; for (const [mesh, near, far] of this.crowd.swaps) mesh.geometry = this.lite ? far : near; }   // 遠遠看用簡化的觀眾
+    if (this.flags) for (const f of this.flags) f.visible = left < 600;
   }
   /* 追車鏡頭穿過終點門（環形賽道會先經過別條車道的門）：壓低，從布條下面過去 */
   duck(eye, view) {

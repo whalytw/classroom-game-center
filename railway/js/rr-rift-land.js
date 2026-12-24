@@ -5,11 +5,13 @@
    - trackBed：軌道底下的路基，騰空的那一段沒有 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr41';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr42';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 export const LANE_GAP = 24, RAIL = .55;   // 傳送門前後三條軌道的間距；軌道比地面高多少
-export const ease = u => u ** 3 * (10 + u * (-15 + 6 * u));
+export const ease = u => u * u * u * (10 + u * (-15 + 6 * u));
+/* 只跟 z 有關的高度、中線：鋪地面時同一排要問好幾百次，記住最近算過的 */
+export const remember = f => { const N = 512, key = new Float64Array(N).fill(NaN), value = new Float64Array(N); return z => { const i = Math.abs(Math.round(z * 31)) & (N - 1); if (key[i] === z) return value[i]; key[i] = z; return value[i] = f(z); }; };
 const unit = u => ease(clamp(u, 0, 1));
 
 /* 平滑的亂數地形：每一組 seed 不同；回傳 −1～1 */
@@ -32,7 +34,7 @@ export function layTracks(tracks, random, { bend = [50, 15], hill = [8, 3], dune
   const settle = (f, z, keep) => { let v = f(z); for (const c of calm) { const w = inCalm(c, z); if (w > 0) v = lerp(v, f(c.u * Z) * keep, ease(w)); } return v; };
   const centreRaw = z => hand * gate(z, 170) * (bend[0] * Math.sin(z / 172 + ph[0]) + bend[1] * Math.sin(z / 76 + ph[1]));
   const heightRaw = z => gate(z, 130) * (hill[0] * Math.sin(z / 92 + ph[2]) + hill[1] * Math.sin(z / 45 + ph[3]) + 4 * Math.sin(z / 260 + ph[4]));
-  const centre = z => settle(centreRaw, z, .3), height = z => settle(heightRaw, z, .3);
+  let centre = z => settle(centreRaw, z, .3), height = z => settle(heightRaw, z, .3);
   const gapAt = z => { let g = lerp(LANE_GAP, gap, gate(z, 150)); for (const c of calm) g = lerp(g, c.gap ?? gap, ease(inCalm(c, z))); return g; };
 
   const terrain = (x, z) => {
@@ -67,6 +69,7 @@ export function layTracks(tracks, random, { bend = [50, 15], hill = [8, 3], dune
     return { points, distances, length: distances[N] };
   };
   for (let n = 0; n < 14; n++) Z += (L - Math.max(...tracks.map((_, i) => build(i, 0).length))) * .9;
+  centre = remember(centre); height = remember(height);   // Z 定了以後才能記
   const rails = tracks.map((track, i) => {
     let lo = 0, hi = 5, path = build(i, 0);   // 三條差的那一點長度，用很小的蛇行補足
     for (let n = 0; n < 22 && Math.abs(path.length - L) > .02; n++) { const s = (lo + hi) / 2; path = build(i, s); if (path.length < L) lo = s; else hi = s; }
@@ -115,6 +118,9 @@ export function layTracks(tracks, random, { bend = [50, 15], hill = [8, 3], dune
 const NEAR = Array.from({ length: 25 }, (_, i) => (i - 12) * 5);   // 離中線幾公尺
 const FAR = [60, 70, 82, 96, 112, 130, 150, 172, 197, 225, 255, 285, 315, 345, 375, 405, 435, 465, 495, 525, 555, 585, 615, 645, 675, 705, 740, 780, 830, 890, 960, 1040, 1130, 1230];
 const ROW = 6, SPARSE = 18, KEEP = 180;
+/* 鋪地面最花時間的是每個點的斜度與顏色，和別的東西無關：先記下來，場景建好後再一片一片補（rr-scene.js 的 riftScene；比賽中才不會一次停住太久） */
+let chores = [];
+export const takeChores = () => chores.splice(0);
 /* tint(x, z, y, out)：顏色；reach：鋪到離軌道幾公尺遠 */
 export function landSheets(scene, own, course, material, tint, { reach = 1230, name = 'RiftLand' } = {}) {
   const { centre, groundAt: H, Z } = course, OUT = FAR.filter(v => v <= reach), edge0 = OUT.at(-1), MARGIN = Math.round((edge0 - 114) / SPARSE) * SPARSE, n = new THREE.Vector3(), c = new THREE.Color();
@@ -123,18 +129,27 @@ export function landSheets(scene, own, course, material, tint, { reach = 1230, n
     rows.forEach((z, r) => {
       const mid = centre(z);
       cols.forEach((u, k) => {
-        const i = (r * w + k) * 3, x = mid + u, far = Math.abs(u) > 60, e = far ? Math.min(14, 3 + Math.abs(u) * .02) : 2.5;
+        const i = (r * w + k) * 3, x = mid + u;
         let y = H(x, z), px = x;
         // 內外兩張網的交界：外面那張比較疏，裡面這張的邊要落在它的直線上，才沒有縫
         if (edge && Math.abs(u) === edge && z % SPARSE) { const a = Math.floor(z / SPARSE) * SPARSE, b = a + SPARSE, t = (z - a) / SPARSE; y = lerp(H(centre(a) + u, a), H(centre(b) + u, b), t); px = lerp(centre(a), centre(b), t) + u; }
-        n.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize();
-        P[i] = px; P[i + 1] = y; P[i + 2] = z; n.toArray(N, i); tint(x, z, y, c).toArray(C, i);
+        P[i] = px; P[i + 1] = y; P[i + 2] = z;
         if (r && k) { const a = (r - 1) * w + k - 1, b = a + 1, d = a + w, f = d + 1; if ((r + k) % 2) index.push(a, d, b, b, d, f); else index.push(a, d, f, a, f, b); }
       });
     });
     const g = own(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(index);
     const mesh = new THREE.Mesh(g, material); mesh.name = name; scene.add(mesh);
+    chores.push(() => {
+      rows.forEach((z, r) => {
+        const mid = centre(z);
+        cols.forEach((u, k) => {
+          const i = (r * w + k) * 3, x = mid + u, far = Math.abs(u) > 60, e = far ? Math.min(14, 3 + Math.abs(u) * .02) : 2.5;
+          n.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize().toArray(N, i); tint(x, z, P[i + 1], c).toArray(C, i);
+        });
+      });
+      g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
+    });
     return P;
   };
   const steps = (from, to, step) => { const out = []; for (let z = from; z <= to + .01; z += step) out.push(z); return out; };

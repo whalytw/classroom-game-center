@@ -59,10 +59,10 @@ body.swap .rj-stage { order: 2; }
 .rj-jet[data-tier="3"] { background: #ff449f; box-shadow: 0 0 22px #ff449fcc; }
 @keyframes rj-pulse { to { transform: scale(1.06); } }
 
-.rj-strip { position: absolute; left: 14px; right: 120px; bottom: 12px; pointer-events: none; }
+.rj-strip { contain: layout style; position: absolute; left: 14px; right: 120px; bottom: 12px; pointer-events: none; }
 .rj-strip .track { position: relative; height: 10px; margin: 14px 14px 0; border-radius: 6px; background: rgba(12,22,38,.55); }
 .rj-strip .goal { position: absolute; right: -6px; top: -8px; width: 6px; height: 26px; background: repeating-linear-gradient(#fff 0 5px, #222 5px 10px); border-radius: 2px; }
-.rj-strip .dot { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #10233a; border: 2px solid #fff; transition: left .4s linear; }
+.rj-strip .dot { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #10233a; border: 2px solid #fff; left: 0; }   /* 位置用 transform 移動（rr-join.js 的 drawStrip）：用 left 做動畫的話，每一格都要重新排版 */
 .rj-strip .dot.me { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: var(--gold); font-size: 13px; z-index: 2; box-shadow: 0 0 12px #ffd34d; }
 .rj-strip .dot.fin { border-color: var(--go); }
 
@@ -235,11 +235,12 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-slot i { font-style: normal; font-size: 2.2rem; line-height: 1; }
 .rj-slot small { font-size: .7rem; font-weight: 800; white-space: nowrap; }
 .rj-slot:disabled { border-color: rgba(255,255,255,.25); background: rgba(12,22,38,.55); box-shadow: none; }
-.rj-slot:not(:disabled) { animation: rj-slotglow 1.4s ease-in-out infinite; }
+.rj-slot { position: relative; }
+.rj-slot:not(:disabled):not(.rolling):not(.got)::before { content: ''; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 22px 4px rgba(255,211,77,.75); pointer-events: none; opacity: 0; will-change: opacity; animation: rj-slotglow 1.4s ease-in-out infinite; }   /* 只變透明度，不必每一格重畫陰影 */
 .rj-slot:not(:disabled):active { transform: scale(.92); }
 .rj-slot.rolling { border-color: #fff; animation: rj-slotspin .14s linear infinite; }
 .rj-slot.got { animation: rj-slotgot .7s ease-out; }
-@keyframes rj-slotglow { 50% { box-shadow: 0 0 22px 4px rgba(255,211,77,.75); } }
+@keyframes rj-slotglow { 50% { opacity: 1; } }
 @keyframes rj-slotspin { 50% { transform: translateY(-3px) scale(1.05); } }
 @keyframes rj-slotgot { 0% { transform: scale(1.5); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
 .rj-itemcast { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; z-index: 4; }
@@ -264,9 +265,8 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-inkbox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; border-radius: 14px; }
 .rj-splash svg { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)) scale(0); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); animation: rj-splat .28s cubic-bezier(.2,1.6,.5,1) forwards; animation-delay: var(--d); }
 @keyframes rj-splat { to { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); } }
-.rj-stage.rj-starred::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 14px hsl(var(--h, 0) 100% 60% / .65); animation: rj-rainbow 1s linear infinite; }
-@property --h { syntax: '<number>'; inherits: false; initial-value: 0; }
-@keyframes rj-rainbow { to { --h: 360; } }
+.rj-stage.rj-starred::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 14px hsl(0 100% 60% / .65); will-change: filter; animation: rj-rainbow 1s linear infinite; }
+@keyframes rj-rainbow { to { filter: hue-rotate(360deg); } }
 .fx-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
 
 /* ---------- 徽章 ---------- */

@@ -9,9 +9,10 @@ import { randomGenerator, clamp, smoothstep } from '../engine/core.js?v=13.0.0';
 import { bridgeCoordinates, riverLocation } from '../engine/route-features.js?v=13.0.0';
 import { inFarm, landNoise } from '../engine/landscape-profile.js?v=13.0.0';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr41';
-import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr41';
-import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr41';
+import { loadBalloons, balloonFleet, BALLOON_KINDS } from './rr-balloons.js?v=rr42';
+import { simplify } from './rr-lod.js?v=rr42';
+import { LAND_KINDS, loadLandAnimals, placeHerds } from './rr-land-animals.js?v=rr42';
+import { PLANTS, NEAR_BIG, NEAR_SMALL, loadPlants, farProto, plantLook, PlantPool, eyeOf } from './rr-plants.js?v=rr42';
 
 const TAU = Math.PI * 2, CELL = 160;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -351,6 +352,28 @@ async function plan(world, random, pause) {
   return { list: out, wires, mills, herds, marks };
 }
 
+/* 遠格子用的更簡單版本。小花：近看五片花瓣（一叢 198 個三角形，佔了地景的四成），45 公尺外一朵不到三個像素，換成三角錐；
+   樹：100 公尺外把 0.8 公尺以內的頂點併起來 */
+const FAR_SMALL = 45, FAR_BIG = 100;
+function farProtos(P) {
+  const lite = new Proto(), out = { ...P }, green = [rgb('#5f8a3e'), rgb('#7fa650')];
+  for (const [x, z] of dots(9, 1.35, 1)) {
+    lite.blade(x, z, .42, .3, x * 5, .07, ...green, 0, .15);
+    const y = .43 + x * .06, m = lite.vert(x + .06, y + .05, z, 0, 1, 0, rgb('#ffe27a'), .35, .15), b = lite.t.length;
+    for (let k = 0; k < 3; k++) { const a = z * 7 + k / 3 * TAU; lite.vert(x + .06 + Math.cos(a) * .24, y - .01, z + Math.sin(a) * .24, 0, 1, 0, WHITE, 1, .15); }
+    for (let k = 0; k < 3; k++) lite.i.push(m, b + (k + 1) % 3, b + k);
+  }
+  out.flowers = lite;
+  for (const id in P) {
+    const m = P[id]; if (SMALL.has(id) || m.i.length < 270) continue;
+    const g = new THREE.BufferGeometry(), set = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); set('position', m.p, 3); set('normal', m.n, 3); set('c', m.c, 3); set('t', m.t, 1); set('w', m.w, 1); g.setIndex(m.i);
+    const r = simplify(g, .8), a = n => [...r.attributes[n].array]; g.dispose();
+    if (r && r.index.count < m.i.length * .75) out[id] = { p: a('position'), n: a('normal'), c: a('c'), t: a('t'), w: a('w'), i: [...r.index.array] };
+    r?.dispose();
+  }
+  return out;
+}
+
 /* ---------- 烘成一格一個模型 ---------- */
 const SMALL = new Set(['shrub', 'berry', 'flowers', 'tuft', 'reed', 'rock', 'fence', 'sheep', 'penguin', ...Object.keys(PLANTS).filter(k => PLANTS[k].small)]);
 /* 有近看版的植物，每個頂點記得自己站在哪裡（單位 0.25 公尺）：離鏡頭夠近時整棵縮成一點，由近看版接手 */
@@ -510,7 +533,7 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     if (!bins.has(key)) bins.set(key, [[], []]);
     bins.get(key)[small ? 1 : 0].push(o);
   }
-  const mat = own(dressMaterial(clock, near.big)), lowMat = own(dressMaterial(clock, near.small)), cells = [];
+  const mat = own(dressMaterial(clock, near.big)), lowMat = own(dressMaterial(clock, near.small)), plainMat = own(dressMaterial(clock, { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -1)) })), PF = farProtos(P), cells = [], swaps = [];
   const pool = close.length ? new PlantPool({ parent: world.group, own, model: plants, clock, items: close, name: 'Plants' }) : null;
   if (plants) for (const k of marks) {
     const look = plantLook(plants, k.kind, own, clock); if (!look) continue;
@@ -530,8 +553,15 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
   let n = 0;
   for (const [key, [big, small]] of bins) {
     const [cx, cz] = key.split(',').map(v => (Number(v) + .5) * CELL), group = new THREE.Group(); group.name = 'dress:' + key;
-    const mesh = (items, mat) => { if (!items.length) return null; const m = new THREE.Mesh(own(bake(items, P)), mat); group.add(m); return m; };
-    const a = mesh(big, mat), b = mesh(small, lowMat);
+    const mesh = (items, mat, from) => {
+      if (!items.length) return null;
+      const g = own(bake(items, P)), m = new THREE.Mesh(g, g.attributes.seat ? mat : plainMat), lite = items.some(o => PF[o.id] !== P[o.id]) ? own(bake(items, PF)) : null; group.add(m);
+      if (lite) swaps.push({ m, near: g, far: lite, from, box: g.boundingBox || (g.computeBoundingBox(), g.boundingBox), is: false });
+      return m;
+    };
+    const a = mesh(big, mat, FAR_BIG), quarters = small.reduce((n, o) => n + P[o.id].i.length, 0) > 45000 ? [[], [], [], []] : [small];   // 花海的格子特別重：切成四塊，只有身邊那塊用細的
+    if (quarters.length > 1) for (const o of small) quarters[(o.x > cx ? 1 : 0) + (o.z > cz ? 2 : 0)].push(o);
+    const b = quarters.map(list => mesh(list, lowMat, FAR_SMALL)).filter(Boolean);
     if (a) a.castShadow = true;
     world.group.add(group); world.cullGroups.push({ group, x: cx, z: cz, radius: CELL * .75, kind: 'dress' });
     cells.push({ x: cx, z: cz, small: b });
@@ -585,8 +615,12 @@ export async function dressLandscape(world, pause = () => new Promise(r => setTi
     visibility(camera, detail = 1, views = 1) {
       animals?.visibility(camera, detail);
       if (views === 1) nearPlants([eyeOf(camera)], detail);
-      const far = 175 * detail + CELL * .55;
-      for (const c of cells) if (c.small) c.small.visible = Math.hypot(camera.position.x - c.x, camera.position.z - c.z) < far;
+      const far = 175 * detail + CELL * .55, { x: ex, z: ez } = camera.position;
+      for (const w of swaps) {
+        const b = w.box, d = Math.hypot(Math.max(b.min.x - ex, 0, ex - b.max.x), Math.max(b.min.z - ez, 0, ez - b.max.z)), is = detail < .55 || d > w.from * clamp(detail, .7, 1.1) - (w.is ? 4 : 0);   // 畫質降到第三級以下：腳邊也用簡化版
+        if (is !== w.is) { w.is = is; w.m.geometry = is ? w.far : w.near; }
+      }
+      for (const c of cells) for (const m of c.small) m.visible = Math.hypot(camera.position.x - c.x, camera.position.z - c.z) < far;
     }
   };
   world.dressing.update(0);

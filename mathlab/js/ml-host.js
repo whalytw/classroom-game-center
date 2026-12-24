@@ -2,7 +2,7 @@
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
 import { connect, isPermissionError } from './ml-net.js?v=ml14';
-import { createReview } from './ml-review.js?v=ml14';
+import { createReview } from './ml-review.js?v=ml16';
 import { ask, tell } from '../../ask.js?v=1';
 
 const LG = window.LG, M = LG.ml, U = LG.util;

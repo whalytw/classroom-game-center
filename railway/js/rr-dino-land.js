@@ -6,8 +6,8 @@
    - puffs：煙、塵土共用的圓片（霸王龍追車也用） */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr41';
-import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr41';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr42';
+import { ease, noiseOf, landSheets, trackBed, remember } from './rr-rift-land.js?v=rr42';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const LANE_GAP = 24, GAP = 16.5, MEADOW = 9, RAIL = .55;   // 傳送門前後三條軌道的間距、路上的間距、散開時多加幾公尺；軌道比地面高多少
@@ -23,8 +23,8 @@ export function layDinoTracks(tracks, random, rexAt) {
   const gate = (z, d) => ease(clamp(z / d, 0, 1)) * ease(clamp((Z - z) / d, 0, 1));   // 傳送門附近要直、要平
   const still = d => 1 - smoothstep(Math.abs(d), 140, 230), HELD = [0]; for (let d = 1; d <= 232; d++) HELD.push(HELD[d - 1] + still(d - .5));
   const held = z => { const d = z - rexAt, a = Math.min(231, Math.abs(d)), i = Math.floor(a); return z - Math.sign(d) * lerp(HELD[i], HELD[i + 1], a - i); };
-  const centre = z => { const q = held(z); return hand * gate(z, 170) * (wide * Math.sin(q / 172 + ph[0]) + 17 * Math.sin(q / 76 + ph[1])); };
-  const height = z => { const q = held(z); return gate(z, 130) * (hillsA * Math.sin(q / 92 + ph[2]) + hillsB * Math.sin(q / 45 + ph[3]) + 5 * Math.sin(q / 260 + ph[4])); };
+  let centre = z => { const q = held(z); return hand * gate(z, 170) * (wide * Math.sin(q / 172 + ph[0]) + 17 * Math.sin(q / 76 + ph[1])); };
+  let height = z => { const q = held(z); return gate(z, 130) * (hillsA * Math.sin(q / 92 + ph[2]) + hillsB * Math.sin(q / 45 + ph[3]) + 5 * Math.sin(q / 260 + ph[4])); };
   /* 每隔兩三百公尺，軌道往兩旁散開，中間空出來的草地站著恐龍（rr-dinosaurs.js 的 DinoHerds）；骨骸附近不散開 */
   const meadows = [], every = 235;
   for (let k = 0, n = Math.floor(Z / every); k < n; k++) { const z = (k + .55 + .3 * (random() - .5)) * Z / n; if (z > 190 && z < Z - 200 && Math.abs(z - rexAt) > 230) meadows.push({ z }); }
@@ -60,6 +60,7 @@ export function layDinoTracks(tracks, random, rexAt) {
     return { points, distances, length: distances[N] };
   };
   for (let n = 0; n < 12; n++) Z += (L - Math.max(...tracks.map((_, i) => build(i, 0).length))) * .9;
+  centre = remember(centre); height = remember(height);   // Z 定了以後才能記
   const rails = tracks.map((track, i) => {
     let lo = 0, hi = 4.4, path = build(i, 0);
     for (let n = 0; n < 22 && Math.abs(path.length - L) > .02; n++) { const s = (lo + hi) / 2; path = build(i, s); if (path.length < L) lo = s; else hi = s; }

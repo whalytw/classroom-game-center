@@ -3,8 +3,8 @@
    地上的一份一份擺好後，每 180 公尺合併成一塊（不管幾個，一塊只畫一次，看不到的整塊略過）；空中的會飄、會轉。
    要增減種類：改素材庫 08_Props/_Shared_CandyKingdom 的 use.json 重新打包，再改這裡的 SETS。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr41';
-import { PlantPool } from './rr-plants.js?v=rr41';
+import { TAU, animate, instanced } from './rr-rift-kit.js?v=rr42';
+import { PlantPool } from './rr-plants.js?v=rr42';
 
 export const CANDY_FOODS_ID = 'RR_Candy-Foods';
 
@@ -35,20 +35,35 @@ export function foodMaterial(model, own) {
   const m = own(source.clone()); m.vertexColors = true; m.side = THREE.FrontSide; m.roughness = .5; m.color.set('#dedede');   // 稍微壓暗，亮面才不會變成一片白
   return m;
 }
+/* 每種模型的頂點先攤平成一般數字，合併幾百份時就不必每個頂點都重新解壓縮 */
+const flat = new WeakMap();
+function plain(g) {
+  let f = flat.get(g); if (f) return f;
+  const { position, normal, uv, color } = g.attributes, n = position.count; f = { n, p: new Float64Array(n * 3), q: new Float64Array(n * 3), u: new Float64Array(n * 2), c: new Uint8Array(n * 3) };
+  for (let i = 0; i < n; i++) {
+    _v.fromBufferAttribute(position, i).toArray(f.p, i * 3); _v.fromBufferAttribute(normal, i).toArray(f.q, i * 3); f.u[i * 2] = uv.getX(i); f.u[i * 2 + 1] = uv.getY(i);
+    f.c[i * 3] = color.getX(i) * 255; f.c[i * 3 + 1] = color.getY(i) * 255; f.c[i * 3 + 2] = color.getZ(i) * 255;
+  }
+  flat.set(g, f); return f;
+}
 function bake(items, map) {
   let nv = 0, ni = 0;
   for (const it of items) { const g = map.get(it.kind).geometry; nv += g.attributes.position.count; ni += g.index.count; }
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = new Uint8Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let v = 0, k = 0;
   for (const it of items) {
-    const g = map.get(it.kind).geometry, { position, normal, uv, color } = g.attributes;
+    const g = map.get(it.kind).geometry;
     _m.compose(_p.set(it.x, it.y, it.z), _q.setFromEuler(_e.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')), _s.setScalar(it.s)); _n.getNormalMatrix(_m);
-    for (let i = 0; i < position.count; i++) {
-      _v.fromBufferAttribute(position, i).applyMatrix4(_m).toArray(P, (v + i) * 3); _v.fromBufferAttribute(normal, i).applyMatrix3(_n).normalize().toArray(N, (v + i) * 3);
-      U[(v + i) * 2] = uv.getX(i); U[(v + i) * 2 + 1] = uv.getY(i); C[(v + i) * 3] = color.getX(i) * 255; C[(v + i) * 3 + 1] = color.getY(i) * 255; C[(v + i) * 3 + 2] = color.getZ(i) * 255;
+    const { n, p, q, u, c } = plain(g), m = _m.elements, r = _n.elements, index = g.index.array;
+    for (let i = 0, a = v * 3; i < n * 3; i += 3, a += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2], X = q[i], Y = q[i + 1], Z = q[i + 2];
+      P[a] = m[0] * x + m[4] * y + m[8] * z + m[12]; P[a + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; P[a + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+      const nx = r[0] * X + r[3] * Y + r[6] * Z, ny = r[1] * X + r[4] * Y + r[7] * Z, nz = r[2] * X + r[5] * Y + r[8] * Z, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      N[a] = nx * l; N[a + 1] = ny * l; N[a + 2] = nz * l;
     }
-    for (let i = 0; i < g.index.count; i++) I[k++] = g.index.getX(i) + v;
-    v += position.count;
+    U.set(u, v * 2); C.set(c, v * 3);
+    for (let i = 0; i < index.length; i++) I[k++] = index[i] + v;
+    v += n;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(U, 2)); out.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); out.setIndex(new THREE.BufferAttribute(I, 1));

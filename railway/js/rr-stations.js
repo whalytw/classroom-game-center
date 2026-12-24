@@ -4,9 +4,10 @@
    礦車靠近時，動物會轉頭看著車、舉手揮、跳起來；全部在顯示卡上算，一站六次繪製。 */
 import * as THREE from 'three';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
-import { FAN_KINDS, petGeometry } from './rr-finish.js?v=rr41';
-import { Kit } from './rr-parts.js?v=rr41';
-import { stoneAt } from './rr-ground.js?v=rr41';
+import { simplifyCrowd } from './rr-lod.js?v=rr42';
+import { FAN_KINDS, petGeometry } from './rr-finish.js?v=rr42';
+import { Kit } from './rr-parts.js?v=rr42';
+import { stoneAt } from './rr-ground.js?v=rr42';
 
 const C = hex => new THREE.Color(hex), SIZE = .92 / 1.25;
 const FONT = '"Microsoft JhengHei", "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
@@ -209,7 +210,7 @@ export class Stations {
         if (!list.length) return; const pet = pets[i], g = new THREE.BufferGeometry(); for (const n in pet.geometry.attributes) g.setAttribute(n, pet.geometry.attributes[n]);
         const who = new Float32Array(list.length * 4), wear = new Float32Array(list.length * 4), mesh = new THREE.InstancedMesh(g, pet.material, list.length);
         list.forEach((a, j) => { who.set([random() * 6.28, random() * 1.6 - .8, a.sit ? 1 : 0, 1], j * 4); wear.set([a.flag && !a.sit ? 1 : 0, a.boss ? 1 : 0, a.pack && !pet.tail && !a.boss ? 1 : 0, 0], j * 4); const f = SIZE * (a.big || (a.boss ? 1.12 : .88 + random() * .26)); m.compose(v.set(a.x, a.y, a.z), rot.setFromAxisAngle(Y, a.yaw), one.setScalar(f)); mesh.setMatrixAt(j, m); });
-        g.setAttribute('who', new THREE.InstancedBufferAttribute(who, 4)); g.setAttribute('wear', new THREE.InstancedBufferAttribute(wear, 4)); own(g); mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1.5; mesh.name = 'StationAnimals'; mesh.matrixAutoUpdate = false; group.add(mesh); own(mesh);
+        g.setAttribute('who', new THREE.InstancedBufferAttribute(who, 4)); g.setAttribute('wear', new THREE.InstancedBufferAttribute(wear, 4)); own(g); mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1.5; mesh.name = 'StationAnimals'; const lite = simplifyCrowd(g, .17, 'limb'); if (lite) { own(lite); mesh.userData.sceneryLOD = { nearGeometry: g, farGeometry: lite, nearMaterial: pet.material, farMaterial: pet.material, switchDistance: 45, base: 45, far: false }; } mesh.matrixAutoUpdate = false; group.add(mesh); own(mesh);
       });
       const radius = Math.max(...seats.map(a => Math.hypot(a.x - cx, a.z - cz))); world.group.add(group); world.cullGroups.push({ group, x: cx, z: cz, radius, kind: 'halt' }); this.crowds.push(group);
     }

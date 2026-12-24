@@ -4,14 +4,14 @@
    遠景地標、車站從最好看的角度看（可以轉），選角展示台每隻動物都能請上台；
    終點門、看台、頒獎台、獎盃可以轉著看。全部直接用比賽的程式，改了遊戲，這裡就跟著變。 */
 import * as THREE from 'three';
-import { sfx, playMusic, musicScene, musicNow, stopMusic, SCENES } from './rr-audio.js?v=rr41';
-import { ambience, AMBIENT_PLACES, AMBIENT_CALLS, callSound, muffleAmbience, warmCrowd, firework } from './rr-ambience.js?v=rr41';
-import { CartSound } from './rr-cart-sound.js?v=rr41';
-import { BIOMES, RIFT_THEMES, MUSIC, SKIES, DEFAULTS, mapOf } from './rr-common.js?v=rr41';
-import { Podium } from './rr-podium.js?v=rr41';
-import { Showroom } from './rr-showroom.js?v=rr41';
-import { driverName } from './rr-scene.js?v=rr41';
-import { loadFestival, paint, bulbMaterial } from './rr-finish.js?v=rr41';
+import { sfx, playMusic, musicScene, musicNow, stopMusic, SCENES } from './rr-audio.js?v=rr42';
+import { ambience, AMBIENT_PLACES, AMBIENT_CALLS, callSound, muffleAmbience, warmCrowd, firework } from './rr-ambience.js?v=rr42';
+import { CartSound } from './rr-cart-sound.js?v=rr42';
+import { BIOMES, RIFT_THEMES, MUSIC, SKIES, DEFAULTS, mapOf } from './rr-common.js?v=rr42';
+import { Podium } from './rr-podium.js?v=rr42';
+import { Showroom } from './rr-showroom.js?v=rr42';
+import { driverName } from './rr-scene.js?v=rr42';
+import { loadFestival, paint, bulbMaterial } from './rr-finish.js?v=rr42';
 
 const CALL_NAMES = { bird: '小鳥', song: '鳥鳴', cuckoo: '布穀鳥', knock: '啄木鳥', owl: '貓頭鷹', hawk: '老鷹', cow: '乳牛', sheep: '綿羊', rooster: '公雞', hen: '母雞', dog: '狗', duck: '鴨子', frog: '青蛙', cricket: '蟋蟀', drip: '水滴', lap: '水波', bubble: '岩漿冒泡', steam: '蒸氣', rumble: '地鳴', gust: '陣風', whistle: '風哨', crack: '裂冰', twinkle: '冰晶', rattle: '響尾蛇', bell: '鐘聲', cowbell: '牛鈴' };
 const PLACE_ICONS = { Forest: '🌲', Hills: '⛰️', Pastoral: '🐄', Rural: '🐓', Lakeside: '🦆', Snow: '❄️', Volcano: '🌋', Desert: '🏜️', deepsea: '🐳', dino: '🦖', sky: '🏰', candy: '🍭', space: '🪐' };

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, randomGenerator, TAU } from '../engine/core.js?v=13.0.0';
 
-import { SKIES } from './rr-common.js?v=rr41';
+import { SKIES } from './rr-common.js?v=rr42';
 
 const ODDS = [['day', .34], ['dawn', .15], ['dusk', .23], ['night', .14], ['rain', .14]];
 /* 這一場的天色：setting = auto 就用地圖＋場次抽 */

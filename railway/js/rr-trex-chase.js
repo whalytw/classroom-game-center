@@ -6,9 +6,9 @@
    每條車道各自計時、各有一隻；畫某一台車的畫面時只看得到自己那一隻（focus）。介面和獄炎魔龍（rr-dragon.js）相同。
    位置都由「第幾秒、車子走到哪裡」算出來，所以重新整理、倒轉、暫停都對得上 */
 import * as THREE from 'three';
-import { REX } from './rr-dino-land.js?v=rr41';
-import { makeTRex, chaseAt, blobShadows, TREX_ID } from './rr-dinosaurs.js?v=rr41';
-import { puffs } from './rr-dino-land.js?v=rr41';
+import { REX } from './rr-dino-land.js?v=rr42';
+import { makeTRex, chaseAt, blobShadows, TREX_ID } from './rr-dinosaurs.js?v=rr42';
+import { puffs } from './rr-dino-land.js?v=rr42';
 
 /* 通知頁面放音效：fn(車道, 'near' | 'burst' | 'step' | 'snap' | 'give') */
 export const trexCue = { fn: null };

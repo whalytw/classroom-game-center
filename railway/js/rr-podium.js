@@ -4,12 +4,12 @@
    名字、成績是 HTML 標籤，每一幀跟著台子正面的位置移動。用大螢幕 3D 場景已經載好的模型（AssetStore），
    另開一個 WebGL 畫布，只在成績頁看得到時才畫。 */
 import * as THREE from 'three';
-import { Post, GRADES } from './rr-post.js?v=rr41';
+import { Post, GRADES } from './rr-post.js?v=rr42';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
 import { finishSmile } from '../engine/celebration.js?v=30';
-import { VEHICLES } from './rr-scene.js?v=rr41';
-import { DriverActor } from './rr-ride.js?v=rr41';
-import { FESTIVAL_ID, loadFestival, animalCrowd, bulbMaterial, paint, signTexture, Fireworks } from './rr-finish.js?v=rr41';
+import { VEHICLES } from './rr-scene.js?v=rr42';
+import { DriverActor } from './rr-ride.js?v=rr42';
+import { FESTIVAL_ID, loadFestival, animalCrowd, bulbMaterial, paint, signTexture, Fireworks } from './rr-finish.js?v=rr42';
 
 const { smoothstep, clamp, lerp } = THREE.MathUtils;
 const PLACES = [   // 名次 → 台子位置、高度、獎盃顏色、獎盃大小

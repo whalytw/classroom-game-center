@@ -5,10 +5,10 @@
    長頸龍、暴龍有骨架；三角龍、劍龍、棘龍、迅猛龍沒有骨架，腳步寫在頂點程式裡，一次畫一整群。
    所有模型頭朝 +z、原點在腳底的地面。生物圖鑑（rr-bestiary.js）共用這裡的材質與動作 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr41';
-import { TAU, UP } from './rr-rift-kit.js?v=rr41';
-import { plantFeet } from './rr-feet.js?v=rr41';
-import { companionAt } from './rr-companions.js?v=rr41';
+import { rigged } from './rr-whale.js?v=rr42';
+import { TAU, UP } from './rr-rift-kit.js?v=rr42';
+import { plantFeet } from './rr-feet.js?v=rr42';
+import { companionAt } from './rr-companions.js?v=rr42';
 
 export const PTERO_ID = 'RR_Pterosaur', BRONTO_ID = 'RR_Brontosaurus', SAUROPOD_ID = 'RR_Sauropod', TREX_ID = 'RR_TRex', HERD_ID = 'RR_Dino-Herd';
 export const DINO_MODELS = [PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID];
@@ -144,6 +144,12 @@ const GIRTH = { Pelvis: 2.3, Chest: 2.1, Neck1: 1.5, Neck2: 1.25, Neck3: 1.05, T
 const safe = name => THREE.PropertyBinding.sanitizeNodeName(name);
 /* 霸王龍從異次元的幾成開始追（rr-trex-chase.js）：整段大約跑 435 公尺；路線短的話一進來就追，才不會和雷龍撞在一起 */
 export const chaseAt = length => length < 1400 ? .05 : .36;
+/* 一串點（x、y、z 連著放）裡離某個位置最近的距離平方：這裡要比幾千萬次，所以用最省的寫法 */
+function nearest(dots, x, y, z) {
+  let best = Infinity;
+  for (let i = 0; i < dots.length; i += 3) { const dx = dots[i] - x, dy = dots[i + 1] - y, dz = dots[i + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q < best) best = q; }
+  return best;
+}
 export function brontoLandmark(scene, own, course, model) {
   const actor = makeBrontosaurus(model, own), root = actor.root; scene.add(root); root.name = 'GiantBrontosaurus';
   const v = new THREE.Vector3(), nose = new THREE.Vector3();
@@ -163,6 +169,7 @@ export function brontoLandmark(scene, own, course, model) {
   const spots = Array.from({ length: 13 }, (_, i) => clamp(chaseAt(course.length) + 745 / course.length, .64, .88) + i * .02).filter(u => u <= .92).map(u => course.along(u).z).filter((z, i, a) => z > course.rex.z + 165 || i === a.length - 1).map((z, i) => ({ z, bad: spread(z) + twist(z) + i })).sort((a, b) => a.bad - b.bad).slice(0, 5);
   for (const { z, bad } of spots) for (const flip of [1, -1]) {
     const near = paths.map(path => path.filter(p => Math.abs(p.z - z) < 170));
+    const dots = Float64Array.from(near.flat().flatMap(p => [p.x, p.y, p.z]));
     const here = near.map(path => path.reduce((a, p) => Math.abs(p.z - z) < Math.abs(a.z - z) ? p : a)), xs = here.map(p => p.x);
     const edge = flip > 0 ? Math.max(...xs) : Math.min(...xs), middle = xs.reduce((a, b) => a + b) / xs.length;
     for (const gap of [9, 12, 15, 19, 24]) for (const S of [2.2, 1.9, 1.6]) for (const turn of [.35, .1]) {
@@ -170,7 +177,7 @@ export function brontoLandmark(scene, own, course, model) {
       const cs = Math.cos(yaw), sn = Math.sin(yaw); let free = Infinity;
       for (const b of shape) {
         const X = x + S * (b.p.x * cs + b.p.z * sn), Y = g + S * b.p.y, Z = z + S * (b.p.z * cs - b.p.x * sn);
-        for (const path of near) for (const p of path) { const d = Math.hypot(p.x - X, p.y - Y, p.z - Z) - b.r * S; if (d < free) free = d; }
+        const q = nearest(dots, X, Y, Z), d = Math.sqrt(q) - b.r * S; if (d < free) free = d;
         if (free < 1.5) break;
       }
       const hx = x + S * (nose.x * cs + nose.z * sn), hz = z + S * (nose.z * cs - nose.x * sn);

@@ -123,10 +123,23 @@ const BUMP = `
     return normalize(abs(det) * nor - q);
   }`;
 
+/* 地面是畫面上最大的一塊，每個像素要算八次「大片深淺」的雜訊，每次要算四個亂數。
+   亂數先算好存成一張 256×256 的小圖，讓顯示晶片直接內插：花紋一樣，每次只查一次圖 */
+let noiseMap = null;
+function noiseLattice() {
+  if (noiseMap) return noiseMap;
+  const n = 256, data = new Uint8Array(n * n), at = i => (i < n / 2 ? i : i - n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = Math.sin(at(x) * 127.1 + at(y) * 311.7) * 43758.5453; data[y * n + x] = (v - Math.floor(v)) * 255; }
+  noiseMap = new THREE.DataTexture(data, n, n, THREE.RedFormat); noiseMap.wrapS = noiseMap.wrapT = THREE.RepeatWrapping; noiseMap.minFilter = noiseMap.magFilter = THREE.LinearFilter; noiseMap.needsUpdate = true;
+  return noiseMap;
+}
+const FAST_NOISE = `uniform sampler2D landLattice;
+      float landNoise(vec2 p) { vec2 a = floor(p), f = p - a; return texture2D(landLattice, (a + f * f * (3. - 2. * f) + .5) / 256.).r; }`;
+
 export function enrichGround(world) {
   const ground = world.group.children.find(o => o.isMesh && o.geometry?.attributes?.landGrass);
   if (!ground) return;
-  const material = ground.material, base = material.onBeforeCompile, { detail } = groundTextures(), { map, half } = biomeMap(world), rows = world.activeBiomes.slice(0, 4).map(id => LOOK[id]);
+  const { detail } = groundTextures(), { map, half } = biomeMap(world), rows = world.activeBiomes.slice(0, 4).map(id => LOOK[id]);
   while (rows.length < 4) rows.push(LOOK.Forest);
   const vec = (c, w) => { const q = linear(c); return new THREE.Vector4(q.r, q.g, q.b, w); };
   const uniforms = world.groundUniforms = {
@@ -134,8 +147,15 @@ export function enrichGround(world) {
     rrTint: { value: rows.map(r => vec(...r.tint)) }, rrPatch: { value: rows.map(r => vec(...r.patch)) }, rrCliff: { value: rows.map(r => linear(r.cliff)) }, rrCh: { value: rows.map(r => new THREE.Vector4(...r.ch)) },
     rrLava: { value: new THREE.Vector4(...rows.map((r, i) => i < world.activeBiomes.length && r.lava ? 1 : 0)) }, rrFine: { value: 1 }
   };
+  /* 隧道上方的山另外有一份材質，也要一起加，不然整座山是一片沒有紋理的土色 */
+  const hills = world.group.children.filter(o => o.name.startsWith('tunnel-mountain-')).map(o => o.material);
+  for (const material of new Set([ground.material, ...hills])) enrich(material, uniforms);
+}
+function enrich(material, uniforms) {
+  const base = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer); Object.assign(shader.uniforms, uniforms);
+    base.call(material, shader, renderer); Object.assign(shader.uniforms, uniforms); shader.uniforms.landLattice = { value: noiseLattice() };
+    shader.fragmentShader = shader.fragmentShader.replace(/float landNoise\(vec2 p\) \{[\s\S]*?\n\s*\}/, FAST_NOISE);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D rrBiome; uniform vec2 rrHalf; varying vec4 vBiome; varying float vUp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBiome = texture2D(rrBiome, vec2(position.x / rrHalf.x, position.z / rrHalf.y) * .5 + .5); vBiome /= max(.001, dot(vBiome, vec4(1.))); vUp = normal.y;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>

@@ -133,7 +133,7 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr41`, import.meta.url);
+const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr42`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

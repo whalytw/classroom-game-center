@@ -2,28 +2,31 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr41';
-import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr41';
-import { skyFor } from './rr-weather.js?v=rr41';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr41';
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr41';
-import { firework } from './rr-ambience.js?v=rr41';
-import { Soundscape } from './rr-soundscape.js?v=rr41';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr41';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr41';
+import { connect, isPermissionError } from './rr-net.js?v=rr42';
+import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr42';
+import { skyFor } from './rr-weather.js?v=rr42';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr42';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr42';
+import { firework } from './rr-ambience.js?v=rr42';
+import { Soundscape } from './rr-soundscape.js?v=rr42';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr42';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr42';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr41';
-import { trexCue } from './rr-trex-chase.js?v=rr41';
-import { sharkCue } from './rr-shark-chase.js?v=rr41';
-import { pteroCue } from './rr-dinosaurs.js?v=rr41';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr41';
-import { GEM_INFO } from './rr-rift-play.js?v=rr41';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr41';
-import { Showroom } from './rr-showroom.js?v=rr41';
-import { mathHtml } from './rr-math.js?v=rr41';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr41';
+import { dragonCue } from './rr-dragon.js?v=rr42';
+import { trexCue } from './rr-trex-chase.js?v=rr42';
+import { sharkCue } from './rr-shark-chase.js?v=rr42';
+import { pteroCue } from './rr-dinosaurs.js?v=rr42';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr42';
+import { GEM_INFO } from './rr-rift-play.js?v=rr42';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr42';
+import { Showroom } from './rr-showroom.js?v=rr42';
+import { mathHtml } from './rr-math.js?v=rr42';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr42';
 
 const $ = id => document.getElementById(id);
+/* 內容真的變了才改：每秒更新十次，沒變還重寫的話，瀏覽器會一直重新排版 */
+const put = (el, text) => { text = String(text); if (el.textContent !== text) el.textContent = text; };
+const putHtml = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const params = new URLSearchParams(location.search);
 const token = params.get('t');
 const STEP = 1 / 60;               // 題目與速度的模擬步長（秒）
@@ -157,7 +160,7 @@ async function enterGame() {
   progress.onBadge = showBadge;
   updateQualBtn();
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
-  scene.onSlow = tooSlow;
+  scene.onSlow = tooSlow; scene.onPace = () => { screenFx.level = scene.fxLevel; };
   updateCamBtn();
   try {
     await scene.init();
@@ -406,11 +409,10 @@ function drawItems() {
     if (it.rolling[i]) return;
     const k = it.hand[i], I = ITEMS[k];
     b.disabled = !I;
-    b.querySelector('i').textContent = I ? I.icon : '';
-    b.querySelector('small').textContent = I ? I.name : '';
-    b.title = I ? I.desc : '';
+    put(b.querySelector('i'), I ? I.icon : ''); put(b.querySelector('small'), I ? I.name : '');
+    const tip = I ? I.desc : ''; if (b.title !== tip) b.title = tip;
   });
-  bar.querySelector('.need').textContent = it.hand.length >= HAND ? '道具欄滿了' : `再答對 ${ITEM_EVERY - lane.correct % ITEM_EVERY} 題拿道具`;
+  put(bar.querySelector('.need'), it.hand.length >= HAND ? '道具欄滿了' : `再答對 ${ITEM_EVERY - lane.correct % ITEM_EVERY} 題拿道具`);
 }
 function useItem(i) {
   const it = race?.items, lane = race?.lane, g = race?.team?.g;
@@ -571,6 +573,7 @@ function endRace() {
 let last = performance.now(), hudT = 0, rivalT = 0, helloT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
+  if (quality === 'auto' && scene?.pace?.skip(t - last)) return;   // 固定每秒 30 格時，早到的那一格不畫
   const realDt = Math.min(3, Math.max(0, (t - last) / 1000)), dt = Math.min(0.25, realDt);   // 對手位置用真實經過時間，卡頓時才不會越落越後
   last = t;
   if (!scene?.world) return;
@@ -1033,7 +1036,7 @@ function drawQuiz(force) {
   $('waitBox').classList.toggle('hidden', showQuiz);
   if (!showQuiz) return;
   const remaining = Math.max(0, lane.until - lane.clock);
-  $('qClock').textContent = lane.phase === 'question' ? Math.ceil(remaining) + ' 秒' : lane.phase === 'finished' ? '完賽' : '';
+  put($('qClock'), lane.phase === 'question' ? Math.ceil(remaining) + ' 秒' : lane.phase === 'finished' ? '完賽' : '');
   $('qClock').classList.toggle('low', lane.phase === 'question' && remaining <= 5);
   if (!force && qRev === lane.revision) return;
   qRev = lane.revision;
@@ -1075,16 +1078,16 @@ function drawHud(now) {
   const showRace = !!race && gs?.status !== 'setup' && worldReady();
   $('rankChip').classList.toggle('hidden', !showRace || !race.joined);
   $('strip').classList.toggle('hidden', !showRace);
-  $('speedNo').textContent = Math.round(me.speed);
+  put($('speedNo'), Math.round(me.speed));
   const cart = race?.team && race.team.g !== null ? teamSim()?.carts[race.team.g] : null, jl = cart || lane;   // 分組時看組車
   const tier = jl && jl.finished === null ? jl.boostTier || 0 : 0;
   const cursed = !!cart && jl.finished === null && jl.clock < jl.curseUntil, left = jl && jl.finished === null ? Math.max(0, (jl.ends.at(-1) ?? 0) - jl.clock) : 0;
   const jet = tier || (cursed && left > 0);   // 被詛咒時 JET 1 會變 0，秒數照樣在扣
   $('jetBadge').classList.toggle('hidden', !jet);
   $('jetBadge').classList.toggle('cursed', cursed);
-  if (jet) { $('jetLv').textContent = tier; $('jetSec').textContent = Math.ceil(left); $('jetBadge').dataset.tier = tier; }
-  $('raceTime').textContent = lane ? (lane.finished ?? lane.clock).toFixed(1) : '0.0';
-  if (!showRace) { $('gaps').innerHTML = ''; return; }
+  if (jet) { put($('jetLv'), tier); put($('jetSec'), Math.ceil(left)); if ($('jetBadge').dataset.tier !== String(tier)) $('jetBadge').dataset.tier = tier; }
+  put($('raceTime'), lane ? (lane.finished ?? lane.clock).toFixed(1) : '0.0');
+  if (!showRace) { putHtml($('gaps'), ''); return; }
   let ranked;
   if (race.team) ranked = teamEntries(now);
   else {
@@ -1094,14 +1097,16 @@ function drawHud(now) {
   }
   const mine = ranked.find(e => e.me);
   if (mine) {
-    $('rankNo').textContent = mine.rank; $('rankOf').textContent = `/ ${ranked.length}`;
+    put($('rankNo'), mine.rank); put($('rankOf'), `/ ${ranked.length}`);
     const ahead = ranked[mine.rank - 2], behind = ranked[mine.rank];
     const g = (e, up) => e ? `<div class="${up ? 'up' : 'down'}"><i>${up ? '▲' : '▼'}</i><b style="color:${e.colour || seatColour(e.seat)}">${e.label || e.seat + '號'}</b> ${e.fin != null && up ? '已完賽' : Math.round(Math.abs(e.d - mine.d)) + ' m'}</div>` : '';
-    $('gaps').innerHTML = g(ahead, true) + g(behind, false);
-  } else $('gaps').innerHTML = '<div class="spec">觀賽中</div>';
+    putHtml($('gaps'), g(ahead, true) + g(behind, false));
+  } else putHtml($('gaps'), '<div class="spec">觀賽中</div>');
   drawStrip(ranked);
 }
 const stripDots = new Map();
+let stripWide = 0;
+new ResizeObserver(e => { stripWide = e[0].contentRect.width; }).observe($('strip').querySelector('.track'));
 function drawStrip(ranked) {
   const track = $('strip').querySelector('.track'), L = scene.raceLength || 1;
   const keep = new Set();
@@ -1109,10 +1114,12 @@ function drawStrip(ranked) {
     keep.add(e.uid);
     let dot = stripDots.get(e.uid);
     if (!dot) { dot = document.createElement('span'); track.appendChild(dot); stripDots.set(e.uid, dot); }
-    dot.className = 'dot' + (e.me ? ' me' : '') + (e.fin != null ? ' fin' : '') + (e.label ? ' team' : '');
-    dot.style.left = (Math.min(1, e.d / L) * 100).toFixed(2) + '%';
-    dot.style.background = e.colour || (e.me ? '' : seatColour(e.seat));
-    dot.textContent = e.label ? e.label[0] : e.me ? '我' : e.seat;
+    const cls = 'dot' + (e.me ? ' me' : '') + (e.fin != null ? ' fin' : '') + (e.label ? ' team' : ''), paint = e.colour || (e.me ? '' : seatColour(e.seat));
+    if (dot.className !== cls) dot.className = cls;
+    const x = Math.round(Math.max(0, Math.min(1, e.d / L || 0)) * stripWide * 2) / 2;
+    if (dot._x !== x) { dot._x = x; dot.style.transform = `translateX(${x}px)`; }
+    if (dot._paint !== paint) { dot._paint = paint; dot.style.background = paint; }
+    put(dot, e.label ? e.label[0] : e.me ? '我' : e.seat);
   }
   for (const [u, dot] of stripDots) if (!keep.has(u)) { dot.remove(); stripDots.delete(u); }
 }
@@ -1195,10 +1202,16 @@ $('camBtn').addEventListener('click', () => {
 });
 /* ---------- 畫質（每台平板自己記） ---------- */
 function updateQualBtn() { $('qualBtn').textContent = '⚙ 畫質 ' + QUALITY[quality]; }
+/* 平板的繪圖晶片（只顯示在這台平板上，老師要查哪一款會卡時看得到） */
+let chip = null;
+function chipName() {
+  if (chip === null) { const gl = scene.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); chip = (/^ANGLE \([^,]*, *([^,]*)/.exec(name)?.[1] || name).replace(/\s*(\(0x\w+\)|Direct3D.*|OpenGL.*|Vulkan.*)/g, '').slice(0, 40); }
+  return chip ? '・' + chip : '';
+}
 function drawQual() {
   document.querySelectorAll('#qualPop [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === quality));
   const fps = scene?.world ? Math.round(scene.fps) : 0;
-  $('qualFps').textContent = fps ? `目前約 ${fps} FPS・解析度 ${Math.round(Math.min(devicePixelRatio || 1, scene.pixelRes) * 100)}%` : '';
+  $('qualFps').textContent = fps ? `目前約 ${fps} FPS・解析度 ${Math.round(Math.min(devicePixelRatio || 1, scene.pixelRes) * 100)}%${quality === 'auto' ? `・自動第 ${scene.pace.level + 1} 級${scene.pace.half ? '（固定 30）' : ''}` : ''}${chipName()}` : '';
 }
 let qualTimer = 0;
 $('qualBtn').addEventListener('click', e => {

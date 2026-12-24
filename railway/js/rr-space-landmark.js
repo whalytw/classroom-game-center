@@ -5,8 +5,8 @@
    另外四段風景（銀河、隕石帶、太空轉運站、海洋行星）在 rr-space-voyage.js。
    供 engine/rift-world.js 的 RaceRift({ extras: spaceLandmark }) 使用（宇宙沒有自訂 environment，只加東西）。 */
 import * as THREE from 'three';
-import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr41';
-import { milkyWay, asteroidBelt, transitStation, oceanPlanet, Traffic } from './rr-space-voyage.js?v=rr41';
+import { TAU, animate, instanced, courseOf, landmarkSite } from './rr-rift-kit.js?v=rr42';
+import { milkyWay, asteroidBelt, transitStation, oceanPlanet, Traffic } from './rr-space-voyage.js?v=rr42';
 
 /* 引擎噴口（模型座標，艦長 240 公尺、艦尾朝 +X）：[y, z, 半徑] */
 const ENGINES = [[1.3, 19.2, 5], [1.3, -19.2, 5], [-13.8, 28.7, 6.2], [-13.8, -28.7, 6.2], [-13.8, 11.4, 6.2], [-13.8, -11.4, 6.2], [-25.7, 19.2, 5], [-25.7, -19.2, 5]];

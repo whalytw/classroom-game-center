@@ -5,8 +5,8 @@
    海洋行星（77%～97%）：出了太空站就往下俯衝，貼著行星的大氣層掠過，看得到海洋、陸地、雲和夜晚的城市燈光
    全部由程式產生，沒有使用外部素材。由 rr-space-landmark.js 呼叫。 */
 import * as THREE from 'three';
-import { cloudNoise } from './rr-weather.js?v=rr41';
-import { Kit } from './rr-parts.js?v=rr41';
+import { cloudNoise } from './rr-weather.js?v=rr42';
+import { Kit } from './rr-parts.js?v=rr42';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), { clamp, lerp, smoothstep } = THREE.MathUtils;
 const FONT = '"Microsoft JhengHei", "Noto Sans TC", "PingFang TC", system-ui, sans-serif';

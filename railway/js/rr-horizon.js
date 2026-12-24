@@ -5,6 +5,7 @@
    高低起伏是一片真的地形，近的矮、遠的高，車子移動時前後山會互相錯開；山腳沒入和場景同色的霧裡。
    受光、霧色都跟著天色（rr-weather.js 的 apply 每畫一格就呼叫 light）。全部由程式產生，沒有使用外部素材。 */
 import * as THREE from 'three';
+import { weld } from './rr-tune.js?v=rr42';
 import { clamp, lerp, smoothstep, randomGenerator, TAU } from '../engine/core.js?v=13.0.0';
 
 const COLS = 480, SECTORS = 8;
@@ -188,9 +189,14 @@ export class Horizon {
   }
   buildPines(list) {
     const src = new Parts(), dark = C('#2c5540'), light = C('#3f7350'); src.lathe(0, 0, 0, [[.34, 0, dark], [0, 1, light]], 5);
-    const base = src.geometry(), g = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'color', 'extra']) g.setAttribute(n, base.attributes[n]);
-    g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(list), 4)); g.instanceCount = list.length / 4;
-    this.pines = this.add(g, this.own(new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: PINE, fragmentShader: FRAGMENT, vertexColors: true, side: THREE.DoubleSide })), 'HorizonPines'); this.pines.frustumCulled = false;
+    const base = src.geometry(), material = this.own(new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: PINE, fragmentShader: FRAGMENT, vertexColors: true, side: THREE.DoubleSide })), n = list.length / 4, each = Math.ceil(n / 4), v = new THREE.Vector3(); weld(base);
+    this.pines = [];
+    for (let from = 0; from < n; from += each) {   // 樹是繞著地圖一路種的：照順序切成幾塊，背後的不必畫
+      const at = new Float32Array(list.slice(from * 4, (from + each) * 4)), g = new THREE.InstancedBufferGeometry(), box = new THREE.Box3(); for (const k of ['position', 'color', 'extra']) g.setAttribute(k, base.attributes[k]);
+      g.setIndex(base.index); g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.instanceCount = at.length / 4;
+      for (let i = 0; i < at.length; i += 4) { box.expandByPoint(v.set(at[i] - at[i + 3], at[i + 1], at[i + 2] - at[i + 3])); box.expandByPoint(v.set(at[i] + at[i + 3], at[i + 1] + at[i + 3], at[i + 2] + at[i + 3])); }
+      g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); this.pines.push(this.add(g, material, 'HorizonPines'));
+    }
   }
   /* list：[{ x, y, z, yaw, blades, length, wide, speed, colour, sail }] */
   buildRotors(list) {
@@ -325,7 +331,7 @@ export class Horizon {
 
   /* 天色換了：燈亮多少、有沒有極光 */
   setSky(name, P) { this.uniforms.uLamp.value = P.lamp; this.uniforms.uClear.value = { day: .00016, dawn: .0004, dusk: .00026, night: .0002, rain: .00075 }[name] ?? .00025; if (this.aurora) this.aurora.visible = name === 'night'; if (this.beam) this.beam.visible = P.lamp > .3; }
-  setLevel(k) { this.level = k; if (this.pines) this.pines.visible = k > .5; if (this.smoke) this.smoke.geometry.instanceCount = k > .5 ? Infinity : 12; }
+  setLevel(k) { this.level = k; for (const m of this.pines || []) m.visible = k > .5; if (this.smoke) this.smoke.geometry.instanceCount = k > .5 ? Infinity : 12; }
   update(clock, level = this.level) { if (level !== this.level) this.setLevel(level); this.uniforms.uTime.value = clock % 3400; if (this.beam) this.beam.rotation.y = clock * .5; }
   /* 每畫一格之前：太陽、天光、霧色和近處的地面用同一組 */
   light(A, fog, dir, height) {

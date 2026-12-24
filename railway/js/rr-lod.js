@@ -3,20 +3,21 @@
    但空拍時鏡頭離它們 30～70 公尺，那些細節根本看不到。這裡在讀完模型後自動算一份「合併細碎頂點」的簡化版，
    離鏡頭遠的時候換上，走近再換回原本的模型。不改原版引擎：引擎的 setVisibility 本來就會讀 userData.sceneryLOD。 */
 import * as THREE from 'three';
+import { splitBatches } from './rr-tune.js?v=rr42';
 
 const triangles = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 /* 把靠得很近（同一個 cell 公尺格子）的頂點併成一個，塌掉的三角形丟掉。
    同一格裡法線方向差很多的分開保留，稜角才不會糊掉；貼圖座標、頂點顏色沿用第一個頂點的。 */
-export function simplify(geometry, cell, scale = [1, 1, 1]) {
+export function simplify(geometry, cell, scale = [1, 1, 1], apart = null) {   // apart：這個屬性不同的頂點不可以併（會各自動的部位）
   const src = geometry.attributes, P = src.position, N = src.normal;
   if (!P || !N || geometry.morphAttributes?.position || src.skinIndex) return null;
   const c = scale.map(s => cell / (Math.abs(s) || 1));
-  const cells = new Map(), verts = new Map(), remap = new Uint32Array(P.count), cellOf = new Uint32Array(P.count);
+  const part = apart && src[apart], cells = new Map(), verts = new Map(), remap = new Uint32Array(P.count), cellOf = new Uint32Array(P.count);
   const sum = [], out = [];
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const ck = `${Math.round(x / c[0])},${Math.round(y / c[1])},${Math.round(z / c[2])}`;
+    const ck = `${Math.round(x / c[0])},${Math.round(y / c[1])},${Math.round(z / c[2])}${part ? '|' + part.getX(i) : ''}`;
     let k = cells.get(ck);
     if (k === undefined) { k = sum.length; cells.set(ck, k); sum.push([0, 0, 0, 0]); }
     const s = sum[k]; s[0] += x; s[1] += y; s[2] += z; s[3]++;
@@ -88,11 +89,11 @@ export function lightRails(world) {
 const RULES = { station: { cell: .16, near: 38 }, bridge: { cell: .16, near: 45 }, tunnel: { cell: .16, near: 45 }, scenery: { cell: .14, near: 42 }, sleepers: null, fasteners: null };
 export function addFarModels(world) {
   const cache = new Map(), owned = new Set(world.ownedGeometry);
-  const far = (g, cell) => {
+  const far = (g, cell, worth = .7) => {
     const key = g.uuid + cell;
     if (!cache.has(key)) {
-      let r = triangles(g) > 160 ? simplify(g, cell) : null;
-      if (r && triangles(r) > triangles(g) * .7) { r.dispose(); r = null; }   // 省不到三成就不換
+      let r = triangles(g) > (worth > .9 ? 60 : 160) ? simplify(g, cell) : null;
+      if (r && triangles(r) > triangles(g) * worth) { r.dispose(); r = null; }   // 省不到三成就不換
       if (r) world.ownedGeometry.push(r);
       cache.set(key, r);
     }
@@ -100,22 +101,57 @@ export function addFarModels(world) {
   };
   for (const item of world.cullGroups) {
     const rule = RULES[item.kind];
+    if (item.kind === 'sleepers') for (const m of item.group.children || []) if (m.userData.sceneryLOD) m.userData.sceneryLOD.switchDistance = Math.min(m.userData.sceneryLOD.switchDistance, 40), midSleeper(m, far);   // 枕木：40 公尺外看不出倒角
+    if (item.kind === 'track') for (const m of item.group.children || []) { const l = m.userData.sceneryLOD; if (l && triangles(l.farGeometry) > triangles(l.nearGeometry)) { l.farGeometry = l.nearGeometry; l.farMaterial = l.nearMaterial; } }   // 鐵軌已經換成簡單長條，原版的遠看版反而比較細
     if (!rule || !item.group.children?.length) continue;
     let box = null;
     for (const mesh of item.group.children) {
       if (!mesh.isInstancedMesh || owned.has(mesh.geometry)) continue;   // 貼著地形變形過的那種不換
       if (!mesh.userData.sceneryLOD) {
-        const g = far(mesh.geometry, rule.cell);
+        const g = far(mesh.geometry, rule.cell) || (far(mesh.geometry, .35) && mesh.geometry);   // 遠看版省不到三成的，至少在很遠時換成最粗的
         if (!g) continue;
         mesh.userData.sceneryLOD = { nearGeometry: mesh.geometry, nearMaterial: mesh.material, farGeometry: g, farMaterial: mesh.material, switchDistance: rule.near, far: false };
       }
       if (!item.bounds) { box ??= new THREE.Box3(); box.union(mesh.boundingBox); }
+      /* 更遠（TINY 公尺以外）再換一份更粗的：那時 0.35 公尺不到兩個像素 */
+      const l = mesh.userData.sceneryLOD, trunk = /Bark/.test([l.nearMaterial].flat()[0].name);
+      if ([l.nearMaterial].flat()[0].alphaTest) continue;   // 樹葉是一片一片的，不能併頂點
+      if (trunk && triangles(l.farGeometry) > 700) {   // 引擎的樹：遠看版只減了葉子，樹幹還是原本的五千個三角形
+        const g = far(l.nearGeometry, .14); if (g) { l.farGeometry = g; l.farMaterial = l.nearMaterial; l.switchDistance = Math.min(l.switchDistance, 50); }
+      }
+      const tiny = far(l.nearGeometry, trunk ? .24 : .35);
+      if (tiny && triangles(tiny) < triangles(l.farGeometry) * .7) l.tinyGeometry = tiny;
     }
     if (box) item.bounds = box;   // 有外框才會用「最近的一角」算距離
   }
-  world.lodMeshes = [];
-  for (const item of world.cullGroups) for (const m of item.group.children || []) if (m.userData.sceneryLOD) world.lodMeshes.push(m.userData.sceneryLOD);
+  splitBatches(world);
+  world.lodMeshes = []; world.tinyMeshes = [];
+  for (const item of world.cullGroups) for (const m of item.group.children || []) { const l = m.userData.sceneryLOD; if (!l) continue; world.lodMeshes.push(l); if (l.tinyGeometry) world.tinyMeshes.push([m, l, item]); }
   for (const l of world.lodMeshes) l.base = l.switchDistance;
+}
+/* 有「每一隻各自的資料」的模型（觀眾）：簡化時先拿掉那些資料，做好再接回去 */
+export function simplifyCrowd(g, cell, apart = null) {
+  const plain = new THREE.BufferGeometry(); for (const n in g.attributes) if (!g.attributes[n].isInstancedBufferAttribute) plain.setAttribute(n, g.attributes[n]); plain.setIndex(g.index);
+  const r = simplify(plain, cell, [1, 1, 1], apart); if (!r || triangles(r) > triangles(g) * .75) return null;
+  for (const n in g.attributes) if (g.attributes[n].isInstancedBufferAttribute) r.setAttribute(n, g.attributes[n]);
+  return r;
+}
+/* 枕木：兩公分的倒角併掉，頂點少一半，近看也一樣 */
+function midSleeper(m, far) {
+  const l = m.userData.sceneryLOD, g = far(l.nearGeometry, .02, .95); if (!g) return;
+  if (m.geometry === l.nearGeometry) m.geometry = g; l.nearGeometry = g;
+}
+/* 引擎判斷完遠近之後，再把很遠的換成最粗的那份 */
+const TINY = 110;
+export function farther(world, camera, k = 1) {
+  const cx = camera.position.x, cz = camera.position.z, far = TINY * Math.max(.7, Math.min(1.1, k));
+  for (const [mesh, l, item] of world.tinyMeshes || []) {
+    if (!item.group.visible) continue;
+    const now = mesh.geometry === l.tinyGeometry, b = item.bounds;
+    const d = b ? Math.hypot(Math.max(b.min.x - cx, 0, cx - b.max.x), Math.max(b.min.z - cz, 0, cz - b.max.z)) : Math.hypot(cx - item.x, cz - item.z) - item.radius;
+    const want = l.far && d > far - (now ? 6 : 0);
+    if (want !== now) mesh.geometry = want ? l.tinyGeometry : l.far ? l.farGeometry : l.nearGeometry;
+  }
 }
 /* 畫質越低，越早換成簡化版 */
 export function setDetail(world, k) {
