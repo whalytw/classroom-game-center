@@ -5,8 +5,8 @@
    島上座標 (X, Z)：和模型同單位（整座島約 400 × 400），+Z 是行進方向，X 是畫面左右。 */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr37';
-import { PlantPool } from './rr-plants.js?v=rr37';
+import { TAU, UP, merge, instanced, animate } from './rr-rift-kit.js?v=rr38';
+import { PlantPool } from './rr-plants.js?v=rr38';
 
 const { lerp, clamp } = THREE.MathUtils;
 const LANE_GAP = 24, SQUASH = .8;
@@ -57,6 +57,27 @@ function heightField(pos, index, half, cell) {
     const y = (h[q] * (1 - u) + h[q + 1] * u) * (1 - v) + (h[q + n] * (1 - u) + h[q + n + 1] * u) * v;
     return Number.isNaN(y) ? h[Math.round(fz) * n + Math.round(fx)] : y;
   };
+}
+
+/* 島上的樹、石頭、灌木是各自獨立的一塊：找出每個頂點屬於哪一塊。
+   thing[頂點] = 站在地面上的那一塊（{ x, z, y 腳底, r 半徑 }），地形本身、垂在島下的樹根是 null */
+function standing(pos, index) {
+  const n = pos.length / 3, ids = new Map(), weld = new Int32Array(n), up = [];
+  for (let i = 0; i < n; i++) { const k = Math.round(pos[i * 3] * 50) + ',' + Math.round(pos[i * 3 + 1] * 50) + ',' + Math.round(pos[i * 3 + 2] * 50); let id = ids.get(k); if (id === undefined) { ids.set(k, id = up.length); up.push(id); } weld[i] = id; }
+  const find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  for (let k = 0; k < index.length; k += 3) { const a = find(weld[index[k]]); up[find(weld[index[k + 1]])] = a; up[find(weld[index[k + 2]])] = find(a); }
+  const blocks = new Map();
+  for (let i = 0; i < n; i++) {
+    const id = find(weld[i]); let b = blocks.get(id); if (!b) blocks.set(id, b = { n: 0, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y: 1e9, top: -1e9 });
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; b.n++; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); b.y = Math.min(b.y, y); b.top = Math.max(b.top, y);
+  }
+  const land = [...blocks].sort((a, b) => b[1].n - a[1].n)[0][0], soil = heightField(pos, index.filter((_, k) => find(weld[index[k - k % 3]]) === land), 202, 2);
+  for (const [id, b] of blocks) {
+    b.x = (b.x0 + b.x1) / 2; b.z = (b.z0 + b.z1) / 2; b.r = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2;
+    const here = soil(b.x, b.z); b.soil = here;
+    if (id === land || b.r > 24 || Number.isNaN(here) || b.top < here || b.y < here - 14) blocks.set(id, null);
+  }
+  return { soil, thing: Array.from({ length: n }, (_, i) => blocks.get(find(weld[i]))) };
 }
 
 /* 把 split(兩端點) 說要切的邊從中間切開，重複到夠細為止。只看邊的兩端，所以相鄰的三角形一定切在同一點，不會裂開 */
@@ -120,7 +141,7 @@ export function skyIsland({ scene, own, tracks, model }) {
   const P = part.geometry.getAttribute('position'), v = new THREE.Vector3(), first = new Float32Array(P.count * 3);
   let pos = first;
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(part.matrix); pos[i * 3] = -v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = -v.z; }
-  const raw = heightField(pos, part.geometry.index.array, 202, 2);
+  const raw = standing(pos, part.geometry.index.array).soil;   // 只算地形，不含樹和石頭
 
   /* ---- 路線 ---- */
   const zIn = L * .14, cz = zIn - FRONT * s, zOut = cz + BACK * s, cx = -30 * s;
@@ -210,7 +231,22 @@ export function skyIsland({ scene, own, tracks, model }) {
     return ay > raw(ax, az) - 3 && by > raw(bx, bz) - 3;   // 只切最上面那一層
   }, out => { pos = out; });
   const edit = g.getAttribute('position'), normal = g.getAttribute('normal'), moved = new Uint8Array(edit.count);
+  /* 樹、石頭、灌木：整棵一起跟著腳下的地面升降，形狀不變（以前逐點壓低，大樹被壓成一塊斜板）；會擋到軌道的拿掉 */
+  const { thing } = standing(pos, g.index.array), blocks = new Set(thing.filter(Boolean));
+  for (const b of blocks) {
+    const x = cx + s * b.x, z = cz + s * b.z, y = oy + sy * b.soil; b.lift = 0;
+    if (!inside(z)) continue;
+    b.lift = (shape(x, z, y) - y) / sy;
+    b.gone = tracks.some((_, i) => { const c = 1 / Math.hypot(1, slope(centre, z, 1)); return Math.abs(x - railAt(i, z).x) * c < b.r * s + 3.4; });
+  }
+  g.setIndex(new THREE.BufferAttribute(g.index.array.filter((_, k, a) => !thing[a[k - k % 3]]?.gone), 1));
   for (let i = 0; i < edit.count; i++) {
+    const b = thing[i];
+    if (b) {
+      if (!b.lift) continue;
+      pos[i * 3 + 1] += b.lift; v.set(-pos[i * 3], pos[i * 3 + 1], -pos[i * 3 + 2]).applyMatrix4(inverse); edit.setXYZ(i, v.x, v.y, v.z);
+      continue;
+    }
     const x = cx + s * pos[i * 3], z = cz + s * pos[i * 3 + 2], y = oy + sy * pos[i * 3 + 1];
     if (!inside(z)) continue;
     let to = shape(x, z, y);
@@ -249,7 +285,7 @@ export function skyIsland({ scene, own, tracks, model }) {
       const base = position.length / 3, flat = Math.hypot(right.x, right.z);
       for (const side of [-1, 1]) {
         const ex = f.x + right.x * 2 * side, ey = f.y - .04 + right.y * 2 * side, ez = f.z + right.z * 2 * side;
-        const under = ground(ex + right.x * 2 * side, ez + right.z * 2 * side), deep = ey - under + .25, drop = deep < 6 ? Math.max(.45, deep) : 1.6;   // 懸崖邊不要伸出長長的斜坡
+        const under = ground(ex + right.x * 2 * side, ez + right.z * 2 * side), deep = ey - under + .25, drop = deep < 2.6 ? Math.max(.45, deep) : .4;   // 懸崖邊收成窄窄的邊，不要伸出尖尖的斜片
         const foot = [ex + right.x / flat * drop * side, ey - drop, ez + right.z / flat * drop * side], top = [ex, ey, ez];
         for (const [p, tint] of side < 0 ? [[foot, '#7d8f4c'], [top, '#a39a8a']] : [[top, '#a39a8a'], [foot, '#7d8f4c']]) { position.push(...p); c.set(tint); colour.push(c.r, c.g, c.b); }
       }

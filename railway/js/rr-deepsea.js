@@ -12,13 +12,13 @@
    - 小魚群、水母；海床、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr37';
-import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
-import { visitPlan, companionAt, meetAt } from './rr-companions.js?v=rr37';
-import { makeWhale } from './rr-whale.js?v=rr37';
-import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr37';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr37';
-import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr37';
+import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr38';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr38';
+import { visitPlan, companionAt, meetAt } from './rr-companions.js?v=rr38';
+import { makeWhale } from './rr-whale.js?v=rr38';
+import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr38';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr38';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr38';
 
 /* 每場換一種水色 */
 const WATERS = {
@@ -414,10 +414,12 @@ export const deepSeaEnvironment = {
     const { chest } = treasure, crabSpots = [], floorSpots = { Lobster: [], Octopus: [] }, kinds = ['Octopus', 'Lobster'], taken = [];
     const around = (a, r) => ({ x: chest.x + Math.cos(a) * r, z: chest.z + Math.sin(a) * r });   // 寶箱四周；都面向軌道
     [[2.4, 6.6], [.4, 7], [4.2, 7.2], [5.4, 6.4]].forEach(([a, r], i) => { const p = around(a, r); crabSpots.push({ ...p, face: -chest.side * Math.PI / 2 + between(-.6, .6), scale: 8 + i }); taken.push(p); });
-    [[1.4, 7.4], [3.3, 7.6]].forEach(([a, r], i) => { const p = around(a, r); floorSpots[kinds[i]].push({ ...p, face: -chest.side * Math.PI / 2 + between(-.4, .4), scale: i ? 5 : 6 }); taken.push(p); });
-    const beach = gap => { for (let tries = 0; tries < 30; tries++) { const p = along(clamp(WRECK.u + between(-.11, .16), .03, .6)), s = random() < .5 ? -1 : 1, x = p.x + s * between(5, 34), z = p.z; if (course.toLane(x, z) > 5.5 && !treasure.near(x, z, 3) && !taken.some(c => Math.hypot(c.x - x, c.z - z) < gap)) { taken.push({ x, z }); return { x, z, face: -s * Math.PI / 2 + between(-.8, .8) }; } } return null; };
-    for (let i = 0; i < 10; i++) { const p = beach(7); if (p) crabSpots.push({ ...p, scale: between(9, 14) }); }
-    for (let i = 0; i < 14; i++) { const p = beach(9); if (p) floorSpots[kinds[i % 2]].push({ ...p, scale: i % 2 ? between(6, 9) : between(7, 11) }); }
+    [[1.4, 7.4], [3.3, 7.6]].forEach(([a, r], i) => { const scale = i ? 5 : 6; let p = around(a, r); if (course.toLane(p.x, p.z) < 2.4 + scale * .6) p = around(4.8, 12);   // 太靠近車道就換到寶箱前面
+      floorSpots[kinds[i]].push({ ...p, face: -chest.side * Math.PI / 2 + between(-.4, .4), scale }); taken.push(p); });
+    const beach = (gap, size) => {   // 體型越大離軌道越遠，螯和觸手才不會伸到車道上
+       for (let tries = 0; tries < 30; tries++) { const p = along(clamp(WRECK.u + between(-.11, .16), .03, .6)), s = random() < .5 ? -1 : 1, x = p.x + s * between(5, 34), z = p.z; if (course.toLane(x, z) > 2.4 + size * .6 && !treasure.near(x, z, 3) && !taken.some(c => Math.hypot(c.x - x, c.z - z) < gap)) { taken.push({ x, z }); return { x, z, face: -s * Math.PI / 2 + between(-.8, .8) }; } } return null; };
+    for (let i = 0; i < 10; i++) { const scale = between(9, 14), p = beach(7, scale * .6); if (p) crabSpots.push({ ...p, scale }); }
+    for (let i = 0; i < 14; i++) { const scale = i % 2 ? between(6, 9) : between(7, 11), p = beach(9, scale); if (p) floorSpots[kinds[i % 2]].push({ ...p, scale }); }
     const floor = seaFloorAnimals({ scene, own, course, clock, model: cached(SEA_ANIMALS_ID), spots: floorSpots });
     const crabs = cached(CRAB_ID) ? new SeaCrabs({ scene, own, course, model: cached(CRAB_ID), spots: crabSpots }) : null;
     const dolphins = dolphinModel ? null : new Escorts(scene, ...SEA_LIFE.dolphin(own, clock),

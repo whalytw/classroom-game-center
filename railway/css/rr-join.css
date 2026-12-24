@@ -125,7 +125,7 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-cover .icon { font-size: 4rem; }
 .rj-cover h2 { font-size: 2rem; margin: 8px 0; }
 .rj-cover p { color: var(--dim); font-size: 1.2rem; max-width: 34em; }
-.rj-toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -140%); background: #1d3657; border: 2px solid var(--line); padding: 10px 20px; border-radius: 14px; font-weight: 800; z-index: 40; transition: transform .3s; }
+.rj-toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, calc(-100% - 30px)); background: #1d3657; border: 2px solid var(--line); padding: 10px 20px; border-radius: 14px; font-weight: 800; z-index: 40; transition: transform .3s; }
 .rj-toast.show { transform: translate(-50%, 0); }
 .rj-toast.ok { border-color: var(--go); } .rj-toast.bad { border-color: var(--bad); }
 
@@ -256,7 +256,7 @@ body.swap .rj-panel { border-top: 0; border-bottom: 3px solid var(--line); }
 .rj-badge small { color: var(--dim); font-size: .8rem; line-height: 1.35; }
 .rj-badge em { font-style: normal; font-weight: 800; color: #8fd8ff; font-size: .85rem; }
 .rj-badge .when { color: #ffd34d; }
-.rj-badgepop { position: fixed; left: 50%; top: 84px; z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 16px; border-radius: 18px; background: linear-gradient(135deg, #3a2a05, #6b4c08); border: 3px solid #ffd34d; box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 30px rgba(255,211,77,.5); transform: translate(-50%, -260%); transition: transform .45s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
+.rj-badgepop { position: fixed; left: 50%; top: 84px; z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 16px; border-radius: 18px; background: linear-gradient(135deg, #3a2a05, #6b4c08); border: 3px solid #ffd34d; box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 30px rgba(255,211,77,.5); transform: translate(-50%, calc(-100% - 140px)); transition: transform .45s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
 .rj-badgepop.show { transform: translate(-50%, 0); }
 .rj-badgepop i { font-style: normal; font-size: 3rem; line-height: 1; }
 .rj-badgepop small { display: block; color: #ffe9a6; font-weight: 800; letter-spacing: .2em; font-size: .8rem; }

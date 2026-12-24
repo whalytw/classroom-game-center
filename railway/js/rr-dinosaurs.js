@@ -5,9 +5,10 @@
    長頸龍、暴龍有骨架；三角龍、劍龍、棘龍、迅猛龍沒有骨架，腳步寫在頂點程式裡，一次畫一整群。
    所有模型頭朝 +z、原點在腳底的地面。生物圖鑑（rr-bestiary.js）共用這裡的材質與動作 */
 import * as THREE from 'three';
-import { rigged } from './rr-whale.js?v=rr37';
-import { TAU, UP } from './rr-rift-kit.js?v=rr37';
-import { companionAt } from './rr-companions.js?v=rr37';
+import { rigged } from './rr-whale.js?v=rr38';
+import { TAU, UP } from './rr-rift-kit.js?v=rr38';
+import { plantFeet } from './rr-feet.js?v=rr38';
+import { companionAt } from './rr-companions.js?v=rr38';
 
 export const PTERO_ID = 'RR_Pterosaur', BRONTO_ID = 'RR_Brontosaurus', SAUROPOD_ID = 'RR_Sauropod', TREX_ID = 'RR_TRex', HERD_ID = 'RR_Dino-Herd';
 export const DINO_MODELS = [PTERO_ID, BRONTO_ID, SAUROPOD_ID, TREX_ID, HERD_ID];
@@ -21,7 +22,7 @@ const skin = (glow, colour = '#ffffff', side = THREE.FrontSide) => m => {
 export const makePterosaur = (model, own) => rigged(model, own, { name: 'Pterosaur', radius: 4.6, centre: [0, .9, 0], tune: skin(.16) });
 export const makeBrontosaurus = (model, own) => rigged(model, own, { name: 'Brontosaurus', radius: 14, centre: [0, 8, 0], tune: skin(.14) });
 export const makeSauropod = (model, own, colour) => rigged(model, own, { name: 'Sauropod', radius: 11, centre: [0, 5, 0], tune: skin(.12, colour) });
-export const makeTRex = (model, own, clips = null) => rigged(model, own, { name: 'TRex', radius: 9, centre: [0, 3, 0], tune: skin(.2), clips });
+export const makeTRex = (model, own, clips = null) => plantFeet(rigged(model, own, { name: 'TRex', radius: 9, centre: [0, 3, 0], tune: skin(.2), clips: clips && [...new Set([...clips, 'TRex_Idle'])] }), [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], { rest: 'TRex_Idle' });   // 腳踩在地上，不會沉下去
 export const SAUROPOD_PACE = 1.196, TREX_PACE = 3;   // 走路動作用原本速度播時，每秒前進幾公尺（縮放 1）
 
 /* ---------- 沒有骨架的四種：腳步寫在頂點程式裡 ----------
@@ -159,7 +160,7 @@ export function brontoLandmark(scene, own, course, model) {
   const spread = z => { const at = paths.map(path => path.reduce((a, p) => Math.abs(p.z - z) < Math.abs(a.z - z) ? p : a)), xs = at.map(p => p.x), ys = at.map(p => p.y); return Math.max(...xs) - Math.min(...xs) + 1.5 * (Math.max(...ys) - Math.min(...ys)); };
   /* 軌道到 z 之前的 200 公尺有多彎：迴圈、陡坡會讓人看不到前面的雷龍 */
   const twist = z => paths.reduce((sum, path) => { const i = path.findIndex(p => p.z >= z); if (i < 67) return sum + 200; const part = path.slice(i - 67, i), ys = part.map(p => p.y); return sum + 200 - (path[i].z - part[0].z) + .7 * (Math.max(...ys) - Math.min(...ys)); }, 0) / paths.length;
-  const spots = Array.from({ length: 13 }, (_, i) => clamp(chaseAt(course.length) + 745 / course.length, .64, .88) + i * .02).filter(u => u <= .92).map(u => course.along(u).z).map((z, i) => ({ z, bad: spread(z) + twist(z) + i })).sort((a, b) => a.bad - b.bad).slice(0, 5);
+  const spots = Array.from({ length: 13 }, (_, i) => clamp(chaseAt(course.length) + 745 / course.length, .64, .88) + i * .02).filter(u => u <= .92).map(u => course.along(u).z).filter((z, i, a) => z > course.rex.z + 165 || i === a.length - 1).map((z, i) => ({ z, bad: spread(z) + twist(z) + i })).sort((a, b) => a.bad - b.bad).slice(0, 5);
   for (const { z, bad } of spots) for (const flip of [1, -1]) {
     const near = paths.map(path => path.filter(p => Math.abs(p.z - z) < 170));
     const here = near.map(path => path.reduce((a, p) => Math.abs(p.z - z) < Math.abs(a.z - z) ? p : a)), xs = here.map(p => p.x);

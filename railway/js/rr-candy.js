@@ -6,10 +6,10 @@
    - 巨型標誌物：四層蛋糕城堡，三條軌道從第一層的大廳穿過，城堡頂上點著蠟燭
    供 engine/rift-world.js 的 RaceRift({ environment: candyEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr37';
-import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr37';
-import { TAU, animate, merge, instanced, cameraParticles } from './rr-rift-kit.js?v=rr37';
-import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
+import { plantCandyFoods, CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr38';
+import { RIFT_PLANTS_ID } from './rr-plants.js?v=rr38';
+import { TAU, animate, merge, instanced, cameraParticles } from './rr-rift-kit.js?v=rr38';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr38';
 
 /* 每場換一種天空 */
 const SKIES = [
@@ -246,12 +246,16 @@ export const candyEnvironment = {
 
     /* ---- 甜甜圈拱門（礦車從中間穿過）與漂浮的包裝糖果 ---- */
     const rings = [], candies = [], q = {}, b = {}, dir = new THREE.Vector3(), mat = new THREE.Matrix4(), eye = new THREE.Vector3(), at = new THREE.Vector3();
-    for (const t of tracks) {
+    const lanes = tracks.map(t => Array.from({ length: Math.floor(t.length / 2) }, (_, i) => { const p = {}; t.sample(t.start + i * 2, p); return new THREE.Vector3(p.x, p.y, p.z); })), off = new THREE.Vector3();
+    /* 隔壁的軌道會從圓環上穿過去、或和別的拱門疊在一起，就不放 */
+    const blocked = own => rings.some(r => Math.hypot(r.x - at.x, r.y - at.y, r.z - at.z) < 20.5) || lanes.some((l, i) => i !== own && l.some(p => { off.subVectors(p, at); const d = off.dot(dir); return Math.abs(d) < 4 && off.lengthSq() - d * d < 12 * 12; }));
+    for (const [k, t] of tracks.entries()) {
       for (let m = 90 + random() * 60; m < t.length - 60; m += between(100, 170)) {
         t.sample(t.start + m - 1.5, q); t.sample(t.start + m + 1.5, b);
         if (Math.abs(q.z - castle.z) < 105) continue;
         dir.set(b.x - q.x, b.y - q.y, b.z - q.z).normalize();
         at.set((q.x + b.x) / 2, (q.y + b.y) / 2 + 2, (q.z + b.z) / 2);
+        if (blocked(k)) continue;
         mat.lookAt(eye.copy(at).add(dir), at, new THREE.Vector3(0, 1, 0));
         const quat = new THREE.Quaternion().setFromRotationMatrix(mat);
         rings.push({ x: at.x, y: at.y, z: at.z, q: quat, colour: pick(FROSTING) });

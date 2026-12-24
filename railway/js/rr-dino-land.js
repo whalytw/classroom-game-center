@@ -6,24 +6,30 @@
    - puffs：煙、塵土共用的圓片（霸王龍追車也用） */
 import * as THREE from 'three';
 import { routeFromPolyline } from '../engine/core.js?v=13.0.0';
-import { TAU, courseOf } from './rr-rift-kit.js?v=rr37';
-import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr37';
+import { TAU, courseOf } from './rr-rift-kit.js?v=rr38';
+import { ease, noiseOf, landSheets, trackBed } from './rr-rift-land.js?v=rr38';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const LANE_GAP = 24, GAP = 16.5, MEADOW = 9, RAIL = .55;   // 傳送門前後三條軌道的間距、路上的間距、散開時多加幾公尺；軌道比地面高多少
+/* 巨大骸骨（assets/models/rex-skeleton.glb）：z = 0 是肋骨中間、頭朝 -z；軌道在 x = −gap、0、gap。front／back：骨架前後各到幾公尺 */
+export const REX = { gap: 10, front: 130, back: 146 };
 /* ---------- 山谷的形狀與軌道 ---------- */
-export function layDinoTracks(tracks, random) {
+/* rexAt：骸骨在第幾公尺（沿著 z）。那一段左右彎、上下坡都「停住」，出了骨架再接著走，所以沒有急彎 */
+export function layDinoTracks(tracks, random, rexAt) {
   const L = tracks[0].length, mid = (tracks.length - 1) / 2, noise = noiseOf(random), between = (a, b) => a + (b - a) * random();
   const hand = random() < .5 ? -1 : 1, ph = Array.from({ length: 6 }, () => random() * TAU);
   const wide = between(48, 60), hillsA = between(9, 12), hillsB = between(3.6, 4.8);
   let Z = L * .95;   // 路線往前的總長；下面會調到剛好讓軌道全長等於 L
   const gate = (z, d) => ease(clamp(z / d, 0, 1)) * ease(clamp((Z - z) / d, 0, 1));   // 傳送門附近要直、要平
-  const centre = z => hand * gate(z, 170) * (wide * Math.sin(z / 172 + ph[0]) + 17 * Math.sin(z / 76 + ph[1]));
-  const height = z => gate(z, 130) * (hillsA * Math.sin(z / 92 + ph[2]) + hillsB * Math.sin(z / 45 + ph[3]) + 5 * Math.sin(z / 260 + ph[4]));
+  const still = d => 1 - smoothstep(Math.abs(d), 140, 230), HELD = [0]; for (let d = 1; d <= 232; d++) HELD.push(HELD[d - 1] + still(d - .5));
+  const held = z => { const d = z - rexAt, a = Math.min(231, Math.abs(d)), i = Math.floor(a); return z - Math.sign(d) * lerp(HELD[i], HELD[i + 1], a - i); };
+  const centre = z => { const q = held(z); return hand * gate(z, 170) * (wide * Math.sin(q / 172 + ph[0]) + 17 * Math.sin(q / 76 + ph[1])); };
+  const height = z => { const q = held(z); return gate(z, 130) * (hillsA * Math.sin(q / 92 + ph[2]) + hillsB * Math.sin(q / 45 + ph[3]) + 5 * Math.sin(q / 260 + ph[4])); };
   /* 每隔兩三百公尺，軌道往兩旁散開，中間空出來的草地站著恐龍（rr-dinosaurs.js 的 DinoHerds）；骨骸附近不散開 */
   const meadows = [], every = 235;
-  for (let k = 0, n = Math.floor(Z / every); k < n; k++) { const z = (k + .55 + .3 * (random() - .5)) * Z / n; if (z > 190 && z < Z - 200 && Math.abs(z - .2 * Z) > 150) meadows.push({ z }); }
-  const gapAt = z => lerp(LANE_GAP, GAP + MEADOW * Math.min(1, meadows.reduce((sum, m) => sum + ease(clamp(1.45 - Math.abs(z - m.z) / 62, 0, 1)), 0)), gate(z, 150));
+  for (let k = 0, n = Math.floor(Z / every); k < n; k++) { const z = (k + .55 + .3 * (random() - .5)) * Z / n; if (z > 190 && z < Z - 200 && Math.abs(z - rexAt) > 230) meadows.push({ z }); }
+  const inRex = z => 1 - smoothstep(Math.abs(z - rexAt + 31), 106, 186);
+  const gapAt = z => lerp(lerp(LANE_GAP, GAP + MEADOW * Math.min(1, meadows.reduce((sum, m) => sum + ease(clamp(1.45 - Math.abs(z - m.z) / 62, 0, 1)), 0)), gate(z, 150)), REX.gap, inRex(z));   // 骸骨裡面靠攏
   const volcanoes = [], flats = [];
 
   /* 自然地形：a = 離山谷中線多遠。中間緩緩起伏，往外變成丘陵，再往外是山 */
@@ -38,7 +44,8 @@ export function layDinoTracks(tracks, random) {
       const ridge = 1 - Math.abs(noise(x / 330 + 3, z / 330)), fold = 1 - Math.abs(noise(x / 120, z / 120 + 7));
       y += m * (30 + 200 * ridge * ridge * (.55 + .45 * noise(x / 520, z / 520 + 2)) + 46 * fold * ridge + 9 * noise(x / 38, z / 38));
     }
-    return y;
+    const pad = Math.hypot(Math.max(0, Math.abs(x - centre(rexAt)) - 40) / 70, Math.max(0, Math.abs(z - rexAt) - 100) / 90);   // 骸骨底下整平
+    return pad < 1 ? lerp(height(rexAt), y, smoothstep(pad, 0, 1)) : y;
   };
 
   /* 每條軌道：貼著地面走。左右的間距固定，所以三條幾乎一樣長；差的那一點用很小的蛇行補足 */
@@ -46,7 +53,7 @@ export function layDinoTracks(tracks, random) {
   const build = (i, sway) => {
     const points = [], distances = new Float64Array(N + 1);
     for (let k = 0; k <= N; k++) {
-      const z = Z * k / N, g = gate(z, 150), x = centre(z) + (i - mid) * gapAt(z) + sway * g * Math.sin(z / 15 + i * 2);
+      const z = Z * k / N, g = gate(z, 150), x = centre(z) + (i - mid) * gapAt(z) + sway * g * (1 - inRex(z)) * Math.sin(z / 15 + i * 2);
       points.push({ x, y: lerp(0, terrain(x, z) + RAIL, ease(clamp(Math.min(z, Z - z) / 60, 0, 1))), z, bank: 0 });
       if (k) { const a = points[k - 1], b = points[k]; distances[k] = distances[k - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); }
     }
@@ -54,7 +61,7 @@ export function layDinoTracks(tracks, random) {
   };
   for (let n = 0; n < 12; n++) Z += (L - Math.max(...tracks.map((_, i) => build(i, 0).length))) * .9;
   const rails = tracks.map((track, i) => {
-    let lo = 0, hi = 3.6, path = build(i, 0);
+    let lo = 0, hi = 4.4, path = build(i, 0);
     for (let n = 0; n < 22 && Math.abs(path.length - L) > .02; n++) { const s = (lo + hi) / 2; path = build(i, s); if (path.length < L) lo = s; else hi = s; }
     const { points, distances } = path, k = L / path.length;
     for (let j = 0; j <= N; j++) distances[j] *= k;
@@ -87,7 +94,7 @@ export function layDinoTracks(tracks, random) {
   };
   const course = courseOf(tracks, 0);
   course.groundAt = course.surfaceAt = ground;
-  return Object.assign(course, { centre, toLane, railAt, gapAt, meadows, volcanoes, flats, Z, noise, half: mid * GAP });
+  return Object.assign(course, { centre, toLane, railAt, gapAt, meadows, volcanoes, flats, Z, noise, half: mid * GAP, rex: { x: centre(rexAt), y: height(rexAt), z: rexAt } });
 }
 
 /* ---------- 雜訊貼圖（只算一次）：RG 兩種深淺、BA 表面的凹凸方向 ---------- */

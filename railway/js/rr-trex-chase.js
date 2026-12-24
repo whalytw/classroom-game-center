@@ -6,14 +6,16 @@
    每條車道各自計時、各有一隻；畫某一台車的畫面時只看得到自己那一隻（focus）。介面和獄炎魔龍（rr-dragon.js）相同。
    位置都由「第幾秒、車子走到哪裡」算出來，所以重新整理、倒轉、暫停都對得上 */
 import * as THREE from 'three';
-import { makeTRex, chaseAt, TREX_ID } from './rr-dinosaurs.js?v=rr37';
-import { puffs } from './rr-dino-land.js?v=rr37';
+import { REX } from './rr-dino-land.js?v=rr38';
+import { makeTRex, chaseAt, blobShadows, TREX_ID } from './rr-dinosaurs.js?v=rr38';
+import { puffs } from './rr-dino-land.js?v=rr38';
 
 /* 通知頁面放音效：fn(車道, 'near' | 'burst' | 'step' | 'snap' | 'give') */
 export const trexCue = { fn: null };
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const SIZE = 2.6, STRIDE = 15, STOP = 11.2, END = 17.5, CYCLE = .7;   // STRIDE：跑一輪（左右各一步）幾公尺；CYCLE：TRex_Chase 一輪幾秒
+const FORE = new THREE.Vector3(0, 0, 1), LIFT = .55;   // 奔跑時身體抬高一點，膝蓋才不會彎得太厲害
 const BITES = [5.1, 8.1];   // 大約第幾秒撲上來（會對齊腳步）
 
 /* 平滑曲線：keys = [[秒, 值]…] */
@@ -38,9 +40,9 @@ export function trexChase(rift, own) {
   if (!model?.animations?.some(c => c.name === 'TRex_Chase') || !land) return null;
   const tracks = [...rift.tracks.values()], per = new Map(), CHASE_AT = chaseAt(land.length);
   for (const [rig, track] of rift.tracks) {
-    const rex = makeTRex(model, own, ['TRex_Chase', 'TRex_Snap', 'TRex_Attack', 'TRex_Idle']), dust = puffs(own, 200, 'ChaseDust'), all = new THREE.Group();
-    all.name = 'TRexChase'; all.visible = false; all.add(rex.root, dust.mesh); rift.scene.add(all);
-    per.set(rig, { rig, track, rex, dust, all, phase: 0, t0: 0, w: 0, seen: 0, cues: new Set(), steps: [], lastStep: null, stopAt: null });
+    const rex = makeTRex(model, own, ['TRex_Chase', 'TRex_Snap', 'TRex_Attack', 'TRex_Idle']), dust = puffs(own, 200, 'ChaseDust'), all = new THREE.Group(), shade = new THREE.Mesh(...blobShadows(own));
+    all.name = 'TRexChase'; all.visible = false; shade.renderOrder = 1; all.add(rex.root, dust.mesh, shade); rift.scene.add(all);
+    per.set(rig, { rig, track, rex, dust, all, shade, phase: 0, t0: 0, w: 0, seen: 0, cues: new Set(), steps: [], lastStep: null, stopAt: null });
   }
   const at = (st, d) => {
     st.track.sample(st.rig.departure + d - 2, _p); st.track.sample(st.rig.departure + d + 2, _q);
@@ -62,9 +64,12 @@ export function trexChase(rift, own) {
     const t = seconds - st.t0, speed = (lane.speed || 0) / 3.6, D = where(st, t, speed), f = at(st, D), { rex, dust } = st;
     const side = ASIDE(t) * st.sgn, turn = (ASIDE(t + .15) - ASIDE(t - .15)) / .3 * st.sgn;
     _a.copy(f.pos).addScaledVector(f.right, side); const g = land.groundAt(_a.x, _a.z), edge = smoothstep(Math.abs(side), 1.5, 5);
-    _a.y = lerp(f.pos.y - .12, g, edge);   // 跑在軌道上：腳踩在枕木上
+    _a.y = lerp(f.pos.y - .12, g, edge) + LIFT * (1 - smoothstep(t, STOP, STOP + .8));   // 跑在軌道上：腳踩在枕木上
     _dir.copy(f.fwd).addScaledVector(f.right, turn / Math.max(speed, 14)); _dir.y = f.slope * .8; _dir.normalize();
     rex.place(_a, _dir, SIZE, 0);
+    st.shade.position.set(_a.x + f.fwd.x * 1.5, lerp(f.pos.y + .06, g + .14, edge), _a.z + f.fwd.z * 1.5); st.shade.scale.set(1.9 * SIZE, 1, 4.2 * SIZE); st.shade.quaternion.setFromUnitVectors(FORE, _eye.set(f.fwd.x, f.slope, f.fwd.z).normalize());   // 腳下的影子
+    /* 腳底的高度：軌道中間踩枕木，兩旁是路基的斜坡，再外面是草地 */
+    rex.ground = (x, z) => { const o = Math.abs((x - f.pos.x) * f.right.x + (z - f.pos.z) * f.right.z), along = (x - f.pos.x) * f.fwd.x + (z - f.pos.z) * f.fwd.z, top = f.pos.y + along * f.slope - .02, low = land.groundAt(x, z); return o >= 4.3 ? low : Math.max(low, lerp(top, Math.min(top - .28, low), smoothstep(o, 1.9, 4.3))); };
     const beat = (D - st.from) / STRIDE + t * .32, time = beat * CYCLE;   // 幾輪腳步；撲咬的動作剛好是兩輪，和跑步同一個拍子
     let snap = 0;
     BITES.forEach((b, k) => {
@@ -91,6 +96,8 @@ export function trexChase(rift, own) {
     }
     dust.end();
     st.w = smoothstep(t, .55, 2.1) * (1 - smoothstep(t, STOP + 1.7, STOP + 3.3));
+    /* 短路線又開很快時，追車還沒演完就要鑽進巨大骸骨了：鏡頭先轉回車後，才看得到張開的大嘴 */
+    const mouth = land.rex ? land.rex.z - REX.front - at(st, st.d).pos.z : 1e9; if (mouth > -REX.front - REX.back) st.w *= smoothstep(mouth, 45, 125);
   }
 
   return {

@@ -6,37 +6,37 @@
    - 大螢幕：三格分割畫面，各跟一條車道（轉播前三名）
    3D 模型、貼圖從 math-railway-race 的 GitHub Pages 網站載入（同一個網域，不必複製 90 MB 的模型）。 */
 import * as THREE from 'three';
-import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr37';
+import { AssetStore, RailWorld, createAtmosphere } from '../engine/world.js?v=rr38';
 import { anchorCamera, partitionViewports } from '../engine/presentation.js?v=13.0.0';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
 import { randomMix } from '../engine/biome-blend.js?v=13.0.0';
-import { RaceRift } from '../engine/rift-world.js?v=rr37';
+import { RaceRift } from '../engine/rift-world.js?v=rr38';
 import { inRift } from '../engine/rift-rules.js?v=30';
-import { deepSeaEnvironment } from './rr-deepsea.js?v=rr37';
-import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr37';
-import { dinoEnvironment } from './rr-dino.js?v=rr37';
-import { DINO_MODELS } from './rr-dinosaurs.js?v=rr37';
-import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr37';
-import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr37';
-import { skyEnvironment } from './rr-sky.js?v=rr37';
-import { spaceLandmark } from './rr-space-landmark.js?v=rr37';
-import { CartFx } from './rr-fx.js?v=rr37';
-import { RiftPlay } from './rr-rift-play.js?v=rr37';
-import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr37';
-import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr37';
-import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr37';
-import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr37';
-import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr37';
-import { DRAGON_ID } from './rr-dragon.js?v=rr37';
-import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr37';
-import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr37';
-import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr37';
-import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr37';
+import { deepSeaEnvironment } from './rr-deepsea.js?v=rr38';
+import { candyEnvironment, CASTLE_ID } from './rr-candy.js?v=rr38';
+import { dinoEnvironment, REX_ID } from './rr-dino.js?v=rr38';
+import { DINO_MODELS } from './rr-dinosaurs.js?v=rr38';
+import { DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr38';
+import { SEA_PACK_ID, SEA_ANIMALS_ID } from './rr-reef.js?v=rr38';
+import { skyEnvironment } from './rr-sky.js?v=rr38';
+import { spaceLandmark } from './rr-space-landmark.js?v=rr38';
+import { CartFx } from './rr-fx.js?v=rr38';
+import { RiftPlay } from './rr-rift-play.js?v=rr38';
+import { useTerrainCache, terrainKey } from './rr-terrain-cache.js?v=rr38';
+import { addJetFlames, tuneJetFlames } from './rr-jet.js?v=rr38';
+import { dressLandscape, freezeStatic } from './rr-landscape.js?v=rr38';
+import { BALLOON_ID, loadBalloons } from './rr-balloons.js?v=rr38';
+import { LAND_ANIMALS_ID, loadLandAnimals } from './rr-land-animals.js?v=rr38';
+import { DRAGON_ID } from './rr-dragon.js?v=rr38';
+import { PLANTS_ID, SEA_PLANTS_ID, RIFT_PLANTS_ID, loadPlants } from './rr-plants.js?v=rr38';
+import { SKY_BEASTS_ID } from './rr-sky-isles.js?v=rr38';
+import { CANDY_FOODS_ID } from './rr-candy-foods.js?v=rr38';
+import { lightRails, addFarModels, setDetail, cartDetail } from './rr-lod.js?v=rr38';
 
 /* 異次元主題 → 場景（空的 = 原版宇宙） */
 export const RIFT_ENVIRONMENTS = { space: null, deepsea: deepSeaEnvironment, candy: candyEnvironment, dino: dinoEnvironment, sky: skyEnvironment };
 export const RIFT_EXTRAS = { space: spaceLandmark };
-export const RIFT_MODELS = { deepsea: ['RR_Shipwreck', 'RR_Blue-Whale', DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, SEA_PACK_ID, SEA_ANIMALS_ID, SEA_PLANTS_ID], space: ['RR_Battleship'], sky: ['RR_Sky-Islands', SKY_BEASTS_ID, BALLOON_ID, DRAGON_ID, RIFT_PLANTS_ID], candy: [CASTLE_ID, CANDY_FOODS_ID, RIFT_PLANTS_ID], dino: [...DINO_MODELS, RIFT_PLANTS_ID] };   // 恐龍、沉船、藍鯨、海豚、海龜、戰艦、浮空島、熱氣球、獄炎魔龍、糖果與食物：要進那個異次元時才下載
+export const RIFT_MODELS = { deepsea: ['RR_Shipwreck', 'RR_Blue-Whale', DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID, SEA_PACK_ID, SEA_ANIMALS_ID, SEA_PLANTS_ID], space: ['RR_Battleship'], sky: ['RR_Sky-Islands', SKY_BEASTS_ID, BALLOON_ID, DRAGON_ID, RIFT_PLANTS_ID], candy: [CASTLE_ID, CANDY_FOODS_ID, RIFT_PLANTS_ID], dino: [...DINO_MODELS, REX_ID, RIFT_PLANTS_ID] };   // 恐龍、沉船、藍鯨、海豚、海龜、戰艦、浮空島、熱氣球、獄炎魔龍、糖果與食物：要進那個異次元時才下載
 /* 載不到的就跳過（場景會用程式產生的代替） */
 export const loadRiftModels = (store, theme) => Promise.all((RIFT_MODELS[theme] || []).map(id => store.load([id]).catch(e => console.warn('異次元模型沒有載入', id, e))));
 import { Airshow } from '../engine/airshow.js?v=30';
@@ -65,7 +65,7 @@ export function enableAssetCache(version) {
 
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr37', import.meta.url)).then(r => {
+  if (!manifestPromise) manifestPromise = fetch(new URL('../asset-manifest.json?v=rr38', import.meta.url)).then(r => {
     if (!r.ok) throw new Error('找不到 3D 模型清單（asset-manifest.json）。');
     return r.json();
   }).then(m => {
@@ -258,6 +258,7 @@ export class RaceScene {
     try {
       const say = (p, text) => { if (epoch === this.buildEpoch) onProgress(p, text); };
       await next.build((p, text) => say(p * .95, p < 1 ? text : '種樹種花、放牛放羊…'));
+      for (const o of next.group.children) if (o.isSprite && o.scale.x === 9.6) o.position.y += 3.6;   // 車站的站名看板原本和跟車鏡頭一樣高，經過時會遮住整個畫面：抬到鏡頭上方
       if (epoch === this.buildEpoch) await dressLandscape(next).catch(e => console.warn('豐富地景失敗，改用原本的地景', e));
       say(1, '旅程準備就緒');
     } catch (e) { next.dispose(); throw e; }
