@@ -2,14 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded, linesOf } from './bg-common.js?v=bg19';
-import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg19';
+import { seeded, linesOf } from './bg-common.js?v=bg20';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg20';
 // 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
 const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
-import { META } from './bg-anim-meta.js?v=bg19';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg19';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg19';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg19';
+import { META } from './bg-anim-meta.js?v=bg20';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg20';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg20';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg20';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -543,20 +543,21 @@ const LEGACY = {
   dinopark: dinoegg,   // 恐龍樂園和下面三支沒有自己的 2D 版，備援時借用相近的動畫
   santa: gacha, pirate: scratch, kingdom: magic
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg19';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg20';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
 export const READY_ANIMS = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
-export const animDur = (id, k) => Math.round((ANIMS[id] || ANIMS.slot).dur(k) * 1000);
+/* 三種演出的長度可能不一樣，v 一定要帶 */
+export const animDur = (id, k, v = 0) => Math.round((ANIMS[id] || ANIMS.slot).dur(k, v | 0) * 1000);
 export function pickAnim(list, rnd = Math.random, avoid) {
   let pool = (list && list.length ? list : READY_ANIMS).filter(id => ANIMS[id]?.ready);
   if (!pool.length) pool = READY_ANIMS;
   if (pool.length > 1 && avoid) pool = pool.filter(id => id !== avoid);
   return pool[Math.floor(rnd() * pool.length)];
 }
-/* 2D 備援：舊動畫照自己的節奏播，播完停在最後一格，直到 3D 時間表的結尾 */
-const draw2d = (A, c, t, nums, ctx) => { const L = A.legacy; L.draw(c, Math.min(t, L.dur(nums.length)), nums, ctx); };
+/* 2D 備援：舊動畫照自己的節奏播，播完停在最後一格，直到 3D 時間表的結尾；3D 的演出比較短時（例如忍者一刀全斬）整支加快，才來得及開完 */
+const draw2d = (A, c, t, nums, ctx) => { const L = A.legacy, k = nums.length, d = L.dur(k), D = A.dur(k, ctx.v | 0); L.draw(c, Math.min(d > D ? t * d / D : t, d), nums, ctx); };
 
 /* ---------- 3D 播放器載入 ---------- */
 const want2d = () => { try { return /[?&]anim2d=1/.test(location.search) || localStorage.getItem('cgcBingo.anim2d') === '1'; } catch { return false; } };
@@ -566,7 +567,7 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg19').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg20').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }
@@ -653,7 +654,7 @@ export class DrawShow {
     if (this.cur && this.cur.key === key) return;
     this.endInst();
     const A = ANIMS[id] || ANIMS.slot, k = nums.length;
-    const dur = A.dur(k);
+    const dur = A.dur(k, av | 0);
     const cues = A.cues(k, av | 0);
     const S = this.cur = { key, id: ANIMS[id] ? id : 'slot', A, nums, max: max || 99, startAt, now, dur, cues, ci: 0, onEnd, seed: key, summed: false, inst: false, wait: 0, music: false, song: song ?? songOf(key), opt: { v: av | 0, c: ac | 0, hf: hf | 0 } };
     this.el.classList.remove('hidden', 'out', 'sumon', 'capon', 'is3d', 'loading');
@@ -663,7 +664,7 @@ export class DrawShow {
     this.el.querySelector('.bg-show-msg i').textContent = mi;
     this.el.querySelector('.bg-show-msg b').textContent = mt;
     this.el.classList.remove('msg');
-    this.buildMini(board, A.times(k));
+    this.buildMini(board, A.times(k, av | 0));
     this.cap.querySelector('i').textContent = A.icon;
     this.cap.querySelector('b').textContent = A.name;
     this.cap.querySelector('small').textContent = `${A.vars?.[av | 0] || ''}｜本輪開出 ${k} 個號碼`;
@@ -738,7 +739,7 @@ export class DrawShow {
       c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch);
       c.setTransform(s, 0, 0, s, ox, oy);
       c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-      try { draw2d(S.A, c, tt, S.nums, { max: S.max, seed: S.seed }); } catch (e) { console.error(e); }
+      try { draw2d(S.A, c, tt, S.nums, { max: S.max, seed: S.seed, v: S.opt.v }); } catch (e) { console.error(e); }
       c.restore();
     }
     this.el.classList.toggle('pre', t < 0);
@@ -748,7 +749,7 @@ export class DrawShow {
     this.miniTick(t);
     this.el.classList.toggle('capon', t > 0.35 && t < 3.0);
     // 配樂：開始播（或中途加入）時排一次
-    if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length), t, S.song); }
+    if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length, S.opt.v), t, S.song); }
     // 音效：只播「剛經過」的提示點（中途加入時不會一次全部響）
     while (S.ci < S.cues.length && S.cues[S.ci][0] <= t) {
       const c = S.cues[S.ci];

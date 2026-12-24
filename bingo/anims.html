@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜檢視工具（開獎動畫、角色圖鑑）</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg19">
-<link rel="stylesheet" href="css/bg-gallery.css?v=bg19">
+<link rel="stylesheet" href="css/bg-show.css?v=bg20">
+<link rel="stylesheet" href="css/bg-gallery.css?v=bg20">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -86,9 +86,9 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg19';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg19';
-  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg19';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg20';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg20';
+  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg20';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
@@ -142,12 +142,11 @@
     const seq = ++sheetSeq, p3d = await show.ensure3d();
     if (p3d) await p3d.models;
     if (seq !== sheetSeq) return;
-    const k = K(), max = MAX(), nums = pickNums(k, max, true), A = ANIMS[cur], D = A.dur(k);
+    const k = K(), max = MAX(), nums = pickNums(k, max, true), A = ANIMS[cur], o = opts(true), D = A.dur(k, o.av);
     const at = Q.get('at');
     frames.style.gridTemplateColumns = at ? '1fr' : '';
     const times = at ? at.split(',').map(Number) : Array.from({ length: 8 }, (_, i) => (D * i) / 7);
     frames.innerHTML = '';
-    const o = opts(true);
     if (p3d) p3d.start(cur, nums, max, 'sheet', { v: o.av, c: o.ac, hf: o.hf });
     for (const t of times) {
       const f = document.createElement('figure'), cv = document.createElement('canvas'), sc = at ? 1 : 0.5;

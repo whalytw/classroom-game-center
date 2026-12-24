@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg19';
+import { THREE } from './bg-3d.js?v=bg20';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg19';
-import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg19';
-import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg19';
-import { makeWhale } from './bg-3d-a3.js?v=bg19';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg19';
+} from './bg-3d-kit.js?v=bg20';
+import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg20';
+import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg20';
+import { makeWhale } from './bg-3d-a3.js?v=bg20';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg20';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -27,7 +27,7 @@ const peak = (t, times, a, b) => Math.max(0, ...times.map(h => bell(seg(t, h + a
 /* ======================================================================
    16. 披薩師傅：窯烤披薩店 → 師傅把麵皮甩上天旋轉 → 落在木盤上變成寫著號碼的披薩 → 最後一片糊在師傅臉上
    ====================================================================== */
-function pizzaTex(n, hawaii) {
+export function pizzaTex(n, hawaii) {
   return canvasTex(512, 512, (g, w) => {
     const c = w / 2;
     g.fillStyle = '#d99a4a'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
@@ -73,8 +73,8 @@ function pizzeria(S, V, R) {
   mesh(cyl(0.13, 0.1, 0.2, 22), mat('#b8562e', { r: 0.8 }), 2.75, 1.1, 0.35, S); const lf = mat('#3fa035', { r: 0.6 }); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.03 + 0.1 * (i / 16); const m = mesh(sphere(0.055, 10, 8), lf, 2.75 + Math.cos(a) * r, 1.26 + 0.1 * (1 - i / 16) + 0.03 * (i % 3), 0.35 + Math.sin(a) * r, S); m.scale.set(1, 0.35, 0.65); m.rotation.set(0.5, a, 0.4); }
   const pin = group(S, 2.3, 1.05, 0.72); pin.rotation.y = 0.5; mesh(cyl(0.05, 0.05, 0.42, 18), mat('#d8a868', { r: 0.6 }), 0, 0, 0, pin).rotation.z = Math.PI / 2; for (const s of [-1, 1]) mesh(capsule(0.018, 0.1, 6, 10), mat('#8a5a30', { r: 0.6 }), s * 0.28, 0, 0, pin).rotation.z = Math.PI / 2;
 }
-function pizza(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'pizza'), last = times[k - 1], V = X.v;
+/* 布景：窯烤披薩店（三種演出共用）。回傳 { S, CY 檯面高, counterZ, ovenL 窯火光, tick(t, 窯火多旺) } */
+export function pizzaShop(V, R, dur) {
   const S = new THREE.Scene();
   S.background = new THREE.Color('#2a1a12'); S.fog = new THREE.Fog('#2a1a12', 9, 22);
   const tiles = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#f2ead8' : V === 1 ? '#2aa8a0' : '#b0302a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
@@ -110,6 +110,16 @@ function pizza(X) {
   mesh(rbox(6.4, 0.1, 1.1, 0.03), mat('#ffffff', { map: wood, r: 0.4, cc: 0.6 }), 0, CY - 0.05, counterZ, S);
   mesh(rbox(6.2, CY - 0.1, 1.0, 0.03), mat('#3a6a4a', { r: 0.5, cc: 0.5 }), 0, (CY - 0.1) / 2, counterZ, S);
   for (let i = 0; i < 6; i++) mesh(rbox(0.8, 0.12, 0.05, 0.02), mat('#f2ead8'), -2.6 + i * 1.04, CY * 0.55, counterZ + 0.51, S);
+  return {
+    S, CY, counterZ, ovenL, tick(t, k = 1) {
+      ovenL.intensity = 7 * k + 2 * Math.sin(t * 13) + 1.5 * Math.sin(t * 7.3);
+      flames.update(t);
+    }
+  };
+}
+function pizza(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'pizza'), last = times[k - 1], V = X.v;
+  const shop = pizzaShop(V, R, dur), { S, CY, counterZ } = shop;
   // 師傅
   const PD = V === 2, PA = makeActor(['chef', 'chefw', 'panda'][V], { height: [2.12, 2.06, 1.95][V] });
   const chef = PA ? (() => { const g = new THREE.Group(); g.add(PA.root); const torso = group(g, 0, 0.62, 0), head = group(torso, 0, 1.08, 0), arms = [group(torso), group(torso)]; return { g, torso, head, arms, A: PA }; })()
@@ -221,8 +231,7 @@ function pizza(X) {
       }
       const bu = ease.outBack(seg(t, fb + 0.3, fb + 0.6), 2.4);
       bravo.visible = t > fb + 0.3; bravo.position.set(0.78, 2.12, -0.15); bravo.scale.setScalar(Math.max(0.01, bu)); bravo.quaternion.copy(cam.quaternion);
-      ovenL.intensity = 7 + 2 * Math.sin(t * 13) + 1.5 * Math.sin(t * 7.3);
-      flames.update(t); flour.update(t); sp.update(t); steam.update(t);
+      shop.tick(t); flour.update(t); sp.update(t); steam.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: cf.zoom, bloom: 0.8, exposure: 1.0, vignette: 0.6, sat: 1.12, tint: [1.04, 1.0, 0.94] };
     }
@@ -431,10 +440,11 @@ function scoreStand(g, n) {
   const flip = group(arm, 0, 0.56, 0), q = label('？', { ...o, bg: ['#2a6ad0', '#17408a'], border: '#ffffff', fg: '#ffffff', size: 240, font: ZH_FONT }), card = label(String(n), { ...o, bg: ['#ffffff', '#e4f2ff'], border: '#ffb52a', fg: '#14306a', size: n > 99 ? 220 : 290 });
   q.position.z = 0.012; card.position.z = -0.012; card.rotation.y = Math.PI; card.visible = false; mesh(rbox(0.64, 0.5, 0.018, 0.008), mat('#dfe6f0', { r: 0.4 }), 0, 0, 0, flip); flip.add(q, card); shadowAll(arm); return { arm: flip, q, card };
 }
-function makeJudge(kind, n) {
+export function makeJudge(kind, n) {
   const jm = JUDGE_MODEL[kind], A = jm && makeActor(jm[0], { height: jm[1], pet: jm[2], tint: jm[0] === 'bunny' ? { 'Material.024': 'hide', 'Material.011': 'hide' } : undefined });
   if (A) {
     const g = new THREE.Group(); g.add(A.root);
+    if (n === null) return { g, head: group(g, 0, 0.8, 0), A };   // 不亮分的評審（熊貓砸水那場只負責被淋濕）
     const { arm, q, card } = scoreStand(g, n); return { g, head: group(g, 0, 0.8, 0), arm, q, card, A };
   }
   if (jm) kind = { duck: 'bear', penguin: 'frog' }[kind] || kind;
@@ -449,13 +459,13 @@ function makeJudge(kind, n) {
   if (kind === 'frog') for (const s of [-1, 1]) mesh(sphere(0.1, 14, 10), m1, s * 0.13, 0.2, 0.08, head);
   mesh(sphere(0.12, 14, 10), m2, 0, -0.07, 0.2, head).scale.set(1.2, 0.8, 0.8);
   eyes(head, { r: 0.05, gap: 0.1, y: kind === 'frog' ? 0.22 : 0.06, z: kind === 'frog' ? 0.15 : 0.22 });
+  if (n === null) { shadowAll(g); return { g, head }; }
   const { arm, q, card } = scoreStand(g, n);
   shadowAll(g);
   return { g, head, arm, q, card };
 }
-/* 演出變化：0 動物評審、1 夜間泳池（水底燈、看台螢光棒、聚光燈）、2 熊貓跳水（選手換成熊貓） */
-function dive(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'dive'), last = times[k - 1], V = X.v, NIGHT = V === 1;
+/* 布景：跳水池（三種演出共用）。NIGHT＝夜間；o.open＝露天（沒有屋頂與側牆）。回傳 { S, water 水面, U 水波時間, tick(t, 觀眾多起勁 0～1) } */
+export function poolStage(R, NIGHT, o = {}) {
   const S = new THREE.Scene();
   S.background = new THREE.Color(NIGHT ? '#02040c' : '#0c1a2a'); S.fog = new THREE.Fog(NIGHT ? '#02040c' : '#0c1a2a', 22, 50);
   lights(S, NIGHT ? { key: '#cfe0ff', keyI: 0.7, keyPos: [3, 14, 6], rim: '#5a9aff', rimI: 1.2, hemiSky: '#4a6aaa', hemiGround: '#0a1a2a', hemiI: 0.35, size: 12 }
@@ -480,11 +490,42 @@ function dive(X) {
   if (NIGHT) {
     for (let i = 0; i < 9; i++) for (const z of [-4.98, 2.98]) mesh(sphere(0.16, 12, 8), glow('#7ae8ff', 3), -8 + i * 2, -0.7, z, S, false);
     const pl = new THREE.PointLight('#3ad0ff', 10, 14, 1.2); pl.position.set(0, -0.6, -1); S.add(pl);
-    spot(S, '#fff4e0', 60, [-3, 9, 4], [-6.4, 3.6, -1], 0.22, { pen: 0.5, shadow: false, dist: 18 });
+    if (!o.open) spot(S, '#fff4e0', 60, [-3, 9, 4], [-6.4, 3.6, -1], 0.22, { pen: 0.5, shadow: false, dist: 18 });
     spot(S, '#ffffff', 40, [2, 8, 0], [2.0, 1.0, 4.4], 0.35, { pen: 0.6, shadow: false, dist: 14 });
   }
-  // 水道線
-  for (let i = 0; i < 3; i++) { const ln = new THREE.InstancedMesh(sphere(0.06, 8, 6), mat(i % 2 ? '#ff3a3a' : '#ffffff', { r: 0.3, cc: 1 }), 60), m4 = new THREE.Matrix4(); for (let j = 0; j < 60; j++) ln.setMatrixAt(j, m4.makeTranslation(-9 + j * 0.3, 0.02, -3.2 + i * 2)); S.add(ln); }
+  // 水道線（水位會下降的演出要跟著降，所以收進 lanes）
+  const lanes = [];
+  for (let i = 0; i < 3; i++) { const ln = new THREE.InstancedMesh(sphere(0.06, 8, 6), mat(i % 2 ? '#ff3a3a' : '#ffffff', { r: 0.3, cc: 1 }), 60), m4 = new THREE.Matrix4(); for (let j = 0; j < 60; j++) ln.setMatrixAt(j, m4.makeTranslation(-9 + j * 0.3, 0.02, -3.2 + i * 2)); S.add(ln); lanes.push(ln); }
+  // 場館：後牆（窗帶、旗幟）、屋頂桁架、成排燈具；評審後方的背板與盆栽
+  const beamM = metal(NIGHT ? '#3a4a6a' : '#8a9ab0', 0.4);
+  if (!o.open) {
+  const wallT = canvasTex(1024, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); if (NIGHT) { q.addColorStop(0, '#060c1c'); q.addColorStop(1, '#102444'); } else { q.addColorStop(0, '#2c5a86'); q.addColorStop(1, '#16344f'); } g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.08)'; g.fillRect(i * 64, 0, 60, h); } for (let i = 0; i < 8; i++) { const v = g.createLinearGradient(0, 40, 0, 190); if (NIGHT) { v.addColorStop(0, '#0a1a3c'); v.addColorStop(1, '#1c3a6c'); } else { v.addColorStop(0, '#bfe6ff'); v.addColorStop(1, '#eefaff'); } g.fillStyle = v; g.fillRect(i * 128 + 10, 40, 108, 150); g.fillStyle = 'rgba(20,40,60,.8)'; g.fillRect(i * 128 + 62, 40, 5, 150); g.fillRect(i * 128 + 10, 110, 108, 5); } });
+  wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(2, 1); const wallM = new THREE.MeshBasicMaterial({ map: wallT, color: new THREE.Color(NIGHT ? '#8a9ac8' : '#a8b8c8') }); mesh(new THREE.PlaneGeometry(52, 13), wallM, 0, 6.4, -15.2, S, false); for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(34, 13), wallM, s * 17.5, 6.4, 0, S, false); w.rotation.y = -s * Math.PI / 2; }
+  const truss = new THREE.InstancedMesh(rbox(35, 0.14, 0.14, 0.02), beamM, 8), bm4 = new THREE.Matrix4(), dg = new THREE.InstancedMesh(cyl(0.04, 0.04, 1.0, 6), beamM, 4 * 34), bq = new THREE.Quaternion(), be = new THREE.Euler(); for (let i = 0; i < 8; i++) truss.setMatrixAt(i, bm4.makeTranslation(0, 9.3 + (i % 2) * 0.8, -11 + Math.floor(i / 2) * 4.2)); for (let r = 0; r < 4; r++) for (let j = 0; j < 34; j++) dg.setMatrixAt(r * 34 + j, bm4.compose(V3(-16.5 + j, 9.7, -11 + r * 4.2), bq.setFromEuler(be.set(0, 0, j % 2 ? 0.75 : -0.75)), V3(1, 1.1, 1))); S.add(truss, dg);
+  for (let r = 0; r < 3; r++) for (let j = 0; j < 7; j++) { const x = -12 + j * 4, z = -10.5 + r * 4.2; mesh(rbox(1.3, 0.08, 0.34, 0.03), glow(NIGHT ? '#4a7ad8' : '#fff4dc', NIGHT ? 0.7 : 2.2), x, 9.15, z, S, false); }
+  }
+  const bannerT = canvasTex(1536, 420, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#0a2a6a'); q.addColorStop(0.5, '#1a7ad0'); q.addColorStop(1, '#0a2a6a'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let k2 = 0; k2 < 4; k2++) { g.fillStyle = 'rgba(' + ['120,220,255,.35', '60,170,240,.45', '20,110,200,.55', '10,60,140,.7'][k2] + ')'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.5 + k2 * 0.13) + 26 * Math.sin(x / 90 + k2 * 1.7)); g.lineTo(w, h); g.fill(); } g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 96px ' + ZH_FONT; for (let i = 0; i < 3; i++) g.fillText('跳水大賽', w * (i + 0.5) / 3, 110); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '900 34px ' + NUM_FONT; for (let i = 0; i < 3; i++) g.fillText('DIVING  CUP', w * (i + 0.5) / 3, 188); });
+  const bn = mesh(new THREE.PlaneGeometry(14, 3.8), new THREE.MeshBasicMaterial({ map: bannerT, color: new THREE.Color('#ffffff').multiplyScalar(NIGHT ? 0.5 : 0.72) }), 2, 2.05, 7.0, S, false); bn.rotation.y = Math.PI; mesh(rbox(14.2, 0.12, 0.16, 0.03), beamM, 2, 4.0, 7.0, S); for (let i = 0; i < 6; i++) mesh(cyl(0.05, 0.05, 4, 10), beamM, -5 + i * 2.8, 2, 7.1, S);
+  { const fm = leafMat(), fg = fernGeo(); for (const x of [-2.2, 6.2]) { mesh(cyl(0.3, 0.22, 0.5, 24), mat('#ffffff', { r: 0.4, cc: 0.6 }), x, 0.4, 5.6, S); const f = mesh(fg, fm, x, 0.62, 5.6, S); f.scale.setScalar(1.05); } }
+  // 看台
+  const crowdN = 230, crowd = makeCrowd(S, crowdN, R), cdat = [];
+  for (let r = 0; r < 5; r++) mesh(rbox(26, 0.5, 1.0, 0.05), mat(r % 2 ? '#3a4a6a' : '#4a5a7a', { r: 0.7 }), 0, 0.4 + r * 0.55, -9 - r * 1.0, S);
+  for (let i = 0; i < crowdN; i++) { const r = i % 5; cdat.push({ x: -12.2 + (Math.floor(i / 5) + 0.5 * (r % 2) + R.range(-0.15, 0.15)) * 0.53, y: 0.66 + r * 0.55, z: -9 - r * 1.0, ph: R() * TAU, yaw: R.range(-0.35, 0.35), s: R.range(0.9, 1.08) }); }
+  if (glowSticks) { for (let i = 0; i < 260; i++) { const c = cdat[i % crowdN]; glowSticks.add([c.x + 0.36, c.y + 0.86, c.z + 0.05], [0, 0, 0], -1, 99, R.range(0.08, 0.14), R.pick(['#ff4fd8', '#4affb0', '#ffe14a', '#4ab0ff']), 3); } glowSticks.done(); S.add(glowSticks.points); }
+  // 大螢幕、燈
+  const screen = label('DIVING  CUP', { w: 1024, h: 300, bg: '#0a1a3a', border: '#3ac0f0', bw: 14, fg: '#ffffff', glow: '#3ac0f0', width: 6, emit: 1.3, radius: 30 }); screen.position.set(0, 7.2, -13); if (!o.open) S.add(screen);
+  
+  return {
+    S, water, U, wm, lanes, tick(t, hype = 0) {
+      U.value = t; glowSticks?.update(t);
+      cdat.forEach((c, i) => crowd.set(i, c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.15 * hype, c.z, c.yaw, c.s)); crowd.done();
+    }
+  };
+}
+/* 演出變化：0 動物評審、1 夜間泳池（水底燈、看台螢光棒、聚光燈）、2 熊貓跳水（選手換成熊貓） */
+function dive(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'dive'), last = times[k - 1], V = X.v, NIGHT = V === 1;
+  const stage = poolStage(R, NIGHT), S = stage.S;
   // 跳板
   const BX = -8.4, board = group(S, BX, 0, -1);
   mesh(rbox(0.8, 3.0, 0.8, 0.05), mat('#d8d8e0', { r: 0.5 }), -1.2, 1.5, 0, board);
@@ -495,22 +536,6 @@ function dive(X) {
   for (const s of [-1, 1]) { for (const x of [-1.5, -0.9, -0.3]) mesh(cyl(0.026, 0.026, 0.95, 10), metal('#c8ccd4'), x, 3.5, s * 0.36, board); for (const y of [3.65, 3.97]) mesh(cyl(0.026, 0.026, 1.25, 10), metal('#c8ccd4'), -0.9, y, s * 0.36, board).rotation.z = Math.PI / 2; mesh(cyl(0.028, 0.028, 3.0, 10), metal('#c8ccd4'), -1.72, 1.5, s * 0.24, board); }
   for (let i = 0; i < 9; i++) mesh(cyl(0.022, 0.022, 0.48, 8), metal('#c8ccd4'), -1.72, 0.3 + i * 0.32, 0, board).rotation.x = Math.PI / 2;
   mesh(cyl(0.09, 0.09, 0.5, 20), metal('#9aa0ac'), -0.55, 2.98, 0, board).rotation.x = Math.PI / 2;
-  // 場館：後牆（窗帶、旗幟）、屋頂桁架、成排燈具；評審後方的背板與盆栽
-  const wallT = canvasTex(1024, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); if (NIGHT) { q.addColorStop(0, '#060c1c'); q.addColorStop(1, '#102444'); } else { q.addColorStop(0, '#2c5a86'); q.addColorStop(1, '#16344f'); } g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.08)'; g.fillRect(i * 64, 0, 60, h); } for (let i = 0; i < 8; i++) { const v = g.createLinearGradient(0, 40, 0, 190); if (NIGHT) { v.addColorStop(0, '#0a1a3c'); v.addColorStop(1, '#1c3a6c'); } else { v.addColorStop(0, '#bfe6ff'); v.addColorStop(1, '#eefaff'); } g.fillStyle = v; g.fillRect(i * 128 + 10, 40, 108, 150); g.fillStyle = 'rgba(20,40,60,.8)'; g.fillRect(i * 128 + 62, 40, 5, 150); g.fillRect(i * 128 + 10, 110, 108, 5); } });
-  wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(2, 1); const wallM = new THREE.MeshBasicMaterial({ map: wallT, color: new THREE.Color(NIGHT ? '#8a9ac8' : '#a8b8c8') }); mesh(new THREE.PlaneGeometry(52, 13), wallM, 0, 6.4, -15.2, S, false); for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(34, 13), wallM, s * 17.5, 6.4, 0, S, false); w.rotation.y = -s * Math.PI / 2; }
-  const beamM = metal(NIGHT ? '#3a4a6a' : '#8a9ab0', 0.4), truss = new THREE.InstancedMesh(rbox(35, 0.14, 0.14, 0.02), beamM, 8), bm4 = new THREE.Matrix4(), dg = new THREE.InstancedMesh(cyl(0.04, 0.04, 1.0, 6), beamM, 4 * 34), bq = new THREE.Quaternion(), be = new THREE.Euler(); for (let i = 0; i < 8; i++) truss.setMatrixAt(i, bm4.makeTranslation(0, 9.3 + (i % 2) * 0.8, -11 + Math.floor(i / 2) * 4.2)); for (let r = 0; r < 4; r++) for (let j = 0; j < 34; j++) dg.setMatrixAt(r * 34 + j, bm4.compose(V3(-16.5 + j, 9.7, -11 + r * 4.2), bq.setFromEuler(be.set(0, 0, j % 2 ? 0.75 : -0.75)), V3(1, 1.1, 1))); S.add(truss, dg);
-  for (let r = 0; r < 3; r++) for (let j = 0; j < 7; j++) { const x = -12 + j * 4, z = -10.5 + r * 4.2; mesh(rbox(1.3, 0.08, 0.34, 0.03), glow(NIGHT ? '#4a7ad8' : '#fff4dc', NIGHT ? 0.7 : 2.2), x, 9.15, z, S, false); }
-  const bannerT = canvasTex(1536, 420, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#0a2a6a'); q.addColorStop(0.5, '#1a7ad0'); q.addColorStop(1, '#0a2a6a'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let k2 = 0; k2 < 4; k2++) { g.fillStyle = 'rgba(' + ['120,220,255,.35', '60,170,240,.45', '20,110,200,.55', '10,60,140,.7'][k2] + ')'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.5 + k2 * 0.13) + 26 * Math.sin(x / 90 + k2 * 1.7)); g.lineTo(w, h); g.fill(); } g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 96px ' + ZH_FONT; for (let i = 0; i < 3; i++) g.fillText('跳水大賽', w * (i + 0.5) / 3, 110); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '900 34px ' + NUM_FONT; for (let i = 0; i < 3; i++) g.fillText('DIVING  CUP', w * (i + 0.5) / 3, 188); });
-  const bn = mesh(new THREE.PlaneGeometry(14, 3.8), new THREE.MeshBasicMaterial({ map: bannerT, color: new THREE.Color('#ffffff').multiplyScalar(NIGHT ? 0.5 : 0.72) }), 2, 2.05, 7.0, S, false); bn.rotation.y = Math.PI; mesh(rbox(14.2, 0.12, 0.16, 0.03), beamM, 2, 4.0, 7.0, S); for (let i = 0; i < 6; i++) mesh(cyl(0.05, 0.05, 4, 10), beamM, -5 + i * 2.8, 2, 7.1, S);
-  { const fm = leafMat(), fg = fernGeo(); for (const x of [-2.2, 6.2]) { mesh(cyl(0.3, 0.22, 0.5, 24), mat('#ffffff', { r: 0.4, cc: 0.6 }), x, 0.4, 5.6, S); const f = mesh(fg, fm, x, 0.62, 5.6, S); f.scale.setScalar(1.05); } }
-  // 看台
-  const crowdN = 230, crowd = makeCrowd(S, crowdN, R), cdat = [];
-  for (let r = 0; r < 5; r++) mesh(rbox(26, 0.5, 1.0, 0.05), mat(r % 2 ? '#3a4a6a' : '#4a5a7a', { r: 0.7 }), 0, 0.4 + r * 0.55, -9 - r * 1.0, S);
-  for (let i = 0; i < crowdN; i++) { const r = i % 5; cdat.push({ x: -12.2 + (Math.floor(i / 5) + 0.5 * (r % 2) + R.range(-0.15, 0.15)) * 0.53, y: 0.66 + r * 0.55, z: -9 - r * 1.0, ph: R() * TAU, yaw: R.range(-0.35, 0.35), s: R.range(0.9, 1.08) }); }
-  if (glowSticks) { for (let i = 0; i < 260; i++) { const c = cdat[i % crowdN]; glowSticks.add([c.x + 0.36, c.y + 0.86, c.z + 0.05], [0, 0, 0], -1, 99, R.range(0.08, 0.14), R.pick(['#ff4fd8', '#4affb0', '#ffe14a', '#4ab0ff']), 3); } glowSticks.done(); S.add(glowSticks.points); }
-  // 大螢幕、燈
-  const screen = label('DIVING  CUP', { w: 1024, h: 300, bg: '#0a1a3a', border: '#3ac0f0', bw: 14, fg: '#ffffff', glow: '#3ac0f0', width: 6, emit: 1.3, radius: 30 }); screen.position.set(0, 7.2, -13); S.add(screen);
-  
   // 評審席
   const kinds = ['cat', 'panda', 'duck', 'bunny', 'penguin'];
   const judges = nums.map((n, i) => { const j = makeJudge(kinds[i % 5], n); const x = 2.0 - (i - (k - 1) / 2) * 1.0; j.g.position.set(x, 0.62, 4.4); j.g.rotation.y = Math.PI; S.add(j.g); return { ...j, x, T0: times[i] }; });
@@ -572,7 +597,7 @@ function dive(X) {
     scene: S, camera: cam,
     update(t, H) {
       rig(cam, t, { shake: H.shake + 0.2 * bell(seg(t, bellyT, bellyT + 0.4)), hand: 0.03 });
-      U.value = t;
+      stage.tick(t, Math.max(peak(t, times, 0, 1.2), t > last ? 1 : 0));
       // 選手：找目前這一跳
       D.g.visible = true;
       let j = jumps.find(q => t < (q.belly ? bellyT + 0.6 : q.T0 - 0.35)) || jumps[jumps.length - 1];
@@ -624,11 +649,9 @@ function dive(X) {
         // 模型動作：亮分後點頭，腹部著水時一起搖頭
         if (jd.A) { if (t > bellyT) jd.A.pose(clipOf(jd.A, 'No', 'Duck'), t - bellyT); else if (t > jd.T0) jd.A.pose('Yes', t - jd.T0); else jd.A.pose('Idle', t + jd.x); }
       });
-      const hype = Math.max(peak(t, times, 0, 1.2), t > last ? 1 : 0);
-      cdat.forEach((c, i) => crowd.set(i, c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.15 * hype, c.z, c.yaw, c.s)); crowd.done();
       const ou = ease.outBack(seg(t, bellyT + 0.05, bellyT + 0.35), 2.6);
       ouch.visible = t > bellyT + 0.05; ouch.position.set(tipX + 2.6, 1.9, -0.6); ouch.scale.setScalar(Math.max(0.01, ou)); ouch.quaternion.copy(cam.quaternion);
-      splash.update(t); foam.update(t); conf.update(t); glowSticks?.update(t);
+      splash.update(t); foam.update(t); conf.update(t);
       const cf = cutFx(t, cuts);
       return { flash: cf.flash, zoom: cf.zoom, bloom: NIGHT ? 1.2 : 0.8, exposure: NIGHT ? 1.1 : 1.0, vignette: NIGHT ? 0.7 : 0.55, sat: 1.1 };
     }
@@ -826,8 +849,9 @@ function octopus(X) {
    ====================================================================== */
 /* 演出變化：0 黃昏竹林、1 雪夜竹林（月光、雪地、飄雪）、2 櫻花庭院（春日、櫻花樹、粉紅花瓣） */
 const slotX0 = k => (k - 1) / 2 * Math.min(1.7, 7 / k);
-function sword(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'sword'), last = times[k - 1], V = X.v;
+/* 布景：竹林庭院（三種演出共用）。V＝0 黃昏、1 雪夜、2 櫻花；o.lx＝石燈籠離中線多遠。回傳 { S, tick(t) } */
+export function bambooStage(X, R, o = {}) {
+  const { k, dur } = X, V = X.v;
   const S = new THREE.Scene();
   const SKY = [{ top: '#2a1a4a', mid: '#d86a4a', bot: '#ffcf7a', sun: [0.2, 0.06, -1], sunCol: '#ffb060' }, { top: '#01030c', mid: '#0a1838', bot: '#2a3a66', sun: [0.2, 0.3, -1], sunCol: '#000000' }, { top: '#5a9ae0', mid: '#ffd6e4', bot: '#fff2f6', sun: [0.3, 0.25, -1], sunCol: '#fff0d8' }][V];
   sky(S, SKY);
@@ -850,7 +874,7 @@ function sword(X) {
       shadowAll(tr);
     }
   }
-  { const lx = Math.max(3.2, slotX0(k) + 1.35); for (const x of [-lx, lx]) { const l = group(S, x, 0, -2.2), st = mat('#9a9a92', { r: 0.9 }); mesh(rbox(0.5, 0.15, 0.5, 0.03), st, 0, 0.08, 0, l); mesh(cyl(0.09, 0.09, 0.7, 8), st, 0, 0.5, 0, l); mesh(rbox(0.42, 0.34, 0.42, 0.03), st, 0, 1.0, 0, l); mesh(rbox(0.3, 0.2, 0.44, 0.01), glow('#ffd88a', 1.6), 0, 1.0, 0, l, false); mesh(new THREE.ConeGeometry(0.45, 0.3, 4), st, 0, 1.32, 0, l).rotation.y = Math.PI / 4; mesh(sphere(0.07, 14, 10), st, 0, 1.5, 0, l); if (V === 1) { const c = mesh(new THREE.ConeGeometry(0.44, 0.16, 4), mat('#c8d4ea', { r: 0.9 }), 0, 1.42, 0, l); c.rotation.y = Math.PI / 4; } const pt = new THREE.PointLight('#ffb45a', V === 2 ? 1.5 : 5, 5, 1.5); pt.position.set(0, 1.0, 0.4); l.add(pt); }
+  { const lx = o.lx ?? Math.max(3.2, slotX0(k) + 1.35); for (const x of [-lx, lx]) { const l = group(S, x, 0, -2.2), st = mat('#9a9a92', { r: 0.9 }); mesh(rbox(0.5, 0.15, 0.5, 0.03), st, 0, 0.08, 0, l); mesh(cyl(0.09, 0.09, 0.7, 8), st, 0, 0.5, 0, l); mesh(rbox(0.42, 0.34, 0.42, 0.03), st, 0, 1.0, 0, l); mesh(rbox(0.3, 0.2, 0.44, 0.01), glow('#ffd88a', 1.6), 0, 1.0, 0, l, false); mesh(new THREE.ConeGeometry(0.45, 0.3, 4), st, 0, 1.32, 0, l).rotation.y = Math.PI / 4; mesh(sphere(0.07, 14, 10), st, 0, 1.5, 0, l); if (V === 1) { const c = mesh(new THREE.ConeGeometry(0.44, 0.16, 4), mat('#c8d4ea', { r: 0.9 }), 0, 1.42, 0, l); c.rotation.y = Math.PI / 4; } const pt = new THREE.PointLight('#ffb45a', V === 2 ? 1.5 : 5, 5, 1.5); pt.position.set(0, 1.0, 0.4); l.add(pt); }
     // 鳥居、石板路、石頭
     if (V < 2) { const red = mat(V ? '#a8321c' : '#c03a1a', { r: 0.55, cc: 0.4 }), blk = mat('#1c1a1e', { r: 0.6 }), T = group(S, 0, 0, -6.4); for (const s of [-1, 1]) { const p = mesh(cyl(0.17, 0.2, 4.6, 24), red, s * 2.1, 2.3, 0, T); p.rotation.z = s * 0.03; mesh(cyl(0.25, 0.27, 0.35, 24), blk, s * 2.17, 0.17, 0, T); } mesh(rbox(5.3, 0.24, 0.26, 0.03), red, 0, 3.75, 0, T); mesh(rbox(0.34, 0.5, 0.16, 0.03), blk, 0, 4.12, 0.06, T); const bar = (w, h, d, y, m, up) => { const g = new THREE.BoxGeometry(w, h, d, 24, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + up * (p.getX(i) / (w / 2)) ** 4); g.computeVertexNormals(); mesh(g, m, 0, y, 0, T); }; bar(6.3, 0.24, 0.34, 4.45, red, 0.2); bar(6.6, 0.16, 0.46, 4.64, V ? mat('#c8d4ea', { r: 0.9 }) : blk, 0.22); shadowAll(T); }
     const slab = mat(V === 1 ? '#7a88a6' : '#8a867a', { r: 0.95 }); for (let i = 0; i < 9; i++) { const m = mesh(rbox(R.range(0.8, 1.15), 0.08, 0.5, 0.05), slab, R.range(-0.1, 0.1), 0.0, 4.6 - i * 1.15, S); m.rotation.y = R.range(-0.1, 0.1); } for (const [x, z, s] of [[-2.4, -3.2, 0.5], [2.9, -3.6, 0.6], [-5.4, -1.2, 0.55], [5.6, -0.6, 0.45], [6.2, -1.2, 0.7]]) { const m = mesh(new THREE.DodecahedronGeometry(s, 1), slab, x, s * 0.22, z, S); m.scale.y = 0.62; m.rotation.y = x; }
@@ -868,6 +892,18 @@ function sword(X) {
   const mist = new Particles(160, { shape: 'smoke', add: false, drag: 0, grow: 0.5, opacity: V === 2 ? 0.14 : 0.22, fadeIn: 0.2, fadeOut: 0.7 });
   for (let i = 0; i < 160; i++) mist.add([R.range(-12, 12), R.range(0.1, 0.8), R.range(-12, 2)], [R.range(0.05, 0.2), 0, 0], -8 + R() * (dur + 8), R.range(8, 12), R.range(1.5, 3), ['#ffd8c0', '#b8c8e8', '#fff0f4'][V], 1);
   leafPts.done(); mist.done(); S.add(leafPts.points, mist.points);
+  const m5 = new THREE.Matrix4(), NM = NY.map(y => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y, 0));
+  return {
+    S, tick(t) {
+      bdat.forEach((b, i) => { const sw = 0.025 * Math.sin(t * 0.8 + b.ph) + b.lean; bamboo.setMatrixAt(i, m4.compose(V3(b.x, 6 * b.s, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(sw * 0.5, 0, sw)), V3(b.s, b.s, b.s))); for (let j = 0; j < 5; j++) node.setMatrixAt(i * 5 + j, m5.copy(m4).multiply(NM[j])); });
+      bamboo.instanceMatrix.needsUpdate = true; node.instanceMatrix.needsUpdate = true;
+      leafPts.update(t); mist.update(t);
+    }
+  };
+}
+function sword(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'sword'), last = times[k - 1], V = X.v;
+  const stage = bambooStage(X, R), S = stage.S;
   // 木樁＋卷軸
   const slotX = i => (i - (k - 1) / 2) * Math.min(1.7, 7 / k);
   const postM = mat('#5a3a22', { r: 0.8 }), SLOPE = -0.8, strawT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c8a45c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = Math.random() * w; g.strokeStyle = Math.random() < 0.5 ? 'rgba(90,60,20,.35)' : 'rgba(255,236,170,.4)'; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + Math.random() * 8 - 4, h); g.stroke(); } for (const y of [60, 180]) { g.fillStyle = '#6a4420'; g.fillRect(0, y, w, 13); g.fillStyle = 'rgba(255,230,170,.5)'; for (let x = 0; x < w; x += 12) g.fillRect(x, y + 2, 5, 9); } });
@@ -924,7 +960,6 @@ function sword(X) {
   const hatT = last + 1.05;
   sparks.burst({ t: hatT, n: 120, at: HR ? [0.72, 1.75, 2.35] : [0, 2.3, 0], r: 0.3, speed: [1.5, 4], life: [0.3, 0.6], size: [0.03, 0.06], colors: ['#ffffff', '#bfe8ff'], k: 3, R });
   sparks.done(); chips.done(); S.add(sparks.points, chips.points);
-  const m5 = new THREE.Matrix4(), NM = NY.map(y => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y, 0));
   const pose = (t) => { // 位置：每次瞬步到木樁前
     let x = -4.5, z = 0.4;
     posts.forEach((p, i) => { const a = p.T0 - 1.0, b = p.T0 - 0.5; if (t > a) { const u = ease.inOut(seg(t, a, b)); x = lerp(i ? posts[i - 1].x - 1.05 : -4.5, p.x - 1.05, u); } });
@@ -953,8 +988,7 @@ function sword(X) {
     scene: S, camera: cam,
     update(t, H) {
       rig(cam, t, { shake: H.shake, hand: 0.03 });
-      bdat.forEach((b, i) => { const sw = 0.025 * Math.sin(t * 0.8 + b.ph) + b.lean; bamboo.setMatrixAt(i, m4.compose(V3(b.x, 6 * b.s, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(sw * 0.5, 0, sw)), V3(b.s, b.s, b.s))); for (let j = 0; j < 5; j++) node.setMatrixAt(i * 5 + j, m5.copy(m4).multiply(NM[j])); });
-      bamboo.instanceMatrix.needsUpdate = true; node.instanceMatrix.needsUpdate = true;
+      stage.tick(t);
       const [x, z] = pose(t), dash = Math.max(0, ...posts.map(p => bell(seg(t, p.T0 - 1.0, p.T0 - 0.5))));
       P.g.position.set(x, 0, z); P.g.rotation.y = t > last + 0.5 ? lerp(Math.PI / 2, 0, smooth(seg(t, last + 0.5, last + 0.8))) : Math.PI / 2;
       P.torso.rotation.x = 0.35 * dash;
@@ -989,7 +1023,7 @@ function sword(X) {
       const hc = seg(t, hatT + 0.04, hatT + 0.62);
       halves.forEach((h, j) => { const s = j ? 1 : -1; h.position.set(s * (0.06 * Math.min(1, hc * 6) + 0.42 * hc), (HR ? -1.62 : -1.6) * hc * hc, s * 0.12 * hc); h.rotation.set(0.25 * hc, s * 0.5 * hc, s * 0.42 * Math.sin(hc * Math.PI) + s * 0.1 * hc); });
       P.ey.forEach(e => { e.e.scale.y = t > hatT + 0.3 && t < hatT + 0.45 ? 0.15 : 1; e.e.scale.x = e.e.scale.z = 1 + 0.25 * smooth(seg(t, hatT + 0.5, hatT + 0.8)); });
-      sparks.update(t); chips.update(t); leafPts.update(t); mist.update(t);
+      sparks.update(t); chips.update(t);
       const cf = cutFx(t, cuts);
       const flashCut = 0.14 * peak(t, times, -0.24, -0.08);
       return { flash: cf.flash + flashCut, zoom: Math.max(cf.zoom, 0.12 * dash), bloom: V === 1 ? 1.1 : 0.9, exposure: V === 1 ? 1.1 : 1.0, vignette: 0.7, sat: 1.12, tint: [[1.06, 0.98, 0.92], [0.94, 0.98, 1.08], [1.04, 0.98, 1.0]][V], ca: 0.008 * dash };

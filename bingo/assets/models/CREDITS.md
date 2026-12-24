@@ -15,7 +15,7 @@
 | alien.glb | Alien（Ultimate Monsters） | https://poly.pizza/m/sUTLXji0aL | 恐龍蛋孵化、魔術帽（外星飛碟 2026-12-23 起改用下方的灰色外星人，這個檔案當備用） |
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、跳水評審 |
 | whale.glb | Whale | https://poly.pizza/m/JGFwp6xWgk | 鯨魚噴水（2026-12-22 起改用下方的 bluewhale.glb；檔案保留備用，不再載入） |
-| panda.glb | Panda | https://poly.pizza/m/q1uJ28Hs8T | 跳水評審 |
+| panda.glb | Panda | https://poly.pizza/m/q1uJ28Hs8T | 跳水選手（評審、「熊貓砸水」）、披薩師傅「熊貓旋風踢」、恐龍蛋孵化、魔術帽、抓娃娃機 |
 | fish.glb | Fish（Ultimate Monsters） | https://poly.pizza/m/7V4gaDMQV8 | 章魚舉牌（小魚群）（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/
@@ -57,7 +57,9 @@
 |---|---|---|---|---|
 | blackbull.glb | 黑公牛（20 根骨頭、6 組動作） | 3,943 | https://grab3d.com/models/animals/bull/ | 鬥牛場 |
 | holstein.glb | 荷蘭乳牛（20 根骨頭、5 組動作） | 3,946 | https://grab3d.com/models/animals/cow/ | 外星飛碟、恐龍蛋孵化、魔術帽 |
-| kitty.glb | 卡通橘貓（12 根骨頭、7 組動作） | 3,853 | https://grab3d.com/models/animals/cartoon-cat/ | 貓咪推杯子 |
+| kitty.glb | 卡通橘貓（12 根骨頭、7 組動作） | 3,853 | https://grab3d.com/models/animals/cartoon-cat/ | 原「貓咪推杯子」（2026-12-24 起改用下方的 tabbycat.glb；檔案保留備用，不再載入） |
+| tabbycat.glb | 虎斑貓（22 根骨頭、7 組動作；和 tabby.glb 是同一隻貓，另外綁骨架） | 3,943 | https://grab3d.com/models/animals/cat/ | 廚房搗蛋鬼「虎斑貓推杯子」 |
+| goat.glb | 山羊（20 根骨頭、8 組動作） | 4,245 | https://grab3d.com/models/animals/goat/ | 廚房搗蛋鬼「山羊衝撞」 |
 | puppy.glb | 幼犬 | 3,935 | https://grab3d.com/models/animals/puppy/ | 恐龍蛋孵化、魔術帽 |
 | kitten.glb | 幼貓 | 3,930 | https://grab3d.com/models/animals/kitten/ | 恐龍蛋孵化、魔術帽 |
 | hamster.glb | 黃金鼠 | 3,986 | https://grab3d.com/models/animals/golden-hamster/ | 恐龍蛋孵化、魔術帽 |
@@ -77,7 +79,7 @@
 
 | 檔案 | 模型 | 來源頁面 | 用在哪支動畫 |
 |---|---|---|---|
-| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍衝刺」、恐龍蛋孵化（媽媽、暴龍寶寶）、貓咪推杯子、恐龍樂園 |
+| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍追逐」、恐龍蛋孵化（媽媽、暴龍寶寶）、廚房搗蛋鬼「小暴龍扯桌巾」、恐龍樂園 |
 | spino.glb | Spinosaurus | https://grab3d.com/models/creatures/spinosaurus/ | 恐龍樂園、恐龍蛋孵化（寶寶） |
 | stego.glb | Stegosaurus | https://grab3d.com/models/creatures/stegosaurus/ | 恐龍樂園、恐龍蛋孵化（背景、寶寶） |
 | trice.glb | Triceratops | https://grab3d.com/models/creatures/triceratops/ | 恐龍樂園、恐龍蛋孵化（寶寶）、母雞下蛋（小恐龍） |
@@ -97,14 +99,14 @@
 | 檔案 | 模型 | 三角面 | 來源頁面 | 用在哪支動畫 |
 |---|---|---|---|---|
 | chef.glb | 廚師（25 根骨頭、6 組動作） | 9,497 | https://grab3d.com/models/characters/chef/ | 披薩師傅 |
-| chefw.glb | 女廚師（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/chef-woman/ | 披薩師傅 |
-| samurai.glb | 紅甲武士（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/samurai/ | 武俠劍客 |
-| ninja.glb | 忍者（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/ninja/ | 武俠劍客 |
-| kunoichi.glb | 女忍者（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/kunoichi/ | 武俠劍客 |
+| chefw.glb | 女廚師（25 根骨頭、8 組動作） | 9,498 | https://grab3d.com/models/characters/chef-woman/ | 披薩師傅 |
+| samurai.glb | 紅甲武士（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/samurai/ | 武俠劍客 |
+| ninja.glb | 忍者（25 根骨頭、13 組動作） | 9,496 | https://grab3d.com/models/characters/ninja/ | 武俠劍客 |
+| kunoichi.glb | 女忍者（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/kunoichi/ | 武俠劍客 |
 | swimm.glb | 跳水選手（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/man-base-character/ | 跳水選手 |
-| swimw.glb | 跳水選手（女）（25 根骨頭、7 組動作） | 9,497 | https://grab3d.com/models/characters/woman-base-character/ | 跳水選手 |
+| swimw.glb | 跳水選手（女）（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/woman-base-character/ | 跳水選手 |
 | greyalien.glb | 灰色外星人（25 根骨頭、5 組動作） | 9,498 | https://grab3d.com/models/characters/alien-grey/ | 外星飛碟 |
-| farmer.glb | 農夫（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/farmer/ | 外星飛碟 |
+| farmer.glb | 農夫（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/farmer/ | 外星飛碟、鬥牛場「牛仔套牛」 |
 | farmerw.glb | 農婦（25 根骨頭、6 組動作） | 9,499 | https://grab3d.com/models/characters/farmer-woman/ | 母雞下蛋 |
 | astronaut.glb | 太空人（25 根骨頭、4 組動作） | 9,498 | https://grab3d.com/models/characters/astronaut-in-spacesuit/ | 火箭升空 |
 | explorer.glb | 叢林探險家（25 根骨頭、6 組動作） | 9,499 | https://grab3d.com/models/characters/jungle-explorer/ | 恐龍樂園 |
@@ -159,7 +161,7 @@
 | plants.glb（PinkCoral） | 粉紅樹枝珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-branch-pink/ | 章魚舉牌 |
 | plants.glb（FanCoral） | 紫色海扇 | 1,942 | https://grab3d.com/models/nature/coral-fan-purple/ | 章魚舉牌 |
 | plants.glb（TableCoral） | 橘色桌形珊瑚 | 1,905 | https://grab3d.com/models/nature/coral-table-orange/ | 章魚舉牌 |
-| plants.glb（Monstera） | 龜背芋盆栽 | 1,999 | https://grab3d.com/models/nature/monstera-plant/ | 貓咪推杯子 |
+| plants.glb（Monstera） | 龜背芋盆栽 | 1,999 | https://grab3d.com/models/nature/monstera-plant/ | 廚房搗蛋鬼 |
 | plants.glb（AppleTree） | 蘋果樹 | 1,999 | https://grab3d.com/models/nature/apple-tree/ | 母雞下蛋 |
 | plants.glb（Sunflower） | 向日葵 | 1,976 | https://grab3d.com/models/nature/sunflower/ | 母雞下蛋 |
 | plants.glb（Pumpkins） | 南瓜田 | 1,914 | https://grab3d.com/models/nature/pumpkin-patch/ | 母雞下蛋 |

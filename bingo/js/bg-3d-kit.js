@@ -2,7 +2,7 @@
    全部用程式產生（不載入模型檔）：材質、圓角方塊、號碼球、文字牌、GPU 粒子（火花／煙／光點）、彩帶、碎片、
    天空、星星、燈光、運鏡軌道、HUD（畫面下方的「本輪號碼」托盤）、開獎亮相特效。
    所有動態都是時間 t 的函式（粒子在頂點著色器裡算），所以每台裝置同一秒的畫面都一樣。 */
-import { THREE } from './bg-3d.js?v=bg19';
+import { THREE } from './bg-3d.js?v=bg20';
 
 /* ---------- 數學 ---------- */
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -490,7 +490,9 @@ export function shockRing(color = '#fff2c0', k = 3) {
 export const CAM = { style: 0 };
 /* keys：[{ t, p:[x,y,z], l:[x,y,z], fov, roll, cut, e }]；e＝這一段的緩動（預設 inOut）；cut＝到這個鍵時直接切鏡頭 */
 export function track(keys) {
-  const P = new THREE.Vector3(), L = new THREE.Vector3(), style = CAM.style | 0;
+  const P = new THREE.Vector3(), L = new THREE.Vector3(), style = CAM.style | 0, soft = keys.soft ?? 1;   // soft：這支動畫的公轉幅度（空間窄、人物會貼近鏡頭時調小）
+  // 每個鍵屬於第幾個鏡頭（以真正的切鏡點分段），以及那個鏡頭的起點、終點；同一個鏡頭有好幾個鍵時方向不會中途改變
+  const S = []; { let n = 0, s = 0; keys.forEach((q, i) => { if (i && q.cut) { n++; s = i; } S.push({ n, s, e: i }); }); for (let i = keys.length - 2; i >= 0; i--) if (S[i].n === S[i + 1].n) S[i].e = S[i + 1].e; }
   return (cam, t, o = {}) => {
     let i = 0;
     while (i < keys.length - 1 && t >= keys[i + 1].t) i++;
@@ -502,11 +504,11 @@ export function track(keys) {
     L.set(lerp(a.l[0], B.l[0], k), lerp(a.l[1], B.l[1], k), lerp(a.l[2], B.l[2], k));
     let sRoll = 0, sFov = 1;
     if (style) {
-      // 這個鏡頭（成對的鍵：起點、終點）裡的進度 u，鏡頭序號決定公轉方向
-      const si = i >> 1, k0 = keys[si * 2] || a, k1 = keys[si * 2 + 1] || k0, u = k1 === k0 ? 0 : seg(t, k0.t, k1.t), dir = si % 2 ? -1 : 1;
+      // 這個鏡頭（起點、終點）裡的進度 u，鏡頭序號決定公轉方向
+      const si = S[i].n, k0 = keys[S[i].s], k1 = keys[S[i].e], u = k1 === k0 ? 0 : seg(t, k0.t, k1.t), dir = si % 2 ? -1 : 1;
       let th, dist, dy;
-      if (style === 1) { th = dir * (0.14 + 0.26 * ease.inOut(u)); dist = 1; dy = 0.8; sFov = 0.94; }
-      else { th = dir * 0.1; dist = lerp(1.1, 0.88, ease.out(u)); dy = 1; sRoll = dir * 0.05; }
+      if (style === 1) { th = dir * soft * (0.14 + 0.26 * ease.inOut(u)); dist = 1; dy = 0.8; sFov = 0.94; }
+      else { th = dir * soft * 0.1; dist = lerp(1.1, 0.88, ease.out(u)); dy = 1; sRoll = dir * 0.05; }
       const dx = P.x - L.x, dz = P.z - L.z, c = Math.cos(th), sn = Math.sin(th);
       P.set(L.x + (dx * c - dz * sn) * dist, L.y + (P.y - L.y) * dy * dist, L.z + (dx * sn + dz * c) * dist);
     }

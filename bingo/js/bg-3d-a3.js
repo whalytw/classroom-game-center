@@ -1,13 +1,13 @@
-/* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、貓咪推杯子 */
-import { THREE } from './bg-3d.js?v=bg19';
+/* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、廚房搗蛋鬼（舊版「貓咪推杯子」） */
+import { THREE } from './bg-3d.js?v=bg20';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT, clouds as puffs, yawTo
-} from './bg-3d-kit.js?v=bg19';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg19';
-import { hold } from './bg-3d-cast.js?v=bg19';
-import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg19';
+} from './bg-3d-kit.js?v=bg20';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg20';
+import { hold } from './bg-3d-cast.js?v=bg20';
+import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg20';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -805,7 +805,7 @@ function claw(X) {
 }
 
 /* ======================================================================
-   15. 貓咪推杯子：廚房流理台 → 橘貓一個個把杯子推下桌（慢動作）→ 碎裂、號碼球彈出 → 回頭喵一聲
+   15. 貓咪推杯子（舊版備用；新版「廚房搗蛋鬼」在 bg-3d-b2.js）：廚房流理台 → 橘貓一個個把杯子推下桌（慢動作）→ 碎裂、號碼球彈出 → 回頭喵一聲
    ====================================================================== */
 const PUSHER = { kitty: 1.2, panda: 0.95, grex: 0.95 };
 function makeCat(kind = 'kitty') {
@@ -834,9 +834,8 @@ function makeCat(kind = 'kitty') {
   shadowAll(g);
   return { g, head, legs, segs, paw: legs[0] };
 }
-/* 演出變化：0 橘貓、1 熊貓（推杯用出拳）、2 小暴龍（用頭撞）；最後的叫聲也跟著換 */
-function cat(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1], V = X.v, who = ['kitty', 'panda', 'grex'][V], REACH = [0.55, 0.55, 1.02][V], LIFT = [0.05, 0.05, 0][V];
+/* 布景：廚房（三種演出共用）。檯面 y＝CY、前緣 z＝CZ */
+export function kitchenStage() {
   const S = new THREE.Scene();
   S.background = new THREE.Color('#f4e6d4');
   const floorTex = canvasTex(512, 512, (g, w) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#e8e0d4' : '#3a3e4a'; g.fillRect(i * w / 8, j * w / 8, w / 8, w / 8); } });
@@ -872,19 +871,30 @@ function cat(X) {
     for (let i = 0; i < 4; i++) { const j = group(sh, -0.1 + i * 0.3, 0.025, 0); mesh(cyl(0.085, 0.085, 0.2, 24), mat(['#c8803a', '#e8d8b0', '#7a3a1a', '#d84a3a'][i], { r: 0.7 }), 0, 0.105, 0, j); const gl = mesh(cyl(0.095, 0.095, 0.24, 24), mat('#ffffff', { r: 0.04, cc: 1, t: 0.22 }), 0, 0.12, 0, j, false); gl.material.depthWrite = false; mesh(cyl(0.1, 0.1, 0.05, 24), wd, 0, 0.262, 0, j); } }
   { const cm = group(S, 2.9, CY, -0.38), rd = mat('#c8202e', { r: 0.22, cc: 1 }), ch = metal('#d8dde6', 0.18); mesh(rbox(0.5, 0.1, 0.5, 0.03), ch, 0, 0.05, 0, cm); mesh(rbox(0.48, 0.62, 0.22, 0.05), rd, 0, 0.36, -0.14, cm); mesh(rbox(0.5, 0.2, 0.48, 0.05), rd, 0, 0.62, 0, cm); mesh(cyl(0.05, 0.06, 0.08, 20), ch, 0, 0.49, 0.08, cm); mesh(cyl(0.025, 0.02, 0.2, 10), mat('#1a1a1e'), 0.0, 0.5, 0.2, cm).rotation.x = Math.PI / 2; mesh(cyl(0.045, 0.045, 0.02, 20), mat('#ffffff', { r: 0.3 }), 0.12, 0.64, 0.245, cm).rotation.x = Math.PI / 2; mesh(sphere(0.018, 10, 8), glow('#4aff8a', 2), -0.14, 0.64, 0.245, cm, false); }
   { const fb = group(S, 1.95, CY, -0.42); mesh(lathe([[0.001, 0], [0.09, 0], [0.11, 0.02], [0.2, 0.11], [0.21, 0.13], [0.19, 0.12], [0.1, 0.035], [0.001, 0.03]], 40), mat('#4a90c0', { r: 0.2, cc: 1, side: THREE.DoubleSide }), 0, 0, 0, fb); [['#ff4a3a', -0.08, 0.13, 0.03], ['#ffa02a', 0.06, 0.13, 0.05], ['#8ad04a', 0.0, 0.13, -0.08], ['#ffa02a', -0.01, 0.22, 0]].forEach(([c, x, y, z]) => mesh(sphere(0.075, 20, 14), mat(c, { r: 0.35, cc: 0.6 }), x, y, z, fb)); }
+  return { S, CY, CZ };
+}
+/* 馬克杯（問號圖案、裝著咖啡），底在 y=0、高 0.35；c＝顏色 */
+export function makeMug(c) {
+  const mtex = canvasTex(512, 256, (cv, w, h) => { cv.fillStyle = c; cv.fillRect(0, 0, w, h); cv.fillStyle = '#ffffff'; cv.beginPath(); cv.arc(w * 0.75, h / 2, 80, 0, 7); cv.fill(); cv.fillStyle = '#222'; cv.font = `900 96px ${NUM_FONT}`; cv.textAlign = 'center'; cv.textBaseline = 'middle'; cv.fillText('?', w * 0.75, h / 2 + 6); });
+  const body = new THREE.Group();
+  mesh(cyl(0.16, 0.148, 0.3, 48, true), mat('#ffffff', { map: mtex, r: 0.18, cc: 1 }), 0, 0.185, 0, body);
+  const gz = mat(c, { r: 0.18, cc: 1 }), wh = mat('#fffaf2', { r: 0.2, cc: 1 });
+  mesh(lathe([[0.001, 0], [0.105, 0], [0.115, 0.006], [0.14, 0.02], [0.148, 0.036]], 48), gz, 0, 0, 0, body);
+  mesh(lathe([[0.16, 0.334], [0.158, 0.345], [0.151, 0.35], [0.144, 0.344], [0.142, 0.33], [0.135, 0.05], [0.12, 0.03], [0.001, 0.03]], 48), wh, 0, 0, 0, body);
+  mesh(cyl(0.139, 0.139, 0.008, 40), mat('#5a2f18', { r: 0.08, cc: 1 }), 0, 0.285, 0, body); mesh(new THREE.TorusGeometry(0.118, 0.012, 8, 40), mat('#c98f5a', { r: 0.5 }), 0, 0.288, 0, body, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.145, 0.28, 0), V3(-0.2, 0.295, 0), V3(-0.255, 0.25, 0), V3(-0.255, 0.15, 0), V3(-0.2, 0.09, 0), V3(-0.14, 0.095, 0)]), 28, 0.02, 12), gz, 0, 0, 0, body);
+  return body;
+}
+/* 演出變化：0 橘貓、1 熊貓（推杯用出拳）、2 小暴龍（用頭撞）；最後的叫聲也跟著換 */
+function cat(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'cat'), last = times[k - 1], V = X.v, who = ['kitty', 'panda', 'grex'][V], REACH = [0.55, 0.55, 1.02][V], LIFT = [0.05, 0.05, 0][V];
+  const { S, CY, CZ } = kitchenStage();
   // 杯子
   const mugCols = ['#ff6a6a', '#4aa8ff', '#ffd04a', '#6ad08a', '#b48aff'];
   const gap = Math.min(1.1, 4.4 / Math.max(k, 2));
   const mugs = nums.map((n, i) => {
     const x = (i - (k - 1) / 2) * gap, g = group(S, x, CY, CZ - 0.12), c = mugCols[i % 5];
-    const mtex = canvasTex(512, 256, (cv, w, h) => { cv.fillStyle = c; cv.fillRect(0, 0, w, h); cv.fillStyle = '#ffffff'; cv.beginPath(); cv.arc(w * 0.75, h / 2, 80, 0, 7); cv.fill(); cv.fillStyle = '#222'; cv.font = `900 ${n > 99 ? 70 : 96}px ${NUM_FONT}`; cv.textAlign = 'center'; cv.textBaseline = 'middle'; cv.fillText('?', w * 0.75, h / 2 + 6); });
-    const body = group(g);
-    mesh(cyl(0.16, 0.148, 0.3, 48, true), mat('#ffffff', { map: mtex, r: 0.18, cc: 1 }), 0, 0.185, 0, body);
-    const gz = mat(c, { r: 0.18, cc: 1 }), wh = mat('#fffaf2', { r: 0.2, cc: 1 });
-    mesh(lathe([[0.001, 0], [0.105, 0], [0.115, 0.006], [0.14, 0.02], [0.148, 0.036]], 48), gz, 0, 0, 0, body);
-    mesh(lathe([[0.16, 0.334], [0.158, 0.345], [0.151, 0.35], [0.144, 0.344], [0.142, 0.33], [0.135, 0.05], [0.12, 0.03], [0.001, 0.03]], 48), wh, 0, 0, 0, body);
-    mesh(cyl(0.139, 0.139, 0.008, 40), mat('#5a2f18', { r: 0.08, cc: 1 }), 0, 0.285, 0, body); mesh(new THREE.TorusGeometry(0.118, 0.012, 8, 40), mat('#c98f5a', { r: 0.5 }), 0, 0.288, 0, body, false).rotation.x = Math.PI / 2;
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.145, 0.28, 0), V3(-0.2, 0.295, 0), V3(-0.255, 0.25, 0), V3(-0.255, 0.15, 0), V3(-0.2, 0.09, 0), V3(-0.14, 0.095, 0)]), 28, 0.02, 12), gz, 0, 0, 0, body);
+    const body = makeMug(c); g.add(body);
     const b = ball(n, 0.19); S.add(b); b.visible = false;
     return { g, body, b, x, c, T0: times[i] };
   });

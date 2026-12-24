@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg19';
+import { THREE } from './bg-3d.js?v=bg20';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT, clouds, yawTo
-} from './bg-3d-kit.js?v=bg19';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg19';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg19';
+} from './bg-3d-kit.js?v=bg20';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg20';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg20';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -359,7 +359,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 /* ======================================================================
    3. 鬥牛場：公牛刨地衝刺 → 慢動作穿過紅布 → 紅布翻面露出號碼「Olé!」→ 最後一頭撞上圍欄
    ====================================================================== */
-function makeBull(kind = 'bull') {
+export function makeBull(kind = 'bull') {
   // 有 CC0 模型就用模型（面向 +x），沒有就用下面程式產生的公牛；kind = 'trex' 換成暴龍（Grab3D 寫實暴龍＋自製骨架）
   const A = kind === 'trex' ? makeActor('grex', { length: 3.6, yaw: Math.PI / 2 }) : makeActor('blackbull', { length: 2.5, yaw: Math.PI / 2 });
   if (A) {
@@ -411,7 +411,7 @@ function makePerson(o) {
 }
 /* 鬥牛士＋布幔（素材庫 Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001）：布幔每格跟著左手走，背面有一片貼著布面的號碼片。
    沒載到模型回傳 null，改用下面 makePerson 與平面紅布 */
-function makeMatador(texs, cowboy) {
+export function makeMatador(texs, cowboy) {
   const A = makeActor('matador', { height: 1.9, origin: true }), M = A && makeActor('muleta', { scale: 0.8, origin: true });
   if (!M) return null;
   const g = new THREE.Group(), hold = group(g), bone = n => A.model.getObjectByName('mixamorig' + n);
@@ -440,9 +440,8 @@ function makeMatador(texs, cowboy) {
       panel.visible = num !== null; if (num !== null && panel.material.map !== texs[num]) panel.material.map = panel.material.emissiveMap = texs[num];
     } };
 }
-/* 演出變化：0 西班牙鬥牛、1 暴龍衝刺（衝的是暴龍）、2 牛仔牧場（木頭圍欄、牛仔、黃昏、Yee-haw!） */
-function bull(X) {
-  const { nums, times, k, dur } = X, R = rng(X.seed + 'bull'), last = times[k - 1], V = X.v;
+/* 布景：鬥牛場（三種演出共用）。場地半徑 9；V＝2 是牛仔牧場。回傳 { S, tick(t, 觀眾多起勁) } */
+export function bullring(V, R) {
   const S = new THREE.Scene();
   sky(S, V === 2 ? { top: '#3a5aa8', mid: '#ffb07a', bot: '#ffe0a0', sun: [-0.5, 0.12, -0.7], sunCol: '#ffcf8a' } : { top: '#2a6fd6', mid: '#8cc4ff', bot: '#ffe0b0', sun: [-0.5, 0.45, -0.7], sunCol: '#fff1c8' });
   S.fog = new THREE.Fog('#e9d6b6', 30, 90);
@@ -472,6 +471,14 @@ function bull(X) {
   // 觀眾
   const crowdN = 400, crowd = makeCrowd(S, crowdN, R), cdat = [];
   for (let i = 0; i < crowdN; i++) { const row = i % 6, a = (Math.floor(i / 6) + 0.5 * (row % 2) + R.range(-0.2, 0.2)) / Math.ceil(crowdN / 6) * TAU, rr = 10.5 + row * 1.2, x = Math.cos(a) * rr, z = Math.sin(a) * rr; cdat.push({ x, z, y: 1.6 + row * 0.7, ph: R() * TAU, yaw: Math.atan2(-x, -z) + R.range(-0.3, 0.3), s: R.range(0.92, 1.12) }); }
+  return { S, tick(t, hype) {
+      cdat.forEach((c, j) => crowd.set(j, c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.25 * hype, c.z, c.yaw, c.s)); crowd.done();
+  } };
+}
+/* 演出變化：0 西班牙鬥牛、1 暴龍衝刺（衝的是暴龍）、2 牛仔牧場（木頭圍欄、牛仔、黃昏、Yee-haw!） */
+function bull(X) {
+  const { nums, times, k, dur } = X, R = rng(X.seed + 'bull'), last = times[k - 1], V = X.v;
+  const ring = bullring(V, R), S = ring.S;
   // 鬥牛士與紅布：公牛的跑道在 z＝LZ，鬥牛士站在後面；亮號碼時整個人往後方轉半圈，布幔掃過身後，不會切進跑道
   const LZ = 0.5, MX = 0.45, MZ = -1.0;
   // 號碼直接繡在紅布上：透明底，金線數字＋麥穗花環（不再是一塊黃色方片）
@@ -595,7 +602,7 @@ function bull(X) {
       }
       // 觀眾跳動（Olé 時更起勁）
       const hype = Math.max(0.15, ...times.map(h => bell(seg(t, h, h + 1.0))), t > last + 0.2 ? 0.8 : 0);
-      cdat.forEach((c, j) => crowd.set(j, c.x, c.y + Math.max(0, Math.sin(t * 9 + c.ph)) * 0.25 * hype, c.z, c.yaw, c.s)); crowd.done();
+      ring.tick(t, hype);
       const oi = times.findIndex(h => t > h + 0.05 && t < h + 1.2);
       ole.visible = oi >= 0;
       if (oi >= 0) { const u = seg(t, times[oi] + 0.05, times[oi] + 0.4); ole.position.set(0, 3.1 + 0.2 * u, -0.7); ole.scale.setScalar(ease.outBack(u, 3) * (1 - seg(t, times[oi] + 1.0, times[oi] + 1.2))); ole.quaternion.copy(cam.quaternion); }

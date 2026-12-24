@@ -3,15 +3,15 @@
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { ask } from '../../ask.js?v=1';
-import { connect, isPermissionError } from './bg-net.js?v=bg19';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg19';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg19';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg19';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg19';
-import { WaitPets } from './bg-pets.js?v=bg19';
-import { QuizPanel } from './bg-quiz.js?v=bg19';
-import { deckFor } from './bg-bank.js?v=bg19';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg19';
+import { connect, isPermissionError } from './bg-net.js?v=bg20';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg20';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg20';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg20';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg20';
+import { WaitPets } from './bg-pets.js?v=bg20';
+import { QuizPanel } from './bg-quiz.js?v=bg20';
+import { deckFor } from './bg-bank.js?v=bg20';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg20';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -384,7 +384,7 @@ function closeQuizIfStale() {
 function playDraw(r, key) {
   const nums = strToNums(r.nums);
   if (!nums.length || revealed === key) return;
-  const end = r.t0 + animDur(r.anim, nums.length) + SUMMARY_MS;
+  const end = r.t0 + animDur(r.anim, nums.length, r.av) + SUMMARY_MS;
   if (net.now() >= end) { reveal(key, nums); return; }
   if (quizOpen) zone.forceEnd();
   show.play({ key, id: r.anim, av: r.av, ac: r.ac, hf: r.hf, nums, max: N() * N(), startAt: r.t0, now: () => net.now(), title: `第 ${r.n} 輪開獎｜${ANIMS[r.anim]?.name || ''}`, onEnd: () => reveal(key, nums),

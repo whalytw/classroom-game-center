@@ -5,17 +5,17 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg19';
+import { connect, isPermissionError } from './bg-net.js?v=bg20';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg19';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg19';
-import { STYLES } from './bg-board.js?v=bg19';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg20';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg20';
+import { STYLES } from './bg-board.js?v=bg20';
 import { ask, tell } from '../../ask.js?v=1';
-import { loadBooks } from './bg-bank.js?v=bg19';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg19';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './bg-ink.js?v=bg19';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg19';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg19';
+import { loadBooks } from './bg-bank.js?v=bg20';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg20';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg20';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg20';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg20';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -246,7 +246,7 @@ async function toDraw(r) {
   const { av, ac } = ok ? { av: Number(nv) || 0, ac: Number(nc) || 0 } : pickVariant(anim, gs.lastVar);
   const now = net.now(), t0 = now + DRAW_LEAD;
   lastHow = res.how;
-  await net.update(`gameState/${room}`, { lastAnim: anim, lastVar: `${anim}.${av}.${ac}`, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k) + DRAW_HOLD, nums: numsToStr(res.nums), anim, av, ac, hf: Math.floor(Math.random() * HUD_FX_N) }) });
+  await net.update(`gameState/${room}`, { lastAnim: anim, lastVar: `${anim}.${av}.${ac}`, round: Object.assign({}, r, { ph: 'draw', t0, t1: t0 + animDur(anim, k, av) + DRAW_HOLD, nums: numsToStr(res.nums), anim, av, ac, hf: Math.floor(Math.random() * HUD_FX_N) }) });
 }
 /* 每支動畫 3 種演出 × 3 種運鏡：隨機挑一組，避免和上一輪完全相同 */
 function nextAnim(s, lastAnim, lastVar) { const a = pickAnim(s.anims, Math.random, lastAnim), { av, ac } = pickVariant(a, lastVar); return `${a}.${av}.${ac}`; }
@@ -451,7 +451,7 @@ function updateEstimate() {
   const d = sanitize(draft, BOOKS, READY_ANIMS), el = $('estimate');
   if (!el) return;
   const rounds = estimateRounds(d);
-  const anim = READY_ANIMS.reduce((a, id) => a + animDur(id, d.per), 0) / READY_ANIMS.length / 1000;
+  const anim = READY_ANIMS.reduce((a, id) => a + [0, 1, 2].reduce((s, v) => s + animDur(id, d.per, v), 0) / 3, 0) / READY_ANIMS.length / 1000;
   const per = d.pick + d.qn * (d.seconds * 0.7 + QUIZ_GAP / 1000) + anim + DRAW_HOLD / 1000 + (QUIZ_LEAD + DRAW_LEAD) / 1000 + 2;
   el.innerHTML = `預估約 <b>${rounds}</b> 輪、<b>${Math.round(rounds * per / 60)}</b> 分鐘<small>（每輪約 ${Math.round(per)} 秒；答對的人多時會比較快）</small>`;
 }
