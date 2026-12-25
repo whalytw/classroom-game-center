@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滾滾迷宮檢視工具</title>
+<link rel="stylesheet" href="css/tm-viewer.css?v=tm2">
+<script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
+</head>
+<body>
+<aside>
+  <h1>滾滾迷宮檢視工具</h1>
+  <label>主題<select id="theme"></select></label>
+  <label>關卡<select id="level"></select></label>
+  <label>終點出現條件<select id="need"></select></label>
+  <h2>球</h2>
+  <div id="balls" class="balls"></div>
+  <h2>動作</h2>
+  <div class="acts">
+    <button data-act="spin">原地滾動</button><button data-act="hole">掉進洞</button><button data-act="void">掉下深淵</button><button data-act="goal">終點出現</button>
+    <button data-act="done">中繼站點亮</button><button data-act="wait">中繼站變灰</button><button data-act="play">試玩（方向鍵）</button><button data-act="reset">回到起點</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="zoom">放大看球</label>
+  <h2>資料</h2>
+  <dl id="info"></dl>
+</aside>
+<main><canvas id="view"></canvas><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
+<script type="module" src="js/tm-viewer.js?v=tm2"></script>
+</body>
+</html>

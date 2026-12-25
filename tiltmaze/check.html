@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a170e">
+<title>滾滾迷宮｜感測器檢測</title>
+<link rel="stylesheet" href="css/tm-check.css?v=tm2">
+</head>
+<body>
+<header>
+  <h1>滾滾迷宮 <span>感測器檢測</span></h1>
+  <ol id="steps"><li>讀取</li><li>平放</li><li>方向</li><li>滾球</li><li>結果</li></ol>
+</header>
+<main>
+  <section id="vIntro" class="view">
+    <div class="copy">
+      <h2>測測看這台能不能玩</h2>
+      <p>請先把 Chromebook 翻成平板，橫著拿。大約一分鐘就能測完。</p>
+      <button id="start" class="btn" type="button">開始檢測</button>
+      <p class="small">結果只會留在這台機器，不會上傳。</p>
+    </div>
+  </section>
+
+  <section id="vRead" class="view" hidden><div class="copy"><h2>正在讀取感測器…</h2></div></section>
+
+  <section id="vStill" class="view two" hidden>
+    <div class="copy">
+      <h2>把平板平放在桌上</h2>
+      <p>放好後按「開始量」，接著手離開三秒。</p>
+      <button id="stillGo" class="btn" type="button">開始量</button>
+      <div class="bar"><i id="stillBar"></i></div>
+      <p id="stillMsg" class="msg" role="status"></p>
+    </div>
+    <div class="gauge"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="47"/><circle class="mid" r="13"/><path d="M-47 0H-15M15 0H47M0-47V-15M0 15V47"/><circle class="dot" r="9"/></svg><b class="gauge-deg">0.0°</b></div>
+  </section>
+
+  <section id="vDirs" class="view two" hidden>
+    <div class="copy">
+      <div id="dirCount" class="count">1 / 4</div>
+      <h2 id="dirText" role="status">把左邊壓低</h2>
+      <svg id="dirArrow" viewBox="0 0 120 80" aria-hidden="true"><path d="M6 28H66V6L114 40L66 74V52H6Z"/></svg>
+      <button id="dirSkip" class="btn ghost" type="button">沒反應，跳過</button>
+    </div>
+    <div class="gauge"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="47"/><circle class="mid" r="13"/><path d="M-47 0H-15M15 0H47M0-47V-15M0 15V47"/><circle class="dot" r="9"/></svg><b class="gauge-deg">0.0°</b></div>
+  </section>
+
+  <section id="vBall" class="view" hidden>
+    <canvas id="board"></canvas>
+    <div id="ballCard" class="card">
+      <h2>把球滾到黃色圓圈</h2>
+      <p>共 5 個。用舒服的姿勢拿好平板再按開始，這個姿勢就算水平。</p>
+      <button id="ballGo" class="btn" type="button">開始滾球</button>
+    </div>
+    <button id="ballQuit" class="btn ghost quit" type="button" hidden>結束滾球</button>
+  </section>
+
+  <section id="vResult" class="view" hidden>
+    <div class="result">
+      <div id="verdict" class="verdict"><h2 id="verdictTitle"></h2><p id="verdictText"></p></div>
+      <table><tbody id="rows"></tbody></table>
+      <p id="info" class="small"></p>
+      <div class="row"><button id="copy" class="btn" type="button">複製結果</button><button id="again" class="btn ghost" type="button">重新檢測</button></div>
+      <textarea id="report" hidden readonly aria-label="檢測結果文字"></textarea>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/tm-check.js?v=tm2"></script>
+</body>
+</html>

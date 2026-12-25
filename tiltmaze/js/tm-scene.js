@@ -1,0 +1,196 @@
+/* 滾滾迷宮 — 3D 畫面：8 種主題、20 種球、中繼站與終點。
+   座標與關卡相同（x 右、y 上、z 朝鏡頭），鏡頭固定在正上方。牆的影子只算一次，平板比較順。
+   貼圖由示意圖的 Blender 材質輸出（自製，見 README），模型全部用程式產生。 */
+import * as THREE from 'three';
+import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
+import { BALL_R, HOLE_R, WALL, DIRS } from './tm-levels.js?v=tm2';
+
+const asset = p => new URL(`../assets/${p}?v=tm2`, import.meta.url).href;
+export const THEMES = {
+  wood: { name: '木工坊', cap: 0, wallH: 0.5, abyssZ: -4, tint: '#a08874', rim: '#3b2012', edge: '#d9a441', sun: ['#ffdfb8', 3], hemi: ['#ffe9cf', '#6b4a30', 1.5], half: 1, grain: 1 },
+  sky: { name: '天空遺跡', cap: 0.15, wallH: 0.5, abyssZ: -9, tint: '#ffffff', rim: '#6d5c3c', edge: 0, sun: ['#fff0d2', 2.9], hemi: ['#dcecff', '#a89a78', 1.7], half: 2 },
+  neon: { name: '霓虹太空站', cap: 0.05, capColor: '#35e4ff', wallColor: '#18204a', bodyColor: '#141a33', wallH: 0.45, abyssZ: -8, tint: '#ffffff', rim: '#ff2f6d', edge: '#ff8a1f', glow: 1, sun: ['#c4d4ff', 1.5], hemi: ['#7488d8', '#30205a', 1.5] },
+  candy: { name: '糖果王國', cap: 0, stripe: ['#ff3b6b', '#fffafa'], wallH: 0.5, abyssZ: -4, tint: '#f4e4ec', rim: '#7a3f22', edge: 0, sun: ['#fff4ea', 2.5], hemi: ['#fff0f6', '#d8a090', 1.7], half: 1 },
+  ice: { name: '冰雪世界', cap: 0.15, capColor: '#ffffff', wallH: 0.5, abyssZ: -6, tint: '#c8d8ea', rim: '#1f5f96', edge: 0, sun: ['#fff6ec', 2.5], hemi: ['#e4f2ff', '#6fa4cc', 1.6], start: '#0a63d8', rough: 0.25 },
+  sea: { name: '海底神殿', cap: 0.08, wallH: 0.5, abyssZ: -6, tint: '#c8dcdc', rim: '#0d4a55', edge: 0, sun: ['#ffffff', 2.6], hemi: ['#e0fbff', '#4a8c90', 1.6] },
+  egypt: { name: '古埃及', cap: 0.09, capStripe: ['#1b4fa0', '#ffc83d'], wallH: 0.5, abyssZ: -4.5, tint: '#c8ac90', rim: '#5b3513', edge: 0, sun: ['#ffe2b0', 3], hemi: ['#fff0d0', '#a87a48', 1.4], half: 2 },
+  volcano: { name: '火山熔岩', cap: 0.1, capGlow: 1, bodyGlow: 1, wallH: 0.5, abyssZ: -5, tint: '#ffe0d0', rim: '#ff5a14', edge: '#ff9d2e', glow: 1, sun: ['#ffe4d0', 2.7], hemi: ['#ffdcc8', '#7a3020', 1.7] }
+};
+export const THEME_IDS = Object.keys(THEMES);
+/* 名稱、粗糙度、金屬、清漆、自發光 */
+export const BALLS = [['鋼珠', .16, 1, 0, .1], ['黃金球', .2, 1, 0, .15], ['玻璃彈珠', .08, 0, 1, .1], ['水晶球', .08, 0, 1, .2], ['木球', .45, 0, .4, .05], ['籃球', .65, 0, 0, .05], ['足球', .4, 0, .3, .05], ['網球', .9, 0, 0, .05], ['棒球', .6, 0, 0, .05], ['黑八撞球', .08, 0, 1, .05],
+  ['保齡球', .1, 0, 1, .15], ['地球', .45, 0, .3, .12], ['月球', .9, 0, 0, .1], ['太陽', .8, 0, 0, .9], ['西瓜', .35, 0, .4, .08], ['棒棒糖', .15, 0, 1, .1], ['雪球', .9, 0, 0, .15], ['熔岩球', .7, 0, 0, .7], ['微笑球', .25, 0, .7, .12], ['經緯球', .3, 0, .6, .1]];
+export const thumb = id => asset(`thumbs/${typeof id === 'number' ? 'ball' + (id + 1) : id}.jpg`);
+
+const loader = new THREE.TextureLoader(), texCache = new Map();
+function texture(name) {
+  if (!texCache.has(name)) texCache.set(name, loader.loadAsync(asset(name)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 4; return t; }).catch(e => { texCache.delete(name); console.warn('貼圖載入失敗', name, e); return null; }));
+  return texCache.get(name);
+}
+function canvasTex(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function stripes([a, b]) { const t = canvasTex(64, (g, s) => { g.fillStyle = a; g.fillRect(0, 0, s, s); g.fillStyle = b; g.fillRect(s / 2, 0, s / 2, s); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/* 只留 position、normal、uv、color，不用索引，才能全部合併成一個模型 */
+function flat(geo, uv, tint = 1) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = p.count, U = new Float32Array(n * 2), C = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const [a, b] = uv ? uv(p.getX(i), p.getY(i), p.getZ(i)) : [0, 0]; U[i * 2] = a; U[i * 2 + 1] = b; }
+  if (tint.isColor) for (let i = 0; i < n; i++) tint.toArray(C, i * 3); else C.fill(tint);
+  const o = new THREE.BufferGeometry();
+  o.setAttribute('position', p); o.setAttribute('normal', g.attributes.normal); o.setAttribute('uv', new THREE.BufferAttribute(U, 2)); o.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  return o;
+}
+function part(geo, k) { const { start, count } = geo.groups[k], o = new THREE.BufferGeometry(); for (const a of ['position', 'normal']) { const A = geo.attributes[a]; o.setAttribute(a, new THREE.BufferAttribute(A.array.slice(start * 3, (start + count) * 3), 3)); } return o; }
+function bevelBox(w, h, z0, z1, b = 0.03) {
+  const s = new THREE.Shape(), a = w / 2 - b, c = h / 2 - b; s.moveTo(-a, -c); s.lineTo(a, -c); s.lineTo(a, c); s.lineTo(-a, c); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - b * 2, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, z0 + b);
+}
+
+export class View {
+  constructor(canvas, { quality = 1.5 } = {}) {
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.maxRatio = quality; r.setPixelRatio(Math.min(devicePixelRatio || 1, quality));
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1.6, 0.5, 60);
+    this.sun = new THREE.DirectionalLight('#fff', 2.5); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.02;
+    this.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); this.hemi.position.set(0, 0, 1);
+    this.scene.add(this.sun, this.sun.target, this.hemi);
+    this.top = 0; this.side = 0; this.low = 0;   // 上方工具列、右側或下方搖桿要讓出的像素
+    this.maze = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
+    this.scene.environment = this.makeEnv();
+    this.scene.environmentIntensity = 0.35;
+    this.makeBall();
+  }
+  /* 給金屬球、玻璃球反射用的簡單攝影棚 */
+  makeEnv() {
+    const s = new THREE.Scene(), box = (c, k, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    s.background = new THREE.Color('#7f8896'); box('#ffffff', 9, -4, 4, 6, 4, 4); box('#cfe0ff', 5, 5, -2, 5, 3, 3); box('#3a3f4a', 1, 0, 0, -6, 14, 14);
+    const p = new THREE.PMREMGenerator(this.r), t = p.fromScene(s, 0.02).texture; p.dispose(); return t;
+  }
+  makeBall() {
+    const g = new THREE.SphereGeometry(BALL_R, 40, 28).rotateX(Math.PI / 2);
+    this.ball = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ envMapIntensity: 3 })); this.ball.rotation.set(-0.5, 0.35, 0.3);
+    const radial = stops => canvasTex(128, (c, s) => { const q = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); stops.forEach(([a, b]) => q.addColorStop(a, b)); c.fillStyle = q; c.fillRect(0, 0, s, s); });
+    const plane = (size, map) => new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+    this.shade = plane(BALL_R * 3.1, radial([[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]));
+    this.halo = plane(BALL_R * 3.5, radial([[0, 'rgba(255,255,255,.9)'], [.56, 'rgba(255,255,255,.85)'], [.66, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']])); this.halo.material.opacity = .6;
+    this.shade.renderOrder = 2; this.halo.renderOrder = 3;
+    this.scene.add(this.shade, this.halo, this.ball); this.ball.visible = this.shade.visible = this.halo.visible = false;
+  }
+  async setBall(i) {
+    const b = BALLS[i] || BALLS[0], map = await texture(`balls/${(BALLS[i] ? i : 0) + 1}.jpg`), m = this.ball.material;
+    Object.assign(m, { map, roughness: b[1], metalness: b[2], clearcoat: b[3], clearcoatRoughness: .08, emissiveMap: map, emissiveIntensity: b[4] }); m.emissive.set('#fff'); m.needsUpdate = true;
+  }
+  /* 換關卡或主題：整個迷宮重建 */
+  async setLevel(lv, id) {
+    const my = ++this.ticket, th = THEMES[id] || THEMES.wood, has = k => `tex/${id}-${k}.jpg`;
+    if (!THEMES[id]) id = 'wood';
+    const [floor, wall, cap, body, abyss] = await Promise.all([texture(has('floor')), th.wallColor || th.stripe ? null : texture(has('wall')), th.cap && !th.capColor && !th.capStripe ? texture(has('cap')) : null, th.bodyColor ? null : texture(has('body')), texture(has('abyss'))]);
+    if (my !== this.ticket) return false;
+    this.clear();
+    this.lv = lv; this.themeId = id; this.th = th;
+    const G = this.maze = new THREE.Group(), ox = -(lv.w - 1) / 2, oy = -(lv.h - 1) / 2; G.position.set(ox, oy, 0);
+    const add = (geos, mat, cast, receive) => { if (!geos.length) return null; const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat); m.castShadow = !!cast; m.receiveShadow = !!receive; m.matrixAutoUpdate = true; G.add(m); geos.forEach(g => geos.length > 1 && g.dispose()); return m; };
+    const std = (map, o = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .75, ...o }), glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+    // 地板：每格一塊，有洞的格子真的挖穿
+    const tops = [], sides = [], lines = [], rims = [], edges = [];
+    for (const [x, y] of lv.cells) {
+      const s = new THREE.Shape(), a = .494, hs = lv.holes.filter(q => Math.round(q[0]) === x && Math.round(q[1]) === y);
+      s.moveTo(x - a, y - a); s.lineTo(x + a, y - a); s.lineTo(x + a, y + a); s.lineTo(x - a, y + a); s.closePath();
+      for (const [hx, hy] of hs) { const p = new THREE.Path(); p.absarc(hx, hy, HOLE_R, 0, Math.PI * 2, true); s.holes.push(p); rims.push(flat(new THREE.TorusGeometry(HOLE_R + .012, .018, 6, 36).translate(hx, hy, .004))); }
+      const e = new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 18 }).translate(0, 0, -1.5), k = .93 + hash(x, y) * .12;
+      tops.push(flat(part(e, 0), (X, Y) => [X / 6, Y / 6], k)); sides.push(flat(part(e, 1), (X, Y, Z) => [(X + Y) / 4, Z / 4], .8)); e.dispose();
+      if (th.half && !hs.length) { lines.push(flat(new THREE.PlaneGeometry(.988, .014).translate(x, y, .003))); if (th.half > 1) lines.push(flat(new THREE.PlaneGeometry(.014, .988).translate(x, y, .003))); }
+      if (th.edge) for (const [dx, dy] of DIRS) if (lv.isVoid(x + dx, y + dy)) edges.push(flat(new THREE.BoxGeometry(dx ? .035 : .96, dx ? .96 : .035, .02).translate(x + dx * .474, y + dy * .474, .004)));
+    }
+    add(tops, std(floor, { roughness: th.rough || .75 }), false, true);
+    add(sides, th.bodyGlow ? new THREE.MeshBasicMaterial({ map: body, vertexColors: true }) : std(body, th.bodyColor ? { color: th.bodyColor } : {}), false, true);
+    add(lines, new THREE.MeshBasicMaterial({ color: '#1a0d04', transparent: true, opacity: .38, depthWrite: false }));
+    add(rims, th.glow ? glow(th.rim, 1.25) : std(null, { color: th.rim, roughness: .5 }), false, true);
+    add(edges, th.glow ? glow(th.edge, 1.2) : std(null, { color: th.edge, metalness: .6, roughness: .35 }), false, true);
+    // 牆
+    const walls = [], caps = [], uv = th.stripe ? (X, Y, Z) => [(X + Y + Z) * 1.7, 0] : null, cu = th.capStripe ? (X, Y) => [(X + Y) * 1.8, 0] : (X, Y) => [X / 4, Y / 4];
+    for (const k of lv.walls) {
+      const z1 = th.wallH + (k.outer ? .1 : 0), q = k.v ? 0 : .003, w = k.v ? WALL : k.len - q, h = k.v ? k.len : WALL - q;
+      walls.push(flat(bevelBox(w, h, k.outer ? -1.5 : -.02, z1 - q).translate(k.x, k.y, 0), uv || (th.grain && k.v ? (X, Y, Z) => [Y / 4, (X + Z) / 4] : (X, Y, Z) => [X / 4, (Y + Z) / 4]), .9 + hash(k.x, k.y) * .16));
+      if (th.cap) { const fat = th.cap >= WALL, c = fat ? th.cap - WALL : 0, cw = k.v ? th.cap - q : k.len + c - (fat ? q : WALL - th.cap), ch = k.v ? k.len + c - (fat ? 0 : WALL - th.cap) : th.cap - q; caps.push(flat((fat ? bevelBox(cw, ch, z1 - .03 - q, z1 + .06 - q, .028) : new THREE.BoxGeometry(cw, ch, .02).translate(0, 0, z1 + .006 - q)).translate(k.x, k.y, 0), cu)); }
+    }
+    add(walls, std(th.stripe ? stripes(th.stripe) : wall, { color: th.wallColor || '#fff', roughness: th.stripe || id === 'ice' ? .25 : .7 }), true, true);
+    add(caps, th.capGlow ? new THREE.MeshBasicMaterial({ map: cap, toneMapped: false }) : th.capColor && th.glow ? glow(th.capColor, 1.1) : std(th.capStripe ? stripes(th.capStripe) : cap, { color: th.capColor || '#fff', roughness: .8 }), true, true);
+    const deco = decorate(id, lv, th); add(deco.lit, std(null, { roughness: .45 }), false, true); add(deco.glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    // 深淵與外圍
+    const am = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: abyss, color: th.tint, toneMapped: false })); am.position.set(-ox, -oy, th.abyssZ); this.abyss = am; G.add(am);
+    // 起點、中繼站、終點
+    this.pads = lv.stations.map(([x, y]) => { const p = this.pad(x, y, .37); p.key = ''; return p; });
+    const st = this.pad(...lv.start, .36, false); this.paint(st, c => { c.strokeStyle = th.start || '#3ad7ff'; for (const [r, w] of [[116, 13], [88, 6]]) { c.lineWidth = w; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } });
+    this.goal = this.pad(...lv.goal, .44, false); this.goal.mesh.visible = false; this.goalT = -1;
+    this.paint(this.goal, c => { c.fillStyle = '#28e07e'; c.fillRect(8, 8, 240, 240); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#f6f6f6' : '#14161a'; c.fillRect(28 + i * 50, 28 + j * 50, 50, 50); } });
+    this.sun.color.set(th.sun[0]); this.sun.intensity = th.sun[1]; this.hemi.color.set(th.hemi[0]); this.hemi.groundColor.set(th.hemi[1]); this.hemi.intensity = th.hemi[2];
+    this.sun.position.set(-3.2, 4, 8.5); const c = this.sun.shadow.camera, R = Math.hypot(lv.w, lv.h) / 2 + .8; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 18 }); c.updateProjectionMatrix();
+    this.scene.background = new THREE.Color('#0b1020'); this.scene.add(G); this.r.shadowMap.needsUpdate = true; this.w = 0;
+    return true;
+  }
+  pad(x, y, r, base = true) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); mesh.position.set(x, y, base ? .034 : .006); mesh.renderOrder = 1; this.maze.add(mesh);
+    if (base) { const b = new THREE.Mesh(new THREE.CylinderGeometry(r * .95, r, .03, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2b2f3a', roughness: .5 })); b.position.set(x, y, .015); b.receiveShadow = true; this.maze.add(b); }
+    return { mesh, c, map };
+  }
+  paint(p, draw) { const g = p.c.getContext('2d'); g.clearRect(0, 0, 256, 256); draw(g); p.map.needsUpdate = true; }
+  /* st：'on'｜'done'｜'wait'；left：還要等幾秒 */
+  station(i, st, left = 0) {
+    const p = this.pads?.[i], sec = Math.ceil(left), key = st + (st === 'wait' ? sec : ''); if (!p || p.key === key) return; p.key = key;
+    this.paint(p, g => {
+      const col = { on: '#ffc02e', done: '#2bd96b', wait: '#8a9099' }[st], disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); };
+      disc(126, col); disc(104, '#22262f'); disc(90, col); g.fillStyle = g.strokeStyle = st === 'wait' ? '#2a2f36' : '#142030'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (st === 'done') { g.lineWidth = 22; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(86, 132); g.lineTo(116, 162); g.lineTo(172, 98); g.stroke(); }
+      else { g.font = `900 ${st === 'wait' ? 104 : 140}px system-ui, sans-serif`; g.fillText(st === 'wait' ? sec : '?', 128, 136); }
+      if (st === 'wait') { g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.beginPath(); g.arc(128, 128, 116, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / 15); g.stroke(); }
+    });
+  }
+  showGoal(on, now = false) { if (!this.goal) return; if (on && this.goalT < 0) this.goalT = now ? 9 : 0; if (!on) this.goalT = -1; this.goal.mesh.visible = on; }
+  /* b：{ x, y, z 往下掉的深度, s 大小 }；dx, dy：這一格畫面移動的距離（用來滾動貼圖） */
+  setBallAt(b, dx = 0, dy = 0) {
+    if (!this.lv) return; const X = b.x - (this.lv.w - 1) / 2, Y = b.y - (this.lv.h - 1) / 2, z = b.z || 0, s = b.s ?? 1, d = Math.hypot(dx, dy);
+    this.ball.visible = s > .01; this.ball.position.set(X, Y, BALL_R - z); this.ball.scale.setScalar(s); this.shade.visible = this.halo.visible = !z && s > .5;
+    this.shade.position.set(X + .07, Y - .09, .05); this.halo.position.set(X, Y, .055);
+    if (d > 1e-5) this.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-dy / d, dx / d, 0), d / BALL_R));
+  }
+  fit() {
+    const el = this.r.domElement, w = el.clientWidth, h = el.clientHeight; if (!w || !h || !this.lv || (w === this.w && h === this.hh && this.top === this.tt && this.side === this.ss && this.low === this.ll)) return;
+    this.w = w; this.hh = h; this.tt = this.top; this.ss = this.side; this.ll = this.low; this.r.setSize(w, h, false);
+    const c = this.cam, H = h - this.top - this.low, bw = this.lv.w + .85, bh = this.lv.h + .6, Z = Math.max(9, this.lv.w * 1.55), vis = Math.max(bh / (H / h), bw / ((w - this.side) / h));   // 整個迷宮剛好放進工具列以下的範圍
+    c.aspect = w / h; c.fov = 2 * Math.atan(vis / 2 / (Z - .5)) * 180 / Math.PI; c.position.set(0, 0, Z); c.lookAt(0, 0, 0); c.setViewOffset(w, h, this.side / 2, (this.low - this.top) / 2, w, h); c.updateProjectionMatrix();
+    const k = (Z - this.th.abyssZ) / (Z - .5) * vis * 1.35, a = Math.max(1.6, w / h); this.abyss.scale.set(k * a, k * a / 1.6, 1);
+  }
+  render(dt) {
+    if (!this.lv) return; this.fit(); this.t += dt;
+    if (this.goalT >= 0) { this.goalT += dt; const k = Math.min(1, this.goalT / .6); this.goal.mesh.scale.setScalar((k < 1 ? k * (1 + Math.sin(k * Math.PI) * .5) : 1) + Math.sin(this.t * 4) * .035); }
+    this.abyss.position.x = (this.lv.w - 1) / 2 + Math.sin(this.t * .13) * .35; this.abyss.position.y = (this.lv.h - 1) / 2 + Math.cos(this.t * .1) * .3;
+    if (this.zoomBall) { const p = this.ball.position; this.cam.position.set(p.x, p.y, 9); this.cam.fov = 7; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.w = 0; }
+    this.r.render(this.scene, this.cam);
+    // 平板跑不動時自動降低解析度
+    if (dt > 0 && dt < .5) { this.fps += (1 / dt - this.fps) * .04; if (this.fps < 38 && ++this.slow > 90) { this.slow = 0; const p = this.r.getPixelRatio(); if (p > .75) { this.r.setPixelRatio(Math.max(.75, p - .25)); this.w = 0; } } else if (this.fps >= 38) this.slow = 0; }
+  }
+  clear() { if (!this.maze) return; this.scene.remove(this.maze); this.maze.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } }); this.maze = null; }
+}
+
+/* 迷宮外圍的裝飾；顏色寫在頂點上，合併成一個模型 */
+function decorate(id, lv, th) {
+  const lit = [], glow = [], C = c => new THREE.Color(c), put = (g, c, x, y, z, to = lit) => to.push(flat(g.translate(x, y, z), null, C(c)));
+  const cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).rotateX(Math.PI / 2), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d), box = (x, y, z, a = 0) => new THREE.BoxGeometry(x, y, z).rotateZ(a), torus = (r, t) => new THREE.TorusGeometry(r, t, 8, 36);
+  const L = -.5, B = -.5, X = lv.w - .5, Y = lv.h - .5, cz = th.wallH + .1, corners = [[L, B], [X, B], [L, Y], [X, Y]].filter(([x, y]) => lv.isFloor(x < 0 ? 0 : lv.w - 1, y < 0 ? 0 : lv.h - 1));
+  const sides = []; for (const s of [L, X]) for (let y = 0; y < lv.h; y++) sides.push([s + (s < 0 ? -1 : 1) * (.42 + hash(s, y) * .25), y + hash(y, s) * .4 - .2, y]);
+  const pal = ['#ff5d8f', '#ffd23f', '#55d6be', '#8f7bff', '#ff9248', '#6ec6ff'], coral = ['#ff6f61', '#ff9ecb', '#b06cff', '#ffb347'];
+  const leaves = (x, y, z, s, c) => { for (let i = 0; i < 16; i++) { const a = i * 2.4, q = .085 * s * Math.sqrt(i); put(ball(.13 * s * (.8 + hash(i, x) * .5)), c[i % 2], x + Math.cos(a) * q, y + Math.sin(a) * q, z + .3 * s - .02 * i); } };
+  if (id === 'wood') { corners.forEach(([x, y]) => put(cyl(.1, .05), '#d9a441', x, y, cz + .02)); sides.filter((_, i) => i % 2 === 0).forEach(([x, y, i]) => { const r = .3 + hash(i, x) * .1; put(torus(r * .78, r * .24), '#c28e34', x, y, -.9); for (let k = 0; k < 10; k++) put(box(.14, .11, .1, k * .628), '#d9a441', x + Math.cos(k * .628) * r * 1.06, y + Math.sin(k * .628) * r * 1.06, -.9); }); }
+  if (id === 'sky') sides.filter((_, i) => i % 2 === 0).forEach(([x, y, i], k) => { put(cyl(.5, .2, 11), '#74b83f', x, y, -2); put(cyl(.25, .8, 9, .42), '#a8987c', x, y, -2.5); leaves(x, y, -1.8, .9, k % 2 ? ['#f07fa8', '#f7b1cb'] : ['#4f9d3a', '#74bb45']); });
+  if (id === 'neon') { corners.forEach(([x, y]) => { put(box(.24, .24, .7), '#232c5c', x, y, .28); put(cyl(.07, .03), '#ff2f6d', x, y, .65, glow); }); sides.filter((_, i) => i % 2 === 0).forEach(([x, y], i) => { put(cyl(.36, .16), '#232c5c', x, y, -1.4); put(torus(.29, .025), i % 2 ? '#35e4ff' : '#ff2f6d', x, y, -1.3, glow); put(cyl(.1, .06), '#35e4ff', x, y, -1.3, glow); }); }
+  if (id === 'candy') { corners.forEach(([x, y], i) => put(ball(.2, 3), pal[i], x, y, cz + .06)); sides.forEach(([x, y], i) => { if (i % 2) put(cyl(.34, .4, 28, .2), pal[i % 6], x, y, -1.3); else { put(ball(.3, 3), '#fff4f7', x, y, -1.3); put(torus(.2, .05), pal[i % 6], x, y, -1.08); } }); }
+  if (id === 'ice') { corners.forEach(([x, y]) => put(ball(.19, 3), '#ffffff', x, y, cz)); sides.forEach(([x, y], i) => { for (let k = 0; k < 5; k++) { const a = k * 1.3 + i; put(new THREE.ConeGeometry(.13, .9, 6).rotateX(Math.PI / 2).rotateX(-Math.sin(a) * .7).rotateY(Math.cos(a) * .7), k % 2 ? '#a9dcf8' : '#d9f4ff', x + Math.cos(a) * .17, y + Math.sin(a) * .17, -1.4); } }); }
+  if (id === 'sea') { corners.forEach(([x, y]) => put(ball(.17, 3), '#fff3ea', x, y, cz + .08)); sides.forEach(([x, y], i) => { for (let k = 0; k < 14; k++) { const a = k * 2.4, q = .085 * Math.sqrt(k); put(ball(.07 + hash(k, i) * .05, 2), coral[i % 4], x + Math.cos(a) * q, y + Math.sin(a) * q, -1.4 + .2 * Math.cos(q * 4)); } }); }
+  if (id === 'egypt') { corners.forEach(([x, y]) => { put(box(.28, .28, .75), '#c48a4c', x, y, .3); put(new THREE.ConeGeometry(.2, .2, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#ffc83d', x, y, .78); }); sides.filter((_, i) => i % 2 === 0).forEach(([x, y]) => { put(new THREE.ConeGeometry(.52, .7, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#e0ad66', x, y, -1.2); put(new THREE.ConeGeometry(.14, .19, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#ffc83d', x, y, -.93); }); }
+  if (id === 'volcano') { corners.forEach(([x, y]) => put(ball(.22, 0), '#3a3033', x, y, cz)); sides.forEach(([x, y], i) => { const s = .26 + hash(i, y) * .14; put(cyl(s, .6, 9, s * .5), '#3a2f31', x, y, -1.3); put(cyl(s * .38, .04), '#ff7a24', x, y, -.99, glow); }); }
+  return { lit, glow };
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滾滾迷宮｜教師大螢幕</title>
+<link rel="stylesheet" href="css/tm-host.css?v=tm2">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bh">
+<div id="app" class="bh-app">
+  <header class="bh-bar">
+    <div class="bh-brand"><b>滾滾迷宮</b><span>房號 <b id="roomCode">----</b></span></div>
+    <div id="stateChip" class="bh-chip">連線中</div>
+    <div id="roundBox" class="bh-round"></div>
+    <div class="bh-actions">
+      <button id="startBtn" class="bh-btn go" type="button">▶ 開始遊戲</button>
+      <button id="endBtn" class="bh-btn stop hidden" type="button">■ 結束遊戲</button>
+      <button id="panelsBtn" class="bh-btn ghost" type="button" title="收合左右欄">⇔</button>
+      <button id="fsBtn" class="bh-btn ghost" type="button">⛶ 全螢幕</button>
+    </div>
+  </header>
+  <div id="fatal" class="bh-fatal hidden"></div>
+
+  <main class="bh-main">
+    <!-- 左：設定 -->
+    <aside id="setPanel" class="bh-panel bh-set">
+      <h2>遊戲設定</h2>
+      <div id="setForm" class="bh-form"></div>
+      <footer class="bh-setfoot"><div id="draftNote" class="bh-note"></div></footer>
+    </aside>
+
+    <!-- 中：QR Code／即時賽況／排行榜 -->
+    <section class="bh-center">
+      <div class="bh-tabs">
+        <label class="bh-qrtoggle"><input id="qrToggle" type="checkbox"> 顯示 QR Code</label>
+        <div class="bh-seg">
+          <button id="tabLive" class="on" type="button">即時賽況</button>
+          <button id="tabResult" type="button">排行榜</button>
+          <button id="tabWrong" type="button">錯題檢討</button>
+        </div>
+        <div id="phaseClock" class="bh-clock"></div>
+      </div>
+      <div class="bh-view">
+        <div id="live" class="bh-live">
+          <div id="phase" class="bh-phase"></div>
+          <div class="bh-livebody">
+            <div id="board" class="th-board"><canvas id="map"></canvas><div id="dots" class="th-dots"></div><div id="ladder" class="th-ladder"></div></div>
+            <div class="bh-side"><div class="bh-top"><h3 id="topTitle">排行</h3><div id="topList"></div></div></div>
+          </div>
+          <div id="banner" class="bh-banner"></div>
+        </div>
+        <div id="result" class="bh-result hidden"></div>
+        <div id="wrong" class="bh-wrong hidden"></div>
+        <div id="qrCover" class="bh-qr hidden">
+          <div class="bh-qrsize" role="group" aria-label="QR Code 大小">
+            <button type="button" data-qs="normal">標準</button><button type="button" data-qs="big">大</button><button type="button" data-qs="huge">全螢幕</button><button type="button" class="qhide" data-qhide>✕ 隱藏</button>
+          </div>
+          <div class="bh-qrhead">用平板掃描加入｜房號 <b id="qrRoom2">----</b></div>
+          <div class="bh-qrbox"><div id="qrcode"></div></div>
+          <div class="bh-qrtext">
+            <div class="t1">用平板掃描加入</div>
+            <div class="t2">選座號、<b>選主題和球，先試滾</b></div>
+            <div class="t3">房號 <b id="qrRoom">----</b></div>
+            <div id="joinUrl" class="t4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：已加入的學生（遊戲中依名次排列） -->
+    <aside id="rosterPanel" class="bh-panel bh-roster">
+      <h2>已加入 <b id="joinedN">0</b> 人<small>參加 <b id="activeN">0</b></small></h2>
+      <div class="bh-rtools">
+        <button id="allOnBtn" class="bh-btn small" type="button">全部參加</button>
+        <button id="allOffBtn" class="bh-btn small ghost" type="button">全部取消</button>
+        <label class="bh-check"><input id="autoInc" type="checkbox"> 新加入自動參加</label>
+      </div>
+      <div id="roster" class="bh-rlist"></div>
+      <footer class="bh-rfoot"><button id="clearBtn" class="bh-btn small ghost danger" type="button">清除全部紀錄</button></footer>
+    </aside>
+  </main>
+</div>
+
+<!-- 錯題檢討：題目＋空白板書區＋畫筆（照搬礦車競速） -->
+<section id="wq" class="bv hidden">
+  <header class="bv-top">
+    <div id="wqMeta" class="bv-title"></div>
+    <div class="bv-nav">
+      <button id="wqPrev" class="bh-btn" type="button">◀ 上一題</button>
+      <button id="wqNext" class="bh-btn" type="button">下一題 ▶</button>
+      <button id="wqClose" class="bh-btn ghost" type="button">✕ 回到列表</button>
+    </div>
+  </header>
+  <div class="bv-body">
+    <div class="bv-q">
+      <p id="wqPrompt" class="prompt"></p>
+      <div id="wqChoices" class="choices"></div>
+    </div>
+    <div class="bv-blank"><span>空白板書區</span></div>
+    <canvas id="wqInk" class="bv-ink"></canvas>
+  </div>
+  <footer class="bv-tools">
+    <div id="wqColors" class="bv-colors"></div>
+    <label class="bv-size"><span id="wqDot" class="bv-dot"></span><input id="wqWidth" type="range" min="2" max="36" step=".5" value="6" aria-label="畫筆粗細"></label>
+    <button id="wqEraser" class="bh-btn" type="button">橡皮擦</button>
+    <button id="wqUndo" class="bh-btn" type="button">↶ 復原</button>
+    <button id="wqRedo" class="bh-btn" type="button">↷ 重作</button>
+    <button id="wqClear" class="bh-btn ghost" type="button">全部清除</button>
+    <button id="wqSwap" class="bh-btn" type="button" title="題目區與手寫區左右互換">⇄ 左右互換</button>
+    <span class="bv-gap"></span>
+    <button id="wqShow" class="bh-btn go" type="button">顯示正解</button>
+  </footer>
+</section>
+
+<script type="module" src="js/tm-host.js?v=tm2"></script>
+</body>
+</html>

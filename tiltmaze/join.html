@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1424">
+<title>滾滾迷宮｜學生</title>
+<link rel="stylesheet" href="css/tm-join.css?v=tm2">
+</head>
+<body>
+<!-- 加入：掃描 QR Code 後先選座號 -->
+<section id="joinView" class="tj-join">
+  <header class="tj-jhead"><b class="tj-brand">滾滾迷宮</b><span id="roomInfo"></span><button id="joinFsBtn" class="tj-btn ghost" type="button">全螢幕</button></header>
+  <div id="joinStatus" class="tj-status">連線中…</div>
+  <div id="seatPanel" class="hidden"><div class="tj-ask">請點選你的<b>座號</b></div><div id="seatGrid" class="tj-grid"></div></div>
+  <div id="seatConfirm" class="tj-confirm hidden"><div class="tj-card"><div class="tj-big"><span id="confirmSeat"></span><small>號</small></div><div>確定這是你的座號嗎？</div><div class="tj-row"><button id="confirmNo" class="tj-btn ghost" type="button">重新選擇</button><button id="confirmYes" class="tj-btn go" type="button">確定加入</button></div></div></div>
+</section>
+
+<!-- 遊戲畫面：準備時左邊試滾、右邊選主題和球；比賽時迷宮佔滿 -->
+<section id="gameView" class="tj-game lobby hidden">
+  <div class="tj-stage"><canvas id="view"></canvas>
+    <header class="tj-hud">
+      <b id="hudSeat"></b><span id="hudTeam" class="tj-team"></span><span id="hudLevel"></span><span id="hudLit" class="tj-lit"></span><span id="hudRank"></span>
+      <span class="gap"></span><span id="hudTime" class="tj-time"></span>
+      <button id="zeroBtn" class="tj-btn small" type="button">⌖ 重新歸零</button><button id="fsBtn" class="tj-btn small ghost" type="button" title="全螢幕">⛶</button>
+    </header>
+    <div id="count" class="tj-count"></div>
+    <div id="stick" class="tm-stick hidden"><i></i></div>
+    <div id="stageNote" class="tj-note"></div>
+  </div>
+  <aside class="tj-side">
+    <div id="lobbyCard" class="tj-lobby"></div>
+    <h2>主題</h2><div id="themes" class="tj-themes"></div>
+    <h2>球</h2><div id="balls" class="tj-balls"></div>
+    <h2>操控</h2>
+    <div class="tj-ctl"><button id="zeroBtn2" class="tj-btn" type="button">⌖ 歸零（拿平後按）</button><button id="stickBtn" class="tj-btn ghost" type="button"></button></div>
+    <div id="sens" class="tj-seg"><button type="button" data-s="low">穩一點</button><button type="button" data-s="mid">標準</button><button type="button" data-s="high">靈敏</button></div>
+    <p id="tiltNote" class="tj-tilt"></p>
+  </aside>
+</section>
+
+<section id="cover" class="tj-cover hidden"><div><div id="coverIcon" class="ic"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div></section>
+<section class="tj-rotate"><div><div class="ic">⤾</div><h2>請把平板轉成橫的</h2></div></section>
+<div id="toast" class="tj-toast"></div>
+<script type="module" src="js/tm-join.js?v=tm2"></script>
+</body>
+</html>

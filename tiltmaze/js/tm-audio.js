@@ -1,0 +1,18 @@
+/* 滾滾迷宮 — 程式合成的音效（不需要音檔）。瀏覽器規定要先點一下畫面才能出聲：unlock() 掛在 pointerup。 */
+let ac = null, out = null, vol = 0.6, noise = null, lastBump = 0;
+export function unlock() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  if (!ac) { ac = new AC(); out = ac.createGain(); out.gain.value = vol; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+export function setVolume(v) { vol = v; if (out) out.gain.value = v; }
+function tone(f, at, len, k = 0.25, type = 'sine', to = f) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.03); }
+function hiss(at, len, k, f) { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'lowpass'; b.frequency.value = f; g.gain.setValueAtTime(k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + len); }
+const SFX = {
+  tick: () => tone(880, 0, 0.09, 0.2, 'triangle'), go: () => { tone(1175, 0, 0.35, 0.25, 'triangle'); tone(1760, 0, 0.35, 0.12); },
+  pop: () => tone(420, 0, 0.12, 0.25, 'sine', 780), ding: () => [784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 0.22, 'triangle')), bonk: () => { tone(220, 0, 0.28, 0.28, 'square', 140); tone(165, 0.14, 0.32, 0.2, 'square', 110); },
+  fall: () => { tone(900, 0, 0.75, 0.24, 'sine', 110); hiss(0.68, 0.25, 0.3, 500); }, open: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, 0.18, 'triangle')),
+  goal: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.45, 0.25, 'triangle')), end: () => [784, 659, 523].forEach((f, i) => tone(f, i * 0.2, 0.5, 0.22, 'triangle')),
+  bump: v => { const n = performance.now(); if (n - lastBump < 70) return; lastBump = n; const k = Math.min(1, v / 4); hiss(0, 0.07, 0.35 * k, 900); tone(190, 0, 0.08, 0.3 * k, 'sine', 90); }
+};
+export function sfx(name, v) { if (!ac || !vol || ac.state !== 'running') return; try { SFX[name]?.(v); } catch (e) { console.warn('音效失敗', name, e); } }

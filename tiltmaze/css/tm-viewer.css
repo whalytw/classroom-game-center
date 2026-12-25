@@ -1,0 +1,19 @@
+/* 滾滾迷宮 — 開發者檢視工具：左邊選項與資料、右邊畫面，資料不會蓋住模型 */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b1424; color: #eaf3ff; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
+body { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+aside { overflow: auto; padding: 14px; background: #111f35; border-right: 2px solid #26405f; }
+h1 { font-size: 1.25rem; margin: 0 0 12px; } h2 { font-size: 1rem; margin: 16px 0 6px; color: #ffd34d; }
+label { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; margin: 6px 0; font-size: .92rem; }
+label.chk { grid-template-columns: 20px 1fr; }
+select { font: inherit; color: inherit; background: #0c1829; border: 1px solid #26405f; border-radius: 8px; padding: 6px; min-width: 0; }
+.balls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.balls button { padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
+.balls button.on { border-color: #ffd34d; } .balls img { width: 100%; border-radius: 50%; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.acts button { font: inherit; font-size: .88rem; color: #fff; background: #2b4a72; border: 0; border-radius: 8px; padding: 8px 4px; cursor: pointer; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: .85rem; } dt { color: #93acc9; } dd { margin: 0; }
+main { position: relative; min-width: 0; height: 100vh; } canvas { display: block; width: 100%; height: 100%; }
+#msg { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000; pointer-events: none; }
+.hidden { display: none; }
+@media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } main { grid-row: 1; height: 55vh; } }
