@@ -1,10 +1,10 @@
-/* 滾滾迷宮 — 教師端與學生端共用：設定、名次、分組（不碰畫面與 Firebase，node 可直接測試，見 .dev/tm-test.mjs） */
-import { LEVELS, NEEDS } from './tm-levels.js?v=tm2';
+/* 滾球迷宮 — 教師端與學生端共用：設定、名次、分組（不碰畫面與 Firebase，node 可直接測試，見 .dev/tm-test.mjs） */
+import { LEVEL_N, NEEDS, Q_OPTS, starOf } from './tm-levels.js?v=tm3';
 export const GAME = 'tilt-maze';
 export const MODES = { race: { name: '同一張迷宮比時間', icon: '🏁', tip: '全班滾同一張迷宮，先到終點的人獲勝；全部到終點或時間到就結束。' }, rush: { name: '限時闖關比關數', icon: '⏱', tip: '過關就接下一關，關卡順序全班相同；時間到時過關數多的獲勝，同關數比誰先完成。' }, team: { name: '分組合計', icon: '🤝', tip: '各自闖關，比每組「每人平均過關數」；依座號輪流分組，人數不同也公平。' } };
-export const LEVEL_N = LEVELS.length * 2;
-export const DEFAULTS = { mode: 'race', level: 1, minutes: 8, need: 'std', teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6 };
+export const DEFAULTS = { mode: 'race', stars: [1], maze: 0, minutes: 8, qn: 0, need: 'std', same: 0, teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6 };
 export const MINUTES = [3, 5, 8, 10, 12, 15, 20, 30], TEAM_OPTS = [2, 3, 4, 5, 6, 7, 8], SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);
+/* stars 勾選的星級；maze 比時間用的迷宮編號（0＝開始時從勾選的星級隨機抽）；qn 每關題數（0＝依星級）；need 答對幾題終點才出現；same 1＝同一個位置全班同一題 */
 export const VOL_LABEL = { 0: '關', 0.3: '小', 0.6: '中', 1: '大' }, VOLUMES = [0, 0.3, 0.6, 1];
 export const DIFF_LABEL = { easy: '簡單', normal: '中等', hard: '困難' };
 export const TEAMS = [['紅隊', '#ff5d6c'], ['藍隊', '#4aa3ff'], ['黃隊', '#ffd23f'], ['綠隊', '#3ccf7a'], ['紫隊', '#b07cff'], ['橘隊', '#ff9248'], ['粉紅隊', '#ff8ac4'], ['青隊', '#4fe0dc']];
@@ -13,8 +13,9 @@ const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v ===
 /* books：題庫的 books.json；省略時不檢查冊別與單元 */
 export function sanitize(raw, books) {
   const s = JSON.parse(JSON.stringify(DEFAULTS)); raw = raw || {};
-  const ok = { mode: v => Object.hasOwn(MODES, v), level: v => Number.isInteger(v) && v >= 1 && v <= LEVEL_N, minutes: v => MINUTES.includes(v), need: v => Object.hasOwn(NEEDS, v), teams: v => TEAM_OPTS.includes(v), seconds: v => SECONDS.includes(v), book: v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) && (!books || books.some(b => b.id === v)), units: v => v.length > 0 && v.every(t => typeof t === 'string' && /^[a-z0-9]{1,16}$/.test(t)), difficulty: v => Object.hasOwn(DIFF_LABEL, v), classSize: v => Number.isInteger(v) && v >= 5 && v <= 60, volume: v => VOLUMES.includes(v) };
-  for (const k of Object.keys(s)) { let v = raw[k]; if (v == null) continue; if (k === 'units') v = arr(v); if (ok[k](v)) s[k] = v; }
+  const ok = { mode: v => Object.hasOwn(MODES, v), stars: v => v.length > 0 && v.every(n => [1, 2, 3, 4, 5].includes(n)), maze: v => Number.isInteger(v) && v >= 0 && v <= LEVEL_N, qn: v => Q_OPTS.includes(v), same: v => v === 0 || v === 1, minutes: v => MINUTES.includes(v), need: v => Object.hasOwn(NEEDS, v), teams: v => TEAM_OPTS.includes(v), seconds: v => SECONDS.includes(v), book: v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) && (!books || books.some(b => b.id === v)), units: v => v.length > 0 && v.every(t => typeof t === 'string' && /^[a-z0-9]{1,16}$/.test(t)), difficulty: v => Object.hasOwn(DIFF_LABEL, v), classSize: v => Number.isInteger(v) && v >= 5 && v <= 60, volume: v => VOLUMES.includes(v) };
+  for (const k of Object.keys(s)) { let v = raw[k]; if (v == null) continue; if (k === 'units' || k === 'stars') v = arr(v); if (ok[k](v)) s[k] = v; }
+  s.stars = [...new Set(s.stars)].sort(); s.need = String(s.need); if (s.maze && !s.stars.includes(starOf(s.maze))) s.maze = 0; if (s.qn && Number(s.need) > s.qn) s.need = String(s.qn);
   if (books?.length) { const b = books.find(x => x.id === s.book) || books[0]; s.book = b.id; s.units = [...new Set(s.units)].filter(t => b.units.some(u => u.topic === t)); if (!s.units.length) s.units = b.units.slice(0, 3).map(u => u.topic); }
   return s;
 }

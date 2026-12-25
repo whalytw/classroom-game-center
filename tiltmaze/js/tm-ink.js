@@ -1,4 +1,4 @@
-/* 滾滾迷宮 — 錯題檢討的畫筆（照搬礦車競速 railway/js/rr-ink.js，原本照數學實驗室 ml-review.js 的 Ink）
+/* 滾球迷宮 — 錯題檢討的畫筆（照搬礦車競速 railway/js/rr-ink.js，原本照數學實驗室 ml-review.js 的 Ink）
    筆跡以畫面比例（0～1）記錄，換螢幕大小、左右互換時位置不變；每一題各自保留板書。 */
 export class Ink {
   constructor(canvas) {

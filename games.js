@@ -45,11 +45,11 @@ export const games = [
   },
   {
     id: "tilt-maze",
-    name: "滾滾迷宮",
-    description: "學生傾斜平板讓球滾過立體迷宮，在中繼站答數學題存檔，點亮足夠的站終點才會出現。8 種主題、20 種球；可比時間、比過關數或分組合計，開房間後當場選。",
+    name: "滾球迷宮",
+    description: "學生傾斜平板讓球滾過立體迷宮，在中繼站答數學題存檔，答對足夠的題數終點才會出現。300 關分 1～5 星，有彎道、斜向、漩渦等七種迷宮，加上傳送點、電風扇和上下層立體路線；8 種主題、20 種球；可比時間、比過關數或分組合計，開房間後當場選。",
     enabled: true,
     hostPage: "./tiltmaze/host.html",
     joinPage: "./tiltmaze/join.html",
-    viewer: { page: "./tiltmaze/viewer.html", label: "🎬 滾滾迷宮檢視工具" }
+    viewer: { page: "./tiltmaze/viewer.html", label: "🎬 滾球迷宮檢視工具" }
   }
 ];

@@ -1,4 +1,4 @@
-/* 滾滾迷宮— 連線層（與礦車競速的 rr-net.js 相同寫法）
+/* 滾球迷宮— 連線層（與礦車競速的 rr-net.js 相同寫法）
    以「路徑字串」操作 Firebase Realtime Database；教師端與學生端共用。
    本機測試：在 localhost 網址加上 ?mock=1 會改用 tm-mock.js（瀏覽器分頁之間同步的模擬資料庫）。 */
 import { firebaseConfig } from '../../firebase-config.js';

@@ -1,4 +1,4 @@
-/* 滾滾迷宮：本機測試用的模擬資料庫（只在 localhost 且網址有 ?mock=1 時載入）
+/* 滾球迷宮：本機測試用的模擬資料庫（只在 localhost 且網址有 ?mock=1 時載入）
    資料存在 localStorage，分頁之間用 BroadcastChannel 同步；每個分頁是一位不同的匿名使用者。
    不檢查 Firebase 規則。
    每次寫入用 BroadcastChannel 廣播「寫了哪些路徑、什麼值」，各分頁套用到自己的資料上；localStorage 只給新開的分頁讀初始資料。
@@ -94,7 +94,7 @@ export function mockNet() {
     /* 測試輔助：建立一間測試房間，回傳 { hostToken, joinToken, roomCode } */
     seedRoom() {
       const roomCode = 'TEST', hostToken = 'host-test', joinToken = 'join-test';
-      const now = Date.now(), base = { roomCode, gameId: 'tilt-maze', gameName: '滾滾迷宮', status: 'active', opensAt: now - 1000, expiresAt: now + 86400000 };
+      const now = Date.now(), base = { roomCode, gameId: 'tilt-maze', gameName: '滾球迷宮', status: 'active', opensAt: now - 1000, expiresAt: now + 86400000 };
       setAt(`rooms/${roomCode}`, { ...base, status: 'open', joinToken, hostToken, createdAt: now });
       setAt(`joinPasses/${joinToken}`, base);
       setAt(`hostPasses/${hostToken}`, { ...base, joinToken });

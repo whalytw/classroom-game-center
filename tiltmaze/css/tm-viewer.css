@@ -1,4 +1,4 @@
-/* 滾滾迷宮 — 開發者檢視工具：左邊選項與資料、右邊畫面，資料不會蓋住模型 */
+/* 滾球迷宮 — 開發者檢視工具：左邊選項與資料、右邊畫面，資料不會蓋住模型 */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #0b1424; color: #eaf3ff; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
 body { display: grid; grid-template-columns: 300px minmax(0, 1fr); }

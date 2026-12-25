@@ -1,5 +1,5 @@
-/* 滾滾迷宮 — 感測器檢測頁：讀取 → 平放 → 四個方向 → 滾球 → 結果。所有資料只留在這台機器，不上傳。 */
-import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm2';
+/* 滾球迷宮 — 感測器檢測頁：讀取 → 平放 → 四個方向 → 滾球 → 結果。所有資料只留在這台機器，不上傳。 */
+import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm3';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -211,7 +211,7 @@ function result() {
   const ua = navigator.userAgent, os = /CrOS/.test(ua) ? 'ChromeOS' : /iPad|iPhone/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad／iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : '其他';
   const info = [`系統 ${os}`, `瀏覽器 ${(ua.match(/(?:Chrome|Version)\/(\d+)/) || [])[1] || '不明'} 版`, `畫面 ${innerWidth}×${innerHeight}`, navigator.maxTouchPoints ? '有觸控' : '沒有觸控'];
   $('info').textContent = info.join('　');
-  $('report').value = ['滾滾迷宮 感測器檢測', new Date().toLocaleString('zh-TW', { hour12: false }), $('verdictTitle').textContent, ...(R.source ? [] : [$('verdictText').textContent]), ...list.map(([k, a, v]) => `[${WORD[k]}] ${a}：${v}`), ...info].join('\n');
+  $('report').value = ['滾球迷宮 感測器檢測', new Date().toLocaleString('zh-TW', { hour12: false }), $('verdictTitle').textContent, ...(R.source ? [] : [$('verdictText').textContent]), ...list.map(([k, a, v]) => `[${WORD[k]}] ${a}：${v}`), ...info].join('\n');
 }
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText($('report').value); }

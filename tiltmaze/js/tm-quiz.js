@@ -1,9 +1,9 @@
-/* 滾滾迷宮 — 中繼站的作答畫面（題庫沿用礦車競速：一題一問、點選數字選項；版面照賓果連線）
+/* 滾球迷宮 — 中繼站的作答畫面（題庫沿用礦車競速：一題一問、點選數字選項；版面照賓果連線）
    ask({ q 題目, time 秒數, label 標題, onAnswer(結果, 題目), onClose(是否答對) })；結果：o 答對、x 答錯、t 逾時 */
-import { sfx } from './tm-audio.js?v=tm2';
-import { fmtNum } from './tm-bank.js?v=tm2';
-import { esc } from './tm-common.js?v=tm2';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm2';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { sfx } from './tm-audio.js?v=tm3';
+import { fmtNum } from './tm-bank.js?v=tm3';
+import { esc } from './tm-common.js?v=tm3';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm3';   // 向量加半邊箭號（只轉換「平面向量」單元）
 
 const FB_OK = 1800, FB_BAD = 3200;   // 看結果（答錯要看正解與提示，久一點）
 

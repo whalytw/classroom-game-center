@@ -1,4 +1,4 @@
-/* 滾滾迷宮 — 程式合成的音效（不需要音檔）。瀏覽器規定要先點一下畫面才能出聲：unlock() 掛在 pointerup。 */
+/* 滾球迷宮 — 程式合成的音效（不需要音檔）。瀏覽器規定要先點一下畫面才能出聲：unlock() 掛在 pointerup。 */
 let ac = null, out = null, vol = 0.6, noise = null, lastBump = 0;
 export function unlock() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -10,6 +10,8 @@ function tone(f, at, len, k = 0.25, type = 'sine', to = f) { const t = ac.curren
 function hiss(at, len, k, f) { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'lowpass'; b.frequency.value = f; g.gain.setValueAtTime(k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + len); }
 const SFX = {
   tick: () => tone(880, 0, 0.09, 0.2, 'triangle'), go: () => { tone(1175, 0, 0.35, 0.25, 'triangle'); tone(1760, 0, 0.35, 0.12); },
+  land: () => { hiss(0, 0.12, 0.4, 600); tone(150, 0, 0.16, 0.35, 'sine', 70); },
+  port: () => { tone(300, 0, 0.22, 0.22, 'sine', 1500); tone(1500, 0.14, 0.26, 0.16, 'triangle', 700); },
   pop: () => tone(420, 0, 0.12, 0.25, 'sine', 780), ding: () => [784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 0.22, 'triangle')), bonk: () => { tone(220, 0, 0.28, 0.28, 'square', 140); tone(165, 0.14, 0.32, 0.2, 'square', 110); },
   fall: () => { tone(900, 0, 0.75, 0.24, 'sine', 110); hiss(0.68, 0.25, 0.3, 500); }, open: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, 0.18, 'triangle')),
   goal: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.45, 0.25, 'triangle')), end: () => [784, 659, 523].forEach((f, i) => tone(f, i * 0.2, 0.5, 0.22, 'triangle')),

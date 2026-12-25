@@ -1,8 +1,8 @@
-/* 滾滾迷宮 — 操控：優先用傾斜；讀不到感測器時改用畫面上的搖桿；電腦可用方向鍵。 */
-import { Tilt, FIXES } from './tm-tilt.js?v=tm2';
+/* 滾球迷宮 — 操控：優先用傾斜；讀不到感測器時改用畫面上的搖桿；電腦可用方向鍵。 */
+import { Tilt, FIXES } from './tm-tilt.js?v=tm3';
 export class Input {
   constructor(stick) {
-    this.tilt = new Tilt(); this.stick = stick; this.s = { x: 0, y: 0 }; this.keys = new Set(); this.forced = false;
+    this.tilt = new Tilt(); this.stick = stick; this.s = { x: 0, y: 0 }; this.keys = new Set(); this.forced = false; this.left = false;   // left：搖桿放在畫面左邊
     try { const f = FIXES.find(q => q.id === localStorage.getItem('cgcTilt.fix')); if (f) this.tilt.fix = f.m; } catch { /* 略過 */ }   // 檢測頁量到方向相反時記下的修正
     const knob = stick.firstElementChild, move = e => { const r = stick.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } this.s = { x, y: -y }; knob.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; };
     const end = () => { this.s = { x: 0, y: 0 }; knob.style.transform = ''; };
@@ -14,7 +14,7 @@ export class Input {
   get live() { return !!this.tilt.raw; }
   get useStick() { return this.forced || !this.live; }
   zero() { this.tilt.calibrate(); }
-  sync() { this.stick.classList.toggle('hidden', !this.useStick); }
+  sync() { this.stick.classList.toggle('hidden', !this.useStick); this.stick.classList.toggle('left', this.left); }
   read() {
     const k = a => this.keys.has('Arrow' + a) ? 1 : 0, kx = k('Right') - k('Left'), ky = k('Up') - k('Down');
     if (kx || ky) return { x: kx * .16, y: ky * .16 };

@@ -1,21 +1,24 @@
-/* 滾滾迷宮 — 教師大螢幕
+/* 滾球迷宮 — 教師大螢幕
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm2';
-import { GAME, MODES, LEVEL_N, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm2';
-import { levelAt, LEVELS, NEEDS, needOf } from './tm-levels.js?v=tm2';
-import { View, THEMES, THEME_IDS } from './tm-scene.js?v=tm2';
-import { loadBooks } from './tm-bank.js?v=tm2';
+import { connect, isPermissionError } from './tm-net.js?v=tm3';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm3';
+import { levelAt, infoOf, gearOf, starOf, starText, levelsOf, sequence, qOf, FAMS, STARS, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm3';
+import { View, THEMES, THEME_IDS } from './tm-scene.js?v=tm3';
+import { loadBooks } from './tm-bank.js?v=tm3';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm2';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './tm-ink.js?v=tm2';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm2';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm3';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './tm-ink.js?v=tm3';
+import { unlock, setVolume, sfx } from './tm-audio.js?v=tm3';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
 let gs = null, draft = null, players = {}, active = {}, pos = {}, logs = {}, view = 'live', showQR = true, hostOk = true, lastLobby = '';
 const S = () => sanitize(gs?.settings, BOOKS), status = () => gs?.status || 'setup', gid = () => gs?.gid || '';
+/* 這一局的關卡順序（開始時抽好，全班相同）；還沒開始時只有指定迷宮才知道是哪一張 */
+const seq = () => status() !== 'setup' && gs?.seq ? String(gs.seq).split(',').map(Number) : S().mode === 'race' && S().maze ? [S().maze] : [];
+const starList = s => s.stars.map(n => `${n} 星`).join('、');
 addEventListener('pointerup', unlock, { capture: true });
 function fatal(msg) { const f = $('fatal'); f.textContent = msg; f.classList.remove('hidden'); }
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); localStorage.setItem('cgcTilt.' + k, v); } catch { /* 略過 */ } return null; };
@@ -70,7 +73,7 @@ async function start() {
   if (!activeCount() && joinedCount()) await setAll(true);
   if (!activeCount() && !await ask('還沒有學生參加，確定要開始嗎？')) return; if (status() === 'playing') return;
   await net.remove(`tmPos/${room}`); const at = net.now() + LEAD, s = sanitize(draft, BOOKS);
-  await publish({ status: 'playing', gid: gameId(), startedAt: at, endsAt: at + s.minutes * 60000, endedAt: null, st: null }); setQR(false); setView('live');
+  await publish({ status: 'playing', gid: gameId(), seq: (s.mode === 'race' ? [s.maze || sequence([s.stars[Math.floor(Math.random() * s.stars.length)]], 1)[0]] : sequence(s.stars)).join(), startedAt: at, endsAt: at + s.minutes * 60000, endedAt: null, st: null }); setQR(false); setView('live');
 }
 let ending = false;
 async function endGame(auto) {
@@ -96,7 +99,7 @@ function tick() {
 
 /* ---------- 中：即時賽況 ---------- */
 function renderPhase() {
-  const el = $('phase'), s = S(), st = status(), M = MODES[s.mode], lv = levelAt(s.level), list = people(), info = s.mode === 'race' ? `第 ${s.level} 關：${lv.stations.length} 個中繼站，點亮 ${needOf(lv, s.need)} 站終點才出現` : `從第 ${s.level} 關開始，過關就接下一關`;
+  const el = $('phase'), s = S(), st = status(), M = MODES[s.mode], n = seq()[0], q = n ? qOf(n, s.qn) : 0, list = people(), info = s.mode !== 'race' ? `${starList(s)}，過關就接下一關` : n ? `迷宮 ${n} 號 ${starText(starOf(n))}：${q} 題，答對 ${needOf(q, s.need)} 題終點才出現` : `開始時從 ${starList(s)} 隨機抽一張迷宮`;
   el.className = 'bh-phase' + (st === 'playing' ? ' quiz' : st === 'finished' ? ' draw' : '');
   const done = list.filter(p => p.p?.cl).length, total = list.reduce((a, p) => a + (p.p?.cl || 0), 0);
   el.innerHTML = `<b>${M.icon} ${M.name}</b><span>${info}</span>` + (st === 'setup' ? '' : `<span>${s.mode === 'race' ? `到終點 <i>${done}</i>／${list.length} 人` : `全班共過 <i>${total}</i> 關`}</span>`);
@@ -105,24 +108,25 @@ let map = null, mapKey = '', raf = 0;
 function showMap(on) {
   $('map').classList.toggle('hidden', !on); $('dots').classList.toggle('hidden', !on); $('ladder').classList.toggle('hidden', on); if (!on) { mapKey = ''; return; }
   if (map === null) { try { map = new View($('map'), { quality: 1 }); } catch (e) { console.warn('大螢幕不能顯示 3D 地圖', e); map = false; } }
-  const s = S(), seed = [...(gid() || 'a')].reduce((a, c) => a + c.charCodeAt(0), 0), th = THEME_IDS[seed % THEME_IDS.length], key = `${s.level}|${th}|${s.need}`;
-  if (map && key !== mapKey) { mapKey = key; map.setLevel(levelAt(s.level), th).then(ok => { if (ok) { levelAt(s.level).stations.forEach((_, i) => map.station(i, 'on')); map.showGoal(true, true); drawDots(); } }); }
+  const s = S(), n = seq()[0], q = qOf(n, s.qn), seed = [...(gid() || 'a')].reduce((a, c) => a + c.charCodeAt(0), 0), th = THEME_IDS[seed % THEME_IDS.length], key = `${n}|${th}|${q}`;
+  if (map && key !== mapKey) { mapKey = key; map.setLevel(levelAt(n, q), th).then(ok => { if (ok) { map.lv.stations.forEach((_, i) => map.station(i, 'on')); map.showGoal(true, true); drawDots(); } }); }
   if (map && !raf) { let last = 0; const f = now => { raf = requestAnimationFrame(f); if ($('map').offsetParent === null || showQR || view !== 'live' || now - last < 60) return; const w = map.w, h = map.hh; map.render(Math.min(.1, (now - last) / 1000)); last = now; if (w !== map.w || h !== map.hh) drawDots(); }; raf = requestAnimationFrame(f); }
 }
 /* 每個學生的球：座號圓點，位置每秒更新一次 */
 function drawDots() {
-  const box = $('dots'), lv = levelAt(S().level); if (!map || !map.lv || !map.w) return; const seen = new Set();
+  const box = $('dots'); if (!map || !map.lv || !map.w) return; const lv = map.lv; const seen = new Set();
   for (const p of people()) {
     const [x, y] = p.p ? p.p.cl ? lv.goal : [p.p.x, p.p.y] : lv.start; if (!Number.isFinite(x)) continue; seen.add(String(p.seat)); let b = box.querySelector(`[data-s="${p.seat}"]`);
     if (!b) { b = document.createElement('b'); b.dataset.s = p.seat; b.textContent = p.seat; b.style.setProperty('--c', seatColour(p.seat)); box.appendChild(b); }
-    const v = map.ball.position.clone().set(x - (lv.w - 1) / 2, y - (lv.h - 1) / 2, .2).project(map.cam); b.style.transform = `translate(${((v.x + 1) / 2 * map.w).toFixed(1)}px,${((1 - v.y) / 2 * map.hh).toFixed(1)}px)`;
+    const v = map.ball.position.clone().set(x - lv.w / 2, y - lv.h / 2, .2).project(map.cam); b.style.transform = `translate(${((v.x + 1) / 2 * map.w).toFixed(1)}px,${((1 - v.y) / 2 * map.hh).toFixed(1)}px)`;
   }
   box.querySelectorAll('b').forEach(b => { if (!seen.has(b.dataset.s)) b.remove(); });
 }
 const chip = (e, c) => `<span class="th-chip" style="--c:${c || seatColour(e.seat)};--p:${e.p?.nd ? Math.min(100, e.p.lit / e.p.nd * 100) : 0}%">${e.seat}<small></small></span>`;
 let topRank = '';
 function renderLive() {
-  const s = S(), list = standings(people()), race = s.mode === 'race'; showMap(race); if (race) drawDots();
+  const s = S(), list = standings(people()), race = s.mode === 'race', known = race && seq().length > 0; showMap(known); if (known) drawDots();
+  else if (race) $('ladder').innerHTML = `<div class="bh-empty">🎲 開始時從 ${starList(s)} 隨機抽一張迷宮，全班相同。<br>想先看迷宮，可在左邊「迷宮」指定一張。</div>`;
   else if (s.mode === 'rush') {
     const at = new Map(); list.forEach(e => { const n = e.p?.cl || 0; if (!at.has(n)) at.set(n, []); at.get(n).push(e); });
     $('ladder').innerHTML = [...at].sort((a, b) => b[0] - a[0]).map(([n, l]) => `<div class="th-row"><span>過 ${n} 關</span><div>${l.map(e => chip(e)).join('')}</div></div>`).join('') || '<div class="bh-empty">等學生加入…</div>';
@@ -158,26 +162,33 @@ function renderResult() {
 const opt = (v, label, cur) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${label}</option>`, openSecs = new Set(['bank']);
 const sec = (id, title, body) => `<details class="bh-sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary>${title}</summary><div class="bh-secbody">${body}</div></details>`;
 function renderForm() {
-  const d = draft, bk = BOOKS.find(b => b.id === d.book) || BOOKS[0], lv = levelAt(d.level), f = (label, k, opts) => `<div class="bh-f"><label>${label}</label><select data-k="${k}">${opts}</select></div>`;
+  const d = draft, bk = BOOKS.find(b => b.id === d.book) || BOOKS[0], race = d.mode === 'race', lv = race && d.maze ? levelAt(d.maze) : null, needs = ['half', 'std', 'all', ...Array.from({ length: d.qn || 10 }, (_, i) => String(i + 1))], f = (label, k, opts) => `<div class="bh-f"><label>${label}</label><select data-k="${k}">${opts}</select></div>`;
   $('setForm').innerHTML = `<div class="bh-f"><label>競賽方式</label><div class="th-mode">${Object.entries(MODES).map(([k, m]) => `<label class="${d.mode === k ? 'on' : ''}"><input type="radio" name="mode" data-k="mode" value="${k}"${d.mode === k ? ' checked' : ''}>${m.icon} ${m.name}</label>`).join('')}</div></div>
     <div class="bh-hint">${MODES[d.mode].tip}</div>
+    <div class="bh-f"><label>關卡難度（可複選，每顆星 60 關）</label><div class="th-stars">${STARS.map(n => `<label class="${d.stars.includes(n) ? 'on' : ''}"><input type="checkbox" data-star="${n}"${d.stars.includes(n) ? ' checked' : ''}>${'★'.repeat(n)}</label>`).join('')}</div></div>
+    ${race ? f('迷宮', 'maze', opt(0, '🎲 開始時隨機抽一張', d.maze) + d.stars.map(n => `<optgroup label="${starText(n)}">${levelsOf(n).map(i => opt(i, `${i} 號 ${FAMS[infoOf(i).f]}${gearOf(i) && '・' + gearOf(i)}`, d.maze)).join('')}</optgroup>`).join('')) : ''}
+    <div class="bh-hint">${race ? lv ? `迷宮 ${d.maze} 號：洞 ${lv.holes.length} 個、深淵 ${lv.voids.length} 格、傳送點 ${lv.portals.length} 對、風扇 ${lv.fans.length} 台${lv.deck ? '，有上下層立體路線' : ''}。` : '全班滾同一張迷宮。' : '由易到難：每個勾選的星級先過 2 關，之後留在最難的星級；全班順序相同。'}</div>
     <div class="bh-grid2">
-      ${f(d.mode === 'race' ? '迷宮' : '從哪一關開始', 'level', Array.from({ length: LEVEL_N }, (_, i) => opt(i + 1, `第 ${i + 1} 關${i >= LEVELS.length ? '（翻轉）' : ''}`, d.level)).join(''))}
       ${f('時間上限', 'minutes', MINUTES.map(n => opt(n, `${n} 分鐘`, d.minutes)).join(''))}
-      ${f('終點出現條件', 'need', Object.entries(NEEDS).map(([k, v]) => opt(k, `點亮${v}`, d.need)).join(''))}
+      ${f('每關題數', 'qn', Q_OPTS.map(n => opt(n, n ? `${n} 題` : '依星級 3～10 題', d.qn)).join(''))}
+      ${f('答對幾題出現終點', 'need', needs.map(k => opt(k, `${NEEDS[k]}`, d.need)).join(''))}
+      ${f('同位置的題目', 'same', opt(0, '每人不同', d.same) + opt(1, '全班相同', d.same))}
       ${d.mode === 'team' ? f('組數', 'teams', TEAM_OPTS.map(n => opt(n, `${n} 組`, d.teams)).join('')) : ''}
       ${f('每題秒數', 'seconds', SECONDS.map(n => opt(n, `${n} 秒`, d.seconds)).join(''))}
     </div>
-    <div class="bh-hint">第 ${d.level} 關：${lv.w}×${lv.h} 格、<b>${lv.stations.length}</b> 個中繼站，點亮 <b>${needOf(lv, d.need)}</b> 站終點才出現；洞 ${lv.holes.length} 個、深淵 ${lv.voids.length} 格。關卡越後面越難，第 ${LEVELS.length + 1} 關起是前面的左右翻轉版。</div>
+    <div class="bh-hint">${qHint(d)}${d.same ? '同一個中繼站，全班看到同一題（選項順序各自打散）。' : '每台平板各自隨機抽題。'}</div>
     ${sec('bank', `題庫（沿用礦車競速｜${d.units.length} 個單元）`, `<div class="bh-grid2">${f('冊別', 'book', BOOKS.map(b => opt(b.id, esc(b.name), d.book)).join(''))}${f('難度', 'difficulty', Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join(''))}</div>
       <div class="bh-hint">每個中繼站一題，答對點亮並存檔；答錯變灰 15 秒。勾選多個單元時輪流出題。</div><div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>
       <div class="bh-units">${bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${esc(u.topic)}"${d.units.includes(u.topic) ? ' checked' : ''}><span>${esc(u.label)}</span></label>`).join('')}</div>`)}
     ${sec('etc', '其他', `<div class="bh-grid2"><div class="bh-f"><label>班級人數（座號）</label><input type="number" data-k="classSize" min="5" max="60" value="${d.classSize}"></div>${f('音量', 'volume', VOLUMES.map(v => opt(v, VOL_LABEL[v], d.volume)).join(''))}</div>`)}`; onState();
 }
+/* 題數與過關條件的說明 */
+function qHint(d) { const t = q => `${q} 題要答對 <b>${needOf(q, d.need)}</b> 題`; return d.qn ? `每關 ${t(d.qn)}，終點才出現。` : d.stars.map(n => { const [a, b] = levelsOf(n).slice(0, 2).map(i => qOf(i, 0)).sort((x, y) => x - y); return `${n} 星 ${a}～${b} 題（答對 ${needOf(a, d.need)}～${needOf(b, d.need)} 題）`; }).join('、') + '，終點才出現。'; }
 async function changed() { renderForm(); syncLobby(); if (status() !== 'playing') await publish(); }
 function onFormChange(e) {
   const t = e.target, k = t.dataset.k;
-  if (k) { draft[k] = ['level', 'minutes', 'teams', 'seconds', 'classSize', 'volume'].includes(k) ? Number(t.value) : t.value; if (k === 'book') draft.units = []; draft = sanitize(draft, BOOKS); changed(); return; }
+  if (k) { draft[k] = ['maze', 'qn', 'same', 'minutes', 'teams', 'seconds', 'classSize', 'volume'].includes(k) ? Number(t.value) : t.value; if (k === 'book') draft.units = []; draft = sanitize(draft, BOOKS); changed(); return; }
+  if (t.dataset.star) { const set = new Set(draft.stars), n = Number(t.dataset.star); if (t.checked) set.add(n); else set.delete(n); if (!set.size) { t.checked = true; return; } draft.stars = [...set]; draft = sanitize(draft, BOOKS); changed(); return; }
   if (t.dataset.unit) { const set = new Set(draft.units); if (t.checked) set.add(t.dataset.unit); else set.delete(t.dataset.unit); if (!set.size) { t.checked = true; return; } draft.units = [...set]; changed(); }
 }
 
@@ -196,7 +207,7 @@ function renderRoster() {
   $('joinedN').textContent = list.length; $('activeN').textContent = activeCount(); if (!list.length) { $('roster').innerHTML = '<div class="bh-empty">還沒有學生加入。<br>勾選上方「顯示 QR Code」讓學生掃描。</div>'; return; }
   $('roster').innerHTML = list.map(p => {
     const on = active[p.uid] === true, away = isAway(p.uid), e = by.get(p.uid), P = e?.p;
-    const text = away ? `<span class="away">離開 <b data-away="${p.uid}">${awayFor(p.uid)}</b></span>` : !on ? '<span class="off">未參加</span>' : st === 'setup' ? '<span class="ok">準備好了</span>' : P ? `<span class="live">${s.mode === 'race' && P.cl ? '到終點' : `${s.mode === "race" ? "" : `第 ${P.n} 關 `}${P.lit}／${P.nd}${s.mode === "race" ? " 站" : ""}`}</span>${P.k ? '🕹' : ''}` : '<span class="wait">載入中</span>';
+    const text = away ? `<span class="away">離開 <b data-away="${p.uid}">${awayFor(p.uid)}</b></span>` : !on ? '<span class="off">未參加</span>' : st === 'setup' ? '<span class="ok">準備好了</span>' : P ? `<span class="live">${s.mode === 'race' && P.cl ? '到終點' : `${s.mode === "race" ? "" : `第 ${P.cl + 1} 關 `}${P.lit}／${P.nd}${s.mode === "race" ? " 站" : ""}`}</span>${P.k ? '🕹' : ''}` : '<span class="wait">載入中</span>';
     return `<div class="bh-ritem${on ? ' on' : ''}${away ? ' away' : ''}${P?.cl ? ' fin' : ''}">${P?.nd ? `<i class="bar" style="width:${Math.min(100, P.lit / P.nd * 100)}%"></i>` : ''}<span class="rk">${e?.rank ? medal(e.rank) : ''}</span><label class="bh-rchk"><input type="checkbox" data-act="${p.uid}"${on ? ' checked' : ''}><b style="--sc:${s.mode === 'team' ? TEAMS[teamOf(p.seat, s.teams)][1] : seatColour(p.seat)}">${p.seat}</b><small>號</small></label><div class="bh-rst">${text}</div><div class="bh-rpts">${P && (P.cl || s.mode !== 'race') ? score(e, s) : ''}</div><button type="button" class="bh-rel" data-rel="${p.uid}" title="釋放座號">✕</button></div>`;
   }).join('');
 }

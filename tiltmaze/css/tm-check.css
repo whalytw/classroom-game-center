@@ -1,4 +1,4 @@
-/* 滾滾迷宮：木工坊配色 */
+/* 滾球迷宮：木工坊配色 */
 :root { --bg:#2a170e; --panel:#3b2214; --line:#6b4226; --text:#fff3e0; --soft:#e2c6a4; --gold:#ffc02e; --ink:#2a170e; --good:#5fe08f; --warn:#ffc02e; --bad:#ff9080; color-scheme:dark; font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
