@@ -2,13 +2,13 @@
    1 彩虹滑道：小兔子在雲端把彩球推下螺旋滑道 → 彩球沿著彩虹一圈圈溜下來、從出口飛出去，掉進雲朵軟墊才露出號碼 → 小貓熊自己也溜下來
    2 無重力艙：太空人在太空站裡飄過去，伸手抓住漂浮的彩球，抱在胸前打開號碼 → 推上磁性架 → 戴泡泡頭盔的小貓翻著跟斗飄過去
    模型沒載到時，改用原本的彩球機。 */
-import { THREE } from './bg-3d.js?v=bg22';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, capsule, mesh, group, canvasTex, ballColor, ball, faceNumber, veil, halo, sky, stars, lights, clouds, Particles, Confetti, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg22';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg22';
-import { Tube, merge, piece } from './bg-3d-parts.js?v=bg22';
-import { cast, cam0, shot, rigOf, shadowAll, peak, reach, wear, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg22';
-import { SCENES as OLD } from './bg-3d-a1.js?v=bg22';
-import { say } from './bg-3d-b2.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, capsule, mesh, group, canvasTex, ballColor, ball, faceNumber, veil, halo, sky, stars, lights, clouds, Particles, Confetti, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg23';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
+import { Tube, merge, piece } from './bg-3d-parts.js?v=bg23';
+import { cast, cam0, shot, rigOf, shadowAll, peak, reach, wear, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg23';
+import { SCENES as OLD } from './bg-3d-a1.js?v=bg23';
+import { say } from './bg-3d-b2.js?v=bg23';
 
 const PI = Math.PI, BOW = ['#ff4a5a', '#ff9a3a', '#ffe04a', '#4adf7a', '#3ab8ff', '#5a6aff', '#c060ff'];
 /* 立體雲朵：幾顆大小不同的球合成一塊，底部壓平；w＝寬 */

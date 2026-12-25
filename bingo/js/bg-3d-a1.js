@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT, clouds, yawTo
-} from './bg-3d-kit.js?v=bg22';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg22';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg22';
+} from './bg-3d-kit.js?v=bg23';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg23';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg23';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };

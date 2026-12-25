@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（六）：聖誕老人送禮
    演出變化：0 精靈工坊（拆禮物開出號碼）、1 雪夜村莊（馴鹿雪橇把禮物投進煙囪）、2 聖誕樹廣場（號碼吊飾逐一點亮） */
-import { THREE } from './bg-3d.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, label, halo,
   Particles, Confetti, sky, stars, ground, lights, rays, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg22';
-import { makeActor, plant } from './bg-3d-models.js?v=bg22';
-import { bearGeo, plushMat, moonDisc } from './bg-3d-parts.js?v=bg22';
-import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg22';
+} from './bg-3d-kit.js?v=bg23';
+import { makeActor, plant } from './bg-3d-models.js?v=bg23';
+import { bearGeo, plushMat, moonDisc } from './bg-3d-parts.js?v=bg23';
+import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, secretBall, popUp, settleSpin, planks, stones } from './bg-3d-cast.js?v=bg23';
 
 const GIFT = [['#d8202a', '#ffe27a'], ['#1f8a4c', '#ff5a5a'], ['#2a5ad8', '#ffffff'], ['#8a3ac8', '#ffd34d'], ['#f0a01e', '#d8202a']];
 /* 禮物盒：底在 y=0，lid 是蓋子（含蝴蝶結） */

@@ -2,13 +2,13 @@
    1 流星扭蛋：小朋友在山坡上看星星，扭蛋拖著火尾巴從天上掉下來 → 砸在草地上彈兩下、裂開 → 星光升到夜空連成星座號碼 → 小狗頂著半顆扭蛋殼跑過去
    2 彈珠台：拉桿把扭蛋彈射出去，撞蘑菇、撞側邊、被撥桿打飛，每撞一次亮一個字母 → 掉進星星洞才打開 → 虎斑貓跳上來把最後一顆撥走，機台大喊 TILT
    模型沒載到時，改用原本的扭蛋機。 */
-import { THREE } from './bg-3d.js?v=bg22';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, label, ballColor, ball, faceNumber, halo, sky, stars, lights, Particles, Confetti, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg22';
-import { makeActor, hasModel, plant } from './bg-3d-models.js?v=bg22';
-import { grassGeo, leafMat, merge, piece } from './bg-3d-parts.js?v=bg22';
-import { cast, cam0, shot, rigOf, shadowAll, peak, wear, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg22';
-import { SCENES as OLD } from './bg-3d-a1.js?v=bg22';
-import { say } from './bg-3d-b2.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, label, ballColor, ball, faceNumber, halo, sky, stars, lights, Particles, Confetti, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg23';
+import { makeActor, hasModel, plant } from './bg-3d-models.js?v=bg23';
+import { grassGeo, leafMat, merge, piece } from './bg-3d-parts.js?v=bg23';
+import { cast, cam0, shot, rigOf, shadowAll, peak, wear, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg23';
+import { SCENES as OLD } from './bg-3d-a1.js?v=bg23';
+import { say } from './bg-3d-b2.js?v=bg23';
 
 const PI = Math.PI, YAX = new THREE.Vector3(0, 1, 0);
 /* 扭蛋：上半彩色、下半透明乳白，裡面先放一顆「？」紙團；open(u)＝上蓋掀開 0～1 */

@@ -1,35 +1,40 @@
 /* 賓果連線 — 3D 開獎動畫播放器（DrawShow 第一次需要時才動態載入這支，連帶載入 three.js）
    每支場景：build(X) → { scene, camera, update(t, H) → 後製參數, hud? }；X = { nums, max, seed, times, dur, k, env }。
    這裡負責：建立場景、HUD 號碼托盤、開獎瞬間的白閃/色差/輝光脈衝、開場淡入與電影黑邊、播完釋放記憶體。 */
-import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg22';
-import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg22';
-import { META } from './bg-anim-meta.js?v=bg22';
-import { preloadModels, loadFor } from './bg-3d-models.js?v=bg22';
-import { SCENES as A1 } from './bg-3d-a1.js?v=bg22';
-import { SCENES as A2 } from './bg-3d-a2.js?v=bg22';
-import { SCENES as A3 } from './bg-3d-a3.js?v=bg22';
-import { SCENES as A4 } from './bg-3d-a4.js?v=bg22';
-import { SCENES as A5 } from './bg-3d-a5.js?v=bg22';
-import { SCENES as A6 } from './bg-3d-a6.js?v=bg22';
-import { SCENES as A7 } from './bg-3d-a7.js?v=bg22';
-import { SCENES as A8 } from './bg-3d-a8.js?v=bg22';
-import { SCENES as B1 } from './bg-3d-b1.js?v=bg22';   // 三種演出各自獨立編排的新版（放在後面，蓋過同名的舊版；舊版留著當模型沒載到時的備援）
-import { SCENES as B2 } from './bg-3d-b2.js?v=bg22';
-import { SCENES as B3 } from './bg-3d-b3.js?v=bg22';
-import { SCENES as B4 } from './bg-3d-b4.js?v=bg22';
-import { SCENES as B5 } from './bg-3d-b5.js?v=bg22';
-import { SCENES as B6 } from './bg-3d-b6.js?v=bg22';
-import { SCENES as B7 } from './bg-3d-b7.js?v=bg22';
-import { SCENES as B8 } from './bg-3d-b8.js?v=bg22';
-import { SCENES as B9 } from './bg-3d-b9.js?v=bg22';
-import { SCENES as B10 } from './bg-3d-b10.js?v=bg22';
-import { SCENES as B11 } from './bg-3d-b11.js?v=bg22';
-import { SCENES as B12 } from './bg-3d-b12.js?v=bg22';
-import { SCENES as B13 } from './bg-3d-b13.js?v=bg22';
-import { SCENES as B14 } from './bg-3d-b14.js?v=bg22';
-import { SCENES as B15 } from './bg-3d-b15.js?v=bg22';
+import { Engine, disposeScene, THREE } from './bg-3d.js?v=bg23';
+import { Hud, PX, hitFx, seg, CAM } from './bg-3d-kit.js?v=bg23';
+import { META } from './bg-anim-meta.js?v=bg23';
+import { preloadModels, loadFor } from './bg-3d-models.js?v=bg23';
+import { SCENES as A1 } from './bg-3d-a1.js?v=bg23';
+import { SCENES as A2 } from './bg-3d-a2.js?v=bg23';
+import { SCENES as A3 } from './bg-3d-a3.js?v=bg23';
+import { SCENES as A4 } from './bg-3d-a4.js?v=bg23';
+import { SCENES as A5 } from './bg-3d-a5.js?v=bg23';
+import { SCENES as A6 } from './bg-3d-a6.js?v=bg23';
+import { SCENES as A7 } from './bg-3d-a7.js?v=bg23';
+import { SCENES as A8 } from './bg-3d-a8.js?v=bg23';
+import { SCENES as B1 } from './bg-3d-b1.js?v=bg23';   // 三種演出各自獨立編排的新版（放在後面，蓋過同名的舊版；舊版留著當模型沒載到時的備援）
+import { SCENES as B2 } from './bg-3d-b2.js?v=bg23';
+import { SCENES as B3 } from './bg-3d-b3.js?v=bg23';
+import { SCENES as B4 } from './bg-3d-b4.js?v=bg23';
+import { SCENES as B5 } from './bg-3d-b5.js?v=bg23';
+import { SCENES as B6 } from './bg-3d-b6.js?v=bg23';
+import { SCENES as B7 } from './bg-3d-b7.js?v=bg23';
+import { SCENES as B8 } from './bg-3d-b8.js?v=bg23';
+import { SCENES as B9 } from './bg-3d-b9.js?v=bg23';
+import { SCENES as B10 } from './bg-3d-b10.js?v=bg23';
+import { SCENES as B11 } from './bg-3d-b11.js?v=bg23';
+import { SCENES as B12 } from './bg-3d-b12.js?v=bg23';
+import { SCENES as B13 } from './bg-3d-b13.js?v=bg23';
+import { SCENES as B14 } from './bg-3d-b14.js?v=bg23';
+import { SCENES as B15 } from './bg-3d-b15.js?v=bg23';
+import { SCENES as B16 } from './bg-3d-b16.js?v=bg23';
+import { SCENES as B17 } from './bg-3d-b17.js?v=bg23';
+import { SCENES as B18 } from './bg-3d-b18.js?v=bg23';
+import { SCENES as B19 } from './bg-3d-b19.js?v=bg23';
+import { SCENES as B20 } from './bg-3d-b20.js?v=bg23';
 
-export const SCENES = Object.assign({}, A1, A2, A3, A4, A5, A6, A7, A8, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, B13, B14, B15);
+export const SCENES = Object.assign({}, A1, A2, A3, A4, A5, A6, A7, A8, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, B13, B14, B15, B16, B17, B18, B19, B20);
 
 export class Player3D {
   constructor(canvas) {

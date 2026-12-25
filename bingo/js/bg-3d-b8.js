@@ -2,14 +2,14 @@
    1 巨大金蛋：母雞憋氣，金蛋「波、波、波」越脹越大把牠頂上天 → 農婦掄起大木槌敲碎 → 金幣噴發、號碼球蹦出來 → 最後憋了半天，只下了一顆超小的蛋
    2 蛋蛋逃跑記：蛋長出腳逃跑，母雞在後面追；鴨子撞水桶、企鵝從木板滑下來、三角龍用角頂破蛋殼，三種出場方式
    模型沒載到時，改用原本的母雞下蛋。 */
-import { THREE } from './bg-3d.js?v=bg22';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, capsule, mesh, group, ball, faceNumber, halo, Particles, Confetti, Debris, shockRing, cutFx } from './bg-3d-kit.js?v=bg22';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg22';
-import { hayBale, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg22';
-import { cast, hold, cam0, shot, rigOf, shadowAll, peak, settleSpin, planks, crown, TAU, V3 } from './bg-3d-cast.js?v=bg22';
-import { SCENES as OLD, farmStage, makeHen } from './bg-3d-a1.js?v=bg22';
-import { makeEgg } from './bg-3d-b7.js?v=bg22';
-import { say } from './bg-3d-b2.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, capsule, mesh, group, ball, faceNumber, halo, Particles, Confetti, Debris, shockRing, cutFx } from './bg-3d-kit.js?v=bg23';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
+import { hayBale, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg23';
+import { cast, hold, cam0, shot, rigOf, shadowAll, peak, settleSpin, planks, crown, TAU, V3 } from './bg-3d-cast.js?v=bg23';
+import { SCENES as OLD, farmStage, makeHen } from './bg-3d-a1.js?v=bg23';
+import { makeEgg } from './bg-3d-b7.js?v=bg23';
+import { say } from './bg-3d-b2.js?v=bg23';
 
 const PI = Math.PI;
 /* 大木槌：握把為原點，往 +Y 0.75 是槌頭 */

@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（八）：魔法王國
    演出變化：0 巫師與幼龍（噴火在石板上燒出號碼）、1 女巫大鍋（號碼泡泡從鍋裡冒出來）、2 騎士鬥魔龍（劈開火球變成號碼球） */
-import { THREE } from './bg-3d.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group, canvasTex, label, halo,
   Particles, Confetti, sky, stars, ground, lights, beamCone, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg22';
-import { makeActor, plant } from './bg-3d-models.js?v=bg22';
-import { moonDisc, Tube } from './bg-3d-parts.js?v=bg22';
-import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, staff, secretBall, popUp, settleSpin, stones, planks } from './bg-3d-cast.js?v=bg22';
+} from './bg-3d-kit.js?v=bg23';
+import { makeActor, plant } from './bg-3d-models.js?v=bg23';
+import { moonDisc, Tube } from './bg-3d-parts.js?v=bg23';
+import { TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, staff, secretBall, popUp, settleSpin, stones, planks } from './bg-3d-cast.js?v=bg23';
 
 /* 地上的魔法陣貼圖 */
 const circleTex = () => canvasTex(1024, 1024, (g, w) => { const c = w / 2; g.clearRect(0, 0, w, w); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 10; for (const r of [490, 420, 250]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); } g.lineWidth = 7; for (let s = 0; s < 2; s++) { g.beginPath(); for (let i = 0; i <= 3; i++) { const a = i * TAU / 3 + s * Math.PI; g[i ? 'lineTo' : 'moveTo'](c + Math.sin(a) * 420, c - Math.cos(a) * 420); } g.stroke(); } for (let i = 0; i < 24; i++) { g.save(); g.translate(c, c); g.rotate(i * TAU / 24); g.translate(0, -455); g.lineWidth = 6; g.beginPath(); const k = i % 4; if (k === 0) { g.moveTo(-12, 18); g.lineTo(0, -18); g.lineTo(12, 18); } else if (k === 1) { g.arc(0, 0, 14, 0, 7); } else if (k === 2) { g.moveTo(-12, -16); g.lineTo(12, 16); g.moveTo(12, -16); g.lineTo(-12, 16); } else { g.moveTo(0, -18); g.lineTo(0, 18); g.moveTo(-10, -4); g.lineTo(10, -4); } g.stroke(); g.restore(); } });

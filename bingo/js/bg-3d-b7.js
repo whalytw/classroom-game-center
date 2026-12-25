@@ -2,13 +2,13 @@
    1 蛋蛋躲貓貓：七顆蛋像打地鼠一樣輪流冒頭（蛋殼當帽子戴）→ 越來越快 → 對的那隻抱著號碼跳出來 → 暴龍媽媽來了，全部縮回蛋裡
    2 迅猛龍偷蛋：迅猛龍抱著蛋在山脊上狂奔、暴龍媽媽在後面追 → 一咬，蛋飛出去 → 滾下山坡撞上石頭裂開 → 最後一顆蛋跳出小暴龍，一吼嚇跑小偷
    模型沒載到時，改用原本的恐龍蛋。 */
-import { THREE } from './bg-3d.js?v=bg22';
-import { lerp, seg, ease, smooth, bell, rng, mat, mesh, group, cyl, canvasTex, ball, faceNumber, halo, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg22';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg22';
-import { fernGeo, leafMat, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg22';
-import { cam0, shot, rigOf, peak, settleSpin, crown, bend, TAU, V3 } from './bg-3d-cast.js?v=bg22';
-import { SCENES as OLD, HATCH, jungleStage, crackLine, eggShell, crackGlow } from './bg-3d-a3.js?v=bg22';
-import { say } from './bg-3d-b2.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
+import { lerp, seg, ease, smooth, bell, rng, mat, mesh, group, cyl, canvasTex, ball, faceNumber, halo, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg23';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
+import { fernGeo, leafMat, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg23';
+import { cam0, shot, rigOf, peak, settleSpin, crown, bend, TAU, V3 } from './bg-3d-cast.js?v=bg23';
+import { SCENES as OLD, HATCH, jungleStage, crackLine, eggShell, crackGlow } from './bg-3d-a3.js?v=bg23';
+import { say } from './bg-3d-b2.js?v=bg23';
 
 const PI = Math.PI, XAX = V3(1, 0, 0), YAX = V3(0, 1, 0);
 const SHELL = ['#3a8a5a', '#a0523a', '#5a6aa0', '#8a5aa0', '#a08a3a', '#2a8a98', '#b05a7a'];

@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、廚房搗蛋鬼（舊版「貓咪推杯子」） */
-import { THREE } from './bg-3d.js?v=bg22';
+import { THREE } from './bg-3d.js?v=bg23';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT, clouds as puffs, yawTo
-} from './bg-3d-kit.js?v=bg22';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg22';
-import { hold } from './bg-3d-cast.js?v=bg22';
-import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg22';
+} from './bg-3d-kit.js?v=bg23';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg23';
+import { hold } from './bg-3d-cast.js?v=bg23';
+import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg23';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -82,7 +82,7 @@ export function cloud(parent, x, y, z, s = 1, R = Math.random, o = {}) {
   return g;
 }
 /* 海鷗：流線身體、黃嘴、黑翼尖，翅膀分內外兩段拍動 */
-function gull(S) {
+export function gull(S) {
   const g = group(S), w = mat('#ffffff', { r: 0.6 }), gy = mat('#b8c4d0', { r: 0.6, side: THREE.DoubleSide }), bk = mat('#22262e', { r: 0.6, side: THREE.DoubleSide });
   mesh(lathe([[0.001, -0.3], [0.035, -0.24], [0.075, -0.08], [0.08, 0.05], [0.055, 0.17], [0.05, 0.22], [0.055, 0.26], [0.03, 0.31], [0.001, 0.32]], 16), w, 0, 0, 0, g).rotation.z = -Math.PI / 2;
   mesh(new THREE.ConeGeometry(0.016, 0.09, 8), mat('#ffb52a'), 0.36, 0, 0, g).rotation.z = -Math.PI / 2;

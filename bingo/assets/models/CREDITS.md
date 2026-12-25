@@ -16,7 +16,7 @@
 | bunny.glb | Bunny（Ultimate Monsters） | https://poly.pizza/m/irZjWFARyl | 魔術帽、抓娃娃機「娃娃疊羅漢」、跳水評審、樂透彩球「彩虹滑道」 |
 | whale.glb | Whale | https://poly.pizza/m/JGFwp6xWgk | 鯨魚噴水（2026-12-22 起改用下方的 bluewhale.glb；檔案保留備用，不再載入） |
 | panda.glb | Panda | https://poly.pizza/m/q1uJ28Hs8T | 跳水選手（評審、「熊貓砸水」）、披薩師傅「熊貓旋風踢」、恐龍蛋孵化、魔術帽、抓娃娃機、刮刮樂「隱形墨水」 |
-| fish.glb | Fish（Ultimate Monsters） | https://poly.pizza/m/7V4gaDMQV8 | 章魚舉牌（小魚群）（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
+| fish.glb | Fish（Ultimate Monsters） | https://poly.pizza/m/7V4gaDMQV8 | 克拉肯舉牌（小魚群）（2026-12-23 起改用下方 Grab3D 的模型；檔案保留備用，不再載入） |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -27,7 +27,7 @@
 骨架、5 組動作（Idle、Jump、No、Dance、Death）與貼圖縮小為本專案自行製作。
 原始檔與製作腳本保存在作者本機素材庫（Creature_Hen_Chibi_Rigged_001），不放在公開網站。
 
-## bluewhale.glb（鯨魚噴水、章魚舉牌「鯨魚來訪」的藍鯨）
+## bluewhale.glb（鯨魚噴水全部演出、克拉肯舉牌「拋接珍珠貝」的藍鯨）
 
 以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者於 2026-12-22 以 Meshy Pro 方案產生，
 可商用、可修改、可放在公開網站，不強制標示；14 根骨頭的骨架、5 組動作（Idle、Swim、Blow、TailSlap、Breach）與貼圖縮小為本專案自行製作。
@@ -60,14 +60,14 @@
 | kitty.glb | 卡通橘貓（12 根骨頭、7 組動作） | 3,853 | https://grab3d.com/models/animals/cartoon-cat/ | 原「貓咪推杯子」（2026-12-24 起改用下方的 tabbycat.glb；檔案保留備用，不再載入） |
 | tabbycat.glb | 虎斑貓（22 根骨頭、7 組動作；和 tabby.glb 是同一隻貓，另外綁骨架） | 3,943 | https://grab3d.com/models/animals/cat/ | 廚房搗蛋鬼「虎斑貓推杯子」、扭蛋機「超級彈珠台」 |
 | goat.glb | 山羊（20 根骨頭、8 組動作） | 4,245 | https://grab3d.com/models/animals/goat/ | 廚房搗蛋鬼「山羊衝撞」 |
-| puppy.glb | 幼犬 | 3,935 | https://grab3d.com/models/animals/puppy/ | 恐龍蛋孵化、魔術帽、扭蛋機「流星星座」 |
+| puppy.glb | 幼犬 | 3,935 | https://grab3d.com/models/animals/puppy/ | 恐龍蛋孵化、魔術帽、扭蛋機「流星星座」、夏日煙火「仙女棒寫字」 |
 | kitten.glb | 幼貓 | 3,930 | https://grab3d.com/models/animals/kitten/ | 恐龍蛋孵化、魔術帽、樂透彩球「無重力艙」 |
 | hamster.glb | 黃金鼠 | 3,986 | https://grab3d.com/models/animals/golden-hamster/ | 恐龍蛋孵化、魔術帽、拉霸老虎機「金庫轉盤」 |
 | redpanda.glb | 小貓熊 | 4,033 | https://grab3d.com/models/animals/red-panda/ | 恐龍蛋孵化、魔術帽、抓娃娃機、樂透彩球「彩虹滑道」 |
 | tabby.glb | 虎斑貓 | 3,943 | https://grab3d.com/models/animals/cat/ | 恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審 |
 | duck.glb | 綠頭鴨 | 3,939 | https://grab3d.com/models/animals/duck/ | 母雞下蛋、恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審、拉霸老虎機「霓虹夜店」、十面骰子「國王換盅」 |
 | penguin.glb | 皇帝企鵝 | 3,921 | https://grab3d.com/models/animals/penguin/ | 母雞下蛋、恐龍蛋孵化、魔術帽、抓娃娃機、跳水評審、十面骰子「冰湖碎冰」 |
-| clownschool.glb | 小丑魚（簡化版） | 699 | https://grab3d.com/models/animals/clownfish/ | 章魚舉牌（小魚群） |
+| clownschool.glb | 小丑魚（簡化版） | 699 | https://grab3d.com/models/animals/clownfish/ | 克拉肯舉牌、鯨魚噴水「海底泡泡網」（小魚群） |
 | clownfish.glb | 小丑魚（9 根骨頭、3 組動作；和礦車競速的 railway/assets/models/clownfish.glb 是同一個檔案） | 7,500 | https://grab3d.com/models/animals/clownfish/ | 抓娃娃機「水族箱垂釣」 |
 
 原始檔、授權紀錄與製作腳本保存在作者本機素材庫（03_Animals 的 Grab3D_AnimalsLowPoly_202612、Grab3D_Creatures/Mammals、Grab3D_Creatures/Aquatic），不放在公開網站。
@@ -106,7 +106,7 @@
 | kunoichi.glb | 女忍者（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/kunoichi/ | 武俠劍客 |
 | swimm.glb | 跳水選手（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/man-base-character/ | 跳水選手 |
 | swimw.glb | 跳水選手（女）（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/woman-base-character/ | 跳水選手 |
-| greyalien.glb | 灰色外星人（25 根骨頭、9 組動作） | 9,498 | https://grab3d.com/models/characters/alien-grey/ | 外星飛碟 |
+| greyalien.glb | 灰色外星人（25 根骨頭、9 組動作） | 9,498 | https://grab3d.com/models/characters/alien-grey/ | 外星飛碟、火箭升空「火星降落」 |
 | farmer.glb | 農夫（25 根骨頭、12 組動作） | 9,498 | https://grab3d.com/models/characters/farmer/ | 外星飛碟、鬥牛場「牛仔套牛」 |
 | farmerw.glb | 農婦（25 根骨頭、8 組動作） | 9,499 | https://grab3d.com/models/characters/farmer-woman/ | 母雞下蛋 |
 | dj.glb | 夜店 DJ（Cyberpunk Character；25 根骨頭、7 組動作） | 9,497 | https://grab3d.com/models/characters/cyberpunk-character/ | 拉霸老虎機「霓虹夜店」 |
@@ -115,10 +115,10 @@
 | wizard.glb | 巫師（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/wizard/ | 魔術帽、魔法王國 |
 | inventor.glb | 蒸汽龐克發明家（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/steampunk-inventor/ | 魔術帽 |
 | fisherman.glb | 漁夫（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/fisherman/ | 鯨魚噴水、抓娃娃機「水族箱垂釣」 |
-| child.glb | 小孩（25 根骨頭、9 組動作） | 9,495 | https://grab3d.com/models/characters/child/ | 夏日煙火、扭蛋機「流星星座」、刮刮樂「隱形墨水」 |
-| lady.glb | 毛衣女士（25 根骨頭、5 組動作） | 9,490 | https://grab3d.com/models/characters/woman-in-sweater/ | 夏日煙火 |
-| grandpa.glb | 老爺爺（25 根骨頭、5 組動作） | 9,497 | https://grab3d.com/models/characters/elderly-man/ | 夏日煙火 |
-| snowkid.glb | 雪衣小孩（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/kid-in-snowsuit/ | 夏日煙火、聖誕老人送禮 |
+| child.glb | 小孩（25 根骨頭、10 組動作） | 9,495 | https://grab3d.com/models/characters/child/ | 夏日煙火、廟宇籤筒「天燈許願」、扭蛋機「流星星座」、刮刮樂「隱形墨水」 |
+| lady.glb | 毛衣女士（25 根骨頭、7 組動作） | 9,490 | https://grab3d.com/models/characters/woman-in-sweater/ | 夏日煙火、廟宇籤筒「天燈許願」 |
+| grandpa.glb | 老爺爺（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/elderly-man/ | 夏日煙火、廟宇籤筒「擲筊開籤櫃」「天燈許願」 |
+| snowkid.glb | 雪衣小孩（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/kid-in-snowsuit/ | 夏日煙火、聖誕老人送禮 |
 | santa.glb | 聖誕老人（25 根骨頭、9 組動作） | 9,498 | https://grab3d.com/models/characters/santa-claus/ | 聖誕老人送禮 |
 | toymaker.glb | 精靈玩具師傅（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/elf-toymaker/ | 聖誕老人送禮 |
 | elf.glb | 聖誕精靈（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/christmas-elf/ | 聖誕老人送禮 |
@@ -140,13 +140,13 @@
 |---|---|---|---|---|
 | reindeer.glb | 馴鹿（11 根骨頭、3 組動作） | 3,938 | https://grab3d.com/models/animals/reindeer/ | 聖誕老人送禮 |
 | parrot.glb | 鸚鵡 | 3,933 | https://grab3d.com/models/animals/parrot/ | 海盜尋寶、刮刮樂「火苗藏寶圖」 |
-| kraken.glb | 克拉肯 | 9,500 | https://grab3d.com/models/creatures/kraken/ | 海盜尋寶、章魚舉牌 |
+| kraken.glb | 克拉肯 | 9,500 | https://grab3d.com/models/creatures/kraken/ | 海盜尋寶、克拉肯舉牌 |
 | mimic.glb | 寶箱怪 | 7,988 | https://grab3d.com/models/creatures/mimic-chest/ | 海盜尋寶 |
 | babydragon.glb | 幼龍 | 9,500 | https://grab3d.com/models/creatures/baby-dragon/ | 魔法王國 |
 | witchhouse.glb | 女巫小屋 | 8,998 | https://grab3d.com/models/buildings/witch-cottage/ | 魔法王國 |
 | reddragon.glb | 紅龍（61 根骨頭、4 組動作） | 10,000 | 本專案自製 | 魔法王國（2026-12-24 起改用上方的 inferno.glb；檔案保留備用，不再載入） |
-| townhouse.glb | 半木構街屋 | 1,480 | 本專案自製 | 聖誕老人送禮 |
-| cedar.glb | 雪松 | 3,372 | 本專案自製 | 聖誕老人送禮 |
+| townhouse.glb | 半木構街屋 | 1,480 | 本專案自製 | 聖誕老人送禮、夏日煙火「仙女棒寫字」 |
+| cedar.glb | 雪松 | 3,372 | 本專案自製 | 聖誕老人送禮、夏日煙火「仙女棒寫字」 |
 | rowboat.glb | 小木船 | 476 | 本專案自製 | 鯨魚噴水、刮刮樂「火苗藏寶圖」 |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/
@@ -159,10 +159,10 @@
 |---|---|---|---|---|
 | plants.glb（Sakura） | 櫻花樹 | 2,000 | https://grab3d.com/models/nature/sakura-tree-large/ | 武俠劍客 |
 | plants.glb（SpookyTree） | 鬼臉枯樹 | 1,996 | https://grab3d.com/models/nature/spooky-tree/ | 魔法王國 |
-| plants.glb（BrainCoral） | 腦珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-brain-round/ | 章魚舉牌、抓娃娃機「水族箱垂釣」 |
-| plants.glb（PinkCoral） | 粉紅樹枝珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-branch-pink/ | 章魚舉牌、抓娃娃機「水族箱垂釣」 |
-| plants.glb（FanCoral） | 紫色海扇 | 1,942 | https://grab3d.com/models/nature/coral-fan-purple/ | 章魚舉牌、抓娃娃機「水族箱垂釣」 |
-| plants.glb（TableCoral） | 橘色桌形珊瑚 | 1,905 | https://grab3d.com/models/nature/coral-table-orange/ | 章魚舉牌、抓娃娃機「水族箱垂釣」 |
+| plants.glb（BrainCoral） | 腦珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-brain-round/ | 克拉肯舉牌、鯨魚噴水「海底泡泡網」、抓娃娃機「水族箱垂釣」 |
+| plants.glb（PinkCoral） | 粉紅樹枝珊瑚 | 1,950 | https://grab3d.com/models/nature/coral-branch-pink/ | 克拉肯舉牌、鯨魚噴水「海底泡泡網」、抓娃娃機「水族箱垂釣」 |
+| plants.glb（FanCoral） | 紫色海扇 | 1,942 | https://grab3d.com/models/nature/coral-fan-purple/ | 克拉肯舉牌、鯨魚噴水「海底泡泡網」、抓娃娃機「水族箱垂釣」 |
+| plants.glb（TableCoral） | 橘色桌形珊瑚 | 1,905 | https://grab3d.com/models/nature/coral-table-orange/ | 克拉肯舉牌、鯨魚噴水「海底泡泡網」、抓娃娃機「水族箱垂釣」 |
 | plants.glb（Monstera） | 龜背芋盆栽 | 1,999 | https://grab3d.com/models/nature/monstera-plant/ | 廚房搗蛋鬼 |
 | plants.glb（AppleTree） | 蘋果樹 | 1,999 | https://grab3d.com/models/nature/apple-tree/ | 母雞下蛋、扭蛋機「流星星座」 |
 | plants.glb（Sunflower） | 向日葵 | 1,976 | https://grab3d.com/models/nature/sunflower/ | 母雞下蛋 |
