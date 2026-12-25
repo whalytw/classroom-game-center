@@ -48,6 +48,9 @@ body { --ink: #eaf3ff; --dim: #a5bbd6; --go: #3ccf7a; --bad: #ff5d6c; --gold: #f
 .tj-toast { position: fixed; left: 50%; top: 62px; z-index: 80; transform: translate(-50%, -260%); padding: 10px 22px; border-radius: 99px; background: #22395a; font-weight: 800; font-size: 1.1rem; transition: transform .35s, opacity .35s; opacity: 0; pointer-events: none; } .tj-toast.show { transform: translate(-50%, 0); opacity: 1; } .tj-toast.ok { background: #1f8a4e; } .tj-toast.warn { background: #8a5a12; }
 @media (max-width: 760px) { .tj-hud { gap: 8px; font-size: .85rem; } #zeroBtn { font-size: .8rem; } .tj-balls { grid-template-columns: repeat(5, 1fr); } .tj-themes { grid-template-columns: repeat(3, 1fr); } }
 
+.tm-tag { font-weight: 900; color: var(--gold); } .tm-tag.hi { color: #ff7ad9; } #hudGem { color: #ffe27a; }
+.tj-gatebtn { border: 2px solid #ffe27a; border-radius: 99px; padding: 4px 12px; background: #22395a; color: #fff; font: inherit; font-weight: 900; cursor: pointer; } .tj-gatebtn b, .bq-ab b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; color: #fff; } .tj-gatebtn .a, .bq-ab .a b { background: #ff8a2b; } .tj-gatebtn .b, .bq-ab .b b { background: #1fa39a; }
+
 /* 作答（版面照賓果連線） */
 .bq { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 1.6vh; padding: 2vh 2.4vw 2.2vh; background: radial-gradient(circle at 50% 0%, #1f3a6b, #0a1222 75%); color: var(--ink); }
 .bq.hidden { display: none; }
@@ -85,3 +88,6 @@ body { --ink: #eaf3ff; --dim: #a5bbd6; --go: #3ccf7a; --bad: #ff5d6c; --gold: #f
 .bq.ok .bq-fb b { color: var(--go); }
 .bq.bad .bq-fb b { color: var(--bad); }
 .bq-fb em { font-style: normal; color: var(--gold); font-weight: 900; }
+/* 岔路答題門 */
+.bq.gate { grid-template-rows: auto minmax(0, 1fr) auto auto; } .bq-ab { display: grid; grid-template-columns: 1fr 1fr; gap: 2vw; } .bq-ab > div { display: flex; align-items: center; justify-content: center; gap: .6em; min-height: 14vh; border-radius: 18px; background: rgba(255, 255, 255, .08); border: 3px solid #ff8a2b; font: 900 clamp(24px, 6.5vh, 54px) "Arial Black", "Microsoft JhengHei", sans-serif; } .bq-ab > .b { border-color: #1fa39a; } .bq-ab b { font-size: .8em; }
+.bq-go { border: 0; border-radius: 14px; padding: .5em 1.4em; background: var(--go); color: #07301a; font: inherit; font-weight: 900; font-size: clamp(18px, 4vh, 30px); cursor: pointer; }

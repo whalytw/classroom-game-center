@@ -15,6 +15,7 @@ const SFX = {
   pop: () => tone(420, 0, 0.12, 0.25, 'sine', 780), ding: () => [784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 0.22, 'triangle')), bonk: () => { tone(220, 0, 0.28, 0.28, 'square', 140); tone(165, 0.14, 0.32, 0.2, 'square', 110); },
   fall: () => { tone(900, 0, 0.75, 0.24, 'sine', 110); hiss(0.68, 0.25, 0.3, 500); }, open: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, 0.18, 'triangle')),
   goal: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.45, 0.25, 'triangle')), end: () => [784, 659, 523].forEach((f, i) => tone(f, i * 0.2, 0.5, 0.22, 'triangle')),
+  key: () => { tone(620, 0, 0.09, 0.25, 'square'); tone(930, 0.09, 0.18, 0.2, 'triangle'); }, shut: () => { hiss(0, 0.1, 0.35, 700); tone(240, 0, 0.16, 0.25, 'triangle', 130); }, jump: () => tone(260, 0, 0.32, 0.28, 'sine', 1100), gem: () => [1319, 1760, 2093].forEach((f, i) => tone(f, i * 0.06, 0.3, 0.18, 'triangle')),   // 按鈕、門關上、彈跳墊、星星
   bump: v => { const n = performance.now(); if (n - lastBump < 70) return; lastBump = n; const k = Math.min(1, v / 4); hiss(0, 0.07, 0.35 * k, 900); tone(190, 0, 0.08, 0.3 * k, 'sine', 90); }
 };
 export function sfx(name, v) { if (!ac || !vol || ac.state !== 'running') return; try { SFX[name]?.(v); } catch (e) { console.warn('音效失敗', name, e); } }

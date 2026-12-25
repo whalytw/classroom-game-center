@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1424">
 <title>滾球迷宮｜學生</title>
-<link rel="stylesheet" href="css/tm-join.css?v=tm4">
+<link rel="stylesheet" href="css/tm-join.css?v=tm5">
 </head>
 <body>
 <!-- 加入：掃描 QR Code 後先選座號 -->
@@ -21,7 +21,8 @@
 <section id="gameView" class="tj-game lobby hidden">
   <div class="tj-stage"><canvas id="view"></canvas>
     <header class="tj-hud">
-      <b id="hudSeat"></b><span id="hudTeam" class="tj-team"></span><span id="hudLevel"></span><span id="hudLit" class="tj-lit"></span><span id="hudRank"></span>
+      <b id="hudSeat"></b><span id="hudTeam" class="tj-team"></span><span id="hudLevel"></span><span id="hudLit" class="tj-lit"></span><span id="hudGem"></span><span id="hudRank"></span>
+      <button id="hudGate" class="tj-gatebtn hidden" type="button" title="再看一次題目"></button>
       <span class="gap"></span><span id="hudTime" class="tj-time"></span>
       <button id="zeroBtn" class="tj-btn small" type="button">⌖ 重新歸零</button><button id="fsBtn" class="tj-btn small ghost" type="button" title="全螢幕">⛶</button>
     </header>
@@ -44,6 +45,6 @@
 <section id="cover" class="tj-cover hidden"><div><div id="coverIcon" class="ic"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div></section>
 <section class="tj-rotate"><div><div class="ic">⤾</div><h2>請把平板轉成橫的</h2></div></section>
 <div id="toast" class="tj-toast"></div>
-<script type="module" src="js/tm-join.js?v=tm4"></script>
+<script type="module" src="js/tm-join.js?v=tm5"></script>
 </body>
 </html>

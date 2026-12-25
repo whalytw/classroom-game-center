@@ -4,14 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>滾球迷宮檢視工具</title>
-<link rel="stylesheet" href="css/tm-viewer.css?v=tm4">
+<link rel="stylesheet" href="css/tm-viewer.css?v=tm5">
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 </head>
 <body>
 <aside>
   <h1>滾球迷宮檢視工具</h1>
-  <label>主題<select id="theme"></select></label>
+  <h2>關卡</h2>
+  <div class="seg" id="mode"><button data-m="1">單張</button><button data-m="4">4 張</button><button data-m="9">9 張</button></div>
+  <div class="row"><b>星等</b><button data-all>全選</button><button data-none>全不選</button></div>
+  <div id="stars" class="stars"></div>
+  <label>只看有<select id="gear"></select></label>
   <label>關卡<select id="level"></select></label>
+  <div class="seg"><button id="prev">◀ 上一關</button><button id="next">下一關 ▶</button></div>
+  <h2>外觀</h2>
+  <label>畫風<select id="style"></select></label>
+  <label>主題<select id="theme"></select></label>
   <label>每關題數<select id="qn"></select></label>
   <label>終點出現條件<select id="need"></select></label>
   <h2>球</h2>
@@ -19,13 +27,14 @@
   <h2>動作</h2>
   <div class="acts">
     <button data-act="spin">原地滾動</button><button data-act="hole">掉進洞</button><button data-act="void">掉下深淵</button><button data-act="port">進傳送點</button><button data-act="deck">到坡道口</button><button data-act="drop">從橋上落下</button><button data-act="fan">被風吹</button><button data-act="goal">終點出現</button>
+    <button data-act="key">按下按鈕</button><button data-act="disc">放上旋轉圓盤</button><button data-act="jump">踩彈跳墊</button><button data-act="belt">放上輸送帶</button><button data-act="ice">在冰面滑</button><button data-act="sand">在沙地滾</button><button data-act="plate">坐移動平台</button><button data-act="mag">靠近磁鐵</button><button data-act="yes">答題門：答對</button><button data-act="no">答題門：答錯</button><button data-act="gem">拿星星</button>
     <button data-act="done">中繼站點亮</button><button data-act="wait">中繼站變灰</button><button data-act="play">試玩（方向鍵）</button><button data-act="reset">回到起點</button>
   </div>
   <label class="chk"><input type="checkbox" id="zoom">放大看球</label>
   <h2>資料</h2>
   <dl id="info"></dl>
 </aside>
-<main><canvas id="view"></canvas><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
-<script type="module" src="js/tm-viewer.js?v=tm4"></script>
+<main><canvas id="view"></canvas><section id="gal" class="hidden"><header><button id="pgPrev">◀ 上一頁</button><b id="pgText"></b><button id="pgNext">下一頁 ▶</button></header><div id="cards"></div></section><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
+<script type="module" src="js/tm-viewer.js?v=tm5"></script>
 </body>
 </html>
