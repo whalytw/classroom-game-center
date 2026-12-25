@@ -2,15 +2,15 @@
    流程：掃 QR Code → 選座號 → 選主題和球、歸零、試滾 → 老師開始後倒數 → 滾球、中繼站答題、到終點 → 看名次
    寫入：tmPos/{room}/{uid}（目前進度，每秒最多一次）；tmLog/{room}/{uid}/{gid}/{題序}（作答紀錄，給錯題檢討）
      tmPos：s 座號、t 時間、gid、n 第幾關、cl 過關數、ct 最後一次過關是開始後幾毫秒、lit 已點亮、nd 需點亮、m 點亮了哪幾站（位元）、at 存檔點、x y 位置、f 掉落、q 答題、ok 答對、k 1＝用搖桿、th 主題、b 球 */
-import { connect, isPermissionError } from './tm-net.js?v=tm3';
-import { MODES, TEAMS, teamOf, sanitize, esc, mmss, took } from './tm-common.js?v=tm3';
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm3';
-import { levelAt, infoOf, qOf, needOf, starOf, starText, LEVEL_N } from './tm-levels.js?v=tm3';
-import { Play } from './tm-game.js?v=tm3';
-import { Input } from './tm-input.js?v=tm3';
-import { QuizPanel } from './tm-quiz.js?v=tm3';
-import { deckFor } from './tm-bank.js?v=tm3';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm3';
+import { connect, isPermissionError } from './tm-net.js?v=tm4';
+import { MODES, TEAMS, teamOf, sanitize, esc, mmss, took } from './tm-common.js?v=tm4';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm4';
+import { levelAt, infoOf, qOf, needOf, starOf, starText, LEVEL_N } from './tm-levels.js?v=tm4';
+import { Play } from './tm-game.js?v=tm4';
+import { Input } from './tm-input.js?v=tm4';
+import { QuizPanel } from './tm-quiz.js?v=tm4';
+import { deckFor } from './tm-bank.js?v=tm4';
+import { unlock, setVolume, sfx } from './tm-audio.js?v=tm4';
 
 const $ = id => document.getElementById(id), token = new URLSearchParams(location.search).get('t'), HUD = 52, PRACTICE = Array.from({ length: LEVEL_N }, (_, i) => i + 1).find(n => infoOf(n).portals) || 1;   // 試滾用最簡單、有傳送點的一張
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); if (v === null) localStorage.removeItem('cgcTilt.' + k); else localStorage.setItem('cgcTilt.' + k, String(v)); } catch { /* 略過 */ } return null; };

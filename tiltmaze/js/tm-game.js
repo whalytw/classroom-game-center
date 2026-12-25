@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 一關的進行：倒數 → 滾球 → 中繼站作答 → 掉落重來 → 到終點。
    計時與連線由外面處理；input() 回傳傾斜 { x 向右, y 向上 }（sin 值）。 */
-import { Ball, SENS } from './tm-physics.js?v=tm3';
-import { REACH } from './tm-levels.js?v=tm3';
+import { Ball, SENS } from './tm-physics.js?v=tm4';
+import { REACH } from './tm-levels.js?v=tm4';
 export const WAIT = 15, RESPAWN = 3, GOAL = 0.4;   // 答錯後變灰幾秒、掉落後倒數幾秒、離終點中心多近算到
 
 export class Play {

@@ -2,15 +2,15 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm3';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm3';
-import { levelAt, infoOf, gearOf, starOf, starText, levelsOf, sequence, qOf, FAMS, STARS, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm3';
-import { View, THEMES, THEME_IDS } from './tm-scene.js?v=tm3';
-import { loadBooks } from './tm-bank.js?v=tm3';
+import { connect, isPermissionError } from './tm-net.js?v=tm4';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm4';
+import { levelAt, infoOf, gearOf, starOf, starText, levelsOf, sequence, qOf, FAMS, STARS, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm4';
+import { View, THEMES, THEME_IDS } from './tm-scene.js?v=tm4';
+import { loadBooks } from './tm-bank.js?v=tm4';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm3';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './tm-ink.js?v=tm3';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm3';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm4';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './tm-ink.js?v=tm4';
+import { unlock, setVolume, sfx } from './tm-audio.js?v=tm4';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;

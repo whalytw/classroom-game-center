@@ -1,19 +1,19 @@
 /* 滾球迷宮 — 關卡（不碰畫面，node 可直接測試）
    單位：直線通道寬 1；座標從左下角 (0,0) 起，x 右、y 上，整張迷宮在 0～w、0～h。
-   迷宮由「格子」組成，格子可以是任何形狀（方形、彎曲、斜向、六角、圓弧），相鄰的格子共用一條邊；沒打通的邊就是牆。
-   七種樣式：grid 直角、wave 波浪彎道、diag 斜向（任意角度）、hex 蜂巢、ring 環形跑道、fan 扇形彎道、spiral 漩渦（從外圈一路捲進中心）。
+   迷宮由「格子」組成，格子可以是任何形狀（方形、斜向、六角、圓弧），相鄰的格子共用一條邊；沒打通的邊就是牆。
+   八種樣式：grid 直角、snake 蛇行彎道、diag 斜向（任意角度）、hex 蜂巢、ring 環形跑道、fan 扇形彎道、disc 圓形、spiral 漩渦（從外圈一路捲進中心）。
    300 關的參數與種子在 tm-seeds.js（由 .dev/tm-build.mjs 產生並依實際滾球難度排序），每台平板算出來的迷宮都一樣。
    迷宮連同傳送點是樹狀（沒有繞路），所以主線上的中繼站一定會經過。
    立體關卡：坡道（2 格長）→ 高架橋 → 從橋尾掉到下層的另一區；下層有傳送點可以回到橋上。橋下的下層通道照常可走。
    點的第三個數字是樓層：1＝高架橋上，沒有或 0＝下層。DECK＝橋面高度。 */
-import { SEEDS } from './tm-seeds.js?v=tm3';
+import { SEEDS } from './tm-seeds.js?v=tm4';
 export const BALL_R = 0.2, HOLE_R = 0.23, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.5;   // REACH：球碰到中繼站圓盤就算到
-export const FAMS = { grid: '直角迷宮', wave: '波浪彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', spiral: '漩渦迷宮' };
+export const FAMS = { grid: '直角迷宮', snake: '蛇行彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', disc: '圓形迷宮', spiral: '漩渦迷宮' };
 const rng = seed => { let a = (seed + 1) * 0x9E3779B1 >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = e => e.length % 2 ? e[(e.length - 1) / 2] : [(e[e.length / 2 - 1][0] + e[e.length / 2][0]) / 2, (e[e.length / 2 - 1][1] + e[e.length / 2][1]) / 2];
 
-/* ---------- 七種樣式的格子：{ c 中心, e:[邊，每條邊是一串點，繞一圈] } ---------- */
+/* ---------- 八種樣式的格子：{ c 中心, e:[邊，每條邊是一串點，繞一圈] } ---------- */
 const line = (a, b, n = 1) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
 const arc = (ox, oy, r, a, b) => { const n = Math.max(2, Math.ceil(Math.abs(b - a) / 7.5)); return Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [ox + r * Math.cos(t), oy + r * Math.sin(t)]; }); };
 const polyCell = (c, v, n = 1) => ({ c, e: v.map((p, i) => line(p, v[(i + 1) % v.length], n)) });
@@ -25,9 +25,22 @@ function sector(ox, oy, r0, r1, a, b, split) {   // 圓弧格；外側的弧依�
 }
 const SHAPES = {
   grid(a, b) { const o = []; for (let y = 0; y < b; y++) for (let x = 0; x < a; x++) o.push(polyCell([x + .5, y + .5], [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]])); return o; },
-  wave(a, b, R) {
-    const A = .26 + R() * .14, B = .2 + R() * .14, k = Math.PI * 2 / (4 + R() * 2), q = Math.PI * 2 / (4.5 + R() * 2), f = R() * 6.28, g = R() * 6.28, m = ([x, y]) => [x + A * Math.sin(k * y + f), y + B * Math.sin(q * x + g)];
-    return SHAPES.grid(a, b).map(c => ({ c: m(c.c), e: c.e.map(e => line(e[0], e[1], 8).map(m)) }));
+  snake(L, nd, R) {   // 蛇行彎道：nd 的整數＝幾條平行的直道 n（每條 L 格）、小數第一位＝幾個門 doors，兩端用半圓接起來；起點和終點是圓頭。doors：改道的門，兩條直道中間打通、原本的迴轉處封起來變死路
+    const n = Math.floor(nd + .01), doors = Math.round((nd - n) * 10), H = 1.06, o = [], id = {}, links = [], tall = n > L, put = (k, c, e) => { id[k] = o.length; o.push({ c, e }); }, X = L * H, link = (a, b) => links.push([id[a], id[b]]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < L; x++) put('c' + x + '_' + y, [(x + .5) * H, (y + .5) * H], polyCell([0, 0], [[x * H, y * H], [(x + 1) * H, y * H], [(x + 1) * H, (y + 1) * H], [x * H, (y + 1) * H]]).e);
+    const row = y => Array.from({ length: L }, (_, x) => 'c' + (y % 2 ? L - 1 - x : x) + '_' + y), cap = (k, x, y, d) => put(k, [x + d * H * .06, (y + .5) * H], [line([x, y * H], [x, (y + 1) * H]), d > 0 ? arc(x, (y + .5) * H, H / 2, 90, -90) : arc(x, (y + .5) * H, H / 2, 90, 270)]), cut = new Set();
+    cap('s', 0, 0, -1); cap('g', n % 2 ? X : 0, n - 1, n % 2 ? 1 : -1);
+    for (let y = 0; y < n - 1; y++) { const r = y % 2 === 0, x = r ? X : 0, C = [x, (y + 1) * H], q = H * .43, d = r ? 1 : -1, b = r ? 0 : 180;
+      put('a' + y, [x + d * q, C[1] - q], [line(C, [x, y * H]), arc(x, C[1], H, r ? -90 : 270, b), line([x + d * H, C[1]], C)]); put('b' + y, [x + d * q, C[1] + q], [line(C, [x + d * H, C[1]]), arc(x, C[1], H, b, 90), line([x, (y + 2) * H], C)]); }
+    for (let k = 0; k < doors; k++) { const y = Math.floor(R() * (n - 1)), x = y % 2 === 0 ? Math.floor(R() * (L - 1.5)) : L - 1 - Math.floor(R() * (L - 1.5)); if ([...cut].some(c => Math.abs(c - y) < 2)) continue; cut.add(y); link('c' + x + '_' + y, 'c' + x + '_' + (y + 1)); }
+    link('s', row(0)[0]); link(row(n - 1)[L - 1], 'g'); for (let y = 0; y < n; y++) { row(y).slice(1).forEach((c, k) => link(row(y)[k], c)); if (y < n - 1) { link(row(y)[L - 1], 'a' + y); link('b' + y, row(y + 1)[0]); if (!cut.has(y)) link('a' + y, 'b' + y); } }
+    if (tall) o.forEach(c => { const t = ([x, y]) => [y, x]; c.c = t(c.c); c.e = c.e.map(e => e.map(t)); });
+    o.plan = { start: id.s, goal: id.g, links, side: [], chain: !cut.size }; return o;
+  },
+  disc(K, n3, R) {   // 圓形迷宮：同心圓，中心圓室是終點
+    const n = [0, 6, 12, n3], r0 = .72, t = R() * 60, sx = 1 + R() * .28, o = [{ c: [0, 0], e: [0, 1, 2, 3, 4, 5].map(i => arc(0, 0, r0, t + i * 60, t + i * 60 + 60)) }];
+    for (let k = 1; k <= K; k++) { const d = 360 / n[k], sp = k < K ? n[k + 1] / n[k] : 1; for (let i = 0; i < n[k]; i++) o.push(sector(0, 0, r0 + k - 1, r0 + k, t + d * i, t + d * (i + 1), sp)); }
+    return o.map(c => ({ c: [c.c[0] * sx, c.c[1]], e: c.e.map(e => e.map(([x, y]) => [x * sx, y])) }));
   },
   diag(a, b, R) {   // 任意角度的斜向通道：把網格每 2～3 格的節點隨意推歪（節點之間是直線），再整張轉一個隨機角度
     const S = 1.1, t = (R() < .5 ? -1 : 1) * (18 + R() * 54) * Math.PI / 180, X = Math.round(a / S) + Math.round(b / S) + 2, Y = X;
@@ -91,7 +104,7 @@ export function generate(def) {
   const near = i => cells[i].e.filter(e => e.to >= 0).map(e => e.to), C = i => cells[i].c;
   // 起點與終點：對角兩端；環形和扇形有時以中心為終點
   const s = [[1, 1], [-1, 1], [1, -1], [-1, -1]][Math.floor(R() * 4)], rank = i => (C(i)[0] - w / 2) / w * s[0] + (C(i)[1] - h / 2) / h * s[1], order = cells.map(c => c.i).sort((a, b) => rank(a) - rank(b) || a - b), plan = raw.plan, start = plan ? plan.start : order[0];
-  const goal = plan ? plan.goal : (def.f === 'ring' || def.f === 'fan') && R() < .4 ? (def.f === 'ring' ? Math.floor(def.a / 2) : 0) : order[N - 1];
+  const goal = plan ? plan.goal : def.f === 'disc' ? 0 : (def.f === 'ring' || def.f === 'fan') && R() < .4 ? (def.f === 'ring' ? Math.floor(def.a / 2) : 0) : order[N - 1];
   const unit = d => { const n = Math.hypot(...d) || 1; return [d[0] / n, d[1] / n]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1], pick = a => a[Math.floor(R() * a.length)];
   // 立體路線：先決定 坡道 2 格 → 橋面數格 → 掉到哪一格，再長出下層的迷宮
   const lay = def.decks ? layDeck() : null; if (def.decks && !lay) return null;
@@ -133,7 +146,7 @@ export function generate(def) {
     twin.set(back, spur); twin.set(spur, back); pairs.push([back, spur]); Object.assign(lay, { U, spur });
   }
   // 傳送點：主線中間切斷一處，兩邊各挑一個死路放同色傳送點接起來，所以一定要用到
-  const voids = new Set(), chainOnly = plan && !plan.side.length;
+  const voids = new Set(), chainOnly = plan && (plan.chain ?? !plan.side.length);
   for (let k = 0; chainOnly && k < def.portals; k++) {   // 單臂漩渦：通道斷掉三格變成深淵，用傳送點跳過去
     const p = route(), n = p.length, i = Math.round(n * (def.portals > 1 ? [.26, .62][k] : .3 + R() * .35)), gap = p.slice(i + 1, i + 4), a = p[i], b = p[i + 4]; if (i < 2 || i + 6 > n || [a, b, ...gap].some(c => twin.has(c))) return null;
     for (const c of gap) { voids.add(c); for (const q of adj[c]) adj[q].delete(c); adj[c].clear(); } twin.set(a, b); twin.set(b, a); pairs.push([a, b]);

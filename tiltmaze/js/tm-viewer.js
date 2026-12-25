@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、關卡、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm3';
-import { levelAt, infoOf, gearOf, DECK, starText, levelsOf, STARS, FAMS, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R } from './tm-levels.js?v=tm3';
-import { Play } from './tm-game.js?v=tm3';
-import { Input } from './tm-input.js?v=tm3';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm4';
+import { levelAt, infoOf, gearOf, DECK, starText, levelsOf, STARS, FAMS, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R } from './tm-levels.js?v=tm4';
+import { Play } from './tm-game.js?v=tm4';
+import { Input } from './tm-input.js?v=tm4';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const view = new View($('view')), input = new Input($('stick')), say = t => { $('msg').textContent = t; };
 let theme = THEME_IDS.includes(q.get('theme')) ? q.get('theme') : 'wood', n = Number(q.get('level')) || 5, ball = Number(q.get('ball')) || 0, need = 'std', qn = 0, mode = '', t0 = 0;

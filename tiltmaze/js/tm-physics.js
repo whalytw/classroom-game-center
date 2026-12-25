@@ -1,6 +1,6 @@
 /* 滾球迷宮 — 滾球物理（不碰畫面）。單位：格、秒
    l 樓層（1＝坡道或高架橋上）、h 離下層地面的高度。離開橋面就往下掉，落地後繼續滾。 */
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm3';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm4';
 export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: 0.24, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心多近會被傳送；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
   slope: 0.055, wind: 0.07, windW: 0.45, push: 1.2, over: 0.45 };   // slope 上坡的阻力（傾斜約 4 度就上得去）、wind 風力（約 4 度的傾斜可以抵消）；push 掉下橋時最慢的水平速度；over 高過這個高度就不會撞到下層的牆
 export const SENS = { low: 0.7, mid: 1, high: 1.4 };

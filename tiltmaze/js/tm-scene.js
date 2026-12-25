@@ -1,35 +1,43 @@
-/* 滾球迷宮 — 3D 畫面：8 種主題、20 種球、中繼站與終點。
+/* 滾球迷宮 — 3D 畫面：12 種主題（色鉛筆卡通風）、20 種球、中繼站與終點。
    座標與關卡相同（x 右、y 上、z 朝鏡頭），鏡頭固定在正上方。牆的影子只算一次，平板比較順。
    牆是沿著折線拉出來的帶子，直的、斜的、彎的都用同一套。
-   貼圖由示意圖的 Blender 材質輸出（自製，見 README），模型全部用程式產生。 */
+   貼圖是用程式一筆一筆畫的色鉛筆筆觸（自製，.dev/tm-pencil.html），模型全部用程式產生；牆和物件都有深色外框線。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm3';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm4';
 
-const asset = p => new URL(`../assets/${p}?v=tm3`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm4`, import.meta.url).href;
+/* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
-  wood: { name: '木工坊', deck: '#79c7f0', cap: 0, wallH: 0.5, abyssZ: -4, tint: '#a08874', rim: '#3b2012', edge: '#d9a441', sun: ['#ffdfb8', 3], hemi: ['#ffe9cf', '#6b4a30', 1.5], grain: 1 },
-  sky: { name: '天空遺跡', deck: '#8fc4ff', cap: 0.15, wallH: 0.5, abyssZ: -9, tint: '#ffffff', rim: '#6d5c3c', edge: 0, sun: ['#fff0d2', 2.9], hemi: ['#dcecff', '#a89a78', 1.7] },
-  neon: { name: '霓虹太空站', deck: '#c79bff', cap: 0.05, capColor: '#35e4ff', wallColor: '#18204a', bodyColor: '#141a33', wallH: 0.45, abyssZ: -8, tint: '#ffffff', rim: '#ff2f6d', edge: '#ff8a1f', glow: 1, sun: ['#c4d4ff', 1.5], hemi: ['#7488d8', '#30205a', 1.5] },
-  candy: { name: '糖果王國', deck: '#8ff0e0', cap: 0, stripe: ['#ff3b6b', '#fffafa'], wallH: 0.5, abyssZ: -4, tint: '#f4e4ec', rim: '#7a3f22', edge: 0, sun: ['#fff4ea', 2.5], hemi: ['#fff0f6', '#d8a090', 1.7] },
-  ice: { name: '冰雪世界', deck: '#ffd08a', cap: 0.15, capColor: '#ffffff', wallH: 0.5, abyssZ: -6, tint: '#c8d8ea', rim: '#1f5f96', edge: 0, sun: ['#fff6ec', 2.5], hemi: ['#e4f2ff', '#6fa4cc', 1.6], start: '#0a63d8', rough: 0.25 },
-  sea: { name: '海底神殿', deck: '#ffb08c', cap: 0.08, wallH: 0.5, abyssZ: -6, tint: '#c8dcdc', rim: '#0d4a55', edge: 0, sun: ['#ffffff', 2.6], hemi: ['#e0fbff', '#4a8c90', 1.6] },
-  egypt: { name: '古埃及', deck: '#7fdccb', cap: 0.09, capStripe: ['#1b4fa0', '#ffc83d'], wallH: 0.5, abyssZ: -4.5, tint: '#c8ac90', rim: '#5b3513', edge: 0, sun: ['#ffe2b0', 3], hemi: ['#fff0d0', '#a87a48', 1.4] },
-  volcano: { name: '火山熔岩', deck: '#ffd06a', cap: 0.1, capGlow: 1, bodyGlow: 1, wallH: 0.5, abyssZ: -5, tint: '#ffe0d0', rim: '#ff5a14', edge: '#ff9d2e', glow: 1, sun: ['#ffe4d0', 2.7], hemi: ['#ffdcc8', '#7a3020', 1.7] }
+  wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },
+  sky: { name: '天空遺跡', cap: '#93d465', wall: '#6aae4b', ink: '#3d6340', body: '#c4a27a', deck: '#a9c9ff', leaf: ['#b9e58d', '#ffffff'], abyssZ: -9 },
+  neon: { name: '霓虹太空站', cap: '#6ff3ee', wall: '#4b46a8', ink: '#231c5c', body: '#3c3590', deck: '#c78bf0', leaf: ['#ffe98a', '#ff9fd0'], abyssZ: -8, glow: 1 },
+  candy: { name: '糖果王國', cap: ['#ff6f9c', '#fffafa'], wall: '#f79ab8', ink: '#a8435f', body: '#d28a5c', deck: '#9be8d2', leaf: ['#ffd36a', '#b9a2f5'], abyssZ: -4 },
+  ice: { name: '冰雪世界', cap: '#ffffff', wall: '#9ed2f2', ink: '#3a76ad', body: '#6fb0de', deck: '#ffd9a0', leaf: ['#ffffff', '#d9f1ff'], abyssZ: -6, start: '#0a63d8' },
+  sea: { name: '海底神殿', cap: '#ffd166', wall: '#33b0a5', ink: '#17646a', body: '#43a39c', deck: '#ffb79a', leaf: ['#ffffff', '#c9f5f2'], abyssZ: -6 },
+  egypt: { name: '古埃及', cap: ['#4a7fd0', '#ffd45c'], wall: '#d99a4e', ink: '#7a4822', body: '#c17f42', deck: '#9adfc9', leaf: ['#fde0a0', '#f3c36d'], abyssZ: -4.5 },
+  volcano: { name: '火山熔岩', cap: '#ffa042', wall: '#a35a5f', ink: '#4a2532', body: '#7d4a56', deck: '#ffdc7a', leaf: ['#ffd069', '#ff7a4d'], abyssZ: -5, glow: 1 },
+  forest: { name: '童話森林', cap: '#c98f5c', wall: '#93613c', ink: '#4c3221', body: '#8f6a45', deck: '#ffcf9e', leaf: ['#a5d885', '#ffb84d'], abyssZ: -4 },
+  dino: { name: '恐龍樂園', cap: '#fff7e4', wall: '#dcc49a', ink: '#6a4f36', body: '#b98a58', deck: '#a5dcf0', leaf: ['#7cc46a', '#d5ec8f'], abyssZ: -4.5 },
+  desk: { name: '文具世界', cap: '#ffcb3d', wall: '#f0a03c', ink: '#3d4270', body: '#c9d2ea', deck: '#b9ecd0', leaf: ['#ffffff', '#ffc0d6'], abyssZ: -4 },
+  sakura: { name: '櫻花庭園', cap: '#f2705c', wall: '#cc4a47', ink: '#6b2a36', body: '#b98068', deck: '#cfe39a', leaf: ['#ffc4d6', '#ffe3ec'], abyssZ: -5 }
 };
+const WALL_H = .5;
 export const THEME_IDS = Object.keys(THEMES);
 /* 名稱、粗糙度、金屬、清漆、自發光 */
-export const BALLS = [['鋼珠', .16, 1, 0, .1], ['黃金球', .2, 1, 0, .15], ['玻璃彈珠', .08, 0, 1, .1], ['水晶球', .08, 0, 1, .2], ['木球', .45, 0, .4, .05], ['籃球', .65, 0, 0, .05], ['足球', .4, 0, .3, .05], ['網球', .9, 0, 0, .05], ['棒球', .6, 0, 0, .05], ['黑八撞球', .08, 0, 1, .05],
+export const BALLS = [['鋼珠', .2, .35, .6, .12], ['黃金球', .22, .35, .6, .18], ['玻璃彈珠', .08, 0, 1, .1], ['水晶球', .08, 0, 1, .2], ['木球', .45, 0, .4, .05], ['籃球', .65, 0, 0, .05], ['足球', .4, 0, .3, .05], ['網球', .9, 0, 0, .05], ['棒球', .6, 0, 0, .05], ['黑八撞球', .08, 0, 1, .05],
   ['保齡球', .1, 0, 1, .15], ['地球', .45, 0, .3, .12], ['月球', .9, 0, 0, .1], ['太陽', .8, 0, 0, .9], ['西瓜', .35, 0, .4, .08], ['棒棒糖', .15, 0, 1, .1], ['雪球', .9, 0, 0, .15], ['熔岩球', .7, 0, 0, .7], ['微笑球', .25, 0, .7, .12], ['經緯球', .3, 0, .6, .1]];
 export const thumb = id => asset(`thumbs/${typeof id === 'number' ? 'ball' + (id + 1) : id}.jpg`);
 
 const loader = new THREE.TextureLoader(), texCache = new Map();
 function texture(name) {
-  if (!texCache.has(name)) texCache.set(name, loader.loadAsync(asset(name)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 4; return t; }).catch(e => { texCache.delete(name); console.warn('貼圖載入失敗', name, e); return null; }));
+  if (!texCache.has(name)) texCache.set(name, loader.loadAsync(asset(name)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }).catch(e => { texCache.delete(name); console.warn('貼圖載入失敗', name, e); return null; }));
   return texCache.get(name);
 }
 function canvasTex(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
-function stripes([a, b]) { const t = canvasTex(64, (g, s) => { g.fillStyle = a; g.fillRect(0, 0, s, s); g.fillStyle = b; g.fillRect(s / 2, 0, s / 2, s); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function stripes([a, b]) { const t = canvasTex(64, (g, s) => { g.fillStyle = a; g.fillRect(0, 0, s, s); g.fillStyle = b; g.fillRect(s / 2, 0, s / 2, s); scribble(g, s, .5); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+/* 在畫好的圖上疊幾筆深淺不同的色鉛筆（只疊在有顏色的地方） */
+function scribble(g, s, k = 1) { g.save(); g.globalCompositeOperation = 'source-atop'; g.lineCap = 'round'; for (let i = 0; i < s * .55; i++) { const x = hash(i, 1) * s * 1.2 - s * .1, y = hash(i, 2) * s * 1.2 - s * .1, l = s * (.05 + hash(i, 3) * .09); g.strokeStyle = i % 5 < 3 ? `rgba(255,255,255,${.26 * k})` : `rgba(50,30,60,${.12 * k})`; g.lineWidth = s * (.005 + hash(i, 4) * .007); g.beginPath(); g.moveTo(x - l, y + l * .8); g.lineTo(x + l, y - l * .8); g.stroke(); } g.restore(); }
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /* 只留 position、normal、uv、color，不用索引，才能全部合併成一個模型 */
@@ -43,17 +51,30 @@ function flat(geo, uv, tint = 1) {
 }
 
 /* 沿著一條折線做出固定寬度的帶子（牆、壓條、深淵邊線）：兩端多出 ext，轉折處斜接 */
-function outline(p, half, ext) {
+function edgesOf(p, half, ext) {
   const L = [], R = [], n = p.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   for (let i = 0; i < n; i++) {
     const u = dir(p[Math.max(0, i - 1)], p[Math.max(1, i)]), v = dir(p[Math.min(n - 2, i)], p[Math.min(n - 1, i + 1)]), nx = -(u[1] + v[1]), ny = u[0] + v[0], l = Math.hypot(nx, ny) || 1, k = half / Math.max(.5, l / 2), e = i === 0 ? -ext : i === n - 1 ? ext : 0, x = p[i][0] + u[0] * e, y = p[i][1] + u[1] * e;
     L.push([x + nx / l * k, y + ny / l * k]); R.push([x - nx / l * k, y - ny / l * k]);
   }
-  const s = new THREE.Shape(); [...R, ...L.reverse()].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s;
+  return [L, R];
+}
+function outline(p, half, ext) {
+  const [L, R] = edgesOf(p, half, ext), s = new THREE.Shape(); [...R, ...L.reverse()].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s;
 }
 /* 拿掉幾乎在同一直線上的點：看起來一樣，平板少畫很多三角形 */
 function thin(p, tol = .007) { if (p.length < 3) return p; const a = p[0], b = p[p.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let m = 0, k = 0; for (let i = 1; i < p.length - 1; i++) { const d = l < .01 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((p[i][0] - a[0]) * (b[1] - a[1]) - (p[i][1] - a[1]) * (b[0] - a[0])) / l; if (d > m) { m = d; k = i; } } return m <= tol ? [a, b] : [...thin(p.slice(0, k + 1), tol).slice(0, -1), ...thin(p.slice(k), tol)]; }
+/* 手繪感：線條切成小段、每點偏一點點 */
+function wobble(p, k = .0065, step = .3) { const o = [p[0]]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / step)); for (let j = 1; j <= n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n, e = i === p.length - 1 && j === n ? 0 : (hash(x * 3.1, y * 2.3) - .5) * 2 * k; o.push([x - (b[1] - a[1]) / (l || 1) * e, y + (b[0] - a[0]) / (l || 1) * e]); } } return o; }
+const strip = (p, w, z, ext = w / 2) => new THREE.ShapeGeometry(outline(p, w / 2, ext)).translate(0, 0, z);
 const ribbon = (p, width, z0, z1, b = .028, ext = WALL / 2) => new THREE.ExtrudeGeometry(outline(p, width / 2 - b, ext - b), { depth: z1 - z0 - b * 2, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, z0 + b);
+/* 橋的護欄：一段一段的四邊形，高度跟著中線走。牆身、外框線、牆頭用同一種切法，上下坡時才不會互相穿插 */
+function bridgeRail(p, width, ext, h, z0, z1) {
+  const [L, R] = edgesOf(p, width / 2, ext), Z = p.map(q => h(q[0], q[1])), v = [], quad = (a, b, c, d) => v.push(...a, ...b, ...c, ...a, ...c, ...d), P = (q, i, z) => [q[i][0], q[i][1], Z[i] + z], n = p.length - 1;
+  for (let i = 0; i < n; i++) { quad(P(R, i, z1), P(R, i + 1, z1), P(L, i + 1, z1), P(L, i, z1)); if (z0 !== z1) { quad(P(R, i, z0), P(R, i + 1, z0), P(R, i + 1, z1), P(R, i, z1)); quad(P(L, i + 1, z0), P(L, i, z0), P(L, i, z1), P(L, i + 1, z1)); } }
+  if (z0 !== z1) { quad(P(L, 0, z0), P(R, 0, z0), P(R, 0, z1), P(L, 0, z1)); quad(P(R, n, z0), P(L, n, z0), P(L, n, z1), P(R, n, z1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+}
 /* 沿著折線走了多遠：條紋和木紋才會順著彎道 */
 function along(p) {
   const S = [0]; for (let i = 1; i < p.length; i++) S.push(S[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
@@ -70,10 +91,10 @@ export class View {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.maxRatio = quality; r.setPixelRatio(Math.min(devicePixelRatio || 1, quality));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
-    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
+    r.toneMapping = THREE.NoToneMapping;   // 平塗的顏色要跟畫的一樣
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1.6, 0.5, 60);
-    this.sun = new THREE.DirectionalLight('#fff', 2.5); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.02;
-    this.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); this.hemi.position.set(0, 0, 1);
+    this.sun = new THREE.DirectionalLight('#fff4e2', 1.6); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.02;
+    this.hemi = new THREE.HemisphereLight('#f3f0ff', '#c9b8d4', 2.35); this.hemi.position.set(0, 0, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.top = 0; this.side = 0; this.low = 0;   // 上方工具列、旁邊（正＝右、負＝左）或下方搖桿要讓出的像素
     this.maze = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
@@ -91,9 +112,10 @@ export class View {
     const g = new THREE.SphereGeometry(BALL_R, 40, 28).rotateX(Math.PI / 2);
     this.ball = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ envMapIntensity: 3 })); this.ball.rotation.set(-0.5, 0.35, 0.3);
     const radial = stops => canvasTex(128, (c, s) => { const q = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); stops.forEach(([a, b]) => q.addColorStop(a, b)); c.fillStyle = q; c.fillRect(0, 0, s, s); });
-    const plane = (size, map) => new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+    const plane = (size, map) => new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
     this.shade = plane(BALL_R * 3.1, radial([[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]));
     this.halo = plane(BALL_R * 3.5, radial([[0, 'rgba(255,255,255,.9)'], [.56, 'rgba(255,255,255,.85)'], [.66, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']])); this.halo.material.opacity = .6;
+    this.ball.add(new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.09, 32, 20), new THREE.MeshBasicMaterial({ color: '#2f2440', side: THREE.BackSide })));   // 球的外框線
     this.shade.renderOrder = 2; this.halo.renderOrder = 3;
     this.scene.add(this.shade, this.halo, this.ball); this.ball.visible = this.shade.visible = this.halo.visible = false;
   }
@@ -103,15 +125,14 @@ export class View {
   }
   /* 換關卡或主題：整個迷宮重建 */
   async setLevel(lv, id) {
-    const my = ++this.ticket, th = THEMES[id] || THEMES.wood, has = k => `tex/${id}-${k}.jpg`;
     if (!THEMES[id]) id = 'wood';
-    const [floor, wall, cap, body, abyss] = await Promise.all([texture(has('floor')), th.wallColor || th.stripe ? null : texture(has('wall')), th.cap && !th.capColor && !th.capStripe ? texture(has('cap')) : null, th.bodyColor ? null : texture(has('body')), texture(has('abyss'))]);
+    const my = ++this.ticket, th = THEMES[id], [floor, abyss, pencil] = await Promise.all([texture(`tex/${id}-floor.jpg`), texture(`tex/${id}-abyss.jpg`), texture('tex/pencil.jpg')]);
     if (my !== this.ticket) return false;
     this.clear();
     this.lv = lv; this.themeId = id; this.th = th;
     const G = this.maze = new THREE.Group(), ox = -lv.w / 2, oy = -lv.h / 2; G.position.set(ox, oy, 0);
     const add = (geos, mat, cast, receive) => { if (!geos.length) return null; const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat); m.castShadow = !!cast; m.receiveShadow = !!receive; m.matrixAutoUpdate = true; G.add(m); geos.forEach(g => geos.length > 1 && g.dispose()); return m; };
-    const std = (map, o = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .75, ...o }), glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+    const lam = (map, o = {}) => new THREE.MeshLambertMaterial({ map, vertexColors: true, ...o }), ink = o => new THREE.MeshBasicMaterial({ color: th.ink, ...o }), pen = (X, Y) => [X / 3, Y / 3], striped = Array.isArray(th.cap), capMat = () => th.glow ? new THREE.MeshBasicMaterial({ map: pencil, color: th.cap }) : lam(striped ? stripes(th.cap) : pencil, { color: striped ? '#fff' : th.cap });
     // 地板：看起來是一整片，沒有格線；有洞的地方真的挖穿。側面只做看得到的（深淵邊、洞內、外圍）
     const tops = [], rims = [], edges = [], key = (a, b) => [a, b].map(p => p.map(v => Math.round(v * 200)).join()).sort().join('|');
     const pair = (p, f) => p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-4) f(a, b); });
@@ -124,78 +145,96 @@ export class View {
     const face = poly => new THREE.Shape(ccw(poly).map(p => new THREE.Vector2(...p)));
     for (const { poly, holes: hs } of lv.cells) {
       const s = face(poly);
-      for (const [hx, hy] of hs) { const p = new THREE.Path(); p.absarc(hx, hy, HOLE_R, 0, Math.PI * 2, true); s.holes.push(p); rims.push(flat(new THREE.TorusGeometry(HOLE_R + .012, .018, 6, 36).translate(hx, hy, .004))); }
+      for (const [hx, hy] of hs) { const p = new THREE.Path(); p.absarc(hx, hy, HOLE_R, 0, Math.PI * 2, true); s.holes.push(p); rims.push(flat(strip(wobble(Array.from({ length: 33 }, (_, i) => [hx + HOLE_R * Math.cos(i * Math.PI / 16), hy + HOLE_R * Math.sin(i * Math.PI / 16)]), .008), .036, .006, 0))); }
       tops.push(flat(new THREE.ShapeGeometry(s, 18), (X, Y) => [X / 6, Y / 6]));
     }
     const sides = skirt(lv.cells, 0, -1.5, .8);
-    if (th.edge) for (const p of lv.lips) edges.push(flat(new THREE.ShapeGeometry(outline(p, .022, 0)).translate(0, 0, .012)));
-    add(tops, std(floor, { roughness: th.rough || .75 }), false, true);
-    add(sides, th.bodyGlow ? new THREE.MeshBasicMaterial({ map: body, vertexColors: true }) : std(body, th.bodyColor ? { color: th.bodyColor } : {}), false, true);
-    add(rims, th.glow ? glow(th.rim, 1.25) : std(null, { color: th.rim, roughness: .5 }), false, true);
-    add(edges, th.glow ? glow(th.edge, 1.2) : std(null, { color: th.edge, metalness: .6, roughness: .35 }), false, true);
-    // 牆
-    const walls = [], caps = [], cu = (X, Y) => [X / 4, Y / 4];
+    for (const p of lv.lips) edges.push(flat(strip(wobble(thin(p)), .034, .006, .01)));
+    add(tops, lam(floor), false, true);
+    add(sides, lam(pencil, { color: th.body }), false, true);
+    add([...rims, ...edges], ink());
+    // 牆：牆頂底色是外框線的深色，上面疊一條稍窄的亮色，俯視就像描了邊
+    const walls = [], caps = [], tops3 = [], feet = [], paintTop = (g, c, k) => { const n = g.attributes.normal, C = g.attributes.color, a = new THREE.Color(c); for (let i = 0; i < n.count; i++) if (n.getZ(i) > .5) C.setXYZ(i, 0, 0, 0); else C.setXYZ(i, a.r * k, a.g * k, a.b * k); return g; };
     lv.walls.map(k => ({ outer: k.outer, p: thin(k.p) })).forEach((k, i) => {
-      const z1 = th.wallH + (k.outer ? .1 : 0) - i % 7 * .0012, s = th.stripe || th.capStripe || th.grain ? along(k.p) : null, [x, y] = k.p[0];   // 高度差一點點，牆頭交疊處才不會閃爍
-      walls.push(flat(ribbon(k.p, WALL, k.outer ? -1.5 : -.02, z1), th.stripe ? (X, Y, Z) => [(s(X, Y) + Z) * 1.7, 0] : th.grain ? (X, Y, Z) => [(s(X, Y) + x + y) / 4, (Z + x) / 4] : (X, Y, Z) => [(X + Y * .3) / 4, (Y + Z) / 4], .9 + hash(x, y) * .16));
-      if (th.cap) caps.push(flat(th.cap >= WALL ? ribbon(k.p, th.cap, z1 - .03, z1 + .06, .026, th.cap / 2) : new THREE.ShapeGeometry(outline(k.p, th.cap / 2, th.cap / 2)).translate(0, 0, z1 + .008), th.capStripe ? (X, Y) => [s(X, Y) * 1.8, 0] : cu));
+      const z1 = WALL_H + (k.outer ? .1 : 0) - i % 7 * .0012, w = wobble(k.p), s = striped ? along(k.p) : null, [x, y] = k.p[0];   // 高度差一點點，牆頭交疊處才不會閃爍
+      walls.push(paintTop(flat(ribbon(k.p, WALL, k.outer ? -.12 : -.02, z1), (X, Y, Z) => [(X + Y * .3) / 3, (Y + Z) / 3]), th.wall, .94 + hash(x, y) * .1));
+      tops3.push(flat(strip(w, WALL, z1 + .003))); caps.push(flat(strip(w, WALL * .62, z1 + .012), striped ? (X, Y) => [s(X, Y) * 1.8, Y] : pen)); if (!k.outer) feet.push(flat(strip(w, WALL + .05, .008)));
     });
-    add(walls, std(th.stripe ? stripes(th.stripe) : wall, { color: th.wallColor || '#fff', roughness: th.stripe || id === 'ice' ? .25 : .7 }), true, true);
-    add(caps, th.capGlow ? new THREE.MeshBasicMaterial({ map: cap, toneMapped: false }) : th.capColor && th.glow ? glow(th.capColor, 1.1) : std(th.capStripe ? stripes(th.capStripe) : cap, { color: th.capColor || '#fff', roughness: .8 }), true, true);
-    const deco = decorate(id, lv, th); add(deco.lit, std(null, { roughness: .45 }), false, true); add(deco.glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    add(walls, lam(pencil), true, true); add(tops3, ink()); add(feet, ink({ transparent: true, opacity: .55, depthWrite: false })); add(caps, capMat(), false, true);
+    const deco = decorate(id, lv, th); add(deco.lit, lam(pencil), false, true); add(deco.glow, new THREE.MeshBasicMaterial({ vertexColors: true })); add(deco.hull, ink({ side: THREE.BackSide }));
     // 深淵與外圍
-    const am = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: abyss, color: th.tint, toneMapped: false })); am.position.set(-ox, -oy, th.abyssZ); this.abyss = am; G.add(am);
+    const am = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: abyss })); am.position.set(-ox, -oy, th.abyssZ); this.abyss = am; G.add(am);
     // 立體路線：高架橋、坡道、護欄；球在橋下時整座橋變透明
     this.deckMats = []; this.deckA = 1;
     if (lv.deck) {
       const K = lv.deck, H = (x, y) => lv.onRamp(x, y) ? lv.rampAt(x, y)[0] : DECK, tops2 = [], sides2 = [], rail = [], railCap = [], solid = m => { m.transparent = false; this.deckMats.push(m); return m; }, lift = (g, k = 0) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + lv.rampAt(p.getX(i), p.getY(i))[0] + k); g.computeVertexNormals(); return g; };
-      K.cells.forEach(c => tops2.push(flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, DECK), (X, Y) => [X / 6, Y / 6], 1.12))); sides2.push(...skirt(K.cells, DECK, DECK - .1, .9));
+      K.cells.forEach(c => tops2.push(flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, DECK), pen))); sides2.push(...skirt(K.cells, DECK, DECK - .1, .9));
       for (const { c, poly } of K.ramps) {   // 坡道切成細條，坡面才會平順
         const q = poly.length, P = [c, ...poly], pos = []; const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let i = 0; i < q; i++) for (let k = 0; k < 3; k++) { const a = P[1 + i], b = P[1 + (i + 1) % q], a0 = at(c, a, k / 3), a1 = at(c, a, (k + 1) / 3), b0 = at(c, b, k / 3), b1 = at(c, b, (k + 1) / 3); for (const v of k ? [a0, a1, b1, a0, b1, b0] : [a0, a1, b1]) pos.push(v[0], v[1], 0); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); tops2.push(flat(lift(g, .004), (X, Y) => [X / 6, Y / 6], 1.04));
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); tops2.push(flat(lift(g, .004), pen, .95));
       }
       const fine = p => p.flatMap((a, i) => i ? [1, 2, 3, 4].map(k => [p[i - 1][0] + (a[0] - p[i - 1][0]) * k / 4, p[i - 1][1] + (a[1] - p[i - 1][1]) * k / 4]) : [a]);
+      const inkTop = [];
       K.walls.forEach((k, i) => {
-        const p = fine(k.p), s = th.stripe || th.capStripe || th.grain ? along(p) : null, g = ribbon(p, WALL * .92, -.1, .24 - i % 5 * .0012), q = g.attributes.position, M = p[p.length >> 1], slope = K.ramps.some(r => r.poly.some(v => Math.hypot(v[0] - M[0], v[1] - M[1]) < .72)) ;
-        const hAt = (x, y) => slope && near2(K, x, y) ? lv.rampAt(x, y)[0] : DECK; for (let j = 0; j < q.count; j++) q.setZ(j, q.getZ(j) + hAt(q.getX(j), q.getY(j)));
-        rail.push(flat(g, th.stripe ? (X, Y, Z) => [(s(X, Y) + Z) * 1.7, 0] : th.grain ? (X, Y, Z) => [s(X, Y) / 4, (Z + k.p[0][0]) / 4] : (X, Y, Z) => [(X + Y * .3) / 4, (Y + Z) / 4], 1.08));
-        if (th.cap) { const w = Math.min(th.cap, WALL * .7), c = new THREE.ShapeGeometry(outline(p, w / 2, w / 2)), z = c.attributes.position; for (let j = 0; j < z.count; j++) z.setZ(j, hAt(z.getX(j), z.getY(j)) + .249); railCap.push(flat(c, th.capStripe ? (X, Y) => [s(X, Y) * 1.8, 0] : cu)); }
+        const p = fine(k.p), s = striped ? along(p) : null, M = p[p.length >> 1], slope = K.ramps.some(r => r.poly.some(v => Math.hypot(v[0] - M[0], v[1] - M[1]) < .72)), hAt = (x, y) => slope && near2(K, x, y) ? lv.rampAt(x, y)[0] : DECK;
+        rail.push(paintTop(flat(bridgeRail(p, WALL * .92, WALL / 2, hAt, -.1, .24 - i % 5 * .0012), (X, Y, Z) => [(X + Y * .3) / 3, (Y + Z) / 3]), th.wall, 1.05));
+        inkTop.push(flat(bridgeRail(p, WALL * .92, WALL / 2, hAt, .246, .246))); railCap.push(flat(bridgeRail(p, WALL * .56, WALL * .28, hAt, .258, .258), striped ? (X, Y) => [s(X, Y) * 1.8, Y] : pen));
       });
       const up = m => { if (m) m.renderOrder = 5; return m; };
-      up(add(tops2, solid(std(floor, { color: new THREE.Color(th.deck).multiplyScalar(th.glow ? 2.2 : 1.15), roughness: th.rough || .75, side: THREE.DoubleSide })), true, true));   // 橋面用不同顏色，一眼看得出是上層
-      up(add(sides2, solid(th.bodyGlow ? new THREE.MeshBasicMaterial({ map: body, vertexColors: true }) : std(body, th.bodyColor ? { color: th.bodyColor } : {})), true, true));
-      up(add(rail, solid(std(th.stripe ? stripes(th.stripe) : wall, { color: th.wallColor || '#fff', roughness: th.stripe || id === 'ice' ? .25 : .7 })), true, true));
-      up(add(railCap, solid(th.capGlow ? new THREE.MeshBasicMaterial({ map: cap, toneMapped: false }) : th.capColor && th.glow ? glow(th.capColor, 1.1) : std(th.capStripe ? stripes(th.capStripe) : cap, { color: th.capColor || '#fff', roughness: .8 })), false, true));
+      up(add(tops2, solid(lam(pencil, { color: th.deck, side: THREE.DoubleSide })), true, true));   // 橋面用不同顏色，一眼看得出是上層
+      up(add(sides2, solid(lam(pencil, { color: new THREE.Color(th.deck).multiplyScalar(.7) })), true, true));
+      up(add(rail, solid(lam(pencil)), true, true)); up(add(inkTop, solid(ink()))); up(add(railCap, solid(capMat()), false, true));
       // 沒有護欄的橋邊：黃黑警示條；橋尾和坡道有箭頭
-      up(add(K.open.map(o => flat(new THREE.ShapeGeometry(outline(o.p.map(([x, y]) => [x - o.d[0] * .07, y - o.d[1] * .07]), .05, -.08)).translate(0, 0, DECK + .012), (X, Y) => [(X * -o.d[1] + Y * o.d[0]) * 3, 0])), solid(new THREE.MeshBasicMaterial({ map: stripes(['#ffd21f', '#15171c']), vertexColors: true, toneMapped: false }))));
-      const arrow = (x, y, dx, dy, z, tilt) => { const p = this.pad(x, y, .3, false); this.paint(p, c => { c.lineCap = c.lineJoin = 'round'; for (const [w, s] of [[44, 'rgba(12,16,28,.85)'], [24, '#ffd21f']]) { c.strokeStyle = s; c.lineWidth = w; for (const k of [70, 140]) { c.beginPath(); c.moveTo(k, 60); c.lineTo(k + 56, 128); c.lineTo(k, 196); c.stroke(); } } }); const m = p.mesh; m.rotation.z = Math.atan2(dy, dx); m.position.z = z; if (tilt) { m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.geometry = m.geometry.toNonIndexed(); const q = m.geometry.attributes.position; for (let j = 0; j < q.count; j++) q.setZ(j, lv.rampAt(q.getX(j), q.getY(j))[0] + .02); } this.deckPads.push(m); m.renderOrder = 6; };
+      up(add(K.open.map(o => flat(new THREE.ShapeGeometry(outline(o.p.map(([x, y]) => [x - o.d[0] * .07, y - o.d[1] * .07]), .05, -.08)).translate(0, 0, DECK + .012), (X, Y) => [(X * -o.d[1] + Y * o.d[0]) * 3, 0])), solid(new THREE.MeshBasicMaterial({ map: stripes(['#ffd21f', '#15171c']), vertexColors: true }))));
+      const arrow = (x, y, dx, dy, z, tilt) => { const p = this.pad(x, y, .3, false); this.paint(p, c => { c.lineCap = c.lineJoin = 'round'; for (const [w, s] of [[46, th.ink], [24, '#ffe14d']]) { c.strokeStyle = s; c.lineWidth = w; for (const k of [70, 140]) { c.beginPath(); c.moveTo(k, 60); c.lineTo(k + 56, 128); c.lineTo(k, 196); c.stroke(); } } }); const m = p.mesh; m.rotation.z = Math.atan2(dy, dx); m.position.z = z; if (tilt) { m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.geometry = m.geometry.toNonIndexed(); const q = m.geometry.attributes.position; for (let j = 0; j < q.count; j++) q.setZ(j, lv.rampAt(q.getX(j), q.getY(j))[0] + .02); } this.deckPads.push(m); m.renderOrder = 6; };
       this.deckPads = []; for (const r of K.ramps) { const [, dx, dy] = lv.rampAt(...r.c); arrow(...r.c, dx, dy, 0, true); }
       const o = K.open.find(q => q.main), m = o.p.length % 2 ? o.p[o.p.length >> 1] : [(o.p[o.p.length / 2 - 1][0] + o.p[o.p.length / 2][0]) / 2, (o.p[o.p.length / 2 - 1][1] + o.p[o.p.length / 2][1]) / 2]; arrow(m[0] - o.d[0] * .42, m[1] - o.d[1] * .42, ...o.d, DECK + .014);
     } else this.deckPads = [];
-    // 電風扇：牆上的轉盤加上地面流動的風
+    // 電風扇：立起來的立扇，從正上方看；風是一團團小雲，帶著葉子、花瓣或雪花往前飄
     this.fans = lv.fans.map(f => {
-      const x = f.at[0] - f.d[0] * .02, y = f.at[1] - f.d[1] * .02, z = th.wallH + .13, G2 = new THREE.Group(), box = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .1, 32).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8eef6', roughness: .35, metalness: .2 })), rim = new THREE.Mesh(new THREE.TorusGeometry(.25, .028, 8, 36).translate(0, 0, .06), new THREE.MeshStandardMaterial({ color: '#2f8cff', roughness: .3 })), blades = this.pad(0, 0, .23, false); box.castShadow = true;
-      this.maze.remove(blades.mesh); blades.mesh.position.set(0, 0, .058); this.paint(blades, c => { c.fillStyle = '#18243a'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.fillStyle = '#8fd0ff'; for (let k = 0; k < 4; k++) { c.save(); c.translate(128, 128); c.rotate(k * Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(20, -60, 70, -110, 96, -58); c.bezierCurveTo(100, -20, 50, -8, 0, 0); c.fill(); c.restore(); } c.fillStyle = '#ffd21f'; c.beginPath(); c.arc(128, 128, 24, 0, 7); c.fill(); });
-      G2.add(box, rim, blades.mesh); G2.position.set(x, y, z); G.add(G2);
-      const t = canvasTex(128, (c, s) => { c.lineCap = 'round'; for (const [Y, a, b] of [[20, 10, 70], [52, 50, 118], [84, 4, 56], [112, 60, 112]]) { const q = c.createLinearGradient(a, 0, b, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(255,255,255,.95)'); for (const [w, st] of [[15, 'rgba(20,50,90,.4)'], [9, q]]) { c.strokeStyle = st; c.lineWidth = w; c.beginPath(); c.moveTo(a, Y); c.lineTo(b, Y); c.stroke(); } } }); t.wrapS = THREE.RepeatWrapping;
-      const L = f.len - .12, wind = new THREE.Mesh(new THREE.PlaneGeometry(L, .8), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); wind.position.set(f.at[0] + f.d[0] * (L / 2 + .06), f.at[1] + f.d[1] * (L / 2 + .06), .02); wind.rotation.z = Math.atan2(f.d[1], f.d[0]); wind.renderOrder = 1; G.add(wind);
-      return { blades: blades.mesh, t };
+      const G2 = new THREE.Group(), body = [], hull = [], C = c => new THREE.Color(c), put = (g, c, x, y, z, k = .022) => { g.computeBoundingSphere(); const q = 1 + k / g.boundingSphere.radius; hull.push(flat(g.clone().scale(q, q, q).translate(x, y, z))); body.push(flat(g.translate(x, y, z), pen, C(c))); };
+      put(new THREE.CylinderGeometry(.17, .19, .07, 28).rotateX(Math.PI / 2), '#ffd45c', -.13, 0, WALL_H + .06); put(new THREE.CapsuleGeometry(.085, .16, 6, 16).rotateZ(Math.PI / 2), '#ff8f7a', -.17, 0, WALL_H + .34);
+      const cage = [], cg = (g, x) => cage.push(flat(g.rotateY(Math.PI / 2).translate(x, 0, WALL_H + .34))); cg(new THREE.TorusGeometry(.32, .024, 8, 40), .06); hull.push(flat(new THREE.TorusGeometry(.32, .044, 8, 40).rotateY(Math.PI / 2).translate(.06, 0, WALL_H + .34)));
+      for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4; for (const e of [1, -1]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(.06, .32 * Math.cos(a), .32 * Math.sin(a)), new THREE.Vector3(.06 + e * .15, .25 * Math.cos(a), .25 * Math.sin(a)), new THREE.Vector3(.06 + e * .165, .04 * Math.cos(a), .04 * Math.sin(a))); cage.push(flat(new THREE.TubeGeometry(c, 5, .008, 4).translate(0, 0, WALL_H + .34))); } }
+      const one = (geos, mat, to = G2) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); to.add(m); return m; }; one(body, lam(pencil)).castShadow = true; one(hull, ink({ side: THREE.BackSide })); one(cage, new THREE.MeshBasicMaterial({ color: '#f4f7ff' })).castShadow = true;
+      const blades = new THREE.Group(), bl = []; for (let k = 0; k < 3; k++) { const q = new THREE.Shape(); q.moveTo(0, -.03); q.bezierCurveTo(.08, -.13, .22, -.13, .26, -.02); q.bezierCurveTo(.24, .07, .1, .06, 0, .03); bl.push(flat(new THREE.ExtrudeGeometry(q, { depth: .016, bevelEnabled: false, curveSegments: 8 }).rotateX(.95).rotateZ(k * Math.PI * 2 / 3).rotateY(Math.PI / 2), null, C(['#4fb4f5', '#ff8f7a', '#ffd45c'][k]))); } bl.push(flat(new THREE.SphereGeometry(.055, 14, 10), null, C('#ffd45c')));
+      one(bl, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), blades); blades.position.set(.06, 0, WALL_H + .34); G2.add(blades); G2.position.set(f.at[0] - f.d[0] * .06, f.at[1] - f.d[1] * .06, 0); G2.rotation.z = Math.atan2(f.d[1], f.d[0]); G.add(G2);
+      return { blades, f };
     });
+    this.makeWind(lv.fans, th);
     // 傳送點
     this.ports = lv.portals.flatMap((pr, i) => pr.map(([x, y, l]) => this.portal(x, y, i, l))); this.bursts = [];
     // 起點、中繼站、終點
     this.pads = lv.stations.map(([x, y, l]) => { const p = this.pad(x, y, .37, true, l ? DECK : 0); p.key = ''; if (l) { p.mesh.renderOrder = 6; this.deckPads.push(p.mesh); p.base.renderOrder = 5; this.deckMats.push(p.base.material); } return p; });
-    const st = this.pad(...lv.start, .36, false); this.paint(st, c => { c.strokeStyle = th.start || '#3ad7ff'; for (const [r, w] of [[116, 13], [88, 6]]) { c.lineWidth = w; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } });
+    const st = this.pad(...lv.start, .36, false); this.paint(st, c => { for (const [r, w, col] of [[112, 26, th.ink], [112, 14, th.start || '#4fd8ff'], [82, 6, th.ink]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } });
     this.goal = this.pad(...lv.goal, .44, false); this.goal.mesh.visible = false; this.goalT = -1;
-    this.paint(this.goal, c => { c.fillStyle = '#28e07e'; c.fillRect(8, 8, 240, 240); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#f6f6f6' : '#14161a'; c.fillRect(28 + i * 50, 28 + j * 50, 50, 50); } });
-    this.sun.color.set(th.sun[0]); this.sun.intensity = th.sun[1]; this.hemi.color.set(th.hemi[0]); this.hemi.groundColor.set(th.hemi[1]); this.hemi.intensity = th.hemi[2];
-    this.sun.position.set(-3.2, 4, 8.5); const c = this.sun.shadow.camera, R = Math.hypot(lv.w, lv.h) / 2 + .8; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 18 }); c.updateProjectionMatrix();
+    this.paint(this.goal, c => { const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(128, 128, r, 0, 7); c.fill(); }; disc(126, th.ink); disc(117, '#4be08c'); disc(92, th.ink); c.save(); c.beginPath(); c.arc(128, 128, 85, 0, 7); c.clip(); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { c.fillStyle = (i + j) % 2 ? '#ffffff' : '#3b3350'; c.fillRect(38 + i * 30, 38 + j * 30, 30, 30); } c.restore(); });
+        this.sun.position.set(-3.2, 4, 8.5); const c = this.sun.shadow.camera, R = Math.hypot(lv.w, lv.h) / 2 + .8; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 18 }); c.updateProjectionMatrix();
     this.scene.background = new THREE.Color('#0b1020'); this.scene.add(G); this.r.shadowMap.needsUpdate = true; this.w = 0;
     return true;
   }
+  /* 風：每台風扇 6 團小雲、4 片小東西，全部放在同一個模型裡，每格只改位置和透明度 */
+  makeWind(fans, th) {
+    this.wind = null; if (!fans.length) return; const N = 10, n = fans.length * N, g = new THREE.BufferGeometry(), idx = [], uv = new Float32Array(n * 8), at = (k, c) => new THREE.BufferAttribute(new Float32Array(n * 4 * c), c).setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < n; i++) { idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); const u = i % N < 6 ? 0 : .5; uv.set([u, 0, u + .5, 0, u + .5, 1, u, 1], i * 8); }
+    g.setIndex(idx); g.setAttribute('position', at(0, 3)); g.setAttribute('color', at(1, 4)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const t = canvasTex(256, (c, s) => {   // 左半：小雲；右半：葉子形狀（顏色由主題決定）
+      c.save(); c.beginPath(); c.rect(0, 0, 128, 256); c.clip(); c.translate(64, 128); c.scale(.5, 1); const cloud = k => { for (const [x, y, r] of [[-46, 14, 40], [-8, -18, 52], [40, -4, 46], [6, 32, 46], [-30, -14, 38]]) { c.beginPath(); c.arc(x * 1.15, y * 1.15, r + k, 0, 7); c.fill(); } }; c.fillStyle = '#7fa8cf'; cloud(5); c.fillStyle = '#ffffff'; cloud(-3); c.strokeStyle = '#bcd8ee'; c.lineWidth = 7; c.lineCap = 'round'; for (const [x, y, r, a] of [[-8, -16, 30, .4], [36, 4, 24, .2]]) { c.beginPath(); c.arc(x, y, r, a, a + 2); c.stroke(); } c.restore();
+      c.save(); c.translate(192, 128); c.scale(.5, 1); c.beginPath(); c.moveTo(-96, 20); c.quadraticCurveTo(-20, -90, 96, -20); c.quadraticCurveTo(30, 80, -96, 20); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = th.ink; c.lineWidth = 12; c.lineJoin = 'round'; c.stroke(); c.lineWidth = 7; c.beginPath(); c.moveTo(-80, 16); c.quadraticCurveTo(0, -14, 70, -14); c.stroke(); c.restore();
+    });
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 4; this.maze.add(m); this.wind = { m, fans, N, col: th.leaf.map(c => new THREE.Color(c)) }; this.blow(0);
+  }
+  blow() {
+    const W = this.wind; if (!W) return; const P = W.m.geometry.attributes.position, C = W.m.geometry.attributes.color, T = this.t;
+    W.fans.forEach((f, q) => { for (let i = 0; i < W.N; i++) {
+      const puff = i < 6, h = hash(i + 1, q + 3), k = puff ? (T * (.62 + h * .12) + i / 6) % 1 : (T * (.75 + h * .3) + h * 7) % 1, L = f.len - .1, d = .2 + k * (L - .3), side = ((i * .382 + h) % 1 - .5) * (.34 + k * .3) + Math.sin(T * 5 + i * 2) * .03, x = f.at[0] + f.d[0] * d - f.d[1] * side, y = f.at[1] + f.d[1] * d + f.d[0] * side;
+      const r = puff ? .07 + .13 * Math.sqrt(k) + .012 * Math.sin(T * 9 + i) : .085, a = puff ? Math.sin(i * 2 + T * 1.2) * .4 : T * (5 + h * 3) + i, flip = puff ? 1 : .45 + .55 * Math.abs(Math.sin(T * 6 + i)), al = Math.min(1, k * 6) * Math.min(1, (1 - k) * 2.6) * (puff ? .88 : 1), c = puff ? null : W.col[i % W.col.length], j = (q * W.N + i) * 4, ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], n) => { v *= flip; P.setXYZ(j + n, x + u * ca - v * sa, y + u * sa + v * ca, puff ? .3 : .42); C.setXYZW(j + n, c ? c.r : 1, c ? c.g : 1, c ? c.b : 1, al); });
+    } }); P.needsUpdate = C.needsUpdate = true;
+  }
   portal(x, y, i, l = 0) {
     const [col] = PORTALS[i % PORTALS.length], ring = this.pad(x, y, PORTAL_R + .1, false), spin = this.pad(x, y, PORTAL_R, false); spin.mesh.position.z = l ? DECK + .02 : .009; ring.mesh.position.z = l ? DECK + .015 : .007; if (l) ring.mesh.renderOrder = 6, spin.mesh.renderOrder = 7;
-    this.paint(ring, c => { c.fillStyle = '#0c0a18'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = col; c.lineWidth = 20; c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(128, 128, 99, 0, 7); c.stroke(); });
+    this.paint(ring, c => { c.fillStyle = '#2b2050'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = col; c.lineWidth = 20; c.beginPath(); c.arc(128, 128, 109, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(128, 128, 99, 0, 7); c.stroke(); });
     this.paint(spin, c => { const n = i % 2 ? 3 : 2; c.lineCap = 'round'; for (let k = 0; k < n; k++) for (const [w, s] of [[30, col], [9, '#fff']]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); for (let t = 0; t <= 30; t++) { const a = k * Math.PI * 2 / n + t * .115, r = 12 + t * 3.1; c[t ? 'lineTo' : 'moveTo'](128 + r * Math.cos(a), 128 + r * Math.sin(a)); } c.stroke(); } });
     return { x, y, l, ring, spin, col };
   }
@@ -203,20 +242,20 @@ export class View {
   lockPortal(at) { this.ports?.forEach(p => { p.off = !!at && p.x === at[0] && p.y === at[1] && p.l === (at[2] || 0); }); this.tintPorts(); }
   tintPorts() { this.ports?.forEach(p => { p.ring.mesh.material.opacity = p.spin.mesh.material.opacity = (p.off ? .35 : 1) * (p.l ? this.deckA : 1); }); }
   /* 進出傳送點時的光圈 */
-  burst(x, y, i, l = 0) { if (!this.maze) return; const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), new THREE.MeshBasicMaterial({ color: PORTALS[i % PORTALS.length][0], transparent: true, depthWrite: false, toneMapped: false })); m.position.set(x, y, (l ? DECK : 0) + .07); m.renderOrder = 8; this.maze.add(m); this.bursts.push({ m, t: 0 }); }
+  burst(x, y, i, l = 0) { if (!this.maze) return; const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), new THREE.MeshBasicMaterial({ color: PORTALS[i % PORTALS.length][0], transparent: true, depthWrite: false })); m.position.set(x, y, (l ? DECK : 0) + .07); m.renderOrder = 8; this.maze.add(m); this.bursts.push({ m, t: 0 }); }
   pad(x, y, r, base = true, z = 0) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); mesh.position.set(x, y, z + (base ? .034 : .006)); mesh.renderOrder = 1; this.maze.add(mesh);
-    let foot = null; if (base) { const b = foot = new THREE.Mesh(new THREE.CylinderGeometry(r * .95, r, .03, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2b2f3a', roughness: .5 })); b.position.set(x, y, z + .015); b.receiveShadow = true; this.maze.add(b); }
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); mesh.position.set(x, y, z + (base ? .034 : .006)); mesh.renderOrder = 1; this.maze.add(mesh);
+    let foot = null; if (base) { const b = foot = new THREE.Mesh(new THREE.CylinderGeometry(r * .95, r, .03, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3b3350' })); b.position.set(x, y, z + .015); b.receiveShadow = true; this.maze.add(b); }
     return { mesh, c, map, base: foot };
   }
-  paint(p, draw) { const g = p.c.getContext('2d'); g.clearRect(0, 0, 256, 256); draw(g); p.map.needsUpdate = true; }
+  paint(p, draw) { const g = p.c.getContext('2d'); g.clearRect(0, 0, 256, 256); draw(g); scribble(g, 256); p.map.needsUpdate = true; }
   /* st：'on'｜'done'｜'wait'；left：還要等幾秒 */
   station(i, st, left = 0) {
     const p = this.pads?.[i], sec = Math.ceil(left), key = st + (st === 'wait' ? sec : ''); if (!p || p.key === key) return; p.key = key;
     this.paint(p, g => {
-      const col = { on: '#ffc02e', done: '#2bd96b', wait: '#8a9099' }[st], disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); };
-      disc(126, col); disc(104, '#22262f'); disc(90, col); g.fillStyle = g.strokeStyle = st === 'wait' ? '#2a2f36' : '#142030'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const col = { on: '#ffcb3d', done: '#5cdc86', wait: '#a9a6b8' }[st], disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); };
+      const dark = '#3b3350'; disc(126, dark); disc(116, col); disc(92, dark); disc(86, { on: '#fff3c4', done: '#e2fbe6', wait: '#dddbe6' }[st]); g.fillStyle = g.strokeStyle = dark; g.textAlign = 'center'; g.textBaseline = 'middle';
       if (st === 'done') { g.lineWidth = 22; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(86, 132); g.lineTo(116, 162); g.lineTo(172, 98); g.stroke(); }
       else { g.font = `900 ${st === 'wait' ? 104 : 140}px system-ui, sans-serif`; g.fillText(st === 'wait' ? sec : '?', 128, 136); }
       if (st === 'wait') { g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.beginPath(); g.arc(128, 128, 116, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / 15); g.stroke(); }
@@ -245,7 +284,7 @@ export class View {
   render(dt) {
     if (!this.lv) return; this.fit(); this.t += dt;
     if (this.goalT >= 0) { this.goalT += dt; const k = Math.min(1, this.goalT / .6); this.goal.mesh.scale.setScalar((k < 1 ? k * (1 + Math.sin(k * Math.PI) * .5) : 1) + Math.sin(this.t * 4) * .035); }
-    this.fans.forEach(f => { f.blades.rotation.z -= dt * 14; f.t.offset.x -= dt * 1.6; }); this.fade(dt);
+    this.fans.forEach(f => { f.blades.rotation.x -= dt * 11; }); this.blow(dt); this.fade(dt);
     this.ports.forEach(p => { p.spin.mesh.rotation.z -= dt * (p.off ? .6 : 3); });
     this.bursts = this.bursts.filter(b => { b.t += dt; const k = b.t / .45; if (k >= 1) { this.maze.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); return false; } b.m.scale.setScalar(.2 + k * .7); b.m.material.opacity = 1 - k; return true; });
     this.abyss.position.x = this.lv.w / 2 + Math.sin(this.t * .13) * .35; this.abyss.position.y = this.lv.h / 2 + Math.cos(this.t * .1) * .3;
@@ -257,22 +296,29 @@ export class View {
   clear() { if (!this.maze) return; this.scene.remove(this.maze); this.maze.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } }); this.maze = null; }
 }
 
-/* 迷宮外圍的裝飾；顏色寫在頂點上，合併成一個模型 */
+/* 迷宮外圍的裝飾；顏色寫在頂點上，合併成一個模型。hull：放大一點點的背面，看起來就是深色外框線 */
 function decorate(id, lv, th) {
-  const lit = [], glow = [], C = c => new THREE.Color(c), put = (g, c, x, y, z, to = lit) => to.push(flat(g.translate(x, y, z), null, C(c)));
-  const cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).rotateX(Math.PI / 2), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d), box = (x, y, z, a = 0) => new THREE.BoxGeometry(x, y, z).rotateZ(a), torus = (r, t) => new THREE.TorusGeometry(r, t, 8, 36);
-  const cz = th.wallH + .1, V = lv.walls.filter(k => k.outer).flatMap(k => k.p), corners = [[0, 0], [lv.w, 0], [0, lv.h], [lv.w, lv.h]].map(([x, y]) => V.reduce((m, p) => { const d = Math.hypot(p[0] - x, p[1] - y); return d < m[0] ? [d, p] : m; }, [.75, null])[1]).filter(Boolean);
+  const lit = [], glow = [], hull = [], C = c => new THREE.Color(c), put = (g, c, x, y, z, to = lit, line = .03) => { if (line) { g.computeBoundingSphere(); const k = 1 + line / g.boundingSphere.radius; hull.push(flat(g.clone().scale(k, k, k).translate(x, y, z - .015))); } to.push(flat(g.translate(x, y, z), (X, Y) => [X / 2, Y / 2], C(c))); };
+  const cyl = (r, h, n = r < .12 ? 10 : 16, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).rotateX(Math.PI / 2), ball = (r, d = 2) => new THREE.IcosahedronGeometry(r, r < .12 ? 1 : Math.min(d, 2)), box = (x, y, z, a = 0) => new THREE.BoxGeometry(x, y, z).rotateZ(a), torus = (r, t) => new THREE.TorusGeometry(r, t, 6, 24), egg = (rx, ry, rz, a = 0) => new THREE.SphereGeometry(1, Math.max(rx, ry) < .15 ? 8 : 12, Math.max(rx, ry) < .15 ? 6 : 8).scale(rx, ry, rz).rotateZ(a), pyr = (r, h) => new THREE.ConeGeometry(r, h, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4);
+  const cz = WALL_H + .1, V = lv.walls.filter(k => k.outer).flatMap(k => k.p), corners = [[0, 0], [lv.w, 0], [0, lv.h], [lv.w, lv.h]].map(([x, y]) => V.reduce((m, p) => { const d = Math.hypot(p[0] - x, p[1] - y); return d < m[0] ? [d, p] : m; }, [.75, null])[1]).filter(Boolean);
   const sides = [], clear = (x, y) => V.every(p => Math.hypot(p[0] - x, p[1] - y) > .62);   // 沿著迷宮左右兩側的外形擺，不碰到外牆
-  for (const s of [-1, 1]) for (let i = 0; i < Math.floor(lv.h); i++) { const y = i + .5 + hash(i, s) * .4 - .2; let x = s < 0 ? -.42 : lv.w + .42; while (Math.abs(x - lv.w / 2) > 1 && clear(x - s * .1, y) && !lv.isFloor(x - s * .5, y)) x -= s * .1; sides.push([x + s * hash(s, i) * .25, y, i]); }
-  const pal = ['#ff5d8f', '#ffd23f', '#55d6be', '#8f7bff', '#ff9248', '#6ec6ff'], coral = ['#ff6f61', '#ff9ecb', '#b06cff', '#ffb347'];
-  const leaves = (x, y, z, s, c) => { for (let i = 0; i < 16; i++) { const a = i * 2.4, q = .085 * s * Math.sqrt(i); put(ball(.13 * s * (.8 + hash(i, x) * .5)), c[i % 2], x + Math.cos(a) * q, y + Math.sin(a) * q, z + .3 * s - .02 * i); } };
-  if (id === 'wood') { corners.forEach(([x, y]) => put(cyl(.1, .05), '#d9a441', x, y, cz + .02)); sides.filter((_, i) => i % 2 === 0).forEach(([x, y, i]) => { const r = .3 + hash(i, x) * .1; put(torus(r * .78, r * .24), '#c28e34', x, y, -.9); for (let k = 0; k < 10; k++) put(box(.14, .11, .1, k * .628), '#d9a441', x + Math.cos(k * .628) * r * 1.06, y + Math.sin(k * .628) * r * 1.06, -.9); }); }
-  if (id === 'sky') sides.filter((_, i) => i % 2 === 0).forEach(([x, y, i], k) => { put(cyl(.5, .2, 11), '#74b83f', x, y, -2); put(cyl(.25, .8, 9, .42), '#a8987c', x, y, -2.5); leaves(x, y, -1.8, .9, k % 2 ? ['#f07fa8', '#f7b1cb'] : ['#4f9d3a', '#74bb45']); });
-  if (id === 'neon') { corners.forEach(([x, y]) => { put(box(.24, .24, .7), '#232c5c', x, y, .28); put(cyl(.07, .03), '#ff2f6d', x, y, .65, glow); }); sides.filter((_, i) => i % 2 === 0).forEach(([x, y], i) => { put(cyl(.36, .16), '#232c5c', x, y, -1.4); put(torus(.29, .025), i % 2 ? '#35e4ff' : '#ff2f6d', x, y, -1.3, glow); put(cyl(.1, .06), '#35e4ff', x, y, -1.3, glow); }); }
-  if (id === 'candy') { corners.forEach(([x, y], i) => put(ball(.2, 3), pal[i], x, y, cz + .06)); sides.forEach(([x, y], i) => { if (i % 2) put(cyl(.34, .4, 28, .2), pal[i % 6], x, y, -1.3); else { put(ball(.3, 3), '#fff4f7', x, y, -1.3); put(torus(.2, .05), pal[i % 6], x, y, -1.08); } }); }
-  if (id === 'ice') { corners.forEach(([x, y]) => put(ball(.19, 3), '#ffffff', x, y, cz)); sides.forEach(([x, y], i) => { for (let k = 0; k < 5; k++) { const a = k * 1.3 + i; put(new THREE.ConeGeometry(.13, .9, 6).rotateX(Math.PI / 2).rotateX(-Math.sin(a) * .7).rotateY(Math.cos(a) * .7), k % 2 ? '#a9dcf8' : '#d9f4ff', x + Math.cos(a) * .17, y + Math.sin(a) * .17, -1.4); } }); }
-  if (id === 'sea') { corners.forEach(([x, y]) => put(ball(.17, 3), '#fff3ea', x, y, cz + .08)); sides.forEach(([x, y], i) => { for (let k = 0; k < 14; k++) { const a = k * 2.4, q = .085 * Math.sqrt(k); put(ball(.07 + hash(k, i) * .05, 1), coral[i % 4], x + Math.cos(a) * q, y + Math.sin(a) * q, -1.4 + .2 * Math.cos(q * 4)); } }); }
-  if (id === 'egypt') { corners.forEach(([x, y]) => { put(box(.28, .28, .75), '#c48a4c', x, y, .3); put(new THREE.ConeGeometry(.2, .2, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#ffc83d', x, y, .78); }); sides.filter((_, i) => i % 2 === 0).forEach(([x, y]) => { put(new THREE.ConeGeometry(.52, .7, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#e0ad66', x, y, -1.2); put(new THREE.ConeGeometry(.14, .19, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), '#ffc83d', x, y, -.93); }); }
-  if (id === 'volcano') { corners.forEach(([x, y]) => put(ball(.22, 0), '#3a3033', x, y, cz)); sides.forEach(([x, y], i) => { const s = .26 + hash(i, y) * .14; put(cyl(s, .6, 9, s * .5), '#3a2f31', x, y, -1.3); put(cyl(s * .38, .04), '#ff7a24', x, y, -.99, glow); }); }
-  return { lit, glow };
+  for (const s of [-1, 1]) for (let i = 0; i < Math.floor(lv.h); i++) { const y = i + .5 + hash(i, s) * .4 - .2; let x = s < 0 ? -.42 : lv.w + .42; while (Math.abs(x - lv.w / 2) > 1 && clear(x - s * .1, y) && !lv.isFloor(x - s * .5, y)) x -= s * .1; sides.push([x + s * hash(s, i) * .25, y, i, s]); }
+  const half = sides.filter((_, i) => i % 2 === 0), pal = ['#ff8ab0', '#ffd766', '#7fe0c6', '#ad9bff', '#ffb070', '#8fd3ff'], coral = ['#ff8f80', '#ffb3d6', '#c793ff', '#ffc56e'], at = (x, y, a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d];
+  const tree = (x, y, z, s, c) => { put(cyl(.09 * s, .4), '#a8754a', x, y, z - .3, lit, 0); for (let i = 0; i < 9; i++) { const [X, Y] = i ? at(x, y, i * .785, .25 * s) : [x, y]; put(ball(.2 * s * (.9 + hash(i, x) * .25)), c[i % c.length], X, Y, z + (i ? 0 : .16)); } };
+  const flower = (x, y, z, r, c, mid = '#ffd766') => { for (let k = 0; k < 5; k++) put(egg(r * .55, r * .42, .03, k * 1.257), c, ...at(x, y, k * 1.257, r * .62), z, lit, .02); put(ball(r * .3), mid, x, y, z + .05, lit, .015); };
+  ({
+    wood() { corners.forEach(([x, y]) => put(cyl(.13, .06), '#ffd766', x, y, cz + .03)); half.forEach(([x, y, i]) => { const r = .3 + hash(i, x) * .1, c = pal[(i * 2 + 1) % 6]; for (let k = 0; k < 10; k++) put(box(.15, .12, .1, k * .628), c, ...at(x, y, k * .628, r * 1.05), -.9); put(torus(r * .76, r * .24), c, x, y, -.88); }); },
+    sky() { half.forEach(([x, y], k) => { put(cyl(.5, .2, 14), '#a5dc72', x, y, -2); put(cyl(.25, .8, 9, .42), '#c9a982', x, y, -2.5); tree(x, y, -1.7, .95, k % 2 ? ['#ff9fc2', '#ffc4d9'] : ['#6cbf58', '#93d670']); }); },
+    neon() { corners.forEach(([x, y]) => { put(box(.26, .26, .7), '#6a5fd0', x, y, .28); put(cyl(.08, .04), '#ff8ac4', x, y, .66, glow); }); half.forEach(([x, y], i) => { put(egg(.38, .38, .1), '#8f86ea', x, y, -1.4); put(torus(.29, .03), i % 2 ? '#6ff3ee' : '#ff8ac4', x, y, -1.3, glow, 0); put(ball(.15), '#bff6ff', x, y, -1.28, glow, .02); }); },
+    candy() { corners.forEach(([x, y], i) => put(ball(.2, 3), pal[i], x, y, cz + .06)); sides.forEach(([x, y], i) => { if (i % 2) { put(cyl(.34, .4, 28, .24), pal[i % 6], x, y, -1.3); put(cyl(.1, .04), '#fffafa', x, y, -1.08, lit, .015); } else { put(ball(.3, 3), '#fff4f7', x, y, -1.3); put(torus(.2, .05), pal[i % 6], x, y, -1.05, lit, 0); } }); },
+    ice() { corners.forEach(([x, y]) => put(ball(.19, 3), '#ffffff', x, y, cz)); sides.forEach(([x, y], i) => { if (i % 3 === 1) { put(ball(.26, 3), '#ffffff', x, y, -1.4); put(ball(.17, 3), '#ffffff', x, y + .22, -1.2); put(new THREE.ConeGeometry(.04, .16, 8), '#ffa552', x, y + .36, -1.03, lit, .015); } else for (let k = 0; k < 5; k++) { const a = k * 1.3 + i; put(new THREE.ConeGeometry(.13, .9, 6).rotateX(Math.PI / 2).rotateX(-Math.sin(a) * .7).rotateY(Math.cos(a) * .7), k % 2 ? '#b5e2fb' : '#e6f8ff', ...at(x, y, a, .17), -1.4); } }); },
+    sea() { corners.forEach(([x, y]) => put(ball(.17, 3), '#fff3ea', x, y, cz + .08)); sides.forEach(([x, y], i) => { for (let k = 0; k < 11; k++) { const q = .095 * Math.sqrt(k); put(ball(.085 + hash(k, i) * .05, 1), coral[i % 4], ...at(x, y, k * 2.4, q), -1.4 + .2 * Math.cos(q * 4)); } }); },
+    egypt() { corners.forEach(([x, y]) => { put(box(.28, .28, .75), '#e8b072', x, y, .3); put(pyr(.2, .2), '#ffd45c', x, y, .78); }); half.forEach(([x, y]) => { put(pyr(.52, .7), '#ffd58a', x, y, -1.2); put(pyr(.15, .2), '#ffc04a', x, y, -.92); }); },
+    volcano() { corners.forEach(([x, y]) => put(ball(.22, 0), '#8a5560', x, y, cz)); sides.forEach(([x, y], i) => { const s = .26 + hash(i, y) * .14; put(cyl(s, .6, 11, s * .55), '#9a626b', x, y, -1.3); put(cyl(s * .42, .05), '#ffb347', x, y, -.99, glow, .02); }); },
+    forest() { corners.forEach(([x, y]) => { put(cyl(.17, .1), '#a8754a', x, y, cz); put(cyl(.12, .04), '#ffe1ae', x, y, cz + .06, lit, .012); }); sides.forEach(([x, y, i], k) => { if (k % 3 === 0) { put(cyl(.1, .4), '#fff3dc', x, y, -1.3); put(egg(.32, .32, .2), '#f2695c', x, y, -1.05); for (let q = 0; q < 6; q++) put(cyl(.05 + q % 2 * .02, .03), '#ffffff', ...at(x, y, q * 1.05, .17 + q % 2 * .03), -.87, lit, 0); put(cyl(.07, .03), '#ffffff', x, y, -.83, lit, 0); } else if (k % 3 === 1) tree(x, y, -1.4, 1.05, ['#5fae5a', '#86cf72']); else { flower(x - .12, y, -1.2, .19, '#ffffff'); flower(x + .16, y + .2, -1.2, .15, '#ffb3d1'); } }); },
+    dino() { corners.forEach(([x, y]) => { for (const a of [.8, 2.4]) put(ball(.13, 2), '#fff7e4', ...at(x, y, a, .09), cz + .03); }); sides.forEach(([x, y, i], k) => { if (k % 3 === 0) { const a = hash(i, 5) * 2 - 1; put(egg(.24, .32, .24, a), ['#fff3d6', '#cdeccb', '#d6e6ff'][k / 3 % 3], x, y, -1.2); for (let q = 0; q < 5; q++) put(egg(.055, .055, .02), ['#ff9f7a', '#6cb65b', '#7fa8e6'][k / 3 % 3], ...at(x, y, q * 1.3, .05 + q * .03), -.955, lit, 0); } else if (k % 3 === 1) { put(cyl(.09, .7), '#b07f4e', x, y, -1.6, lit, 0); for (let q = 0; q < 8; q++) put(egg(.27, .085, .04, q * .785), q % 2 ? '#6cc25e' : '#93d86e', ...at(x, y, q * .785, .25), -1.15); put(ball(.09), '#d99a4e', x, y, -1.05); } else { for (const e of [-1, 1]) { put(ball(.11), '#fff7e4', x - .22, y + e * .08, -1.2); put(ball(.11), '#fff7e4', x + .22, y + e * .08, -1.2); } put(cyl(.075, .42).rotateY(Math.PI / 2), '#fff7e4', x, y, -1.17); } }); },
+    desk() { corners.forEach(([x, y], i) => { put(cyl(.15, .12, 24, .12), pal[i], x, y, cz + .06); put(cyl(.08, .1), pal[i], x, y, cz + .16, lit, .015); }); sides.forEach(([x, y, i, s], k) => { const c = pal[k % 6]; if (k % 3 === 0) { put(box(.17, .62, .15), c, x, y, -1.1); put(box(.17, .12, .16), '#ffb0c4', x, y - .36, -1.1); put(new THREE.ConeGeometry(.1, .22, 6), '#ffe9c8', x, y + .42, -1.1); put(new THREE.ConeGeometry(.035, .08, 6), '#3d4270', x, y + .5, -1.04, lit, 0); } else if (k % 3 === 1) { put(box(.42, .28, .2, .3), '#ffffff', x, y, -1.1); put(box(.24, .29, .21, .3), '#6fa8f0', x - .1, y - .03, -1.1, lit, .02); } else { put(torus(.24, .06), c, x, y, -1.1); put(torus(.13, .03), '#ffffff', x, y, -1.1, lit, 0); } }); },
+    sakura() { corners.forEach(([x, y]) => { put(ball(.19, 3), '#ffe3a8', x, y, cz + .05); put(cyl(.1, .05), '#c24a48', x, y, cz + .24, lit, .015); }); sides.forEach(([x, y], k) => { if (k % 3 === 0) tree(x, y, -1.4, 1.1, ['#ffb3cc', '#ffd2e0', '#ff9dbd']); else if (k % 3 === 1) { put(cyl(.3, .04), '#7cc487', x, y, -1.4); flower(x + .05, y + .03, -1.3, .17, '#ffc4d6'); } else { put(cyl(.2, .5, 6), '#b9b4c4', x, y, -1.6); put(new THREE.ConeGeometry(.34, .22, 6).rotateX(Math.PI / 2), '#8d88a0', x, y, -1.2); put(ball(.07), '#d8d4e2', x, y, -1.06, lit, .015); } }); }
+  })[id]?.();
+  return { lit, glow, hull };
 }
