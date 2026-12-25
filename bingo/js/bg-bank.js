@@ -1,7 +1,7 @@
 /* 賓果連線 — 題庫：沿用礦車競速（railway/question-bank）
    每題一個問題、答案是一個數字、分三級難度；有 w（常見錯誤答案）的題目，選項優先用它們。
    冊別目錄 books.json：[{ id, name, units: [{ label, topic }] }]；每個 topic 一個 JSON 題目陣列。 */
-const url = f => new URL(`../../railway/question-bank/${f}.json?v=bg23`, import.meta.url);
+const url = f => new URL(`../../railway/question-bank/${f}.json?v=bg24`, import.meta.url);
 let booksP = null;
 const topics = new Map();
 export function loadBooks() {

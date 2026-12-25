@@ -2,14 +2,14 @@
    1 仙女棒寫字：極光下的雪村，雪衣小孩揮著仙女棒，一筆一筆把號碼寫在空中，寫完飄上天空 → 插在雪地裡的一整排仙女棒依序點燃，雪人也舉起仙女棒
    2 無人機燈光秀：上千架無人機從河濱廣場起飛，在夜空排成旋轉的地球，再一群一群飛出來排成號碼 → 高塔煙火齊放
    模型沒載到時，改用原本的煙火。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, ground, lights, sky, stars, Particles, PX, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg23';
-import { hasModel, plant } from './bg-3d-models.js?v=bg23';
-import { merge, piece, leafMat, crowd as makeCrowd } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, hold, reach, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
-import { noiseTex, numMaskFn, strokePath, onPath } from './bg-3d-fx.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, ground, lights, sky, stars, Particles, PX, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg24';
+import { hasModel, plant } from './bg-3d-models.js?v=bg24';
+import { merge, piece, leafMat, crowd as makeCrowd } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, hold, reach, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
+import { noiseTex, numMaskFn, strokePath, onPath } from './bg-3d-fx.js?v=bg24';
 
 const PI = Math.PI;
 

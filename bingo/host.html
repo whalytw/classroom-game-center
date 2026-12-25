@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜教師大螢幕</title>
-<link rel="stylesheet" href="css/bg-host.css?v=bg23">
-<link rel="stylesheet" href="css/bg-show.css?v=bg23">
+<link rel="stylesheet" href="css/bg-host.css?v=bg24">
+<link rel="stylesheet" href="css/bg-show.css?v=bg24">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bh">
@@ -27,9 +27,10 @@
   <main class="bh-main">
     <!-- 左：設定 -->
     <aside id="setPanel" class="bh-panel bh-set">
-      <h2>遊戲設定</h2>
+      <h2>遊戲設定<button id="setFold" class="bh-btn small ghost" type="button" title="把設定收到左邊，中間和名單會變大">◀ 收合</button></h2>
       <div id="setForm" class="bh-form"></div>
       <footer class="bh-setfoot"><div id="draftNote" class="bh-note"></div></footer>
+      <button id="setOpen" class="bh-setopen" type="button" title="展開遊戲設定"><i>▶</i><span>遊戲設定</span></button>
     </aside>
 
     <!-- 中：QR Code／開獎看板／排行榜 -->
@@ -75,7 +76,7 @@
 
     <!-- 右：已加入的學生（遊戲中依名次排列） -->
     <aside id="rosterPanel" class="bh-panel bh-roster">
-      <h2>已加入 <b id="joinedN">0</b> 人<small>參加 <b id="activeN">0</b>｜表格排好 <b id="readyN">0</b></small></h2>
+      <h2>已加入 <b id="joinedN">0</b> 人<button id="manageBtn" class="bh-btn small ghost hidden" type="button"></button><small>參加 <b id="activeN">0</b>｜表格排好 <b id="readyN">0</b></small></h2>
       <div class="bh-rtools">
         <button id="allOnBtn" class="bh-btn small" type="button">全部參加</button>
         <button id="allOffBtn" class="bh-btn small ghost" type="button">全部取消</button>
@@ -118,6 +119,6 @@
   </footer>
 </section>
 
-<script type="module" src="js/bg-host.js?v=bg23"></script>
+<script type="module" src="js/bg-host.js?v=bg24"></script>
 </body>
 </html>

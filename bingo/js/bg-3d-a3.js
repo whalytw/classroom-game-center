@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、廚房搗蛋鬼（舊版「貓咪推杯子」） */
-import { THREE } from './bg-3d.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT, clouds as puffs, yawTo
-} from './bg-3d-kit.js?v=bg23';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg23';
-import { hold } from './bg-3d-cast.js?v=bg23';
-import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg23';
+} from './bg-3d-kit.js?v=bg24';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg24';
+import { hold } from './bg-3d-cast.js?v=bg24';
+import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg24';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

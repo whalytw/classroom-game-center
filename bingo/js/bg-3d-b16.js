@@ -2,13 +2,13 @@
    1 擲筊開籤櫃：老爺爺合掌默念、擲出一對筊杯 → 一正一反「聖筊」→ 六十甲子籤詩櫃彈開一個抽屜，籤詩捲軸飛出來攤開 → 最後擲出「立筊」，整櫃抽屜一起打開
    2 天燈許願：老街鐵道上三個人輪流放天燈 → 天燈升到夜空，轉到正面亮出號碼 → 滿天天燈一起升空
    模型沒載到時，改用原本的籤筒。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, ground, lights, sky, stars, spot, beamCone, Particles, Confetti, shockRing, cutFx, restHeight, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { hasModel } from './bg-3d-models.js?v=bg23';
-import { merge, piece, lantern, leafMat, moonDisc } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, ground, lights, sky, stars, spot, beamCone, Particles, Confetti, shockRing, cutFx, restHeight, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { hasModel } from './bg-3d-models.js?v=bg24';
+import { merge, piece, lantern, leafMat, moonDisc } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI;
 

@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（七）：海盜尋寶
    演出變化：0 荒島挖寶（鸚鵡帶路，海盜挖出寶箱）、1 海怪來襲（克拉肯的觸手捲著號碼球）、2 骷髏船艙（寶箱怪吐出號碼） */
-import { THREE } from './bg-3d.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label,
   Particles, Confetti, Debris, sky, stars, clouds, lights, spot, beamCone, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg23';
-import { makeActor } from './bg-3d-models.js?v=bg23';
-import { palm, Tube, boulder } from './bg-3d-parts.js?v=bg23';
-import { ocean, waveHjs, cloud } from './bg-3d-a3.js?v=bg23';
-import { krakenRig, tentacleSkin, TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, shovel, secretBall, popUp, settleSpin, planks, chest } from './bg-3d-cast.js?v=bg23';
+} from './bg-3d-kit.js?v=bg24';
+import { makeActor } from './bg-3d-models.js?v=bg24';
+import { palm, Tube, boulder } from './bg-3d-parts.js?v=bg24';
+import { ocean, waveHjs, cloud } from './bg-3d-a3.js?v=bg24';
+import { krakenRig, tentacleSkin, TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, shovel, secretBall, popUp, settleSpin, planks, chest } from './bg-3d-cast.js?v=bg24';
 
 const PIR = { suit: '#7a1a22', pants: '#2a2420', hair: '#1a1210' };
 /* 噴出來的金幣 */

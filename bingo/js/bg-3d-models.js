@@ -4,7 +4,7 @@
    - makeActor(name, opts)：複製一隻（含骨架），自動置中、腳踩 y=0、面向 +z、縮放到指定高度或長度
    - actor.pose(clip, t)：用「時間」直接指定動作畫格（不累加 delta），全班每台裝置畫面一致
    - 模型還沒載好或載入失敗時 makeActor 回傳 null，各場景改用原本程式產生的動物 */
-import { THREE } from './bg-3d.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 
 // 恐龍（Grab3D）放在最後：檔案較大，等其他動物都載好再載
@@ -70,11 +70,11 @@ let garden = null;   // plants.glb（18 種植物共用）
 function load(name) {
   if (cache.has(name)) return Promise.resolve(cache.get(name));
   const loader = new GLTFLoader();
-  if (PLANTS[name]) return (garden ??= loader.loadAsync(new URL('plants.glb?v=bg23', BASE).href)).then(g => {
+  if (PLANTS[name]) return (garden ??= loader.loadAsync(new URL('plants.glb?v=bg24', BASE).href)).then(g => {
     const scene = g.scene.getObjectByName(PLANTS[name]); scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.DoubleSide; } });
     const rec = { scene, clips: new Map(), total: 0 }; cache.set(name, rec); return rec;
   }).catch(e => { garden = null; console.warn('植物模型載入失敗，改用程式產生的版本：', name, e); cache.set(name, null); return null; });
-  return loader.loadAsync(new URL(name + '.glb?v=bg23', BASE).href).then(g => {
+  return loader.loadAsync(new URL(name + '.glb?v=bg24', BASE).href).then(g => {
     const clips = new Map();
     for (const c of g.animations) { const short = c.name.replace(/^.*\|/, ''); if (!clips.has(short)) clips.set(short, c); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (TORN[name] && o.isSkinnedMesh) sealSkin(o.geometry, ...TORN[name]); if (FACETED.has(name)) { smoothNormals(o.geometry); for (const m of [].concat(o.material)) m.flatShading = false; } } });

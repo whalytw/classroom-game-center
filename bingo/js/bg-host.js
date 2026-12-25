@@ -5,17 +5,17 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg23';
+import { connect, isPermissionError } from './bg-net.js?v=bg24';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg23';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg23';
-import { STYLES } from './bg-board.js?v=bg23';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg24';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg24';
+import { STYLES } from './bg-board.js?v=bg24';
 import { ask, tell } from '../../ask.js?v=1';
-import { loadBooks } from './bg-bank.js?v=bg23';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg23';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './bg-ink.js?v=bg23';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg23';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg23';
+import { loadBooks } from './bg-bank.js?v=bg24';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg24';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './bg-ink.js?v=bg24';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg24';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg24';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -106,6 +106,7 @@ function onState() {
   $('setForm').classList.toggle('locked', st === 'playing');
   document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'playing' || !hostOk || el.dataset.soon === '1'; });
   if (st !== lastStatus) {
+    applySetFold(st); managing = false;
     if (st === 'finished') setView('result');   // 頒獎典禮蓋在上面，播完就看到排行榜
     if (st === 'playing' && lastStatus) { setQR(false); setView('live'); }
     lastStatus = st;
@@ -543,7 +544,8 @@ function renderRoster() {
   $('activeN').textContent = activeCount();
   $('readyN').textContent = playerList().filter(p => active[p.uid] === true && boardDone(p.uid)).length;
   const box = $('roster');
-  if (!list.length) { box.innerHTML = '<div class="bh-empty">還沒有學生加入。<br>勾選上方「顯示 QR Code」讓學生掃描。</div>'; return; }
+  $('rosterPanel').classList.toggle('playing', st === 'playing');
+  if (!list.length) { fitRoster(0); box.innerHTML = '<div class="bh-empty">還沒有學生加入。<br>勾選上方「顯示 QR Code」讓學生掃描。</div>'; return; }
   box.innerHTML = list.map(p => {
     const on = active[p.uid] === true, away = isAway(p.uid), e = byUid.get(p.uid), b = boards[p.uid];
     let stx = '', bar = '';
@@ -551,7 +553,7 @@ function renderRoster() {
     else if (!on) stx = '<span class="off">未參加</span>';
     else if (st === 'setup') {
       const filled = b ? strToCells(b.cells).filter(Boolean).length : 0;
-      stx = boardDone(p.uid) ? `<span class="ok">排好了 ${STYLES[b.sty]?.icon || ''}</span>` : `<span class="wait">排號中 ${filled}／${s.size * s.size}</span>`;
+      stx = boardDone(p.uid) ? `<span class="ok">排好了 ${STYLES[b.sty]?.icon || ''}</span>` : `<span class="wait"><em class="lbl">排號中 </em>${filled}／${s.size * s.size}</span>`;
     } else if (e) {
       const a = r ? ansOf(p.uid, r.n) : null;
       const mark = st !== 'playing' || !r ? '' : r.ph === 'pick' ? (a?.c ? '<i class="ok">✓</i>' : '<i class="wait">…</i>') : r.ph === 'quiz' ? marks(a) + (a?.a ? '' : '<i class="wait">✎</i>') : marks(a);
@@ -567,8 +569,51 @@ function renderRoster() {
       <button type="button" class="bh-rel" data-rel="${p.uid}" title="釋放座號">✕</button>
     </div>`;
   }).join('');
+  fitRoster(list.length);
   renderTop(stand);
 }
+/* 名單排版：一欄排得下就用完整的列；排不下改成多欄小卡片，並把右欄加寬到字夠大為止。
+   「管理」會換回完整的列（可捲動），用來勾選參加或釋放座號。 */
+let managing = false, rosterN = 0;
+function fitRoster(n = rosterN) {
+  rosterN = n;
+  const panel = $('rosterPanel'), box = $('roster'), main = document.querySelector('.bh-main'), playing = status() === 'playing';
+  panel.classList.toggle('managing', managing);
+  const H = box.clientHeight, compact = !managing && n > 0 && n * 43 > H;
+  panel.classList.toggle('compact', compact);
+  const btn = $('manageBtn');
+  btn.classList.toggle('hidden', !(compact || managing || (playing && n)));
+  btn.textContent = managing ? '✓ 完成' : '☰ 管理';
+  btn.title = managing ? '回到全班一覽' : '勾選參加、釋放座號';
+  const vw = innerWidth, left = document.body.classList.contains('setoff') ? 46 : 310;
+  const maxW = Math.max(290, Math.min(vw - left - 40 - Math.max(560, vw * 0.5), Math.max(560, vw * 0.32)));   // 中間至少留一半
+  let w = Math.min(maxW, n && (playing || managing) ? 335 : 290);
+  panel.classList.toggle('narrow', w < 320);
+  if (compact && H > 0) {
+    const em = status() === 'setup' ? 5.8 : 5.2 + 0.4 * Math.max(3, S().qn);   // 一張小卡片的寬度（字寬的倍數）：每輪題數多，○✕ 比較長
+    const fit = W => { for (let f = 30; f >= 13; f -= 0.5) { const c = Math.floor((W - 23) / (f * em + 5)), r = Math.floor((H + 5) / (f * 3.2 + 5)); if (c * r >= n) return [f, c]; } return null; };
+    const want = Math.max(18, Math.min(28, innerHeight / 42));   // 螢幕越大，字要越大，後排才看得到
+    let best = null;
+    for (w = 290; ; w = Math.min(maxW, w + 10)) { best = fit(w); if ((best && best[0] >= want) || w >= maxW) break; }
+    best ||= [14, Math.max(1, Math.floor((w - 40) / (14 * em + 5)))];   // 真的排不下：固定字級，往下捲
+    box.style.setProperty('--rf', best[0] + 'px'); box.style.setProperty('--rc', best[1]);
+  }
+  const old = main.style.getPropertyValue('--rw');
+  main.style.setProperty('--rw', Math.round(w) + 'px');
+  if (old !== main.style.getPropertyValue('--rw')) layoutChanged();
+}
+/* 欄寬有 0.3 秒的動畫，動畫結束後才依新大小重畫 QR Code */
+let layoutT = 0;
+function layoutChanged() { clearTimeout(layoutT); layoutT = setTimeout(makeQR, 350); }
+/* 左邊設定收合：準備中預設展開、開始遊戲後預設收起；老師自己按過就照老師的，兩種時候分開記 */
+const foldKey = st => 'cgcBingo.setFold.' + (st === 'setup' ? 'setup' : 'play');
+function applySetFold(st = status()) {
+  let v = null;
+  try { v = localStorage.getItem(foldKey(st)); } catch { /* 略過 */ }
+  document.body.classList.toggle('setoff', v == null ? st !== 'setup' : v === '1');
+  layoutChanged();
+}
+function foldSettings(on) { try { localStorage.setItem(foldKey(status()), on ? '1' : '0'); } catch { /* 略過 */ } document.body.classList.toggle('setoff', on); layoutChanged(); fitRoster(); }
 /* 這一輪每題的對錯：○ 答對、✕ 答錯、⌛ 逾時 */
 function marks(a) {
   const r = typeof a?.r === 'string' ? a.r : a?.a ? (a.a === 'ok' ? 'o' : a.a) : '';
@@ -621,7 +666,7 @@ function makeQR() {
   const barH = qrSize === 'huge' ? document.querySelector('.bh-bar').offsetHeight : 0;
   cover.style.top = barH ? barH + 'px' : '';
   const v = home.getBoundingClientRect();
-  const size = Math.max(160, Math.round(qrSize === 'huge' ? Math.min((innerHeight - barH) * 0.72, innerWidth * 0.6) : qrSize === 'big' ? Math.min(v.height - 140, v.width * 0.94) : Math.min(v.height * 0.86, v.width * 0.5)));
+  const size = Math.max(160, Math.round(qrSize === 'huge' ? Math.min((innerHeight - barH) * 0.72, innerWidth * 0.6) : qrSize === 'big' ? Math.min(v.height - 160, v.width * 0.94) : Math.min(v.height * 0.86, v.width * 0.5)));
   if (window.QRCode && studentUrl) new window.QRCode(el, { text: studentUrl, width: size, height: size, correctLevel: window.QRCode.CorrectLevel[qrSize === 'normal' ? 'M' : 'L'] });
   else el.textContent = studentUrl || '';
 }
@@ -757,6 +802,10 @@ function bindUI() {
   $('endBtn').addEventListener('click', () => endGame(false));
   $('fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); });
   $('panelsBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); setTimeout(makeQR, 350); });
+  $('setFold').addEventListener('click', () => foldSettings(true));
+  $('setOpen').addEventListener('click', () => foldSettings(false));
+  $('manageBtn').addEventListener('click', () => { managing = !managing; fitRoster(); $('roster').scrollTop = 0; });
+  new ResizeObserver(() => fitRoster()).observe($('roster'));
   $('setForm').addEventListener('change', onFormChange);
   $('setForm').addEventListener('click', onFormClick);
   $('setForm').addEventListener('toggle', e => { const s = e.target.dataset?.sec; if (s) { if (e.target.open) openSecs.add(s); else openSecs.delete(s); } }, true);

@@ -7,6 +7,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dim { color: var(--dim); }
 .bh-app { height: 100%; display: flex; flex-direction: column; }
 
+.bh-app * { scrollbar-width: thin; scrollbar-color: #3a5a86 transparent; }
+
 /* ---------- 上方工具列 ---------- */
 .bh-bar { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: #0e1a2e; border-bottom: 2px solid var(--line); }
 .bh-brand { display: flex; align-items: baseline; gap: 14px; }
@@ -30,12 +32,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bh-fatal { background: #4a1820; color: #ffd0d5; padding: 10px 16px; font-weight: 700; }
 
 /* ---------- 三欄 ---------- */
-.bh-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 310px minmax(0, 1fr) 290px; gap: 10px; padding: 10px; transition: grid-template-columns .3s; }
+.bh-main { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--lw, 310px) minmax(0, 1fr) var(--rw, 290px); gap: 10px; padding: 10px; transition: grid-template-columns .3s; }
 body.focus .bh-main { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; }
 body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-panel { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; min-height: 0; }
 .bh-panel h2 { margin: 0 0 10px; font-size: 1.15rem; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .bh-panel h2 small { color: var(--dim); margin-left: auto; font-size: .82rem; }
+
+/* 設定收合：只留左邊一條，點一下展開 */
+body.setoff .bh-main { --lw: 46px; }
+.bh-set { overflow: hidden; }
+.bh-set h2 .bh-btn { margin-left: auto; }
+.bh-setopen { display: none; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 0; background: transparent; color: var(--ink); font-weight: 800; font-size: 1.1rem; }
+.bh-setopen i { font-style: normal; color: var(--gold); }
+.bh-setopen span { writing-mode: vertical-rl; letter-spacing: .25em; }
+body.setoff .bh-set { padding: 0; }
+body.setoff .bh-set:hover { border-color: #3f6a9c; }
+body.setoff .bh-set > :not(.bh-setopen) { display: none; }
+body.setoff .bh-setopen { display: flex; }
 
 /* 設定 */
 .bh-form { overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
@@ -138,7 +152,8 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-qrtext .t3 { font-size: 1.6rem; }
 .bh-qrtext .t3 b { color: var(--gold); letter-spacing: .1em; font-size: 2.6rem; }
 .bh-qrtext .t4 { color: var(--dim); font-size: .85rem; margin-top: 14px; word-break: break-all; max-width: 30vw; }
-.bh-qr.size-big, .bh-qr.size-huge { grid-template-columns: auto; grid-template-rows: auto auto; gap: 12px; }
+.bh-qr.size-big, .bh-qr.size-huge { grid-template-columns: auto; grid-template-rows: auto auto; align-content: center; justify-items: center; gap: 12px; }
+.bh-qr.size-big { padding-top: 52px; }   /* 讓開右上角的大小按鈕，標題才不會被蓋住 */
 .bh-qr.size-big .bh-qrtext, .bh-qr.size-huge .bh-qrtext { display: none; }
 .bh-qr.size-big .bh-qrhead, .bh-qr.size-huge .bh-qrhead { display: block; text-align: center; font-size: 1.8rem; font-weight: 900; }
 .bh-qrhead b { color: var(--gold); }
@@ -146,11 +161,15 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 /* ---------- 右：名單 ---------- */
 .bh-rtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .bh-check { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--dim); }
-.bh-rlist { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
-.bh-ritem { position: relative; display: grid; grid-template-columns: 1.8em auto 1fr auto auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #0d1a2e; overflow: hidden; }
+.bh-roster h2 { align-items: center; }
+.bh-roster h2 .bh-btn { margin-left: auto; padding: .2em .7em; }
+.bh-roster h2 small { width: 100%; margin: 0; }   /* 固定兩行：欄寬改變時高度不變，名單才算得準 */
+.bh-roster .bh-check { width: 100%; }
+.bh-rlist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.bh-ritem { flex: none; position: relative; display: grid; grid-template-columns: 1.8em auto 1fr auto auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #0d1a2e; overflow: hidden; }
 .bh-ritem.on { background: #14284a; }
 .bh-ritem.fin { background: linear-gradient(90deg, #4d3a0d, #14284a); }
-.bh-ritem.away { outline: 2px solid var(--warn); }
+.bh-ritem.away { outline: 2px solid var(--warn); outline-offset: -2px; }
 .bh-ritem .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--pink); }
 .bh-ritem .rk { text-align: center; font-weight: 900; color: var(--gold); }
 .bh-rchk { display: flex; align-items: baseline; gap: 4px; }
@@ -158,12 +177,27 @@ body.focus .bh-panel { overflow: hidden; padding: 0; border: 0; }
 .bh-rchk b { font-size: 1.25rem; color: var(--sc, #fff); }
 .bh-rchk small { color: var(--dim); }
 .bh-rchk .bolt { font-style: normal; }
+.bh-rst, .bh-rpts { white-space: nowrap; }
+.bh-roster.narrow:not(.compact) .bh-ritem { gap: 4px; padding: 6px; grid-template-columns: 1.4em auto 1fr auto auto; }
+.bh-roster.narrow:not(.compact) .bh-rchk small { display: none; }
 .bh-rst { font-size: .85rem; font-weight: 700; display: flex; gap: 6px; align-items: center; }
 .bh-rst .ok { color: var(--go); } .bh-rst .wait { color: var(--warn); } .bh-rst .off { color: #5d7698; } .bh-rst .away { color: var(--warn); } .bh-rst .live { color: #fff; }
 .bh-rst i { font-style: normal; font-weight: 900; }
 .bh-rst i.ok { color: var(--go); } .bh-rst i.bad { color: var(--bad); } .bh-rst i.wait { color: var(--dim); }
 .bh-rpts { color: var(--dim); font-size: .8rem; }
 .bh-rel { border: 0; background: transparent; color: #5d7698; font-size: .9rem; }
+/* 遊戲中：把用不到的工具收起來，空間讓給名單（按「管理」再出現） */
+.bh-roster.playing:not(.managing) :is(.bh-rtools, .bh-rfoot) { display: none; }
+/* 人多排不下：改成多欄小卡片，字級 --rf 與欄數 --rc 由 bg-host.js 的 fitRoster 依人數與空間算出 */
+.bh-roster.compact .bh-rlist { display: grid; grid-template-columns: repeat(var(--rc, 2), minmax(0, 1fr)); gap: 5px; align-content: start; }
+.bh-roster.compact .bh-ritem { font-size: var(--rf, 13px); display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 .25em; height: 3.2em; padding: 0 .4em; border-radius: .5em; }
+.bh-roster.compact .bh-ritem .rk { font-size: 1.05em; }
+.bh-roster.compact .bh-ritem .rk:empty, .bh-roster.compact .bh-ritem .lbl, .bh-roster.compact .bh-rchk small, .bh-roster.compact .bh-ritem.on .bh-rchk input, .bh-roster.compact .bh-rel { display: none; }
+.bh-roster.compact .bh-rchk b { font-size: 1.4em; line-height: 1.1; }
+.bh-roster.compact .bh-rchk input { width: 1.1em; height: 1.1em; }
+.bh-roster.compact .bh-rpts { margin-left: auto; font-size: .82em; white-space: nowrap; }
+.bh-roster.compact .bh-rst { order: 1; width: 100%; font-size: .9em; line-height: 1.25; gap: .25em; white-space: nowrap; }
+.bh-roster.compact .bh-rst i + i { margin-left: -.15em; }
 .bh-rfoot { margin-top: 8px; display: flex; justify-content: flex-end; }
 .bh-rst i + i { margin-left: -4px; }
 .bh-phase .bh-bgm { margin-left: auto; font-style: normal; font-weight: 800; color: #9fd8ff; font-size: 1rem; letter-spacing: .08em; opacity: .85; animation: bh-bgm 2.4s ease-in-out infinite; }

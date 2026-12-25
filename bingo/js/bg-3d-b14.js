@@ -2,13 +2,13 @@
    1 冰湖碎冰：兩隻企鵝趴著滑冰，各推一塊凍著骰子的冰塊 → 迎頭相撞、冰塊炸碎 → 骰子彈到空中落下，十位加個位就是號碼 → 企鵝撞肚子慶祝，一起滑倒
    2 國王換盅：國王把兩顆骰子蓋進金盅，三個金盅飛快換位 → 掀開對的那一個 → 最後多掀一個，裡面蹲著戴王冠的小鴨
    模型沒載到時，改用原本的骰子桌。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ballColor, halo, sky, stars, ground, lights, spot, restHeight, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
-import { merge, piece, boulder } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, reach, wear, stones, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD, d10 } from './bg-3d-a2.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ballColor, halo, sky, stars, ground, lights, spot, restHeight, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg24';
+import { merge, piece, boulder } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, reach, wear, stones, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD, d10 } from './bg-3d-a2.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI, YAX = new THREE.Vector3(0, 1, 0);
 /* 一組十面骰：make(材質, 是不是十位, 字色) 做一顆；rest(j, 轉角) 讓第 j 面朝上；d(j)＝那一面朝上時中心離桌面多高 */

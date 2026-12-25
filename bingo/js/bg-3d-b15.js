@@ -2,13 +2,13 @@
    1 藏寶地圖：船艙桌上的立體地圖，小船載著海盜沿虛線划到紅叉 → 蠟燭上的火苗小精靈跳過去，把號碼燒出來 → 寶箱頂破地圖冒出來，金幣噴得到處都是
    2 隱形墨水：小朋友推著大水彩筆刷過白紙，白蠟筆寫的號碼一筆一筆浮現 → 熊貓踩過顏料盤，留下一整排彩色腳印，再把顏料甩得到處都是
    模型沒載到時，改用原本的刮刮樂。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, halo, ground, lights, spot, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
-import { Tube, merge, piece } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, chest, planks, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, halo, ground, lights, spot, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg24';
+import { Tube, merge, piece } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, chest, planks, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI;
 /* 著色器共用的雜訊 */

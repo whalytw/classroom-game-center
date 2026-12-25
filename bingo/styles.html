@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜美術風格檢視</title>
-<link rel="stylesheet" href="css/bg-board.css?v=bg23">
+<link rel="stylesheet" href="css/bg-board.css?v=bg24">
 <style>
   body { margin: 0; background: #0b1424; color: #eaf3ff; font: 16px "Microsoft JhengHei", system-ui, sans-serif; }
   header { position: sticky; z-index: 10; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(11, 20, 36, .95); }
@@ -41,8 +41,8 @@
   }
 </script>
 <script type="module">
-  import { STYLES, Board } from './js/bg-board.js?v=bg23';
-  import { completed, fillRandom, seeded } from './js/bg-common.js?v=bg23';
+  import { STYLES, Board } from './js/bg-board.js?v=bg24';
+  import { completed, fillRandom, seeded } from './js/bg-common.js?v=bg24';
   const $ = id => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   $('only').innerHTML += Object.entries(STYLES).map(([id, s]) => `<option value="${id}">${s.icon} ${s.name}</option>`).join('');

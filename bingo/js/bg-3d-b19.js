@@ -2,12 +2,12 @@
    1 夕陽躍身拍球：漂在海上的神祕球，鯨魚從水裡衝出來先頂一下、飛到最高再頂第二下，球飛上天空亮出號碼，像一顆顆小太陽
    2 海底泡泡網：鯨魚媽媽繞圈吐泡泡（座頭鯨捕魚的「泡泡網」），泡泡聚成大泡泡；小鯨魚一個一個頂破，露出號碼
    海底場景 reefWorld 也給克拉肯的「拋接珍珠貝」用。模型沒載到時，改用原本的鯨魚。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, mesh, group, canvasTex, halo, clouds, lights, sky, Particles, PX, beamCone, shockRing, cutFx } from './bg-3d-kit.js?v=bg23';
-import { hasModel, makeActor, plant, bakeParts } from './bg-3d-models.js?v=bg23';
-import { cast, cam0, shot, rigOf, peak, secretBall, hold, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD, waveHjs, ocean, makeWhale, gull } from './bg-3d-a3.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, mesh, group, canvasTex, halo, clouds, lights, sky, Particles, PX, beamCone, shockRing, cutFx } from './bg-3d-kit.js?v=bg24';
+import { hasModel, makeActor, plant, bakeParts } from './bg-3d-models.js?v=bg24';
+import { cast, cam0, shot, rigOf, peak, secretBall, hold, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD, waveHjs, ocean, makeWhale, gull } from './bg-3d-a3.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI;
 

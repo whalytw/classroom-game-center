@@ -2,13 +2,13 @@
    1 麥田圈舞會：三個外星人下飛碟，繞著圈子一路跑、麥子跟著一路倒 → 鏡頭拉到空中 → 三個人同時一跺腳，號碼在麥田裡倒出來、發光 → 農夫衝出來大叫，外星人鞠躬走人
    2 拔河搶母雞：光束往上吸、農夫拉著繩子往下扯 → 飛碟被拉歪、過熱冒煙 → 艙門「碰」一聲彈開，掉出號碼球 → 最後母雞掉在農夫頭上，飛碟冒著煙歪歪斜斜逃走
    模型沒載到時，改用原本的飛碟。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, ball, faceNumber, halo, sky, stars, ground, lights, beamCone, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { makeActor, clipOf, hasModel } from './bg-3d-models.js?v=bg23';
-import { Tube, barn as makeBarn, hayBale, moonDisc } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, peak, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD, nightFarm, makeSaucer } from './bg-3d-a4.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, ball, faceNumber, halo, sky, stars, ground, lights, beamCone, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { makeActor, clipOf, hasModel } from './bg-3d-models.js?v=bg24';
+import { Tube, barn as makeBarn, hayBale, moonDisc } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, peak, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD, nightFarm, makeSaucer } from './bg-3d-a4.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI;
 

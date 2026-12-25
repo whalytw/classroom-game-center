@@ -2,14 +2,14 @@
    1 太空漫步：太空人從太空站的艙門飄出來，拉下控制桿 → 摺起來的太陽能板一節一節展開，格子一格一格亮成號碼 → 太陽從地球邊緣升起
    2 火星降落：火箭從天上掉下來、翻身、噴火反推降落 → 艙門放下斜坡，號碼膠囊滾出來 → 太空人走下斜坡，和外星人打招呼
    模型沒載到時，改用原本的火箭。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, lights, sky, stars, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { hasModel } from './bg-3d-models.js?v=bg23';
-import { Tube, merge, piece, leafMat, boulder } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, secretBall, reach, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
-import { noiseTex, numCells } from './bg-3d-fx.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, lights, sky, stars, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { hasModel } from './bg-3d-models.js?v=bg24';
+import { Tube, merge, piece, leafMat, boulder } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, secretBall, reach, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
+import { noiseTex, numCells } from './bg-3d-fx.js?v=bg24';
 
 const PI = Math.PI;
 

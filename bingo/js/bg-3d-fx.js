@@ -2,8 +2,8 @@
    noiseTex()：可無縫拼接的四聲道雲霧雜訊（只算一次、全部動畫共用），著色器裡取樣比現算便宜很多
    numCells(n, cols, rows)：把號碼畫成一格一格的燈（太陽能板、LED 牆用），每格的透明度是亂數，調 alphaTest 就能一格一格亮起來
    STROKES／strokePath(text)：數字的筆順（仙女棒寫字用），座標是「每個字寬 1、高 1.6」 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { rng, canvasTex, NUM_FONT } from './bg-3d-kit.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { rng, canvasTex, NUM_FONT } from './bg-3d-kit.js?v=bg24';
 
 let NT = null;
 export function noiseTex() {

@@ -2,13 +2,13 @@
    1 霓虹夜店：DJ 把大推桿一口氣推到底 → 搖頭燈照向燈牌，光點沿著光束一批批飛過去拼成號碼 → 全場爆開，坐在唱盤上的小鴨轉到頭暈
    2 黃金寶庫：倉鼠在金轉輪裡狂奔，帶動密碼盤、三道鎖依序亮綠燈 → 厚門打開，金幣捲成漩渦飛出來排成號碼 → 倉鼠跳進金幣堆，戴著王冠鑽出來
    模型沒載到時，改用原本的老虎機。 */
-import { THREE } from './bg-3d.js?v=bg23';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, label, halo, ground, lights, spot, beamCone, Particles, Confetti, Debris, shockRing, cutFx, noise1, NUM_FONT } from './bg-3d-kit.js?v=bg23';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg23';
-import { crowd, merge, piece } from './bg-3d-parts.js?v=bg23';
-import { cast, cam0, shot, rigOf, shadowAll, peak, reach, pin, wear, TAU, V3 } from './bg-3d-cast.js?v=bg23';
-import { SCENES as OLD } from './bg-3d-a1.js?v=bg23';
-import { say } from './bg-3d-b2.js?v=bg23';
+import { THREE } from './bg-3d.js?v=bg24';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, label, halo, ground, lights, spot, beamCone, Particles, Confetti, Debris, shockRing, cutFx, noise1, NUM_FONT } from './bg-3d-kit.js?v=bg24';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg24';
+import { crowd, merge, piece } from './bg-3d-parts.js?v=bg24';
+import { cast, cam0, shot, rigOf, shadowAll, peak, reach, pin, wear, TAU, V3 } from './bg-3d-cast.js?v=bg24';
+import { SCENES as OLD } from './bg-3d-a1.js?v=bg24';
+import { say } from './bg-3d-b2.js?v=bg24';
 
 const PI = Math.PI;
 /* 點陣字：把號碼排成整齊的格子（燈泡牆、金幣排字用），回傳 [[x, y], …]，整塊寬度約 w；格距＝w × step ÷ 256 */
