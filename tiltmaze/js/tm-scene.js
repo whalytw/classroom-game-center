@@ -4,10 +4,10 @@
    色鉛筆、粉彩、卡通、油畫的貼圖用程式一筆一筆畫（自製，.dev/tm-pencil.html），寫實的貼圖由自製 Blender 材質烘焙；模型全部用程式產生。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm5';
-import { makeGears } from './tm-gears.js?v=tm5';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm6';
+import { makeGears } from './tm-gears.js?v=tm6';
 
-const asset = p => new URL(`../assets/${p}?v=tm5`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm6`, import.meta.url).href;
 /* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
   wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },

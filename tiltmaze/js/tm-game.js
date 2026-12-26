@@ -1,17 +1,17 @@
 /* 滾球迷宮 — 一關的進行：倒數 → 滾球 → 中繼站作答 → 掉落重來 → 到終點。
    計時與連線由外面處理；input() 回傳傾斜 { x 向右, y 向上 }（sin 值）。 */
-import { Ball, SENS } from './tm-physics.js?v=tm5';
-import { REACH, inPoly } from './tm-levels.js?v=tm5';
+import { Ball, SENS } from './tm-physics.js?v=tm6';
+import { REACH, MAX_Q, inPoly } from './tm-levels.js?v=tm6';
 export const WAIT = 15, RESPAWN = 3, GOAL = 0.4;   // 答錯後變灰幾秒、掉落後倒數幾秒、離終點中心多近算到
 
 export class Play {
-  /* on：{ station(i), goal(), fall(type), respawn(), count(n), bump(v), lit(i), port(i), land() 從橋上或空中落地, key() 踩按鈕, shut() 門關上, jump(), gem(i) 拿到星星, gate(i) 第一次走到岔路, knock(i, side) 撞到答題門 } */
+  /* on：{ station(i), goal(), fall(type), respawn(), count(n, 倒數完顯示的字), bump(v), lit(i), port(i), land() 從橋上或空中落地, key() 踩按鈕, shut() 門關上, jump(), gem(i) 拿到星星, gate(i) 第一次走到岔路, knock(i, side) 撞到答題門 } */
   constructor(view, input, on = {}) { Object.assign(this, { view, input, on }); this.phase = 'idle'; this.sens = 'mid'; this.falls = 0; this.lv = null; }
   /* 載入關卡；saved：{ mask 已點亮, at 存檔點（-1 起點） }，重新整理時接著玩 */
   async load(lv, theme, need, saved = {}) {
     this.phase = 'load'; this.lv = lv; this.need = need;
     if (!await this.view.setLevel(lv, theme)) return false;
-    this.ball = new Ball(lv); this.tries = lv.stations.map(() => 0); this.lock = null; this.pop = 1; this.done = lv.stations.map((_, i) => !!((saved.mask || 0) >> i & 1)); this.wait = lv.stations.map(() => 0); this.at = saved.at ?? -1; this.inside = -1; this.told = lv.forks.map(() => false); this.ball.gems = saved.gems || 0; this.view.live = this.ball;
+    this.ball = new Ball(lv); this.tries = lv.stations.map(() => 0); this.lock = null; this.pop = 1; this.done = lv.stations.map((_, i) => !!((saved.mask || 0) >> i & 1)); this.wait = lv.stations.map(() => 0); this.at = saved.at ?? -1; this.inside = -1; this.told = lv.forks.map(() => false); this.ball.gems = saved.gems || 0; this.ball.grown = this.mask; this.view.live = this.ball;
     this.home(); this.paint(); this.view.showGoal(this.open, true); this.view.setBallAt(this.ball); this.phase = 'ready';
     return true;
   }
@@ -23,23 +23,25 @@ export class Play {
   showLock() { const at = this.ball.locked?.at || null; if (at !== this.lock) { this.lock = at; this.view.lockPortal(at); } }
   paint() { this.lv.stations.forEach((_, i) => this.view.station(i, this.done[i] ? 'done' : this.wait[i] > 0 ? 'wait' : 'on', this.wait[i])); }
   gate(b) { const i = this.lv.forks.findIndex((f, k) => !this.told[k] && !b.forks[k] && inPoly(f.poly, b.x, b.y)); if (i < 0) return false; this.told[i] = true; if (!this.on.gate) return false; this.phase = 'gate'; b.vx = b.vy = 0; this.on.gate(i); return true; }
-  /* 倒數幾秒後開始滾 */
-  countdown(sec) { this.phase = 'count'; this.left = sec; this.shown = -1; }
+  /* 倒數幾秒後開始；word：倒數完顯示的字 */
+  countdown(sec, word = '繼續') { this.word = word; this.phase = 'count'; this.left = sec; this.shown = -1; }
   stop() { this.phase = 'idle'; }
   /* 作答結果：答對存檔；答錯變灰 15 秒，球可以直接通過 */
   answer(ok) {
     const i = this.asking; if (this.phase !== 'quiz') return; this.asking = -1; this.tries[i]++;
-    if (ok) { this.done[i] = true; this.at = i; this.on.lit?.(i); if (this.open) this.view.showGoal(true); } else this.wait[i] = WAIT;
+    if (ok) { this.done[i] = true; this.at = i; this.grow(i); this.on.lit?.(i); if (this.open) this.view.showGoal(true); } else this.wait[i] = WAIT;
     this.paint(); this.countdown(1);
   }
-  /* 岔路：看完題目繼續滾；撞門後 ok＝答對（捷徑也開）或答錯（只能走遠路） */
+  /* 岔路：看完題目繼續；撞門後 ok＝答對（捷徑也開）或答錯（只能走遠路） */
   resume() { if (this.phase === 'gate') this.countdown(1); }
-  choose(i, ok) { this.ball.forks[i] = ok ? 1 : 2; }
+  choose(i, ok) { this.ball.forks[i] = ok ? 1 : 2; if (ok) this.grow(MAX_Q); }
+  /* 答對一題，迷宮裡固定的位置就長出一顆星星：第 i 個中繼站是第 i 顆，岔路是最後一顆 */
+  grow(i) { if (this.lv.more[i]) this.ball.grown |= 1 << i; }
   update(dt) {
     if (!this.lv || this.phase === 'load' || this.phase === 'idle') { this.view.render(dt); return; }
     const b = this.ball, ox = b.x, oy = b.y; let draw = b;
     if (this.phase !== 'quiz') for (let i = 0; i < this.wait.length; i++) if (this.wait[i] > 0) { this.wait[i] = Math.max(0, this.wait[i] - dt); this.view.station(i, this.wait[i] > 0 ? 'wait' : 'on', this.wait[i]); }
-    if (this.phase === 'count') { this.left -= dt; const n = Math.ceil(this.left); if (n !== this.shown) { this.shown = n; this.on.count?.(Math.max(0, n)); } if (this.left <= 0) this.phase = 'play'; }
+    if (this.phase === 'count') { this.left -= dt; const n = Math.ceil(this.left); if (n !== this.shown) { this.shown = n; this.on.count?.(Math.max(0, n), this.word); } if (this.left <= 0) this.phase = 'play'; }
     else if (this.phase === 'play') {
       const t = this.input(), f = b.step(dt, t.x, t.y, SENS[this.sens] || 1);
       if (b.landed) this.on.land?.();

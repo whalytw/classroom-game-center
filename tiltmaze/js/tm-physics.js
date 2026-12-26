@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 滾球物理（不碰畫面）。單位：格、秒
    l 樓層（1＝坡道或高架橋上）、h 離下層地面的高度。離開橋面就往下掉，落地後繼續滾。 */
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm5';
-export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: 0.24, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心多近會被傳送；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm6';
+export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: PORTAL_R + .03, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心進到傳送點的深色區域（半徑 PORTAL_R）就會被傳送，多 .03 補上球比地面高造成的視差；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
   slope: 0.055, wind: 0.07, windW: 0.45, push: 1.2, over: 0.45 };   // slope 上坡的阻力（傾斜約 4 度就上得去）、wind 風力（約 4 度的傾斜可以抵消）；push 掉下橋時最慢的水平速度；over 高過這個高度就不會撞到下層的牆
 Object.assign(TUNE, { ice: 0.1, sand: 2.6, belt: 0.075, spin: 1.15, mag: 0.12, fly: 0.75, top: 1.1, key: 0.36 });   // ice、sand 冰面與沙地的阻力（一般是 drag）；belt 輸送帶、spin 圓盤、mag 磁鐵的力道；fly 彈跳墊在空中幾秒、top 彈多高；key 球心多近算壓到按鈕
 /* 移動平台在時間 t 的位置與速度：兩端各停一下，中間等速 */
@@ -11,7 +11,7 @@ export const SENS = { low: 0.7, mid: 1, high: 1.4 };
 const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 
 export class Ball {
-  constructor(lv) { this.lv = lv; this.ports = lv.portals.flatMap(([a, b], i) => [{ at: a, to: b, i }, { at: b, to: a, i }]); this.T = 0; this.doors = lv.doors.map(() => 0); this.forks = lv.forks.map(() => 0); this.gems = 0; this.ev = []; this.place(...lv.start); }   // doors 門還會開幾秒；forks 0 還沒選、1 捷徑開、2 走遠路；gems 拿到的星星（位元）；ev 這一步發生的事
+  constructor(lv) { this.lv = lv; this.ports = lv.portals.flatMap(([a, b], i) => [{ at: a, to: b, i }, { at: b, to: a, i }]); this.T = 0; this.doors = lv.doors.map(() => 0); this.forks = lv.forks.map(() => 0); this.gems = this.grown = 0; this.ev = []; this.place(...lv.start); }   // doors 門還會開幾秒；forks 0 還沒選、1 捷徑開、2 走遠路；gems 拿到的星星（位元 0～2 原有的、3～13 答對後長出的）；grown 已經長出哪幾顆（位元 0～10）；ev 這一步發生的事
   place(x, y, l = 0) { this.x = x; this.y = y; this.l = l; this.h = l ? DECK : 0; this.vx = this.vy = this.vh = 0; this.hit = 0; this.acc = 0; this.locked = null; this.ported = null; this.landed = false; this.fly = null; this.plate = -1; }
   /* tx 向右、ty 向上的傾斜（sin 值）；回傳 null｜{ type:'hole'|'void', x, y }；被傳送時 this.ported＝{ from, to, i }；從橋上落地時 this.landed＝true */
   step(dt, tx, ty, sens = 1) {
@@ -61,6 +61,7 @@ export class Ball {
       this.plate = -1; if (lv.plates.length && !lv.isFloor(this.x, this.y)) lv.plates.forEach((p, i) => { const q = plateAt(p, this.T), x = this.x - q.c[0], y = this.y - q.c[1]; if (Math.abs(x * p.d[0] + y * p.d[1]) < PLATE[0] + .04 && Math.abs(x * p.d[1] - y * p.d[0]) < PLATE[1]) { this.plate = i; this.x += p.d[0] * q.v * h; this.y += p.d[1] * q.v * h; } });   // 站在平台上會被帶著走
       lv.doors.forEach((q, i) => q.keys.forEach((k, j) => { if (Math.hypot(this.x - k.at[0], this.y - k.at[1]) < TUNE.key) { if (this.doors[i] < k.sec - .3) this.ev.push({ t: 'key', i, j }); this.doors[i] = k.sec; } }));
       lv.gems.forEach((g, i) => { if (!(this.gems >> i & 1) && Math.hypot(this.x - g[0], this.y - g[1]) < GEM_R) { this.gems |= 1 << i; this.ev.push({ t: 'gem', i }); } });
+      if (this.grown) lv.more.forEach((g, i) => { const k = i + GEMS; if (this.grown >> i & 1 && !(this.gems >> k & 1) && Math.hypot(this.x - g[0], this.y - g[1]) < GEM_R) { this.gems |= 1 << k; this.ev.push({ t: 'gem', i: k }); } });
       for (const j of lv.jumps) if (Math.hypot(this.x - j.at[0], this.y - j.at[1]) < JUMP_R) { this.fly = { x: this.x, y: this.y, to: j.to, d: j.d, k: 0 }; this.vx = this.vy = 0; this.ev.push({ t: 'jump', i: j.i, at: j.at }); return null; }
     }
     if (lv.deck) {

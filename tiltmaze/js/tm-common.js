@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 教師端與學生端共用：設定、名次、分組（不碰畫面與 Firebase，node 可直接測試，見 .dev/tm-test.mjs） */
-import { LEVEL_N, NEEDS, Q_OPTS, STARS, starOf, levelsOf } from './tm-levels.js?v=tm5';
+import { LEVEL_N, NEEDS, Q_OPTS, STARS, starOf, levelsOf } from './tm-levels.js?v=tm6';
 export const GAME = 'tilt-maze';
-export const MODES = { race: { name: '同一張迷宮比時間', icon: '🏁', tip: '全班滾同一張迷宮，先到終點的人獲勝；時間到還沒到終點的，比點亮幾站、拿到幾顆星星。' }, rush: { name: '限時闖關比關數', icon: '⏱', tip: '過關就接下一關，關卡順序全班相同；時間到時過關數多的獲勝，同關數先比星星、再比誰先完成。' }, team: { name: '分組合計', icon: '🤝', tip: '各自闖關，比每組「每人平均過關數」，平手比平均星星數；依座號輪流分組，人數不同也公平。' } };
+export const MODES = { race: { name: '同一張迷宮比時間', icon: '🏁', tip: '全班玩同一張迷宮，先到終點的人獲勝；時間到還沒到終點的，比點亮幾站、拿到幾顆星星。每答對一題，迷宮裡會多長出一顆星星。' }, rush: { name: '限時闖關比關數', icon: '⏱', tip: '過關就接下一關，關卡順序全班相同；時間到時過關數多的獲勝；關數相同比星星數，再相同才比誰先完成。每答對一題，迷宮裡會多長出一顆星星。' }, team: { name: '分組合計', icon: '🤝', tip: '各自闖關，比每組「每人平均過關數」，平手比平均星星數；每答對一題，迷宮裡會多長出一顆星星。依座號輪流分組，人數不同也公平。' } };
 export const DEFAULTS = { mode: 'race', stars: [1], picks: [], order: 'easy', at: 0, style: 'pencil', minutes: 8, qn: 0, need: 'std', same: 0, teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6 };
 export const MINUTES = [3, 5, 8, 10, 12, 15, 20, 30], TEAM_OPTS = [2, 3, 4, 5, 6, 7, 8], SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);
 export const ORDERS = { easy: '由易到難', random: '亂數', list: '自訂順序' }, STYLE_NAMES = { pencil: '色鉛筆', real: '寫實', pastel: '粉彩', toon: '卡通', oil: '油畫' };
@@ -39,10 +39,10 @@ export function makeSeq(s, last = 0, rnd = Math.random) {
 export const quickPick = (s, n, rnd = Math.random) => [...s.picks.filter(k => !s.stars.includes(starOf(k))), ...s.stars.flatMap(k => shuffled(levelsOf(k), rnd).slice(0, n).sort(up))];
 
 /* ---------- 星星：併在 tmPos 原有的欄位裡，不用改 Firebase 規則 ----------
-   f＝掉落次數＋1000×星星總數；m＝中繼站位元（0～9）＋這一關拿到的星星位元（10～12） */
-export const bits = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
-export const packPos = d => ({ f: Math.min(999, d.falls) + 1000 * Math.min(99, d.gem), m: d.mask | d.gems << 10 });
-export const readPos = p => p && { ...p, f: (p.f || 0) % 1000, gem: Math.floor((p.f || 0) / 1000), m: (p.m || 0) & 1023, gems: (p.m || 0) >> 10 & 7 };
+   f＝掉落次數＋1000×星星總數的後兩位；m＝中繼站位元（0～9）＋這一關拿到的星星位元（10～23：原有 3 顆、答對長出 11 顆）＋星星總數的百位（24～29） */
+export const bits = v => { let n = 0; for (; v; v &= v - 1) n++; return n; };
+export const packPos = d => ({ f: Math.min(999, d.falls) + 1000 * (Math.min(6399, d.gem) % 100), m: d.mask | d.gems << 10 | Math.floor(Math.min(6399, d.gem) / 100) << 24 });
+export const readPos = p => p && { ...p, f: (p.f || 0) % 1000, gem: Math.floor((p.f || 0) / 1000) + 100 * ((p.m || 0) >> 24 & 63), m: (p.m || 0) & 1023, gems: (p.m || 0) >> 10 & 16383 };
 export const starTag = n => `<span class="tm-tag${n > 5 ? ' hi' : ''}">★${n}</span>`;   // 前五星金色、後五星紫紅色
 export const starRange = a => { const o = []; a.forEach(n => { const l = o[o.length - 1]; if (l && l[1] === n - 1) l[1] = n; else o.push([n, n]); }); return o.map(([x, y]) => x === y ? x : y === x + 1 ? `${x}、${y}` : `${x}～${y}`).join('、') + ' 星'; };
 

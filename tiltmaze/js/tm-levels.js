@@ -7,9 +7,9 @@
    機關（def.g 九位數字，依 GEARS 的順序寫各放幾個）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門；星星每關 3 顆。
    立體關卡：坡道（2 格長）→ 高架橋 → 從橋尾掉到下層的另一區；下層有傳送點可以回到橋上。橋下的下層通道照常可走。
    點的第三個數字是樓層：1＝高架橋上，沒有或 0＝下層。DECK＝橋面高度。 */
-import { SEEDS } from './tm-seeds.js?v=tm5';
-export const BALL_R = 0.2, HOLE_R = 0.21, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.5;   // REACH：球碰到中繼站圓盤就算到
-export const GEARS = ['按鈕門', '旋轉圓盤', '彈跳墊', '輸送帶', '冰面', '沙地', '移動平台', '磁鐵', '岔路答題門'], GEMS = 3, GEM_R = 0.32, SPIN_R = 0.43, JUMP_R = 0.2, PLATE = [0.46, 0.4], MAG_R = 1.05;   // PLATE：移動平台的半長、半寬
+import { SEEDS } from './tm-seeds.js?v=tm6';
+export const BALL_R = 0.2, HOLE_R = 0.252, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.53;   // REACH：球碰到中繼站圓盤就算到（要大於半格，才不能從通道邊緣擦過去）
+export const GEARS = ['按鈕門', '旋轉圓盤', '彈跳墊', '輸送帶', '冰面', '沙地', '移動平台', '磁鐵', '岔路答題門'], GEMS = 3, MORE = 11, GEM_R = 0.32, SPIN_R = 0.43, JUMP_R = 0.2, PLATE = [0.46, 0.4], MAG_R = 1.05;   // GEMS 一開始就有的星星；MORE 答對後長出的星星（中繼站 0～9、岔路 10）；PLATE：移動平台的半長、半寬
 export const FAMS = { grid: '直角迷宮', snake: '蛇行彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', disc: '圓形迷宮', spiral: '漩渦迷宮' };
 const rng = seed => { let a = (seed + 1) * 0x9E3779B1 >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -185,7 +185,7 @@ export function generate(def) {
   const used = new Set(), gear = { doors: [], spins: [], jumps: [], belts: [], ice: [], sand: [], plates: [], magnets: [], forks: [] }, gapWall = new Map();
   if (def.g && !putGears([...def.g].map(Number))) return null;
   // 洞：先放死路，再放轉角或牆邊（留一條過得去的縫）
-  const holes = [], safe = new Set([...block, ...spots, ...keep, path[1], path[len - 2]]), fits = (c, x, y) => inPoly(c.poly, x, y) && lineDist(x, y, [...c.poly, c.poly[0]]) > .245;
+  const holes = [], safe = new Set([...block, ...spots, ...keep, path[1], path[len - 2]]), fits = (c, x, y) => inPoly(c.poly, x, y) && lineDist(x, y, [...c.poly, c.poly[0]]) > HOLE_R + .008;
   // 電風扇：裝在直線通道的側牆，往對面吹；對面是深淵的優先
   const fans = []; if (def.fans) {
     const o = []; for (const i of free) { if (safe.has(i) || adj[i].size !== 2) continue; const c = cells[i]; for (const e of c.e) { if (adj[i].has(e.to) || voids.has(e.to) || block.has(e.to) || spots.includes(e.to)) continue; const u = unit(e.d), f = c.e.find(q => dot(unit(q.d), u) < -.85); if (!f || adj[i].has(f.to) || [...adj[i]].some(n => Math.abs(dot(dirTo(i, n), u)) > .6)) continue; o.push([(voids.has(f.to) ? 1 : 0) + (on.has(i) ? .7 : 0) + R() * .6, i, e, f, u]); } }
@@ -198,16 +198,23 @@ export function generate(def) {
     if (holes.length >= def.holes) break; if (used.has(i) || holes.some(h => D(h, C(i)) < gap)) continue;
     const c = cells[i], shut = c.e.filter(e => !adj[i].has(e.to) && !voids.has(e.to)); if (!shut.length) continue;
     let ox = 0, oy = 0; for (const e of shut) { const u = unit(e.d); ox += u[0]; oy += u[1]; } if (Math.hypot(ox, oy) < .3) [ox, oy] = unit(shut[Math.floor(R() * shut.length)].d); else if (Math.hypot(ox, oy) > 1.42) [ox, oy] = unit([ox, oy]);
-    let q = .5; while (q > 0 && !fits(c, c.c[0] + ox * q, c.c[1] + oy * q)) q -= .02; if (q <= .1) continue;
-    holes.push([c.c[0] + ox * q, c.c[1] + oy * q]); used.add(i);
+    let q = .5, p; while (q > 0 && !fits(c, c.c[0] + ox * q, c.c[1] + oy * q)) q -= .02; if (q <= .1) continue;
+    p = clear([c.c[0] + ox * q, c.c[1] + oy * q], c); if (!passes(c, p)) { p = shut.map(e => { const u = unit(e.d); let k = .5; while (k > .1 && !fits(c, c.c[0] + u[0] * k, c.c[1] + u[1] * k)) k -= .02; return k > .1 ? clear([c.c[0] + u[0] * k, c.c[1] + u[1] * k], c) : null; }).find(x => x && passes(c, x)); if (!p) continue; }   // 洞旁邊要留得下一顆球的路
+    holes.push(p); used.add(i);
   }
-  if (holes.length < def.holes) return null;
-  // 洞口推離牆邊，正上方看才是完整的圓，不會被牆頭蓋掉一角
-  for (const q of holes) { const c = cells.find(k => k.i < N && inPoly(k.poly, ...q)); for (let t = 0; t < 12; t++) { let m = HOLE_R + WALL / 2 + .006, px = 0, py = 0; for (const e of c.e) if (!adj[c.i].has(e.to) && !voids.has(e.to)) for (let i = 1; i < e.p.length; i++) { const d = segDist(q[0], q[1], e.p[i - 1], e.p[i]); if (d < m) { m = d; const u = unit(e.d); px = -u[0]; py = -u[1]; } } if (!px && !py) break; q[0] += px * .008; q[1] += py * .008; } }
-  const gems = putGems(); if (!gems) return null;
+  if (holes.length < def.holes - 3) return null;
+  /* 洞口推離牆邊，正上方看才是完整的圓，不會被牆頭蓋掉一角 */
+  function clear(q, c) { for (let t = 0; t < 12; t++) { let m = HOLE_R + WALL / 2 + .006, px = 0, py = 0; for (const e of c.e) if (!adj[c.i].has(e.to) && !voids.has(e.to)) for (let i = 1; i < e.p.length; i++) { const d = segDist(q[0], q[1], e.p[i - 1], e.p[i]); if (d < m) { m = d; const u = unit(e.d); px = -u[0]; py = -u[1]; } } if (!px && !py) break; q[0] += px * .008; q[1] += py * .008; } return q; }
+  /* 這一格放了洞以後，球還能不能從一邊滾到另一邊 */
+  function passes(c, q) {
+    const K = 24, X = c.poly.map(p => p[0]), Y = c.poly.map(p => p[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.ceil((Math.max(...X) - x0) * K), H = Math.ceil((Math.max(...Y) - y0) * K), r = BALL_R + WALL / 2 + .025, wall = c.e.filter(e => !adj[c.i].has(e.to) && !voids.has(e.to)), lip = c.e.filter(e => voids.has(e.to)), doors = c.e.filter(e => adj[c.i].has(e.to)), ok = new Map();
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const x = x0 + (i + .5) / K, y = y0 + (j + .5) / K; if (inPoly(c.poly, x, y) && Math.hypot(x - q[0], y - q[1]) > HOLE_R + .055 && wall.every(e => lineDist(x, y, e.p) > r) && lip.every(e => lineDist(x, y, e.p) > .05) && c.e.every(e => Math.hypot(x - e.p[0][0], y - e.p[0][1]) > r)) ok.set(i * H + j, [x, y]); }
+    const at = e => [...ok.keys()].filter(k => lineDist(...ok.get(k), e.p) < 1.6 / K), S = new Set(at(doors[0])); for (const k of S) for (const d of [H, -H, ...(k % H ? [-1] : []), ...(k % H < H - 1 ? [1] : [])]) if (ok.has(k + d)) S.add(k + d); return doors.slice(1).every(e => at(e).some(k => S.has(k)));
+  }
+  const gems = putGems(); if (!gems) return null; const more = putMore();
   const floor = cells.filter(c => c.i < N && !voids.has(c.i) && !ramp.has(c.i)), edges = [], lips = [];
   for (const c of floor) for (const e of c.e) { if (e.to < 0) edges.push({ p: e.p, outer: true }); else if (gapWall.has(e.to) && !gapWall.get(e.to).includes(c.i)) edges.push({ p: e.p, outer: false }); else if (voids.has(e.to)) lips.push(e.p); else if ((e.to > c.i || ramp.has(e.to)) && !adj[c.i].has(e.to)) edges.push({ p: e.p, outer: false }); }
-  const lv = { def, f: def.f, w, h, start: C(start), goal: C(goal), spots: spots.map(C), holes, voids: [...voids].map(C), pathN: len, lips, walls: chain(edges), fans, gems, ...gear, deck: null,
+  const lv = { def, f: def.f, w, h, start: C(start), goal: C(goal), spots: spots.map(C), holes, voids: [...voids].map(C), pathN: len, lips, walls: chain(edges), fans, gems, more, ...gear, deck: null,
     cells: floor.map(c => ({ c: c.c, poly: c.poly, holes: [] })), portals: pairs.map(([a, b]) => [C(a), C(b)]) };
   if (lay) {
     const rails = [], open = [], upOf = new Map([...lay.U, lay.spur].map(i => [cells[i].up, i])), [r1, r2] = lay.ramp, edge = (a, b) => cells[a].e.find(e => e.to === b), shape = i => ({ c: C(i).slice(0, 2), poly: cells[i].poly });
@@ -258,10 +265,20 @@ export function generate(def) {
   }
   /* 星星：洞口旁邊最優先，其次深淵邊、死路底 */
   function putGems() {
-    const o = [], away = (p, l, d) => l.every(q => D(p, q) > d), taken = [...spots.map(C), C(start), C(goal), ...gear.jumps.map(j => j.at), ...gear.doors.flatMap(d => d.keys.map(k => k.at)), ...pairs.flat().map(C)], wallOf = c => c.e.filter(e => !adj[c.i].has(e.to) && !voids.has(e.to));
+    const o = [], away = (p, l, d) => l.every(q => D(p, q) > d), taken = [...spots.map(C), C(start), C(goal), ...gear.jumps.map(j => j.at), ...gear.doors.flatMap(d => d.keys.map(k => k.at)), ...gear.forks.map(f => f.at), ...pairs.flat().map(C)], wallOf = c => c.e.filter(e => !adj[c.i].has(e.to) && !voids.has(e.to));
     for (const c of cells) { if (c.i >= N || voids.has(c.i) || block.has(c.i)) continue; const w = wallOf(c), hs = holes.filter(h => D(h, c.c) < 1.2), room = p => inPoly(c.poly, ...p) && away(p, taken, .62) && hs.every(h => D(h, p) > HOLE_R + .2) && w.every(e => lineDist(...p, e.p) > .3), T = [[0, 0], ...Array.from({ length: 10 }, (_, i) => [.2 * Math.cos(i * Math.PI / 5), .2 * Math.sin(i * Math.PI / 5)])];
       let best = null; for (const [x, y] of T) { const p = [c.c[0] + x, c.c[1] + y]; if (!room(p)) continue; const risk = (hs.length ? 1.6 - Math.min(...hs.map(h => D(h, p))) : 0) + (c.e.some(e => voids.has(e.to) && !gapWall.has(e.to)) ? .7 : 0) + (adj[c.i].size === 1 ? .5 : 0) + (on.has(c.i) ? 0 : .25); if (!best || risk > best[0]) best = [risk + R() * .15, p]; } if (best) o.push(best); }
-    o.sort((a, b) => b[0] - a[0]); const g = []; for (const gap of [2.4, 1.5, 1]) for (const [, p] of o) if (g.length < GEMS && g.every(q => D(p, q) > gap)) g.push(p); return g.length === GEMS ? g : null;
+    o.sort((a, b) => b[0] - a[0]); const g = []; for (const gap of [2.4, 1.5, 1, .65]) for (const [, p] of o) if (g.length < GEMS && g.every(q => D(p, q) > gap)) g.push(p); return g.length === GEMS ? g : null;
+  }
+  /* 答對後長出的星星：位置固定，盡量分散、靠近洞或深淵；第 i 個給第 i 個中繼站（離那一站不遠也不近），最後一個給岔路 */
+  function putMore() {
+    const o = [], S = [...spots.map(C), C(start), C(goal)], P = pairs.flat().map(C), G = [...gear.jumps.map(j => j.at), ...gear.doors.flatMap(d => d.keys.map(k => k.at)), ...gear.forks.map(f => f.at)], bars = [...gear.doors.map(d => d.p), ...gear.forks.flatMap(f => [f.cut.p, f.way.p])], away = (p, l, d) => l.every(q => D(p, q) > d);
+    for (const c of cells) {
+      if (c.i >= N || voids.has(c.i) || under.has(c.i) || ramp.has(c.i) || adj[c.i].size === 1 && holes.some(q => inPoly(c.poly, ...q))) continue; const wall = c.e.filter(e => !adj[c.i].has(e.to) && !voids.has(e.to)), lip = c.e.filter(e => voids.has(e.to)), X = c.poly.map(p => p[0]), Y = c.poly.map(p => p[1]);
+      for (let x = Math.min(...X); x < Math.max(...X); x += .1) for (let y = Math.min(...Y); y < Math.max(...Y); y += .1) { const p = [x, y]; if (!inPoly(c.poly, x, y) || !away(p, S, .57) || !away(p, P, .72) || !away(p, G, .5) || !away(p, gems, .6) || !away(p, holes, HOLE_R + .31) || wall.some(e => lineDist(x, y, e.p) < .3) || lip.some(e => lineDist(x, y, e.p) < .2) || c.poly.some(q => D(p, q) < .3) || bars.some(b => lineDist(x, y, b) < .32)) continue; const h = Math.min(9, ...holes.map(q => D(p, q))), v = Math.min(9, ...lip.map(e => lineDist(x, y, e.p))); o.push([(h < 1 ? 1 - h : 0) + (v < .5 ? .4 : 0) + (adj[c.i].size === 1 ? .3 : 0) - D(p, c.c) * .3, p]); }
+    }
+    o.sort((a, b) => b[0] - a[0]); const g = []; for (const gap of [2.2, 1.7, 1.3, 1, .8, .6, .45]) for (const [, p] of o) if (g.length < MORE && away(p, g, gap)) g.push(p);
+    const out = []; for (let i = 0; i < MORE && g.length; i++) { const s = i < MAX_Q ? C(spots[i]) : gear.forks[0]?.at || C(start); g.sort((a, b) => Math.abs(D(a, s) - 1.6) - Math.abs(D(b, s) - 1.6)); out.push(g.shift()); } return out;
   }
 }
 /* 把方向連續的牆段接成一整條 */

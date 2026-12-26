@@ -2,16 +2,16 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm5';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm5';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm5';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm5';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm5';
-import { loadBooks } from './tm-bank.js?v=tm5';
+import { connect, isPermissionError } from './tm-net.js?v=tm6';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm6';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm6';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm6';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm6';
+import { loadBooks } from './tm-bank.js?v=tm6';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm5';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './tm-ink.js?v=tm5';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm5';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm6';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './tm-ink.js?v=tm6';
+import { unlock, setVolume, sfx } from './tm-audio.js?v=tm6';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;

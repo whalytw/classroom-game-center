@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 九種機關與星星的畫面（俯視）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門。
    模型與貼圖全部由程式產生。K：tm-scene.js 提供的共用工具；makeGears 回傳 { update(dt, 球) }，球＝tm-physics 的 Ball（門、平台、星星的狀態） */
 import * as THREE from 'three';
-import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm5';
-import { plateAt } from './tm-physics.js?v=tm5';
+import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm6';
+import { plateAt } from './tm-physics.js?v=tm6';
 export const DOOR_COLORS = [['#ff5f6d', '紅'], ['#2f9bff', '藍'], ['#8a5cf0', '紫']];
 export const gateText = (lv, i, side) => (lv.n + i) % 2 === (side === 'cut' ? 0 : 1) ? '甲' : '乙';   // 兩扇答題門的名字
 const GATE = { 甲: '#ff8a2b', 乙: '#1fa39a', off: '#8d8a99' }, TOP = .46;
@@ -80,10 +80,10 @@ export function makeGears(lv, K) {
     }
     const p = pad(...f.at, .27, false); p.mesh.position.z = .008; paint(p, c => { c.strokeStyle = dark; c.lineWidth = 16; c.setLineDash([46, 24]); c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = dark; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 84px "Microsoft JhengHei", sans-serif'; c.fillText('選門', 128, 134); });
   });
-  if (lv.gems.length) {
+  if (lv.gems.length) {   // 前 3 顆一開始就有；其餘答對後才長出來（大螢幕的地圖沒有球，不顯示）
     const star = (r, d, z) => { const s = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; s[k ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a)); } s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .012, bevelThickness: .02, bevelSegments: 1 }).translate(0, 0, z); };
-    lv.gems.forEach((q, i) => { const g = new THREE.Group(); mesh([star(.185, .03, .1)], new THREE.MeshBasicMaterial({ color: K.outline ? dark : '#8a5a00' }), g); mesh([flat(star(.135, .05, .12), null, C('#ffcf2e'))], lam(null, { emissive: '#ffb400', emissiveIntensity: .35 }), g); g.position.set(...q, 0); G.add(g); let k = 0;
-      ups.push((dt, b, T) => { const got = b ? b.gems >> i & 1 : 0; k = got ? Math.min(1, k + dt * 2.6) : 0; g.visible = k < 1; g.rotation.z = Math.sin(T * 1.8 + i) * .35 + k * 6; g.scale.setScalar((1 + .07 * Math.sin(T * 4 + i * 2)) * (k ? 1 + k * .9 - k * k * 1.8 : 1)); g.position.z = k * .7; }); });
+    [...lv.gems, ...lv.more].forEach((q, i) => { const late = i - lv.gems.length; let born = late < 0 ? 1 : 0; const g = new THREE.Group(); mesh([star(.185, .03, .1)], new THREE.MeshBasicMaterial({ color: K.outline ? dark : '#8a5a00' }), g); mesh([flat(star(.135, .05, .12), null, C('#ffcf2e'))], lam(null, { emissive: '#ffb400', emissiveIntensity: .35 }), g); g.position.set(...q, 0); G.add(g); let k = 0;
+      ups.push((dt, b, T) => { const out = late < 0 || !!b && b.grown >> late & 1; born = out ? Math.min(1, born + dt * 1.6) : 0; const got = b ? b.gems >> i & 1 : 0, pop = born < 1 ? born * (1 + 2.2 * Math.sin(born * Math.PI)) : 1; k = got ? Math.min(1, k + dt * 2.6) : 0; g.visible = born > 0 && k < 1; g.rotation.z = Math.sin(T * 1.8 + i) * .35 + k * 6 + (1 - born) * 7; g.scale.setScalar((1 + .07 * Math.sin(T * 4 + i * 2)) * (k ? 1 + k * .9 - k * k * 1.8 : 1) * Math.max(.001, pop)); g.position.z = k * .7; }); });
   }
   return { update(dt, b, t) { const T = b ? b.T : t; for (const f of ups) f(dt, b, T); } };
 }

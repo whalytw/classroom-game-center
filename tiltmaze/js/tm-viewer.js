@@ -1,10 +1,10 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm5';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R } from './tm-levels.js?v=tm5';
-import { Play } from './tm-game.js?v=tm5';
-import { Input } from './tm-input.js?v=tm5';
-import { plateAt } from './tm-physics.js?v=tm5';
-import { Thumbs } from './tm-thumbs.js?v=tm5';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm6';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm6';
+import { Play } from './tm-game.js?v=tm6';
+import { Input } from './tm-input.js?v=tm6';
+import { plateAt } from './tm-physics.js?v=tm6';
+import { Thumbs } from './tm-thumbs.js?v=tm6';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
 const view = new View($('view'), { style }), thumbs = new Thumbs(720, 450), input = new Input($('stick')), say = t => { $('msg').textContent = t; };
@@ -40,7 +40,7 @@ async function load() {
   const lv = levelAt(n, qOf(n, qn)); if (!await play.load(lv, theme, needOf(lv.stations.length, need))) return; info(); say(`${THEMES[theme].name}（${STYLES[style].name}）｜${n} 號迷宮 ${starText(lv.star)}`);
 }
 function info() {
-  const lv = play.lv; view.render(0); const i = view.r.info.render, rows = [['迷宮', `${FAMS[lv.f]} ${starText(lv.star)}`], ['大小', `${lv.w.toFixed(1)}×${lv.h.toFixed(1)}，共 ${lv.cells.length} 格，主線 ${lv.pathN} 格（種子 ${lv.def.seed}）`], ['中繼站', `${lv.stations.length} 站，需答對 ${play.need}`], ['傳送點', `${lv.portals.length} 對，直徑 ${PORTAL_R * 2 + .2} 格`], ['立體路線', lv.deck ? `坡道 2 格、高架橋 ${lv.deck.cells.length} 格，高 ${DECK} 格` : '無'], ['電風扇', `${lv.fans.length} 台`], ['其他機關', [[lv.doors, '按鈕門', '組'], [lv.spins, '旋轉圓盤', '個'], [lv.jumps, '彈跳墊', '個'], [lv.belts, '輸送帶', '格'], [lv.ice, '冰面', '格'], [lv.sand, '沙地', '格'], [lv.plates, '移動平台', '座'], [lv.magnets, '磁鐵', '個'], [lv.forks, '岔路答題門', '處']].filter(x => x[0].length).map(([a, t, u]) => `${t} ${a.length} ${u}`).join('、') || '無'], ['星星', `${lv.gems.length} 顆`], ['洞／深淵', `${lv.holes.length} 個／${lv.voids.length} 格`], ['球', `${BALLS[ball][0]}，直徑 ${BALL_R * 2} 格`], ['洞', `直徑 ${HOLE_R * 2} 格`], ['三角形', i.triangles.toLocaleString()], ['繪製次數', i.calls], ['骨骼', '無（全部是固定模型）'], ['來源', style === 'real' ? '自製：模型由程式產生，貼圖由自製 Blender 材質烘焙' : `自製：模型由程式產生，${STYLES[style].name}貼圖由程式繪製；球的貼圖由自製 Blender 材質烘焙`], ['每秒畫面', '<span id="fps"></span>']];
+  const lv = play.lv; view.render(0); const i = view.r.info.render, rows = [['迷宮', `${FAMS[lv.f]} ${starText(lv.star)}`], ['大小', `${lv.w.toFixed(1)}×${lv.h.toFixed(1)}，共 ${lv.cells.length} 格，主線 ${lv.pathN} 格（種子 ${lv.def.seed}）`], ['中繼站', `${lv.stations.length} 站，需答對 ${play.need}`], ['傳送點', `${lv.portals.length} 對，直徑 ${PORTAL_R * 2 + .2} 格，球心進到深色區域（直徑 ${PORTAL_R * 2} 格）就會傳送`], ['立體路線', lv.deck ? `坡道 2 格、高架橋 ${lv.deck.cells.length} 格，高 ${DECK} 格` : '無'], ['電風扇', `${lv.fans.length} 台`], ['其他機關', [[lv.doors, '按鈕門', '組'], [lv.spins, '旋轉圓盤', '個'], [lv.jumps, '彈跳墊', '個'], [lv.belts, '輸送帶', '格'], [lv.ice, '冰面', '格'], [lv.sand, '沙地', '格'], [lv.plates, '移動平台', '座'], [lv.magnets, '磁鐵', '個'], [lv.forks, '岔路答題門', '處']].filter(x => x[0].length).map(([a, t, u]) => `${t} ${a.length} ${u}`).join('、') || '無'], ['星星', `${lv.gems.length} 顆，答對後最多再長出 ${lv.stations.length + lv.forks.length} 顆`], ['洞／深淵', `${lv.holes.length} 個／${lv.voids.length} 格`], ['球', `${BALLS[ball][0]}，直徑 ${BALL_R * 2} 格`], ['洞', `直徑 ${HOLE_R * 2} 格`], ['三角形', i.triangles.toLocaleString()], ['繪製次數', i.calls], ['骨骼', '無（全部是固定模型）'], ['來源', style === 'real' ? '自製：模型由程式產生，貼圖由自製 Blender 材質烘焙' : `自製：模型由程式產生，${STYLES[style].name}貼圖由程式繪製；球的貼圖由自製 Blender 材質烘焙`], ['每秒畫面', '<span id="fps"></span>']];
   $('info').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 $('theme').onchange = e => { theme = e.target.value; load(); gallery(); }; $('level').onchange = e => { n = Number(e.target.value); load(); }; $('qn').onchange = e => { qn = Number(e.target.value); load(); }; $('need').onchange = e => { need = e.target.value; load(); };
@@ -61,6 +61,7 @@ document.querySelector('.acts').onclick = async e => {
   if (a === 'key') put(lv.doors[0], '按鈕門', o => o.keys[0].at); if (a === 'disc') put(lv.spins[0], '旋轉圓盤', o => [o.at[0] + .15, o.at[1]]); if (a === 'jump') put(lv.jumps[0], '彈跳墊', o => o.at); if (a === 'belt') put(lv.belts[0], '輸送帶', mid);
   if (a === 'ice') put(lv.ice[0], '冰面', mid, 0, 1, .4); if (a === 'sand') put(lv.sand[0], '沙地', mid, 0, 1, .4); if (a === 'plate') put(lv.plates[0], '移動平台', o => plateAt(o, B.T).c); if (a === 'mag') put(lv.magnets[0], '磁鐵', o => [o.at[0] + o.d[0] * .8, o.at[1] + o.d[1] * .8]); if (a === 'gem') put(lv.gems[0], '星星', o => o);
   if (a === 'yes' || a === 'no') { if (!lv.forks.length) return say('這一關沒有岔路答題門'); play.phase = 'play'; mode = ''; lv.forks.forEach((_, i) => play.choose(i, a === 'yes')); say(a === 'yes' ? '答對：兩扇門都打開' : '答錯：捷徑鎖住，只剩遠路'); }
+  if (a === 'grow') { B.grown = 0; view.render(.001); mode = 'grow'; t0 = 0; }
   if (a !== 'play') $('stick').classList.add('hidden');
 };
 $('zoom').onchange = e => { view.zoomBall = e.target.checked; };
@@ -70,6 +71,7 @@ function frame(now) {
   if (cols > 1) { requestAnimationFrame(frame); return; }   // 看縮圖時主畫面休息
   if (mode === 'spin') { view.setBallAt(play.ball, dt * .6, dt * .25); }
   if (mode === 'wait') { t0 = Math.max(0, t0 - dt); play.lv.stations.forEach((_, i) => view.station(i, t0 ? 'wait' : 'on', t0)); if (!t0) mode = ''; }
+  if (mode === 'grow') { t0 += dt; const L = [...play.lv.stations.map((_, i) => i), ...(play.lv.forks.length ? [MAX_Q] : [])], k = Math.min(L.length, Math.floor(t0 / .3) + 1), bit = L.slice(0, k).reduce((m, i) => m | 1 << i, 0); if (play.ball.grown !== bit) { play.ball.grown = bit; say(`答對長出的星星 ${k}／${L.length}`); } if (k === L.length) mode = ''; }
   if (mode === 'spin' || mode === 'wait') view.render(dt); else play.update(dt);
   const f = $('fps'); if (f) f.textContent = view.fps.toFixed(0);
   requestAnimationFrame(frame);

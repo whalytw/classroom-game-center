@@ -1,5 +1,5 @@
 /* 滾球迷宮 — 操控：優先用傾斜；讀不到感測器時改用畫面上的搖桿；電腦可用方向鍵。 */
-import { Tilt, FIXES } from './tm-tilt.js?v=tm5';
+import { Tilt, FIXES } from './tm-tilt.js?v=tm6';
 export class Input {
   constructor(stick) {
     this.tilt = new Tilt(); this.stick = stick; this.s = { x: 0, y: 0 }; this.keys = new Set(); this.forced = false; this.left = false;   // left：搖桿放在畫面左邊

@@ -1,5 +1,5 @@
 /* 滾球迷宮 — 感測器檢測頁：讀取 → 平放 → 四個方向 → 滾球 → 結果。所有資料只留在這台機器，不上傳。 */
-import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm5';
+import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm6';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
