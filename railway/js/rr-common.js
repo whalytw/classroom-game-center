@@ -1,4 +1,5 @@
 /* 礦車競速（Classroom Game Center 版）— 教師端與學生端共用：設定、題庫、小工具 */
+import { bankFor } from '../../question-bank/index.js?v=qb1';
 
 /* 教師在大螢幕設定、透過 gameState/{room}/settings 發給每台平板 */
 export const DEFAULTS = {
@@ -57,7 +58,7 @@ export const VOL_LABEL = { 0: '關', 0.3: '小', 0.6: '中', 1: '大' };
 
 const arr = v => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.values(v) : []);
 
-/* books：question-bank/books.json 的內容（可省略，省略時不檢查單元） */
+/* books：題庫冊別目錄（books.json）的內容（可省略，省略時不檢查單元） */
 export function sanitize(raw, books) {
   const s = JSON.parse(JSON.stringify(DEFAULTS));
   raw = raw || {};
@@ -133,17 +134,9 @@ export function riftFor(s, rid, uid) {
 export const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 
 /* ---------- 題庫 ---------- */
-const bankUrl = f => new URL(`../question-bank/${f}.json?v=rr42`, import.meta.url);
-let booksP = null;
-const topics = new Map();
-export function loadBooks() {
-  if (!booksP) booksP = fetch(bankUrl('books')).then(r => { if (!r.ok) throw new Error('題庫目錄載入失敗'); return r.json(); });
-  return booksP;
-}
-export function loadTopic(topic) {
-  if (!topics.has(topic)) topics.set(topic, fetch(bankUrl(topic)).then(r => { if (!r.ok) throw new Error('題庫載入失敗：' + topic); return r.json(); }));
-  return topics.get(topic);
-}
+/* 題庫：從題庫集中管理區（question-bank/）拿，用哪一份在 question-bank/index.js 登記 */
+const bank = bankFor('railway');
+export const loadBooks = bank.books, loadTopic = bank.topic;
 /* 依設定組出 QuizLane 需要的 units：[{ topic, label, questions }] */
 export async function unitsFor(s) {
   const books = await loadBooks();

@@ -1,7 +1,7 @@
 /* 數學實驗室 — 題庫中樞
    題目（依課本、單元、玩法登記）和玩法（關卡畫面）分開：
    老師在設定頁選冊數、勾選單元、設定總題數，開始挑戰時由這裡排出每一關要用的「玩法＋題目」。
-   課本與單元清單由各題庫檔用 LG.bank.book() 登記（見 js/banks/）。 */
+   課本與單元清單由各題庫檔用 LG.bank.book() 登記（在 question-bank/mathlab/，由那裡的 load.js 載入）。 */
 'use strict';
 (function (LG) {
   const U = LG.util;

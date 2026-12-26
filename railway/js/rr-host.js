@@ -1,25 +1,25 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr42';
+import { connect, isPermissionError } from './rr-net.js?v=rr43';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr42';
-import { Ink } from './rr-ink.js?v=rr42';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr42';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr42';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr42';
-import { firework } from './rr-ambience.js?v=rr42';
-import { Soundscape } from './rr-soundscape.js?v=rr42';
-import { dragonCue } from './rr-dragon.js?v=rr42';
-import { trexCue } from './rr-trex-chase.js?v=rr42';
-import { sharkCue } from './rr-shark-chase.js?v=rr42';
-import { Confetti } from './rr-fx.js?v=rr42';
-import { Podium } from './rr-podium.js?v=rr42';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr42';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr42';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr42';
-import { skyFor } from './rr-weather.js?v=rr42';
-import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr42';
+import { mathHtml } from './rr-math.js?v=rr43';
+import { Ink } from './rr-ink.js?v=rr43';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr43';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr43';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr43';
+import { firework } from './rr-ambience.js?v=rr43';
+import { Soundscape } from './rr-soundscape.js?v=rr43';
+import { dragonCue } from './rr-dragon.js?v=rr43';
+import { trexCue } from './rr-trex-chase.js?v=rr43';
+import { sharkCue } from './rr-shark-chase.js?v=rr43';
+import { Confetti } from './rr-fx.js?v=rr43';
+import { Podium } from './rr-podium.js?v=rr43';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr43';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr43';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr43';
+import { skyFor } from './rr-weather.js?v=rr43';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr43';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

@@ -3,22 +3,22 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻；?show=podium（start、pass、finish、run）直接開聲音與典禮。 */
-import { bankTable } from '../question-bank/bank-table.js?v=rr42';
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr42';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr42';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr42';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr42';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr42';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr42';
-import { ambience } from './rr-ambience.js?v=rr42';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr42';
-import { dragonCue } from './rr-dragon.js?v=rr42';
-import { trexCue } from './rr-trex-chase.js?v=rr42';
-import { sharkCue } from './rr-shark-chase.js?v=rr42';
-import { pteroCue } from './rr-dinosaurs.js?v=rr42';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr42';
-import { ShowTour } from './rr-show-tour.js?v=rr42';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr42';
+import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr43';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr43';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr43';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr43';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr43';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr43';
+import { ambience } from './rr-ambience.js?v=rr43';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr43';
+import { dragonCue } from './rr-dragon.js?v=rr43';
+import { trexCue } from './rr-trex-chase.js?v=rr43';
+import { sharkCue } from './rr-shark-chase.js?v=rr43';
+import { pteroCue } from './rr-dinosaurs.js?v=rr43';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr43';
+import { ShowTour } from './rr-show-tour.js?v=rr43';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr43';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手
@@ -341,7 +341,7 @@ function tick(dt) {
 }
 
 async function boot() {
-  buttons(); tourButtons(); tourPanel(); setVolume(.7); bankTable($('banks'));
+  buttons(); tourButtons(); tourPanel(); setVolume(.7); bankTable($('banks'), 'railway');
   scene = new RaceScene($('scene'), { views: [0], camera: cam, fx: [0], quality: 'mid' });
   scene.onError = e => { $('cover').classList.remove('hidden'); $('cover').innerHTML = `<p>⚠ ${e.message}</p>`; };
   screenFx = new ScreenFx($('stage')); screenFx.onJet = n => play('jet' + n);

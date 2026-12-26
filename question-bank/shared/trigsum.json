@@ -1,0 +1,3217 @@
+[
+  {
+    "level": 1,
+    "prompt": "sin 10° cos 10° + cos 10° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 20,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "sin 20° cos 10° + cos 20° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 30,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "sin 30° cos 10° + cos 30° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 40,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "sin 40° cos 10° + cos 40° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 50,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "sin 50° cos 10° + cos 50° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 60,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "sin 60° cos 10° + cos 60° sin 10° = sin θ。用和角公式合併，θ 是幾度？",
+    "answer": 70,
+    "hint": "sin(A + B) 的兩項之間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 15° cos 5° + sin 15° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 10,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 25° cos 5° + sin 25° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 20,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 35° cos 5° + sin 35° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 30,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 45° cos 5° + sin 45° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 40,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 55° cos 5° + sin 55° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 50,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 1,
+    "prompt": "cos 65° cos 5° + sin 65° sin 5° = cos θ。用差角公式合併，θ 是幾度？",
+    "answer": 60,
+    "hint": "cos(A − B) 的展開式中間是加號。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。1(sin A cos B + cos A sin B) 是多少？",
+    "answer": 1,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。2(sin A cos B + cos A sin B) 是多少？",
+    "answer": 2,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。3(sin A cos B + cos A sin B) 是多少？",
+    "answer": 3,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。4(sin A cos B + cos A sin B) 是多少？",
+    "answer": 4,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。5(sin A cos B + cos A sin B) 是多少？",
+    "answer": 5,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A + B = 90°。6(sin A cos B + cos A sin B) 是多少？",
+    "answer": 6,
+    "hint": "先合併成 sin(A + B)。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。2(cos A cos B + sin A sin B) 是多少？",
+    "answer": 1,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。4(cos A cos B + sin A sin B) 是多少？",
+    "answer": 2,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。6(cos A cos B + sin A sin B) 是多少？",
+    "answer": 3,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。8(cos A cos B + sin A sin B) 是多少？",
+    "answer": 4,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。10(cos A cos B + sin A sin B) 是多少？",
+    "answer": 5,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 2,
+    "prompt": "A − B = 60°。12(cos A cos B + sin A sin B) 是多少？",
+    "answer": 6,
+    "hint": "先合併成 cos(A − B)，再用特殊角。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。2(cos A cos B − sin A sin B) 是多少？",
+    "answer": -1,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。4(cos A cos B − sin A sin B) 是多少？",
+    "answer": -2,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。6(cos A cos B − sin A sin B) 是多少？",
+    "answer": -3,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。8(cos A cos B − sin A sin B) 是多少？",
+    "answer": -4,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。10(cos A cos B − sin A sin B) 是多少？",
+    "answer": -5,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 120°。12(cos A cos B − sin A sin B) 是多少？",
+    "answer": -6,
+    "hint": "cos 120° = −1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。2(sin A cos B − cos A sin B) 是多少？",
+    "answer": -1,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。4(sin A cos B − cos A sin B) 是多少？",
+    "answer": -2,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。6(sin A cos B − cos A sin B) 是多少？",
+    "answer": -3,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。8(sin A cos B − cos A sin B) 是多少？",
+    "answer": -4,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。10(sin A cos B − cos A sin B) 是多少？",
+    "answer": -5,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 3,
+    "prompt": "A − B = −30°。12(sin A cos B − cos A sin B) 是多少？",
+    "answer": -6,
+    "hint": "先合併成 sin(A − B)，留意負角的符號。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 5° cos 12° + cos 5° sin 12°，得到 sin 幾度？",
+    "answer": 17,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 5° cos 3° + cos 5° sin 3°，得到 sin 幾度？",
+    "answer": 8,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 15° cos 6° + cos 15° sin 6°，得到 sin 幾度？",
+    "answer": 21,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 20° cos 3° + cos 20° sin 3°，得到 sin 幾度？",
+    "answer": 23,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 40° cos 3° + cos 40° sin 3°，得到 sin 幾度？",
+    "answer": 43,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 15° cos 3° + cos 15° sin 3°，得到 sin 幾度？",
+    "answer": 18,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 10° cos 6° + cos 10° sin 6°，得到 sin 幾度？",
+    "answer": 16,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 5° cos 9° + cos 5° sin 9°，得到 sin 幾度？",
+    "answer": 14,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 15° cos 12° + cos 15° sin 12°，得到 sin 幾度？",
+    "answer": 27,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 15° cos 9° + cos 15° sin 9°，得到 sin 幾度？",
+    "answer": 24,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 5° cos 6° + cos 5° sin 6°，得到 sin 幾度？",
+    "answer": 11,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 30° cos 9° + cos 30° sin 9°，得到 sin 幾度？",
+    "answer": 39,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 20° cos 6° + cos 20° sin 6°，得到 sin 幾度？",
+    "answer": 26,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 40° cos 6° + cos 40° sin 6°，得到 sin 幾度？",
+    "answer": 46,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 25° cos 12° + cos 25° sin 12°，得到 sin 幾度？",
+    "answer": 37,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 25° cos 3° + cos 25° sin 3°，得到 sin 幾度？",
+    "answer": 28,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 10° cos 3° + cos 10° sin 3°，得到 sin 幾度？",
+    "answer": 13,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 20° cos 9° + cos 20° sin 9°，得到 sin 幾度？",
+    "answer": 29,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 10° cos 12° + cos 10° sin 12°，得到 sin 幾度？",
+    "answer": 22,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 30° cos 12° + cos 30° sin 12°，得到 sin 幾度？",
+    "answer": 42,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 40° cos 9° + cos 40° sin 9°，得到 sin 幾度？",
+    "answer": 49,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 10° cos 9° + cos 10° sin 9°，得到 sin 幾度？",
+    "answer": 19,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 35° cos 9° + cos 35° sin 9°，得到 sin 幾度？",
+    "answer": 44,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 1,
+    "prompt": "用和角公式合併 sin 30° cos 6° + cos 30° sin 6°，得到 sin 幾度？",
+    "answer": 36,
+    "hint": "和角公式把兩個角相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 59°、B = 14°。14 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 69°、B = 24°。16 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 77°、B = 32°。16 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 57°、B = 12°。8 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 4,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 60°、B = 15°。10 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 57°、B = 12°。12 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 6,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 65°、B = 20°。10 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 48°、B = 3°。2 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 1,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 61°、B = 16°。8 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 4,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 73°、B = 28°。14 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 53°、B = 8°。4 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 2,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 55°、B = 10°。10 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 61°、B = 16°。16 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 54°、B = 9°。6 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 3,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 66°、B = 21°。14 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 48°、B = 3°。6 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 3,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 49°、B = 4°。8 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 4,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 51°、B = 6°。6 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 3,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 47°、B = 2°。2 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 1,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 51°、B = 6°。12 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 6,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 57°、B = 12°。6 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 3,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 69°、B = 24°。12 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 6,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 47°、B = 2°。4 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 2,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 2,
+    "prompt": "A = 52°、B = 7°。14 × (cos A cos B + sin A sin B)² 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos(A − B)，cos²45° 等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。4(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。10(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。14(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 11,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。10(cos A cos B − sin A sin B) + 2 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。10(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 6,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。6(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。12(cos A cos B − sin A sin B) + 2 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。2(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。14(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 8,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。16(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 11,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。10(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 9,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。2(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 2,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。4(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 3,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。6(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 6,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。8(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 7,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。14(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 10,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。8(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。6(cos A cos B − sin A sin B) + 2 是多少？",
+    "answer": 5,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。2(cos A cos B − sin A sin B) + 3 是多少？",
+    "answer": 4,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。16(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 12,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。6(cos A cos B − sin A sin B) + 1 是多少？",
+    "answer": 4,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。12(cos A cos B − sin A sin B) + 4 是多少？",
+    "answer": 10,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。14(cos A cos B − sin A sin B) + 2 是多少？",
+    "answer": 9,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 3,
+    "prompt": "A + B = 60°。16(cos A cos B − sin A sin B) + 2 是多少？",
+    "answer": 10,
+    "hint": "括號是 cos 60°，等於 1/2。"
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 15° cos 15° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      15,
+      75,
+      60
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 30° cos 30° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      30,
+      120
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 8° cos 8° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 16,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      8,
+      64,
+      74,
+      32
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 35° cos 35° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 70,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      35,
+      55,
+      20,
+      140
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 20° cos 20° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 40,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      20,
+      70,
+      50,
+      80
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 7° cos 7° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 14,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      7,
+      49,
+      76,
+      28
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 40° cos 40° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 80,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      40,
+      50,
+      10,
+      160
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 12° cos 12° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 24,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      12,
+      144,
+      66,
+      48
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 18° cos 18° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 36,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      18,
+      72,
+      54
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 6° cos 6° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 12,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      6,
+      36,
+      78,
+      24
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 24° cos 24° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 48,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      24,
+      66,
+      42,
+      96
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 sin 43° cos 43° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 86,
+    "hint": "二倍角公式：sin 2A = 2 sin A cos A。",
+    "w": [
+      43,
+      47,
+      4,
+      172
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²36° − sin²36° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 72,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      36,
+      18,
+      0,
+      54
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²12° − sin²12° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 24,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      12,
+      66,
+      0,
+      78
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²24° − sin²24° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 48,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      24,
+      42,
+      0,
+      66
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²44° − sin²44° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 88,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      44,
+      2,
+      0,
+      46
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²8° − sin²8° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 16,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      8,
+      74,
+      0,
+      82
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²37° − sin²37° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 74,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      37,
+      16,
+      0,
+      53
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²30° − sin²30° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      30,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²15° − sin²15° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      15,
+      60,
+      0,
+      75
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²6° − sin²6° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 12,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      6,
+      78,
+      0,
+      84
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²14° − sin²14° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 28,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      14,
+      62,
+      0,
+      76
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²28° − sin²28° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 56,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      28,
+      34,
+      0,
+      62
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos²17° − sin²17° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 34,
+    "hint": "二倍角公式：cos 2A = cos²A − sin²A。",
+    "w": [
+      17,
+      56,
+      0,
+      73
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 83° cos 43° − cos 83° sin 43° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 40,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      126,
+      50,
+      43,
+      83
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 88° cos 19° − cos 88° sin 19° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 69,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      107,
+      21,
+      19,
+      88
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 54° cos 28° − cos 54° sin 28° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 26,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      82,
+      64,
+      28,
+      54
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 80° cos 29° − cos 80° sin 29° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 51,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      109,
+      39,
+      29,
+      80
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 117° cos 50° − cos 117° sin 50° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 67,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      167,
+      23,
+      50,
+      117
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 70° cos 18° − cos 70° sin 18° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 52,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      88,
+      38,
+      18,
+      70
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 93° cos 48° − cos 93° sin 48° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 45,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      141,
+      48,
+      93
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 84° cos 23° − cos 84° sin 23° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 61,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      107,
+      29,
+      23,
+      84
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 114° cos 47° − cos 114° sin 47° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 67,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      161,
+      23,
+      47,
+      114
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 91° cos 31° − cos 91° sin 31° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      122,
+      30,
+      31,
+      91
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 34° cos 14° − cos 34° sin 14° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 20,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      48,
+      70,
+      14,
+      34
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "sin 58° cos 12° − cos 58° sin 12° = sin θ，θ 是銳角。θ 是幾度？",
+    "answer": 46,
+    "hint": "差角公式：sin(A − B)。",
+    "w": [
+      70,
+      44,
+      12,
+      58
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 45° cos 9° − sin 45° sin 9° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 54,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      36,
+      45,
+      64
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 52° cos 22° − sin 52° sin 22° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 74,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      30,
+      16,
+      52,
+      84
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 56° cos 21° − sin 56° sin 21° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 77,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      35,
+      13,
+      56,
+      87
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 17° cos 33° − sin 17° sin 33° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 50,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      16,
+      40,
+      17,
+      60
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 27° cos 34° − sin 27° sin 34° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 61,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      7,
+      29,
+      27,
+      71
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 28° cos 24° − sin 28° sin 24° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 52,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      4,
+      38,
+      28,
+      62
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 43° cos 36° − sin 43° sin 36° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 79,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      7,
+      11,
+      43,
+      89
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 7° cos 31° − sin 7° sin 31° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 38,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      24,
+      52,
+      7,
+      48
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 54° cos 25° − sin 54° sin 25° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 79,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      29,
+      11,
+      54,
+      89
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 37° cos 22° − sin 37° sin 22° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 59,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      15,
+      31,
+      37,
+      69
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 19° cos 47° − sin 19° sin 47° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 66,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      28,
+      24,
+      19,
+      76
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "cos 20° cos 35° − sin 20° sin 35° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 55,
+    "hint": "和角公式：cos(A + B) 中間是減號。",
+    "w": [
+      15,
+      35,
+      20,
+      65
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²8° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 16,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      8,
+      74,
+      82,
+      32
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²37° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 74,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      37,
+      16,
+      53,
+      148
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²38° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 76,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      38,
+      14,
+      52,
+      152
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²13° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 26,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      13,
+      64,
+      77,
+      52
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²39° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 78,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      39,
+      12,
+      51,
+      156
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²19° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 38,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      19,
+      52,
+      71,
+      76
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²23° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 46,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      23,
+      44,
+      67,
+      92
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²10° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 20,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      10,
+      70,
+      80,
+      40
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²21° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 42,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      21,
+      48,
+      69,
+      84
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²33° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 66,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      33,
+      24,
+      57,
+      132
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²34° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 68,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      34,
+      22,
+      56,
+      136
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "1 − 2 sin²9° = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 18,
+    "hint": "二倍角公式：cos 2A = 1 − 2 sin²A。",
+    "w": [
+      9,
+      72,
+      81,
+      36
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²41° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 82,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      41,
+      8,
+      49,
+      164
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²8° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 16,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      8,
+      74,
+      82,
+      32
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²42° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 84,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      42,
+      6,
+      48,
+      168
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²40° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 80,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      40,
+      10,
+      50,
+      160
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²37° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 74,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      37,
+      16,
+      53,
+      148
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²14° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 28,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      14,
+      62,
+      76,
+      56
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²23° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 46,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      23,
+      44,
+      67,
+      92
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²44° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 88,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      44,
+      2,
+      46,
+      176
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²16° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 32,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      16,
+      58,
+      74,
+      64
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²29° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 58,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      29,
+      32,
+      61,
+      116
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²10° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 20,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      10,
+      70,
+      80,
+      40
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 cos²33° − 1 = cos θ，θ 是銳角。θ 是幾度？",
+    "answer": 66,
+    "hint": "二倍角公式：cos 2A = 2 cos²A − 1。",
+    "w": [
+      33,
+      24,
+      57,
+      132
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 7/25。625 sin 2θ 是多少？",
+    "answer": 336,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      168,
+      350,
+      527,
+      62
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 15/17。289 sin 2θ 是多少？",
+    "answer": 240,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      120,
+      510,
+      161,
+      46
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 8/17。289 sin 2θ 是多少？",
+    "answer": 240,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      120,
+      272,
+      161,
+      46
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 3/5。25 sin 2θ 是多少？",
+    "answer": 24,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      12,
+      30,
+      7,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 5/13。169 sin 2θ 是多少？",
+    "answer": 120,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      60,
+      130,
+      119,
+      34
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 12/13。169 sin 2θ 是多少？",
+    "answer": 120,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      60,
+      312,
+      119,
+      34
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 24/25。625 sin 2θ 是多少？",
+    "answer": 336,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      168,
+      1200,
+      527,
+      62
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 4/5。25 sin 2θ 是多少？",
+    "answer": 24,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      12,
+      40,
+      7,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 3/5。25 sin 2θ 是多少？",
+    "answer": 24,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      12,
+      30,
+      7,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 7/25。625 sin 2θ 是多少？",
+    "answer": 336,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      168,
+      350,
+      527,
+      62
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，cos θ = 15/17。289 sin 2θ 是多少？",
+    "answer": 240,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      120,
+      510,
+      161,
+      46
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是銳角，sin θ = 5/13。169 sin 2θ 是多少？",
+    "answer": 120,
+    "hint": "sin 2θ = 2 sin θ cos θ。",
+    "w": [
+      60,
+      130,
+      119,
+      34
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 3/5，25 cos 2θ 是多少？",
+    "answer": 7,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      -7,
+      24,
+      30,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 12/13，169 cos 2θ 是多少？",
+    "answer": -119,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      119,
+      120,
+      312,
+      25
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 7/25，625 cos 2θ 是多少？",
+    "answer": 527,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      -527,
+      336,
+      350,
+      576
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 3/5，25 cos 2θ 是多少？",
+    "answer": -7,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      7,
+      24,
+      30,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 4/5，25 cos 2θ 是多少？",
+    "answer": 7,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      -7,
+      24,
+      40,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 7/25，625 cos 2θ 是多少？",
+    "answer": -527,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      527,
+      336,
+      350,
+      576
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 5/13，169 cos 2θ 是多少？",
+    "answer": -119,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      119,
+      120,
+      130,
+      144
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 15/17，289 cos 2θ 是多少？",
+    "answer": 161,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      -161,
+      240,
+      510,
+      64
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "cos θ = 24/25，625 cos 2θ 是多少？",
+    "answer": 527,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      -527,
+      336,
+      1200,
+      49
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 8/17，289 cos 2θ 是多少？",
+    "answer": 161,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      -161,
+      240,
+      272,
+      225
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 24/25，625 cos 2θ 是多少？",
+    "answer": -527,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      527,
+      336,
+      1200,
+      49
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin θ = 15/17，289 cos 2θ 是多少？",
+    "answer": -161,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      161,
+      240,
+      510,
+      64
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 1/7、tan β = 2，tan(α + β) 是多少？",
+    "answer": 3,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      -3,
+      4,
+      2,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = −1/3、tan β = 5，tan(α − β) 是多少？",
+    "answer": 8,
+    "hint": "差角公式：分母是 1 + tan α tan β。",
+    "w": [
+      -8,
+      9,
+      7,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 3、tan β = −2，tan(α − β) 是多少？",
+    "answer": -1,
+    "hint": "差角公式：分母是 1 + tan α tan β。",
+    "w": [
+      1,
+      5,
+      0,
+      -2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 1/2、tan β = 3，tan(α + β) 是多少？",
+    "answer": -7,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      7,
+      -6,
+      -8,
+      -14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 1/2、tan β = 3/4，tan(α + β) 是多少？",
+    "answer": 2,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      -2,
+      3,
+      1,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 5/3、tan β = 4，tan(α + β) 是多少？",
+    "answer": -1,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      1,
+      0,
+      -2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 2、tan β = 1/3，tan(α + β) 是多少？",
+    "answer": 7,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      -7,
+      8,
+      6,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 3、tan β = 1/2，tan(α + β) 是多少？",
+    "answer": -7,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      7,
+      -6,
+      -8,
+      -14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 3/5、tan β = 1，tan(α + β) 是多少？",
+    "answer": 4,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      -4,
+      5,
+      3,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 1/4、tan β = −3，tan(α − β) 是多少？",
+    "answer": 13,
+    "hint": "差角公式：分母是 1 + tan α tan β。",
+    "w": [
+      -13,
+      14,
+      12,
+      26
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = −3、tan β = 1/7，tan(α + β) 是多少？",
+    "answer": -2,
+    "hint": "和角公式：分母是 1 − tan α tan β。",
+    "w": [
+      2,
+      -1,
+      -3,
+      -4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "tan α = 2、tan β = −1/3，tan(α − β) 是多少？",
+    "answer": 7,
+    "hint": "差角公式：分母是 1 + tan α tan β。",
+    "w": [
+      -7,
+      8,
+      6,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "36 sin 75° cos 75° 的值是多少？",
+    "answer": 9,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      18,
+      -9,
+      36
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin 15° cos 15° 的值是多少？",
+    "answer": 2,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      4,
+      -2,
+      8,
+      1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "40 sin 75° cos 75° 的值是多少？",
+    "answer": 10,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      20,
+      -10,
+      40,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "44 sin 105° cos 105° 的值是多少？",
+    "answer": -11,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      -22,
+      11,
+      44,
+      22
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "16 sin 15° cos 15° 的值是多少？",
+    "answer": 4,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      8,
+      -4,
+      16,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "20 sin 105° cos 105° 的值是多少？",
+    "answer": -5,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      -10,
+      5,
+      20,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "44 sin 75° cos 75° 的值是多少？",
+    "answer": 11,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      22,
+      -11,
+      44
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "28 sin 15° cos 15° 的值是多少？",
+    "answer": 7,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      14,
+      -7,
+      28
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "36 sin 105° cos 105° 的值是多少？",
+    "answer": -9,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      -18,
+      9,
+      36,
+      18
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin 75° cos 75° 的值是多少？",
+    "answer": 2,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      4,
+      -2,
+      8,
+      1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "20 sin 45° cos 45° 的值是多少？",
+    "answer": 10,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      20,
+      -10,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "32 sin 75° cos 75° 的值是多少？",
+    "answer": 8,
+    "hint": "sin A cos A 是 sin 2A 的一半。",
+    "w": [
+      16,
+      -8,
+      32,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "18(1 − 2 sin²90°) 的值是多少？",
+    "answer": -18,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      18,
+      -36,
+      -9,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "14(1 − 2 sin²60°) 的值是多少？",
+    "answer": -7,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      7,
+      -14,
+      14,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "24(1 − 2 sin²150°) 的值是多少？",
+    "answer": 12,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      -12,
+      24,
+      6,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6(1 − 2 sin²150°) 的值是多少？",
+    "answer": 3,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      -3,
+      6,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "18(1 − 2 sin²60°) 的值是多少？",
+    "answer": -9,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      9,
+      -18,
+      18,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "24(1 − 2 sin²90°) 的值是多少？",
+    "answer": -24,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      24,
+      -48,
+      -12,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "16(1 − 2 sin²30°) 的值是多少？",
+    "answer": 8,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      -8,
+      16,
+      4,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8(1 − 2 sin²30°) 的值是多少？",
+    "answer": 4,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      -4,
+      8,
+      2,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "12(2 cos²120° − 1) 的值是多少？",
+    "answer": -6,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      6,
+      -12,
+      12,
+      -3,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "18(2 cos²120° − 1) 的值是多少？",
+    "answer": -9,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      9,
+      -18,
+      18,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "16(2 cos²120° − 1) 的值是多少？",
+    "answer": -8,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      8,
+      -16,
+      16,
+      -4,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4(1 − 2 sin²90°) 的值是多少？",
+    "answer": -4,
+    "hint": "括號裡就是 cos 2A。",
+    "w": [
+      4,
+      -8,
+      -2,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 12/13。169 sin 2θ 是多少？",
+    "answer": -120,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      120,
+      -60,
+      119,
+      -312
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 3/5。25 sin 2θ 是多少？",
+    "answer": -24,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      24,
+      -12,
+      -7,
+      -30
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 8/17。289 sin 2θ 是多少？",
+    "answer": -240,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      240,
+      -120,
+      -161,
+      -272
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，cos θ = −8/17。289 sin 2θ 是多少？",
+    "answer": -240,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      240,
+      -120,
+      -161,
+      -272
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，cos θ = −5/13。169 sin 2θ 是多少？",
+    "answer": -120,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      120,
+      -60,
+      -119,
+      -130
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 7/25。625 sin 2θ 是多少？",
+    "answer": -336,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      336,
+      -168,
+      -527,
+      -350
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 4/5。25 sin 2θ 是多少？",
+    "answer": -24,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      24,
+      -12,
+      7,
+      -40
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，cos θ = −7/25。625 sin 2θ 是多少？",
+    "answer": -336,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      336,
+      -168,
+      -527,
+      -350
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 5/13。169 sin 2θ 是多少？",
+    "answer": -120,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      120,
+      -60,
+      -119,
+      -130
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，cos θ = −24/25。625 sin 2θ 是多少？",
+    "answer": -336,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      336,
+      -168,
+      527,
+      -1200
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，sin θ = 15/17。289 sin 2θ 是多少？",
+    "answer": -240,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      240,
+      -120,
+      161,
+      -510
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "θ 是鈍角，cos θ = −3/5。25 sin 2θ 是多少？",
+    "answer": -24,
+    "hint": "鈍角的 sin 是正的、cos 是負的。",
+    "w": [
+      24,
+      -12,
+      -7,
+      -30
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 4/5、cos β = 8/17。85 cos(α − β) 是多少？",
+    "answer": 84,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      -36,
+      77,
+      32,
+      -84
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 3/5、cos β = 8/17。85 sin(α − β) 是多少？",
+    "answer": -36,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      84,
+      13,
+      24,
+      36
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 12/13、cos β = 15/17。221 cos(α − β) 是多少？",
+    "answer": 171,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      -21,
+      220,
+      180,
+      -171
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 5/13、cos β = 8/17。221 cos(α + β) 是多少？",
+    "answer": 21,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      171,
+      -140,
+      40,
+      -21
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 4/5、cos β = 8/17。85 cos(α + β) 是多少？",
+    "answer": -36,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      84,
+      -13,
+      32,
+      36
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 3/5、cos β = 5/13。65 sin(α + β) 是多少？",
+    "answer": 63,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      -33,
+      56,
+      15,
+      -63
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 12/13、cos β = 8/17。221 cos(α − β) 是多少？",
+    "answer": 220,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      -140,
+      171,
+      96,
+      -220
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 5/13、cos β = 15/17。221 sin(α − β) 是多少？",
+    "answer": -21,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      171,
+      -140,
+      75,
+      21
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 3/5、cos β = 8/17。85 cos(α − β) 是多少？",
+    "answer": 77,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      -13,
+      84,
+      24,
+      -77
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 4/5、cos β = 12/13。65 cos(α − β) 是多少？",
+    "answer": 56,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      16,
+      63,
+      48,
+      -56
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 3/5、cos β = 15/17。85 sin(α − β) 是多少？",
+    "answer": 13,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      77,
+      -36,
+      45,
+      -13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "α、β 是銳角，sin α = 12/13、cos β = 15/17。221 cos(α + β) 是多少？",
+    "answer": -21,
+    "hint": "先求 cos α 和 sin β，再代公式。",
+    "w": [
+      171,
+      140,
+      180,
+      21
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 1/2，4 sin 2θ 是多少？",
+    "answer": -3,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      3,
+      1,
+      5,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 4/5，25 sin 2θ 是多少？",
+    "answer": -9,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      9,
+      16,
+      41,
+      40
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 5/4，16 sin 2θ 是多少？",
+    "answer": 9,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      -9,
+      25,
+      41,
+      40
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ − cos θ = 1/4，16 sin 2θ 是多少？",
+    "answer": 15,
+    "hint": "兩邊平方，左邊會出現 1 − sin 2θ。",
+    "w": [
+      -15,
+      1,
+      17,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 2/5，25 sin 2θ 是多少？",
+    "answer": -21,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      21,
+      4,
+      29,
+      20
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 8/7，49 sin 2θ 是多少？",
+    "answer": 15,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      -15,
+      64,
+      113,
+      112
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 1/6，36 sin 2θ 是多少？",
+    "answer": -35,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      35,
+      1,
+      37,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ − cos θ = 1/5，25 sin 2θ 是多少？",
+    "answer": 24,
+    "hint": "兩邊平方，左邊會出現 1 − sin 2θ。",
+    "w": [
+      -24,
+      1,
+      26,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ − cos θ = 5/4，16 sin 2θ 是多少？",
+    "answer": -9,
+    "hint": "兩邊平方，左邊會出現 1 − sin 2θ。",
+    "w": [
+      9,
+      25,
+      41,
+      40
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 7/5，25 sin 2θ 是多少？",
+    "answer": 24,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      -24,
+      49,
+      74,
+      70
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 1/7，49 sin 2θ 是多少？",
+    "answer": -48,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      48,
+      1,
+      50,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "sin θ + cos θ = 6/7，49 sin 2θ 是多少？",
+    "answer": -13,
+    "hint": "兩邊平方，左邊會出現 1 + sin 2θ。",
+    "w": [
+      13,
+      36,
+      85,
+      84
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 2/3，6 sin²θ 是多少？",
+    "answer": 1,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −5/6，12 cos²θ 是多少？",
+    "answer": 1,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      11,
+      17,
+      -5,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −1/6，12 cos²θ 是多少？",
+    "answer": 5,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      7,
+      13,
+      -1,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −7/13，26 cos²θ 是多少？",
+    "answer": 6,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      20,
+      33,
+      -7,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −1/5，10 cos²θ 是多少？",
+    "answer": 4,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      6,
+      11,
+      -1,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 7/9，18 cos²θ 是多少？",
+    "answer": 16,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      2,
+      11,
+      7,
+      32
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 5/11，22 sin²θ 是多少？",
+    "answer": 6,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      16,
+      17,
+      5,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 9/13，26 cos²θ 是多少？",
+    "answer": 22,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      4,
+      17,
+      9,
+      44
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 2/9，18 sin²θ 是多少？",
+    "answer": 7,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      11,
+      16,
+      2,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = 1/8，16 cos²θ 是多少？",
+    "answer": 9,
+    "hint": "cos 2θ = 2 cos²θ − 1。",
+    "w": [
+      7,
+      15,
+      1,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −9/11，22 sin²θ 是多少？",
+    "answer": 20,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      2,
+      31,
+      -9,
+      40
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "cos 2θ = −1/13，26 sin²θ 是多少？",
+    "answer": 14,
+    "hint": "cos 2θ = 1 − 2 sin²θ。",
+    "w": [
+      12,
+      27,
+      -1,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1、tan(α + β) = 1/2，tan β 是多少？",
+    "answer": 3,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -3,
+      4,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1/2、tan(α + β) = 1，tan β 是多少？",
+    "answer": 3,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -3,
+      4,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = 3、tan(α + β) = −1，tan β 是多少？",
+    "answer": 2,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -2,
+      -4,
+      3,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −2、tan(α + β) = 1，tan β 是多少？",
+    "answer": -3,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      3,
+      -2,
+      -4,
+      -1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = 1/3、tan(α + β) = 2，tan β 是多少？",
+    "answer": 1,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -1,
+      2,
+      0
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1/3、tan(α + β) = 5，tan β 是多少？",
+    "answer": -8,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      8,
+      -7,
+      -9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −3、tan(α + β) = 1，tan β 是多少？",
+    "answer": -2,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      2,
+      4,
+      -1,
+      -3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = 1/3、tan(α + β) = −1，tan β 是多少？",
+    "answer": -2,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      2,
+      -1,
+      -3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1/3、tan(α + β) = 4，tan β 是多少？",
+    "answer": -13,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      13,
+      -12,
+      -14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1/2、tan(α + β) = 3，tan β 是多少？",
+    "answer": -7,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      7,
+      -6,
+      -8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = 4、tan(α + β) = −1/3，tan β 是多少？",
+    "answer": 13,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -13,
+      14,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan α = −1/3、tan(α + β) = 1/2，tan β 是多少？",
+    "answer": 1,
+    "hint": "β = (α + β) − α，用差角公式。",
+    "w": [
+      -1,
+      2,
+      0
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 1/2，3 tan 2θ 是多少？",
+    "answer": 4,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -4,
+      2,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 3，8 tan 2θ 是多少？",
+    "answer": -6,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      6,
+      -3,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 2/3，5 tan 2θ 是多少？",
+    "answer": 12,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -12,
+      6,
+      13,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 6，35 tan 2θ 是多少？",
+    "answer": -12,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      12,
+      -6,
+      37
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 1/6，35 tan 2θ 是多少？",
+    "answer": 12,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -12,
+      6,
+      37,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 5/2，21 tan 2θ 是多少？",
+    "answer": -20,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      20,
+      -10,
+      29,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 2/5，21 tan 2θ 是多少？",
+    "answer": 20,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -20,
+      10,
+      29,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 1/5，24 tan 2θ 是多少？",
+    "answer": 10,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -10,
+      5,
+      26,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 1/3，8 tan 2θ 是多少？",
+    "answer": 6,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -6,
+      3,
+      10,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 3/5，16 tan 2θ 是多少？",
+    "answer": 30,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -30,
+      15,
+      34,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 4/5，9 tan 2θ 是多少？",
+    "answer": 40,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      -40,
+      20,
+      41,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "tan θ = 4/3，7 tan 2θ 是多少？",
+    "answer": -24,
+    "hint": "tan 2θ = 2 tan θ / (1 − tan²θ)。",
+    "w": [
+      24,
+      -12,
+      25,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 119/169。13 sin(θ/2) 是多少？",
+    "answer": 5,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      12,
+      25,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 527/625。25 sin(θ/2) 是多少？",
+    "answer": 7,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      24,
+      49,
+      14,
+      17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 41/841。29 cos(θ/2) 是多少？",
+    "answer": 21,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      20,
+      441,
+      40,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 7/25。5 sin(θ/2) 是多少？",
+    "answer": 3,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      4,
+      9,
+      6,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 7/25。5 cos(θ/2) 是多少？",
+    "answer": 4,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      3,
+      16,
+      6,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 1081/1369。37 sin(θ/2) 是多少？",
+    "answer": 12,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      35,
+      144,
+      24,
+      23
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 1519/1681。41 cos(θ/2) 是多少？",
+    "answer": 40,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      9,
+      1600,
+      18,
+      31
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 1081/1369。37 cos(θ/2) 是多少？",
+    "answer": 35,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      12,
+      1225,
+      24,
+      23
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 41/841。29 sin(θ/2) 是多少？",
+    "answer": 20,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      21,
+      400,
+      40,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 119/169。13 cos(θ/2) 是多少？",
+    "answer": 12,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      5,
+      144,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 1519/1681。41 sin(θ/2) 是多少？",
+    "answer": 9,
+    "hint": "2 sin²(θ/2) = 1 − cos θ。",
+    "w": [
+      40,
+      81,
+      18,
+      31
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "θ 是銳角，cos θ = 161/289。17 cos(θ/2) 是多少？",
+    "answer": 15,
+    "hint": "2 cos²(θ/2) = 1 + cos θ。",
+    "w": [
+      8,
+      225,
+      16,
+      7
+    ]
+  }
+]

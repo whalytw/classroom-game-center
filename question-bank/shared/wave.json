@@ -1,0 +1,3255 @@
+[
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 2 cos x，x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin 0 = 0、cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 1,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 2,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 3,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 4,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 5,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + cos x，x = π/2 時，y 是多少？",
+    "answer": 6,
+    "hint": "代 sin(π/2) = 1、cos(π/2) = 0。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 1 的最大值是多少？",
+    "answer": 6,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 2 的最大值是多少？",
+    "answer": 7,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 3 的最大值是多少？",
+    "answer": 8,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 4 的最大值是多少？",
+    "answer": 9,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 5 的最大值是多少？",
+    "answer": 10,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + 6 的最大值是多少？",
+    "answer": 11,
+    "hint": "先用 √(3²+4²) 求振幅。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x + 1 cos x 的振幅是幾個 √2？",
+    "answer": 1,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 2 cos x 的振幅是幾個 √2？",
+    "answer": 2,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 3 cos x 的振幅是幾個 √2？",
+    "answer": 3,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + 4 cos x 的振幅是幾個 √2？",
+    "answer": 4,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + 5 cos x 的振幅是幾個 √2？",
+    "answer": 5,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 6 cos x 的振幅是幾個 √2？",
+    "answer": 6,
+    "hint": "兩個係數平方相加後開根號。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x − 4 cos x 的最大值是多少？",
+    "answer": 5,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x − 8 cos x 的最大值是多少？",
+    "answer": 10,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x − 12 cos x 的最大值是多少？",
+    "answer": 15,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x − 16 cos x 的最大值是多少？",
+    "answer": 20,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 15 sin x − 20 cos x 的最大值是多少？",
+    "answer": 25,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 18 sin x − 24 cos x 的最大值是多少？",
+    "answer": 30,
+    "hint": "提出公因數，再利用 3、4、5 直角三角形。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 1 的最大值與最小值之和是多少？",
+    "answer": 2,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 2 的最大值與最小值之和是多少？",
+    "answer": 4,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 3 的最大值與最小值之和是多少？",
+    "answer": 6,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 4 的最大值與最小值之和是多少？",
+    "answer": 8,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 5 的最大值與最小值之和是多少？",
+    "answer": 10,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x − 3 cos x + 6 的最大值與最小值之和是多少？",
+    "answer": 12,
+    "hint": "兩個極值關於中線對稱。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 5,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 4,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 3,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 1 cos x，x = 90° 時 y 是多少？",
+    "answer": 2,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x − 4 cos x，x = 90° 時 y 是多少？",
+    "answer": 6,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 4 cos x，x = 90° 時 y 是多少？",
+    "answer": 2,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 1,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 1,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 1 cos x，x = 90° 時 y 是多少？",
+    "answer": 5,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 7,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 2,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 4 cos x，x = 90° 時 y 是多少？",
+    "answer": 5,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 7,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x − 1 cos x，x = 90° 時 y 是多少？",
+    "answer": 8,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 8,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 1 cos x，x = 90° 時 y 是多少？",
+    "answer": 3,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 2,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x − 4 cos x，x = 90° 時 y 是多少？",
+    "answer": 1,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 6,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x − 1 cos x，x = 90° 時 y 是多少？",
+    "answer": 4,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 4,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 2 cos x，x = 90° 時 y 是多少？",
+    "answer": 3,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x − 4 cos x，x = 90° 時 y 是多少？",
+    "answer": 8,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x − 3 cos x，x = 90° 時 y 是多少？",
+    "answer": 6,
+    "hint": "代入 sin 90° = 1、cos 90° = 0。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 sin x，最大值是多少？",
+    "answer": 7,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 2 sin x，最大值是多少？",
+    "answer": 4,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x + 2 sin x，最大值是多少？",
+    "answer": 3,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + 2 sin x，最大值是多少？",
+    "answer": 7,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + 1 sin x，最大值是多少？",
+    "answer": 9,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 4 sin x，最大值是多少？",
+    "answer": 10,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + 3 sin x，最大值是多少？",
+    "answer": 8,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + 3 sin x，最大值是多少？",
+    "answer": 11,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x + 3 sin x，最大值是多少？",
+    "answer": 4,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 4 sin x，最大值是多少？",
+    "answer": 6,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 3 sin x，最大值是多少？",
+    "answer": 9,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 1 sin x，最大值是多少？",
+    "answer": 3,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 1 sin x，最大值是多少？",
+    "answer": 4,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x + 4 sin x，最大值是多少？",
+    "answer": 11,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + 2 sin x，最大值是多少？",
+    "answer": 10,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + 3 sin x，最大值是多少？",
+    "answer": 7,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + 4 sin x，最大值是多少？",
+    "answer": 8,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x + 1 sin x，最大值是多少？",
+    "answer": 2,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x + 2 sin x，最大值是多少？",
+    "answer": 9,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x + 4 sin x，最大值是多少？",
+    "answer": 5,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x + 3 sin x，最大值是多少？",
+    "answer": 10,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + 1 sin x，最大值是多少？",
+    "answer": 5,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x + 1 sin x，最大值是多少？",
+    "answer": 8,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 1 sin x，最大值是多少？",
+    "answer": 7,
+    "hint": "兩項同為 sin x，先合併係數。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 2 的最小值是多少？",
+    "answer": -7,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x + 8 cos x − 3 的最小值是多少？",
+    "answer": -13,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 1 的最小值是多少？",
+    "answer": -6,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 2 的最小值是多少？",
+    "answer": -22,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 6 的最小值是多少？",
+    "answer": -26,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x + 8 cos x − 2 的最小值是多少？",
+    "answer": -12,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x + 8 cos x − 8 的最小值是多少？",
+    "answer": -18,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 4 的最小值是多少？",
+    "answer": -24,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 3 的最小值是多少？",
+    "answer": -18,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 3 的最小值是多少？",
+    "answer": -23,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 5 的最小值是多少？",
+    "answer": -10,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 4 的最小值是多少？",
+    "answer": -19,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 7 的最小值是多少？",
+    "answer": -22,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 1 的最小值是多少？",
+    "answer": -21,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 8 的最小值是多少？",
+    "answer": -13,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 4 的最小值是多少？",
+    "answer": -9,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 5 的最小值是多少？",
+    "answer": -25,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 2 的最小值是多少？",
+    "answer": -17,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 7 的最小值是多少？",
+    "answer": -27,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 sin x + 4 cos x − 3 的最小值是多少？",
+    "answer": -8,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x + 8 cos x − 6 的最小值是多少？",
+    "answer": -16,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 6 的最小值是多少？",
+    "answer": -21,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x + 16 cos x − 8 的最小值是多少？",
+    "answer": -28,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 sin x + 12 cos x − 1 的最小值是多少？",
+    "answer": -16,
+    "hint": "3、4、5 的倍數可用來找振幅，再往下平移。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 12 cos x 的振幅是多少？",
+    "answer": 13,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      17,
+      7,
+      169,
+      26
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 9 sin x − 12 cos x 的振幅是多少？",
+    "answer": 15,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      21,
+      3,
+      225,
+      30
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x + 6 cos x 的振幅是多少？",
+    "answer": 10,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      14,
+      2,
+      100,
+      20
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 9 sin x + 12 cos x 的振幅是多少？",
+    "answer": 15,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      21,
+      3,
+      225,
+      30
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x − 8 cos x 的振幅是多少？",
+    "answer": 10,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      14,
+      2,
+      100,
+      20
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 4 cos x 的振幅是多少？",
+    "answer": 5,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      7,
+      1,
+      25,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x + 5 cos x 的振幅是多少？",
+    "answer": 13,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      17,
+      7,
+      169,
+      26
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 3 cos x 的振幅是多少？",
+    "answer": 5,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      7,
+      1,
+      25,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x − 15 cos x 的振幅是多少？",
+    "answer": 17,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      23,
+      7,
+      289,
+      34
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 15 sin x − 8 cos x 的振幅是多少？",
+    "answer": 17,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      23,
+      7,
+      289,
+      34
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x + 4 cos x 的振幅是多少？",
+    "answer": 5,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      7,
+      1,
+      25,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x − 6 cos x 的振幅是多少？",
+    "answer": 10,
+    "hint": "兩個係數平方相加，再開根號。",
+    "w": [
+      14,
+      2,
+      100,
+      20
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "6 sin x + 8 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 10,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      14,
+      100,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "4 sin x − 3 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 5,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      7,
+      25,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "6 sin x − 8 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 10,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      14,
+      100,
+      2,
+      -2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "12 sin x + 9 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 15,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      21,
+      225,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "15 sin x − 8 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 17,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      23,
+      289,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "15 sin x + 8 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 17,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      23,
+      289,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "3 sin x − 4 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 5,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      7,
+      25,
+      1,
+      -1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "5 sin x + 12 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 13,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      17,
+      169,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "12 sin x − 9 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 15,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      21,
+      225,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "12 sin x + 5 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 13,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      17,
+      169,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "5 sin x − 12 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 13,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      17,
+      169,
+      7,
+      -7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "4 sin x + 3 cos x = r sin(x + θ)，r 是正數。r 是多少？",
+    "answer": 5,
+    "hint": "r = √(a² + b²)。",
+    "w": [
+      7,
+      25,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −4 sin x + 3 cos x 的最小值是多少？",
+    "answer": -5,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      5,
+      -7,
+      -4,
+      -3,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 8 cos x 的最小值是多少？",
+    "answer": -10,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      10,
+      -14,
+      -6,
+      -8,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −3 sin x + 4 cos x 的最小值是多少？",
+    "answer": -5,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      5,
+      -7,
+      -3,
+      -4,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x + 9 cos x 的最小值是多少？",
+    "answer": -15,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      15,
+      -21,
+      -12,
+      -9,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −12 sin x + 5 cos x 的最小值是多少？",
+    "answer": -13,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      13,
+      -17,
+      -12,
+      -5,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −5 sin x + 12 cos x 的最小值是多少？",
+    "answer": -13,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      13,
+      -17,
+      -5,
+      -12,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −12 sin x + 9 cos x 的最小值是多少？",
+    "answer": -15,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      15,
+      -21,
+      -12,
+      -9,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −8 sin x + 15 cos x 的最小值是多少？",
+    "answer": -17,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      17,
+      -23,
+      -8,
+      -15,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −15 sin x + 8 cos x 的最小值是多少？",
+    "answer": -17,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      17,
+      -23,
+      -15,
+      -8,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −6 sin x + 8 cos x 的最小值是多少？",
+    "answer": -10,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      10,
+      -14,
+      -6,
+      -8,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x + 12 cos x 的最小值是多少？",
+    "answer": -13,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      13,
+      -17,
+      -5,
+      -12,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 15 sin x + 8 cos x 的最小值是多少？",
+    "answer": -17,
+    "hint": "最小值是振幅的相反數。",
+    "w": [
+      17,
+      -23,
+      -15,
+      -8,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −6 sin x − 6 cos x，x = 2π 時 y 是多少？",
+    "answer": -6,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      6,
+      -12,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −7 sin x − 4 cos x，x = π 時 y 是多少？",
+    "answer": 4,
+    "hint": "先找出 sin(π) 與 cos(π) 的值。",
+    "w": [
+      -4,
+      -11,
+      -7,
+      -3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −4 sin x − 3 cos x，x = 2π 時 y 是多少？",
+    "answer": -3,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      3,
+      -7,
+      -4,
+      -1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 8 cos x，x = 2π 時 y 是多少？",
+    "answer": -8,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      8,
+      -6,
+      2,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −8 sin x + 8 cos x，x = 2π 時 y 是多少？",
+    "answer": 8,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      -8,
+      0,
+      -16
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −5 sin x + 3 cos x，x = π 時 y 是多少？",
+    "answer": -3,
+    "hint": "先找出 sin(π) 與 cos(π) 的值。",
+    "w": [
+      3,
+      -2,
+      -5,
+      -8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −8 sin x + 9 cos x，x = 2π 時 y 是多少？",
+    "answer": 9,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      -9,
+      1,
+      -8,
+      -17
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −7 sin x − 2 cos x，x = π 時 y 是多少？",
+    "answer": 2,
+    "hint": "先找出 sin(π) 與 cos(π) 的值。",
+    "w": [
+      -2,
+      -9,
+      -7,
+      -5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −6 sin x + 8 cos x，x = π 時 y 是多少？",
+    "answer": -8,
+    "hint": "先找出 sin(π) 與 cos(π) 的值。",
+    "w": [
+      8,
+      2,
+      -6,
+      -14
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x + 7 cos x，x = 3π/2 時 y 是多少？",
+    "answer": -7,
+    "hint": "先找出 sin(3π/2) 與 cos(3π/2) 的值。",
+    "w": [
+      7,
+      14,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = −8 sin x − 5 cos x，x = 3π/2 時 y 是多少？",
+    "answer": 8,
+    "hint": "先找出 sin(3π/2) 與 cos(3π/2) 的值。",
+    "w": [
+      -8,
+      -13,
+      -5,
+      -3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 3 cos x，x = 2π 時 y 是多少？",
+    "answer": 3,
+    "hint": "先找出 sin(2π) 與 cos(2π) 的值。",
+    "w": [
+      -3,
+      7,
+      4,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −9) 與 (π/2, 9)，a + b 是多少？",
+    "answer": 0,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      18,
+      -18,
+      -81,
+      -9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −3) 與 (π/2, −6)，a + b 是多少？",
+    "answer": -9,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -3,
+      3,
+      18
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −1) 與 (π/2, −3)，a + b 是多少？",
+    "answer": -4,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -2,
+      2,
+      3,
+      -1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 8) 與 (π/2, 2)，a + b 是多少？",
+    "answer": 10,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -6,
+      6,
+      16,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 3) 與 (π/2, 2)，a + b 是多少？",
+    "answer": 5,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -1,
+      1,
+      6,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −2) 與 (π/2, −4)，a + b 是多少？",
+    "answer": -6,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -2,
+      2,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 1) 與 (π/2, 4)，a + b 是多少？",
+    "answer": 5,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      3,
+      -3,
+      4,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 8) 與 (π/2, −9)，a + b 是多少？",
+    "answer": -1,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -17,
+      17,
+      -72,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 4) 與 (π/2, 2)，a + b 是多少？",
+    "answer": 6,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -2,
+      2,
+      8,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, 2) 與 (π/2, −5)，a + b 是多少？",
+    "answer": -3,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      -7,
+      7,
+      -10,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −8) 與 (π/2, 4)，a + b 是多少？",
+    "answer": -4,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      12,
+      -12,
+      -32,
+      -8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = a sin x + b cos x 的圖形通過 (0, −6) 與 (π/2, 3)，a + b 是多少？",
+    "answer": -3,
+    "hint": "x = 0 時只剩 b，x = π/2 時只剩 a。",
+    "w": [
+      9,
+      -9,
+      -18,
+      -6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 3 cos x 的最大值與最小值相差多少？",
+    "answer": 10,
+    "hint": "相差兩個振幅。",
+    "w": [
+      5,
+      14,
+      25,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 15 sin x − 8 cos x 的最大值與最小值相差多少？",
+    "answer": 34,
+    "hint": "相差兩個振幅。",
+    "w": [
+      17,
+      46,
+      289,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x + 5 cos x 的最大值與最小值相差多少？",
+    "answer": 26,
+    "hint": "相差兩個振幅。",
+    "w": [
+      13,
+      34,
+      169,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 9 sin x − 12 cos x 的最大值與最小值相差多少？",
+    "answer": 30,
+    "hint": "相差兩個振幅。",
+    "w": [
+      15,
+      42,
+      225,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x − 5 cos x 的最大值與最小值相差多少？",
+    "answer": 26,
+    "hint": "相差兩個振幅。",
+    "w": [
+      13,
+      34,
+      169,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x − 9 cos x 的最大值與最小值相差多少？",
+    "answer": 30,
+    "hint": "相差兩個振幅。",
+    "w": [
+      15,
+      42,
+      225,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x − 3 cos x 的最大值與最小值相差多少？",
+    "answer": 10,
+    "hint": "相差兩個振幅。",
+    "w": [
+      5,
+      14,
+      25,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 15 sin x + 8 cos x 的最大值與最小值相差多少？",
+    "answer": 34,
+    "hint": "相差兩個振幅。",
+    "w": [
+      17,
+      46,
+      289,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x + 6 cos x 的最大值與最小值相差多少？",
+    "answer": 20,
+    "hint": "相差兩個振幅。",
+    "w": [
+      10,
+      28,
+      100,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x − 8 cos x 的最大值與最小值相差多少？",
+    "answer": 20,
+    "hint": "相差兩個振幅。",
+    "w": [
+      10,
+      28,
+      100,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 8 cos x 的最大值與最小值相差多少？",
+    "answer": 20,
+    "hint": "相差兩個振幅。",
+    "w": [
+      10,
+      28,
+      100,
+      0
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 sin x + 9 cos x 的最大值與最小值相差多少？",
+    "answer": 30,
+    "hint": "相差兩個振幅。",
+    "w": [
+      15,
+      42,
+      225,
+      0
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "2 sin x + 2√3 cos x = 4 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "sin x + √3 cos x = 2 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 sin x + 9 cos x = 9√2 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 45,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      60,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "5√3 sin x + 5 cos x = 10 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      60,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8√3 sin x + 8 cos x = 16 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      60,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6 sin x + 6 cos x = 6√2 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 45,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      60,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6√3 sin x + 6 cos x = 12 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      60,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 sin x + 9√3 cos x = 18 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "5 sin x + 5 cos x = 5√2 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 45,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      60,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin x + 8√3 cos x = 16 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 60,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "3√3 sin x + 3 cos x = 6 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 30,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      60,
+      45,
+      75,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 sin x + 4 cos x = 4√2 sin(x + θ)，θ 是銳角。θ 是幾度？",
+    "answer": 45,
+    "hint": "用和角公式展開右邊，比較 sin x 與 cos x 的係數。",
+    "w": [
+      30,
+      60,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x − 8 cos x + k 的最小值是 −13，k 是多少？",
+    "answer": -3,
+    "hint": "6 sin x − 8 cos x 的最小值是 −10。",
+    "w": [
+      -23,
+      -13,
+      1,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 15 sin x − 8 cos x + k 的最小值是 −19，k 是多少？",
+    "answer": -2,
+    "hint": "15 sin x − 8 cos x 的最小值是 −17。",
+    "w": [
+      -36,
+      -19,
+      4,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + 4 cos x + k 的最小值是 −7，k 是多少？",
+    "answer": -2,
+    "hint": "3 sin x + 4 cos x 的最小值是 −5。",
+    "w": [
+      -12,
+      -7,
+      0,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 12 sin x + 9 cos x + k 的最小值是 −9，k 是多少？",
+    "answer": 6,
+    "hint": "12 sin x + 9 cos x 的最小值是 −15。",
+    "w": [
+      -24,
+      -9,
+      12,
+      -6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 8 cos x + k 的最小值是 −13，k 是多少？",
+    "answer": -3,
+    "hint": "6 sin x + 8 cos x 的最小值是 −10。",
+    "w": [
+      -23,
+      -13,
+      1,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + 8 cos x + k 的最小值是 −16，k 是多少？",
+    "answer": -6,
+    "hint": "6 sin x + 8 cos x 的最小值是 −10。",
+    "w": [
+      -26,
+      -16,
+      -2,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + 3 cos x + k 的最小值是 2，k 是多少？",
+    "answer": 7,
+    "hint": "4 sin x + 3 cos x 的最小值是 −5。",
+    "w": [
+      -3,
+      2,
+      9,
+      -7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 12 sin x − 5 cos x + k 的最小值是 −12，k 是多少？",
+    "answer": 1,
+    "hint": "12 sin x − 5 cos x 的最小值是 −13。",
+    "w": [
+      -25,
+      -12,
+      5,
+      -1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + 12 cos x + k 的最小值是 −6，k 是多少？",
+    "answer": 7,
+    "hint": "5 sin x + 12 cos x 的最小值是 −13。",
+    "w": [
+      -19,
+      -6,
+      11,
+      -7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x − 4 cos x + k 的最小值是 −3，k 是多少？",
+    "answer": 2,
+    "hint": "3 sin x − 4 cos x 的最小值是 −5。",
+    "w": [
+      -8,
+      -3,
+      4,
+      -2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x − 3 cos x + k 的最小值是 −4，k 是多少？",
+    "answer": 1,
+    "hint": "4 sin x − 3 cos x 的最小值是 −5。",
+    "w": [
+      -9,
+      -4,
+      3,
+      -1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x − 6 cos x + k 的最小值是 −5，k 是多少？",
+    "answer": 5,
+    "hint": "8 sin x − 6 cos x 的最小值是 −10。",
+    "w": [
+      -15,
+      -5,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 8 cos x 的最大值是 10，a 是正數。a 是多少？",
+    "answer": 6,
+    "hint": "a² + 8² = 10²。",
+    "w": [
+      2,
+      18,
+      36,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 4 cos x 的最大值是 5，a 是正數。a 是多少？",
+    "answer": 3,
+    "hint": "a² + 4² = 5²。",
+    "w": [
+      1,
+      9,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 3 cos x 的最大值是 5，a 是正數。a 是多少？",
+    "answer": 4,
+    "hint": "a² + 3² = 5²。",
+    "w": [
+      2,
+      8,
+      16,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 9 sin x + a cos x 的最大值是 15，a 是正數。a 是多少？",
+    "answer": 12,
+    "hint": "a² + 9² = 15²。",
+    "w": [
+      6,
+      24,
+      144,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 12 sin x + a cos x 的最大值是 13，a 是正數。a 是多少？",
+    "answer": 5,
+    "hint": "a² + 12² = 13²。",
+    "w": [
+      1,
+      25,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + a cos x 的最大值是 10，a 是正數。a 是多少？",
+    "answer": 6,
+    "hint": "a² + 8² = 10²。",
+    "w": [
+      2,
+      18,
+      36,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 12 sin x + a cos x 的最大值是 15，a 是正數。a 是多少？",
+    "answer": 9,
+    "hint": "a² + 12² = 15²。",
+    "w": [
+      3,
+      27,
+      81,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + a cos x 的最大值是 10，a 是正數。a 是多少？",
+    "answer": 8,
+    "hint": "a² + 6² = 10²。",
+    "w": [
+      4,
+      16,
+      64,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 5 cos x 的最大值是 13，a 是正數。a 是多少？",
+    "answer": 12,
+    "hint": "a² + 5² = 13²。",
+    "w": [
+      8,
+      18,
+      144,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 12 cos x 的最大值是 15，a 是正數。a 是多少？",
+    "answer": 9,
+    "hint": "a² + 12² = 15²。",
+    "w": [
+      3,
+      27,
+      81,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + 8 cos x 的最大值是 17，a 是正數。a 是多少？",
+    "answer": 15,
+    "hint": "a² + 8² = 17²。",
+    "w": [
+      9,
+      25,
+      225,
+      17
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + a cos x 的最大值是 17，a 是正數。a 是多少？",
+    "answer": 15,
+    "hint": "a² + 8² = 17²。",
+    "w": [
+      9,
+      25,
+      225,
+      17
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 sin x + 3 cos x = k 有解，整數 k 有幾個？",
+    "answer": 11,
+    "hint": "k 在 −5 到 5 之間，兩端也算。",
+    "w": [
+      10,
+      5,
+      9,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin x + 6 cos x = k 有解，整數 k 有幾個？",
+    "answer": 21,
+    "hint": "k 在 −10 到 10 之間，兩端也算。",
+    "w": [
+      20,
+      10,
+      19,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "5 sin x + 12 cos x = k 有解，整數 k 有幾個？",
+    "answer": 27,
+    "hint": "k 在 −13 到 13 之間，兩端也算。",
+    "w": [
+      26,
+      13,
+      25,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "12 sin x − 9 cos x = k 有解，整數 k 有幾個？",
+    "answer": 31,
+    "hint": "k 在 −15 到 15 之間，兩端也算。",
+    "w": [
+      30,
+      15,
+      29,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 sin x + 12 cos x = k 有解，整數 k 有幾個？",
+    "answer": 31,
+    "hint": "k 在 −15 到 15 之間，兩端也算。",
+    "w": [
+      30,
+      15,
+      29,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "3 sin x + 4 cos x = k 有解，整數 k 有幾個？",
+    "answer": 11,
+    "hint": "k 在 −5 到 5 之間，兩端也算。",
+    "w": [
+      10,
+      5,
+      9,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin x − 15 cos x = k 有解，整數 k 有幾個？",
+    "answer": 35,
+    "hint": "k 在 −17 到 17 之間，兩端也算。",
+    "w": [
+      34,
+      17,
+      33,
+      18
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "12 sin x − 5 cos x = k 有解，整數 k 有幾個？",
+    "answer": 27,
+    "hint": "k 在 −13 到 13 之間，兩端也算。",
+    "w": [
+      26,
+      13,
+      25,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "15 sin x − 8 cos x = k 有解，整數 k 有幾個？",
+    "answer": 35,
+    "hint": "k 在 −17 到 17 之間，兩端也算。",
+    "w": [
+      34,
+      17,
+      33,
+      18
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 sin x − 6 cos x = k 有解，整數 k 有幾個？",
+    "answer": 21,
+    "hint": "k 在 −10 到 10 之間，兩端也算。",
+    "w": [
+      20,
+      10,
+      19,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 sin x − 12 cos x = k 有解，整數 k 有幾個？",
+    "answer": 31,
+    "hint": "k 在 −15 到 15 之間，兩端也算。",
+    "w": [
+      30,
+      15,
+      29,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "12 sin x + 5 cos x = k 有解，整數 k 有幾個？",
+    "answer": 27,
+    "hint": "k 在 −13 到 13 之間，兩端也算。",
+    "w": [
+      26,
+      13,
+      25,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(5 sin x − 12 cos x)² 的最大值是多少？",
+    "answer": 169,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      13,
+      289,
+      26,
+      119
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(3 sin x + 4 cos x)² 的最大值是多少？",
+    "answer": 25,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      5,
+      49,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(15 sin x + 8 cos x)² 的最大值是多少？",
+    "answer": 289,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      17,
+      529,
+      34,
+      161
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(8 sin x − 6 cos x)² 的最大值是多少？",
+    "answer": 100,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      10,
+      196,
+      20,
+      28
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(12 sin x − 5 cos x)² 的最大值是多少？",
+    "answer": 169,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      13,
+      289,
+      26,
+      119
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(12 sin x + 9 cos x)² 的最大值是多少？",
+    "answer": 225,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      15,
+      441,
+      30,
+      63
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(3 sin x − 4 cos x)² 的最大值是多少？",
+    "answer": 25,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      5,
+      49,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(6 sin x + 8 cos x)² 的最大值是多少？",
+    "answer": 100,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      10,
+      196,
+      20,
+      28
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(15 sin x − 8 cos x)² 的最大值是多少？",
+    "answer": 289,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      17,
+      529,
+      34,
+      161
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(9 sin x − 12 cos x)² 的最大值是多少？",
+    "answer": 225,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      15,
+      441,
+      30,
+      63
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(4 sin x + 3 cos x)² 的最大值是多少？",
+    "answer": 25,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      5,
+      49,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "(6 sin x − 8 cos x)² 的最大值是多少？",
+    "answer": 100,
+    "hint": "先求括號裡的範圍，再平方。",
+    "w": [
+      10,
+      196,
+      20,
+      28
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + √40 cos x 的最大值是多少？",
+    "answer": 7,
+    "hint": "√40 的平方就是 40。",
+    "w": [
+      49,
+      3,
+      43,
+      8,
+      40
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x + √7 cos x 的最大值是多少？",
+    "answer": 4,
+    "hint": "√7 的平方就是 7。",
+    "w": [
+      16,
+      3,
+      10,
+      5,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x + √17 cos x 的最大值是多少？",
+    "answer": 9,
+    "hint": "√17 的平方就是 17。",
+    "w": [
+      81,
+      8,
+      25,
+      10,
+      17
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + √39 cos x 的最大值是多少？",
+    "answer": 8,
+    "hint": "√39 的平方就是 39。",
+    "w": [
+      64,
+      5,
+      44,
+      9,
+      39
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x + √13 cos x 的最大值是多少？",
+    "answer": 7,
+    "hint": "√13 的平方就是 13。",
+    "w": [
+      49,
+      6,
+      19,
+      8,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = √39 sin x + 5 cos x 的最大值是多少？",
+    "answer": 8,
+    "hint": "√39 的平方就是 39。",
+    "w": [
+      64,
+      5,
+      44,
+      9,
+      39
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x + √11 cos x 的最大值是多少？",
+    "answer": 6,
+    "hint": "√11 的平方就是 11。",
+    "w": [
+      36,
+      5,
+      16,
+      7,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin x + √15 cos x 的最大值是多少？",
+    "answer": 4,
+    "hint": "√15 的平方就是 15。",
+    "w": [
+      16,
+      1,
+      5,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x + √20 cos x 的最大值是多少？",
+    "answer": 6,
+    "hint": "√20 的平方就是 20。",
+    "w": [
+      36,
+      4,
+      24,
+      7,
+      20
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin x + √3 cos x 的最大值是多少？",
+    "answer": 2,
+    "hint": "√3 的平方就是 3。",
+    "w": [
+      4,
+      1,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = √21 sin x + 2 cos x 的最大值是多少？",
+    "answer": 5,
+    "hint": "√21 的平方就是 21。",
+    "w": [
+      25,
+      2,
+      23,
+      6,
+      21
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = √5 sin x + 2 cos x 的最大值是多少？",
+    "answer": 3,
+    "hint": "√5 的平方就是 5。",
+    "w": [
+      9,
+      2,
+      7,
+      4,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，15 sin x − 8 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 18,
+    "hint": "15 sin x − 8 cos x 的最小值是 −17。",
+    "w": [
+      17,
+      -17,
+      23,
+      16,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，4 sin x − 3 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 6,
+    "hint": "4 sin x − 3 cos x 的最小值是 −5。",
+    "w": [
+      5,
+      -5,
+      7,
+      4,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，12 sin x + 9 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 16,
+    "hint": "12 sin x + 9 cos x 的最小值是 −15。",
+    "w": [
+      15,
+      -15,
+      21,
+      14,
+      22
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，15 sin x + 8 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 18,
+    "hint": "15 sin x + 8 cos x 的最小值是 −17。",
+    "w": [
+      17,
+      -17,
+      23,
+      16,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，6 sin x + 8 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 11,
+    "hint": "6 sin x + 8 cos x 的最小值是 −10。",
+    "w": [
+      10,
+      -10,
+      14,
+      9,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，5 sin x + 12 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 14,
+    "hint": "5 sin x + 12 cos x 的最小值是 −13。",
+    "w": [
+      13,
+      -13,
+      17,
+      12,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，9 sin x + 12 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 16,
+    "hint": "9 sin x + 12 cos x 的最小值是 −15。",
+    "w": [
+      15,
+      -15,
+      21,
+      14,
+      22
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，4 sin x + 3 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 6,
+    "hint": "4 sin x + 3 cos x 的最小值是 −5。",
+    "w": [
+      5,
+      -5,
+      7,
+      4,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，8 sin x + 6 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 11,
+    "hint": "8 sin x + 6 cos x 的最小值是 −10。",
+    "w": [
+      10,
+      -10,
+      14,
+      9,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，5 sin x − 12 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 14,
+    "hint": "5 sin x − 12 cos x 的最小值是 −13。",
+    "w": [
+      13,
+      -13,
+      17,
+      12,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，12 sin x + 5 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 14,
+    "hint": "12 sin x + 5 cos x 的最小值是 −13。",
+    "w": [
+      13,
+      -13,
+      17,
+      12,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "對所有 x，6 sin x − 8 cos x + k > 0 都成立，整數 k 最小是多少？",
+    "answer": 11,
+    "hint": "6 sin x − 8 cos x 的最小值是 −10。",
+    "w": [
+      10,
+      -10,
+      14,
+      9,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 4、最小值是 −12，a² + b² 是多少？",
+    "answer": 64,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      8,
+      256,
+      16,
+      60
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 4、最小值是 −10，a² + b² 是多少？",
+    "answer": 49,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      7,
+      196,
+      14,
+      46
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 14、最小值是 −10，a² + b² 是多少？",
+    "answer": 144,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      12,
+      576,
+      24,
+      146
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 2、最小值是 −8，a² + b² 是多少？",
+    "answer": 25,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      5,
+      100,
+      10,
+      22
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 10、最小值是 2，a² + b² 是多少？",
+    "answer": 16,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      4,
+      64,
+      8,
+      22
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 18、最小值是 −6，a² + b² 是多少？",
+    "answer": 144,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      12,
+      576,
+      24,
+      150
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 15、最小值是 1，a² + b² 是多少？",
+    "answer": 49,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      7,
+      196,
+      14,
+      57
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 15、最小值是 3，a² + b² 是多少？",
+    "answer": 36,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      6,
+      144,
+      12,
+      45
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 8、最小值是 0，a² + b² 是多少？",
+    "answer": 16,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      4,
+      64,
+      8,
+      20
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 5、最小值是 −1，a² + b² 是多少？",
+    "answer": 9,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      3,
+      36,
+      6,
+      11
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 15、最小值是 −5，a² + b² 是多少？",
+    "answer": 100,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      10,
+      400,
+      20,
+      105
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a sin x + b cos x + c 的最大值是 0、最小值是 −4，a² + b² 是多少？",
+    "answer": 4,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      2,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 8 cos x + 8 sin(x − 30°) + 8 的最大值是多少？",
+    "answer": 16,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      24,
+      8,
+      0
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 14 sin x + 14 cos(x + 30°) + 2 的最大值是多少？",
+    "answer": 16,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      30,
+      14,
+      12,
+      2,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 sin x + 5 cos(x + 30°) + 6 的最大值是多少？",
+    "answer": 11,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      16,
+      5,
+      -1,
+      6,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 cos x + 9 sin(x − 30°) + 3 的最大值是多少？",
+    "answer": 12,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      21,
+      9,
+      6,
+      3,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 7 sin x + 7 cos(x + 30°) + 5 的最大值是多少？",
+    "answer": 12,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      19,
+      7,
+      2,
+      5,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos x + 6 sin(x − 30°) + 3 的最大值是多少？",
+    "answer": 9,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      15,
+      6,
+      3,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x + 6 cos(x + 30°) + 2 的最大值是多少？",
+    "answer": 8,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      14,
+      6,
+      4,
+      2,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 9 cos x + 9 sin(x − 30°) + 4 的最大值是多少？",
+    "answer": 13,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      22,
+      9,
+      5,
+      4,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 sin x + 4 cos(x + 30°) + 9 的最大值是多少？",
+    "answer": 13,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      17,
+      4,
+      -5,
+      9,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos x + 6 sin(x − 30°) + 1 的最大值是多少？",
+    "answer": 7,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      13,
+      6,
+      5,
+      1,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 13 sin x + 13 cos(x + 30°) + 7 的最大值是多少？",
+    "answer": 20,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      33,
+      13,
+      6,
+      7,
+      26
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 7 sin x + 7 cos(x + 30°) + 4 的最大值是多少？",
+    "answer": 11,
+    "hint": "先用和差角公式展開，再疊合。",
+    "w": [
+      18,
+      7,
+      3,
+      4,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 180° 時，y = 2 sin x + 9 cos x 的最小值是多少？",
+    "answer": -9,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      9,
+      -2,
+      11,
+      -11
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 4 sin x + 8 cos x 的最小值是多少？",
+    "answer": 4,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      8,
+      0,
+      12,
+      -4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 4 sin x + 6 cos x 的最小值是多少？",
+    "answer": 4,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      6,
+      0,
+      10,
+      -4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 10 sin x + 3 cos x 的最小值是多少？",
+    "answer": 3,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      10,
+      0,
+      13,
+      -3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 10 sin x + 2 cos x 的最小值是多少？",
+    "answer": 2,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      10,
+      0,
+      12,
+      -2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 6 sin x + 2 cos x 的最小值是多少？",
+    "answer": 2,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      6,
+      0,
+      8,
+      -2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 180° 時，y = 6 sin x + 8 cos x 的最小值是多少？",
+    "answer": -8,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      8,
+      -6,
+      14,
+      -14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 180° 時，y = 2 sin x + 7 cos x 的最小值是多少？",
+    "answer": -7,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      7,
+      -2,
+      9,
+      -9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 10 sin x + 12 cos x 的最小值是多少？",
+    "answer": 10,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      12,
+      0,
+      22,
+      -10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 180° 時，y = 7 sin x + 10 cos x 的最小值是多少？",
+    "answer": -10,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      10,
+      -7,
+      17,
+      -17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 90° 時，y = 11 sin x + 8 cos x 的最小值是多少？",
+    "answer": 8,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      11,
+      0,
+      19,
+      -8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 180° 時，y = 8 sin x + 9 cos x 的最小值是多少？",
+    "answer": -9,
+    "hint": "最小值發生在範圍的端點，兩端都代代看。",
+    "w": [
+      9,
+      -8,
+      17,
+      -17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 24 sin x cos x − 9 cos 2x 的最大值是多少？",
+    "answer": 15,
+    "hint": "24 sin x cos x = 12 sin 2x。",
+    "w": [
+      30,
+      33,
+      21,
+      27
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 30 sin x cos x − 8 cos 2x 的最大值是多少？",
+    "answer": 17,
+    "hint": "30 sin x cos x = 15 sin 2x。",
+    "w": [
+      34,
+      38,
+      23,
+      32
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 24 sin x cos x + 5 cos 2x 的最大值是多少？",
+    "answer": 13,
+    "hint": "24 sin x cos x = 12 sin 2x。",
+    "w": [
+      26,
+      29,
+      17,
+      25
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 16 sin x cos x − 6 cos 2x 的最大值是多少？",
+    "answer": 10,
+    "hint": "16 sin x cos x = 8 sin 2x。",
+    "w": [
+      20,
+      22,
+      14,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 18 sin x cos x + 12 cos 2x 的最大值是多少？",
+    "answer": 15,
+    "hint": "18 sin x cos x = 9 sin 2x。",
+    "w": [
+      30,
+      21,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 30 sin x cos x + 8 cos 2x 的最大值是多少？",
+    "answer": 17,
+    "hint": "30 sin x cos x = 15 sin 2x。",
+    "w": [
+      34,
+      38,
+      23,
+      32
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 10 sin x cos x + 12 cos 2x 的最大值是多少？",
+    "answer": 13,
+    "hint": "10 sin x cos x = 5 sin 2x。",
+    "w": [
+      26,
+      22,
+      17,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x cos x − 8 cos 2x 的最大值是多少？",
+    "answer": 10,
+    "hint": "12 sin x cos x = 6 sin 2x。",
+    "w": [
+      20,
+      14,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x cos x − 4 cos 2x 的最大值是多少？",
+    "answer": 5,
+    "hint": "6 sin x cos x = 3 sin 2x。",
+    "w": [
+      10,
+      7,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 sin x cos x + 4 cos 2x 的最大值是多少？",
+    "answer": 5,
+    "hint": "6 sin x cos x = 3 sin 2x。",
+    "w": [
+      10,
+      7,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 18 sin x cos x − 12 cos 2x 的最大值是多少？",
+    "answer": 15,
+    "hint": "18 sin x cos x = 9 sin 2x。",
+    "w": [
+      30,
+      21,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = 12 sin x cos x + 8 cos 2x 的最大值是多少？",
+    "answer": 10,
+    "hint": "12 sin x cos x = 6 sin 2x。",
+    "w": [
+      20,
+      14,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，3 sin x − 4 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 9,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      11,
+      10,
+      4,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，6 sin x + 8 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 19,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      21,
+      20,
+      9,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，8 sin x + 6 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 19,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      21,
+      20,
+      9,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，5 sin x − 12 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 25,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      27,
+      26,
+      12,
+      13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，4 sin x + 3 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 9,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      11,
+      10,
+      4,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，8 sin x + 15 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 33,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      35,
+      34,
+      16,
+      17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，15 sin x − 8 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 33,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      35,
+      34,
+      16,
+      17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，9 sin x − 12 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 29,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      31,
+      30,
+      14,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，12 sin x − 5 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 25,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      27,
+      26,
+      12,
+      13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，12 sin x + 9 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 29,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      31,
+      30,
+      14,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，12 sin x + 5 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 25,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      27,
+      26,
+      12,
+      13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，4 sin x − 3 cos x = k 有兩個解，整數 k 有幾個？",
+    "answer": 9,
+    "hint": "k 碰到最大值或最小值時只有一個解。",
+    "w": [
+      11,
+      10,
+      4,
+      5
+    ]
+  }
+]

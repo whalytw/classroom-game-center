@@ -11,7 +11,7 @@ export const DEFAULTS = {
   qn: 3,              // 每輪每人回答幾題 1～5（答對升一級難度、答錯降一級）
   bot: 'x',           // 虛擬玩家：off 關閉、x 每題答錯、half 答對一半、ok 每題答對（不列入排行與統計）
   pick: 15,           // 每輪選「希望號碼」的秒數
-  book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy',   // 題庫：沿用礦車競速（railway/question-bank，units＝單元的 topic）
+  book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy',   // 題庫：共用題庫（question-bank/shared，units＝單元的 topic）
   anims: [],          // 開獎動畫：空的 = 從全部已完成的動畫隨機；否則只從勾選的抽
   classSize: 30, volume: 0.6
 };

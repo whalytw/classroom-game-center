@@ -14,7 +14,7 @@
 - 學生用搖桿時可選放左邊或右邊
 - 答錯：中繼站變灰 15 秒、球可通過；掉落：3 秒後回到最近的存檔點，不另外處罰
 - 難度：從教師設定的起始難度開始，答對一題下一題升一級、答錯或逾時降一級（1～3 級，選項 4／5／6 個）；每人各自計算，重新整理會接續
-- 題庫：沿用 `railway/question-bank`；不同題型輪流出，看過的題排到最後（`js/tm-bank.js`）。各章節題數與題型數用 `railway/question-bank/bank-table.js` 產生，顯示在檢視工具
+- 題庫：共用題庫（`question-bank/shared`，經 `question-bank/index.js` 讀取）；不同題型輪流出，看過的題排到最後（`js/tm-bank.js`）。各章節題數與題型數用 `question-bank/bank-table.js` 產生，顯示在檢視工具
 - 過關轉場（限時闖關、分組合計）：16 種（`js/tm-show.js` 的 `TRANS`），下一關地圖滑進來接續；每種都是 3.7 秒，比賽才公平；全部輪過才重複，主題特別搭的先出
 - 終點慶祝（比時間）：10 種（`js/tm-cheers.js`），每段 10 秒，輪流播放到這一局結束，第一段之後靜音。配色、紙片形狀、吉祥物依主題，材質跟著畫風（`js/tm-show-kit.js`）
 - Firebase：需要 `firebase-rules-v20.json`（v19 加上 `tmPos`、`tmLog`）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則

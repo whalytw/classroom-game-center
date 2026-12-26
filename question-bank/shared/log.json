@@ -1,0 +1,3239 @@
+[
+  {
+    "level": 1,
+    "prompt": "log₂ 2 是多少？",
+    "answer": 1,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 4 是多少？",
+    "answer": 2,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 8 是多少？",
+    "answer": 3,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 16 是多少？",
+    "answer": 4,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 32 是多少？",
+    "answer": 5,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 64 是多少？",
+    "answer": 6,
+    "hint": "找 2 的幾次方等於真數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 1，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 1,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 2，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 2,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 3，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 3,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 4，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 4,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 5，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 5,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 6，把 x 寫成 10 的冪，指數是多少？",
+    "answer": 6,
+    "hint": "將對數式改寫為指數式。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 2 + log₂ 4 是多少？",
+    "answer": 3,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 4 + log₂ 4 是多少？",
+    "answer": 4,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 8 + log₂ 4 是多少？",
+    "answer": 5,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 16 + log₂ 4 是多少？",
+    "answer": 6,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 32 + log₂ 4 是多少？",
+    "answer": 7,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 64 + log₂ 4 是多少？",
+    "answer": 8,
+    "hint": "同底對數可分別求值再相加。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/2) 是多少？",
+    "answer": -1,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/4) 是多少？",
+    "answer": -2,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/8) 是多少？",
+    "answer": -3,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/16) 是多少？",
+    "answer": -4,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/32) 是多少？",
+    "answer": -5,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₂(1/64) 是多少？",
+    "answer": -6,
+    "hint": "小於 1 的真數對應負指數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(2 × 8) − log₂ 4 是多少？",
+    "answer": 2,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(4 × 8) − log₂ 4 是多少？",
+    "answer": 3,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(8 × 8) − log₂ 4 是多少？",
+    "answer": 4,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(16 × 8) − log₂ 4 是多少？",
+    "answer": 5,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(32 × 8) − log₂ 4 是多少？",
+    "answer": 6,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(64 × 8) − log₂ 4 是多少？",
+    "answer": 7,
+    "hint": "乘積化為和，商化為差。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 1。log₃(A²/3) 是多少？",
+    "answer": 1,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 2。log₃(A²/3) 是多少？",
+    "answer": 3,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 3。log₃(A²/3) 是多少？",
+    "answer": 5,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 4。log₃(A²/3) 是多少？",
+    "answer": 7,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 5。log₃(A²/3) 是多少？",
+    "answer": 9,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 3,
+    "prompt": "已知 log₃ A = 6。log₃(A²/3) 是多少？",
+    "answer": 11,
+    "hint": "平方讓對數加倍，除以 3 再減去 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 8、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 11,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 8、log₂ B = 2，log₂(AB) 是多少？",
+    "answer": 10,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 7、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 8,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 2、log₂ B = 2，log₂(AB) 是多少？",
+    "answer": 4,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 5、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 8,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 7、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 10,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 6、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 9,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 6、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 10,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 1、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 4,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 4、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 5,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 4、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 8,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 8、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 12,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 5、log₂ B = 2，log₂(AB) 是多少？",
+    "answer": 7,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 7、log₂ B = 2，log₂(AB) 是多少？",
+    "answer": 9,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 2、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 6,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 4、log₂ B = 3，log₂(AB) 是多少？",
+    "answer": 7,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 2、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 3,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 1、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 2,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 5、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 9,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 5、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 6,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 8、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 9,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 6、log₂ B = 1，log₂(AB) 是多少？",
+    "answer": 7,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 1、log₂ B = 2，log₂(AB) 是多少？",
+    "answer": 3,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ A = 1、log₂ B = 4，log₂(AB) 是多少？",
+    "answer": 5,
+    "hint": "乘積的對數可拆成加法。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 3、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": 1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 5、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": -1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 6、log₃ B = 3，log₃(B/A) 是多少？",
+    "answer": -3,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 5、log₃ B = 3，log₃(B/A) 是多少？",
+    "answer": -2,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 1、log₃ B = 3，log₃(B/A) 是多少？",
+    "answer": 2,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 2、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": 2,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 5、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -4,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 6、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": -2,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 7、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": -5,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 6、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -5,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 7、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -6,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 2、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 2、log₃ B = 3，log₃(B/A) 是多少？",
+    "answer": 1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 1、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": 3,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 8、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -7,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 8、log₃ B = 4，log₃(B/A) 是多少？",
+    "answer": -4,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 6、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": -4,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 3、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": -2,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 8、log₃ B = 3，log₃(B/A) 是多少？",
+    "answer": -5,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 8、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": -6,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 1、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": 1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 5、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": -3,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 1、log₃ B = 1，log₃(B/A) 是多少？",
+    "answer": 0,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ A = 3、log₃ B = 2，log₃(B/A) 是多少？",
+    "answer": -1,
+    "hint": "分子的對數減分母的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 6、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 14,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 2、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 7,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 4、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 10,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 8、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 19,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 4、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 11,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 3、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 7,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 3、log₂ B = 4，log₂(A²B) 是多少？",
+    "answer": 10,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 2、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 5,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 5、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 12,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 6、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 13,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 1、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 5,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 8、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 17,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 7、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 16,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 3、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 9,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 2、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 6,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 8、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 18,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 6、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 15,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 8、log₂ B = 4，log₂(A²B) 是多少？",
+    "answer": 20,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 7、log₂ B = 3，log₂(A²B) 是多少？",
+    "answer": 17,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 1、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 3,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 4、log₂ B = 4，log₂(A²B) 是多少？",
+    "answer": 12,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 1、log₂ B = 2，log₂(A²B) 是多少？",
+    "answer": 4,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 4、log₂ B = 1，log₂(A²B) 是多少？",
+    "answer": 9,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ A = 2、log₂ B = 4，log₂(A²B) 是多少？",
+    "answer": 8,
+    "hint": "平方變成兩倍，再加上 B 的對數。"
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 3，x 是多少？",
+    "answer": 1000,
+    "hint": "x 是 10 的 3 次方。",
+    "w": [
+      30,
+      59049,
+      13,
+      100
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ x = 2，x 是多少？",
+    "answer": 100,
+    "hint": "x 是 10 的 2 次方。",
+    "w": [
+      20,
+      1024,
+      12,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₃ x = 2，x 是多少？",
+    "answer": 9,
+    "hint": "x 是 3 的 2 次方。",
+    "w": [
+      6,
+      8,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₅ x = 2，x 是多少？",
+    "answer": 25,
+    "hint": "x 是 5 的 2 次方。",
+    "w": [
+      10,
+      32,
+      7,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₄ x = 2，x 是多少？",
+    "answer": 16,
+    "hint": "x 是 4 的 2 次方。",
+    "w": [
+      8,
+      6,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ x = 5，x 是多少？",
+    "answer": 32,
+    "hint": "x 是 2 的 5 次方。",
+    "w": [
+      10,
+      25,
+      7,
+      16
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ x = 3，x 是多少？",
+    "answer": 8,
+    "hint": "x 是 2 的 3 次方。",
+    "w": [
+      6,
+      9,
+      5,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ x = 7，x 是多少？",
+    "answer": 128,
+    "hint": "x 是 2 的 7 次方。",
+    "w": [
+      14,
+      49,
+      9,
+      64
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ x = 6，x 是多少？",
+    "answer": 64,
+    "hint": "x 是 2 的 6 次方。",
+    "w": [
+      12,
+      36,
+      8,
+      32
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₅ x = 3，x 是多少？",
+    "answer": 125,
+    "hint": "x 是 5 的 3 次方。",
+    "w": [
+      15,
+      243,
+      8,
+      25
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ x = 2，x 是多少？",
+    "answer": 36,
+    "hint": "x 是 6 的 2 次方。",
+    "w": [
+      12,
+      64,
+      8,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₃ x = 3，x 是多少？",
+    "answer": 27,
+    "hint": "x 是 3 的 3 次方。",
+    "w": [
+      9,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、64 的對數是 3，a 是多少？",
+    "answer": 4,
+    "hint": "a 的 3 次方是 64。",
+    "w": [
+      3,
+      12,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、1000 的對數是 3，a 是多少？",
+    "answer": 10,
+    "hint": "a 的 3 次方是 1000。",
+    "w": [
+      3,
+      30,
+      11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、216 的對數是 3，a 是多少？",
+    "answer": 6,
+    "hint": "a 的 3 次方是 216。",
+    "w": [
+      72,
+      3,
+      18,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、36 的對數是 2，a 是多少？",
+    "answer": 6,
+    "hint": "a 的 2 次方是 36。",
+    "w": [
+      18,
+      2,
+      12,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、8 的對數是 3，a 是多少？",
+    "answer": 2,
+    "hint": "a 的 3 次方是 8。",
+    "w": [
+      3,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、81 的對數是 2，a 是多少？",
+    "answer": 9,
+    "hint": "a 的 2 次方是 81。",
+    "w": [
+      2,
+      18,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、25 的對數是 2，a 是多少？",
+    "answer": 5,
+    "hint": "a 的 2 次方是 25。",
+    "w": [
+      2,
+      10,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、125 的對數是 3，a 是多少？",
+    "answer": 5,
+    "hint": "a 的 3 次方是 125。",
+    "w": [
+      3,
+      15,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、16 的對數是 2，a 是多少？",
+    "answer": 4,
+    "hint": "a 的 2 次方是 16。",
+    "w": [
+      8,
+      2,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、32 的對數是 5，a 是多少？",
+    "answer": 2,
+    "hint": "a 的 5 次方是 32。",
+    "w": [
+      5,
+      10,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、49 的對數是 2，a 是多少？",
+    "answer": 7,
+    "hint": "a 的 2 次方是 49。",
+    "w": [
+      2,
+      14,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "以 a 為底、100 的對數是 2，a 是多少？",
+    "answer": 10,
+    "hint": "a 的 2 次方是 100。",
+    "w": [
+      50,
+      2,
+      20,
+      11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 8 + log₉ 81 的值是多少？",
+    "answer": 5,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      6,
+      13,
+      11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₅ 125 + log₄ 16 的值是多少？",
+    "answer": 5,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      6,
+      29,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ 216 + log₃ 27 的值是多少？",
+    "answer": 6,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      9,
+      45,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₃ 81 + log₁₀ 1000 的值是多少？",
+    "answer": 7,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      12,
+      127,
+      8,
+      13
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ 1000 + log₃ 27 的值是多少？",
+    "answer": 6,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      9,
+      109,
+      7,
+      13
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₄ 64 + log₃ 81 的值是多少？",
+    "answer": 7,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      12,
+      43,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 128 + log₃ 27 的值是多少？",
+    "answer": 10,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      21,
+      73,
+      11,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 128 + log₄ 16 的值是多少？",
+    "answer": 9,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      14,
+      68,
+      10,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 64 + log₅ 125 的值是多少？",
+    "answer": 9,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      18,
+      57,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ 100 + log₈ 64 的值是多少？",
+    "answer": 4,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      18,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 64 + log₅ 25 的值是多少？",
+    "answer": 8,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      12,
+      37,
+      9,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₈ 64 + log₂ 64 的值是多少？",
+    "answer": 8,
+    "hint": "底數不同，分別算出來再相加。",
+    "w": [
+      12,
+      40,
+      9,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ 12 + log₆ 3 = log₆ k，k 是多少？",
+    "answer": 36,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      15,
+      2,
+      6,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₂ 8 + log₁₂ 18 = log₁₂ k，k 是多少？",
+    "answer": 144,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      26,
+      2,
+      12,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ 18 + log₆ 2 = log₆ k，k 是多少？",
+    "answer": 36,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      20,
+      2,
+      6,
+      16
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ 12 + log₆ 18 = log₆ k，k 是多少？",
+    "answer": 216,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      30,
+      3,
+      36,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₆ 3 + log₆ 2 = log₆ k，k 是多少？",
+    "answer": 6,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      5,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₂ 2 + log₁₂ 6 = log₁₂ k，k 是多少？",
+    "answer": 12,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      8,
+      1,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₄ 7 + log₁₄ 2 = log₁₄ k，k 是多少？",
+    "answer": 14,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      9,
+      1,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₅ 3 + log₁₅ 5 = log₁₅ k，k 是多少？",
+    "answer": 15,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      8,
+      1,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₄ 2 + log₁₄ 7 = log₁₄ k，k 是多少？",
+    "answer": 14,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      9,
+      1,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 8 + log₂ 4 = log₂ k，k 是多少？",
+    "answer": 32,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      12,
+      5,
+      16,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ 4 + log₁₀ 25 = log₁₀ k，k 是多少？",
+    "answer": 100,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      29,
+      2,
+      10,
+      21
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₂ 4 + log₁₂ 3 = log₁₂ k，k 是多少？",
+    "answer": 12,
+    "hint": "同底數的對數相加，真數相乘。",
+    "w": [
+      7,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₄ 32 比 log₄ 2 大多少？",
+    "answer": 2,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      16,
+      3,
+      1,
+      30
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₉ 405 比 log₉ 5 大多少？",
+    "answer": 2,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      81,
+      3,
+      1,
+      400
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₅ 375 比 log₅ 3 大多少？",
+    "answer": 3,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      125,
+      4,
+      2,
+      372
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₅ 875 比 log₅ 7 大多少？",
+    "answer": 3,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      125,
+      4,
+      2,
+      868
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 80 比 log₂ 5 大多少？",
+    "answer": 4,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      16,
+      5,
+      3,
+      75
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₃ 324 比 log₃ 4 大多少？",
+    "answer": 4,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      81,
+      5,
+      3,
+      320
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 128 比 log₂ 4 大多少？",
+    "answer": 5,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      32,
+      6,
+      4,
+      124
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 96 比 log₂ 3 大多少？",
+    "answer": 5,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      32,
+      6,
+      4,
+      93
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₃ 405 比 log₃ 5 大多少？",
+    "answer": 4,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      81,
+      5,
+      3,
+      400
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₂ 192 比 log₂ 6 大多少？",
+    "answer": 5,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      32,
+      6,
+      4,
+      186
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₈ 448 比 log₈ 7 大多少？",
+    "answer": 2,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      64,
+      3,
+      1,
+      441
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "log₁₀ 5000 比 log₁₀ 5 大多少？",
+    "answer": 3,
+    "hint": "同底數的對數相減，真數相除。",
+    "w": [
+      1000,
+      4,
+      2,
+      4995
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "10 的 (log₁₀ 12) 次方是多少？",
+    "answer": 12,
+    "hint": "log₁₀ 12 就是「10 的幾次方會等於 12」。",
+    "w": [
+      10,
+      120,
+      22,
+      11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 的 (log₂ 26) 次方是多少？",
+    "answer": 26,
+    "hint": "log₂ 26 就是「2 的幾次方會等於 26」。",
+    "w": [
+      2,
+      52,
+      28,
+      25
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "2 的 (log₂ 15) 次方是多少？",
+    "answer": 15,
+    "hint": "log₂ 15 就是「2 的幾次方會等於 15」。",
+    "w": [
+      2,
+      30,
+      17,
+      14
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "10 的 (log₁₀ 24) 次方是多少？",
+    "answer": 24,
+    "hint": "log₁₀ 24 就是「10 的幾次方會等於 24」。",
+    "w": [
+      10,
+      240,
+      34,
+      23
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "10 的 (log₁₀ 4) 次方是多少？",
+    "answer": 4,
+    "hint": "log₁₀ 4 就是「10 的幾次方會等於 4」。",
+    "w": [
+      10,
+      40,
+      14,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "3 的 (log₃ 21) 次方是多少？",
+    "answer": 21,
+    "hint": "log₃ 21 就是「3 的幾次方會等於 21」。",
+    "w": [
+      3,
+      63,
+      24,
+      20
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "7 的 (log₇ 29) 次方是多少？",
+    "answer": 29,
+    "hint": "log₇ 29 就是「7 的幾次方會等於 29」。",
+    "w": [
+      7,
+      203,
+      36,
+      28
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "3 的 (log₃ 25) 次方是多少？",
+    "answer": 25,
+    "hint": "log₃ 25 就是「3 的幾次方會等於 25」。",
+    "w": [
+      3,
+      75,
+      28,
+      24
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "7 的 (log₇ 27) 次方是多少？",
+    "answer": 27,
+    "hint": "log₇ 27 就是「7 的幾次方會等於 27」。",
+    "w": [
+      7,
+      189,
+      34,
+      26
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "7 的 (log₇ 4) 次方是多少？",
+    "answer": 4,
+    "hint": "log₇ 4 就是「7 的幾次方會等於 4」。",
+    "w": [
+      7,
+      28,
+      11,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "5 的 (log₅ 11) 次方是多少？",
+    "answer": 11,
+    "hint": "log₅ 11 就是「5 的幾次方會等於 11」。",
+    "w": [
+      5,
+      55,
+      16,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "7 的 (log₇ 5) 次方是多少？",
+    "answer": 5,
+    "hint": "log₇ 5 就是「7 的幾次方會等於 5」。",
+    "w": [
+      7,
+      35,
+      12,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂₇ 3 = k/3，k 是多少？",
+    "answer": 1,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      3,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₈₁ 243 = k/4，k 是多少？",
+    "answer": 5,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      4,
+      9,
+      3,
+      20
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₁₆ 32 = k/4，k 是多少？",
+    "answer": 5,
+    "hint": "底數和真數都寫成 2 的次方。",
+    "w": [
+      4,
+      9,
+      2,
+      20
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₈₁ 2187 = k/4，k 是多少？",
+    "answer": 7,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      4,
+      11,
+      3,
+      28,
+      27
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₉ 2187 = k/2，k 是多少？",
+    "answer": 7,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      2,
+      9,
+      3,
+      14,
+      243
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂₅ 5 = k/2，k 是多少？",
+    "answer": 1,
+    "hint": "底數和真數都寫成 5 的次方。",
+    "w": [
+      2,
+      3,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₈₁ 27 = k/4，k 是多少？",
+    "answer": 3,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      4,
+      7,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₁₂₅ 25 = k/3，k 是多少？",
+    "answer": 2,
+    "hint": "底數和真數都寫成 5 的次方。",
+    "w": [
+      3,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂₅ 125 = k/2，k 是多少？",
+    "answer": 3,
+    "hint": "底數和真數都寫成 5 的次方。",
+    "w": [
+      2,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂₇ 81 = k/3，k 是多少？",
+    "answer": 4,
+    "hint": "底數和真數都寫成 3 的次方。",
+    "w": [
+      3,
+      7,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₈ 4 = k/3，k 是多少？",
+    "answer": 2,
+    "hint": "底數和真數都寫成 2 的次方。",
+    "w": [
+      3,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₁₂₅ 625 = k/3，k 是多少？",
+    "answer": 4,
+    "hint": "底數和真數都寫成 5 的次方。",
+    "w": [
+      3,
+      7,
+      5,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₅ 10 × log₁₀ 25 是多少？",
+    "answer": 2,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      10,
+      25,
+      20,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₁₀ 3 × log₃ 1000 是多少？",
+    "answer": 3,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      1000,
+      9,
+      4,
+      30
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 13 × log₁₃ 16 是多少？",
+    "answer": 4,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      13,
+      16,
+      52,
+      5,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ 11 × log₁₁ 81 是多少？",
+    "answer": 4,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      11,
+      81,
+      44,
+      5,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₅ 11 × log₁₁ 125 是多少？",
+    "answer": 3,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      11,
+      125,
+      33,
+      4,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₁₀ 5 × log₅ 100 是多少？",
+    "answer": 2,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      5,
+      100,
+      10,
+      3,
+      20
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 3 × log₃ 64 是多少？",
+    "answer": 6,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      3,
+      64,
+      18,
+      7,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 5 × log₅ 64 是多少？",
+    "answer": 6,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      5,
+      64,
+      30,
+      7,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 11 × log₁₁ 128 是多少？",
+    "answer": 7,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      11,
+      128,
+      77,
+      8,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 5 × log₅ 128 是多少？",
+    "answer": 7,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      5,
+      128,
+      35,
+      8,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 5 × log₅ 32 是多少？",
+    "answer": 5,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      32,
+      25,
+      6,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 11 × log₁₁ 32 是多少？",
+    "answer": 5,
+    "hint": "用換底公式，中間的數會消掉。",
+    "w": [
+      11,
+      32,
+      55,
+      6,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₇ 11 = a，log₇ 539 = a + k，k 是多少？",
+    "answer": 2,
+    "hint": "539 = 11 × 49。",
+    "w": [
+      49,
+      11,
+      3,
+      528
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ 5 = a，log₃ 135 = a + k，k 是多少？",
+    "answer": 3,
+    "hint": "135 = 5 × 27。",
+    "w": [
+      27,
+      5,
+      4,
+      130
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 3 = a，log₂ 48 = a + k，k 是多少？",
+    "answer": 4,
+    "hint": "48 = 3 × 16。",
+    "w": [
+      16,
+      3,
+      5,
+      45
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₄ 3 = a，log₄ 48 = a + k，k 是多少？",
+    "answer": 2,
+    "hint": "48 = 3 × 16。",
+    "w": [
+      16,
+      3,
+      45
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 7 = a，log₂ 224 = a + k，k 是多少？",
+    "answer": 5,
+    "hint": "224 = 7 × 32。",
+    "w": [
+      32,
+      7,
+      6,
+      217
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 11 = a，log₂ 176 = a + k，k 是多少？",
+    "answer": 4,
+    "hint": "176 = 11 × 16。",
+    "w": [
+      16,
+      11,
+      5,
+      165
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₄ 5 = a，log₄ 320 = a + k，k 是多少？",
+    "answer": 3,
+    "hint": "320 = 5 × 64。",
+    "w": [
+      64,
+      5,
+      4,
+      315
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 11 = a，log₂ 352 = a + k，k 是多少？",
+    "answer": 5,
+    "hint": "352 = 11 × 32。",
+    "w": [
+      32,
+      11,
+      6,
+      341
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₄ 7 = a，log₄ 448 = a + k，k 是多少？",
+    "answer": 3,
+    "hint": "448 = 7 × 64。",
+    "w": [
+      64,
+      7,
+      4,
+      441
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₈ 11 = a，log₈ 704 = a + k，k 是多少？",
+    "answer": 2,
+    "hint": "704 = 11 × 64。",
+    "w": [
+      64,
+      11,
+      3,
+      693
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 7 = a，log₂ 112 = a + k，k 是多少？",
+    "answer": 4,
+    "hint": "112 = 7 × 16。",
+    "w": [
+      16,
+      7,
+      5,
+      105
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ 5 = a，log₂ 160 = a + k，k 是多少？",
+    "answer": 5,
+    "hint": "160 = 5 × 32。",
+    "w": [
+      32,
+      6,
+      155
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "3 × log₂ √16 是多少？",
+    "answer": 6,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      12,
+      4,
+      2,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "2 × log₅ √125 是多少？",
+    "answer": 3,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      6,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 × log₂ √4 是多少？",
+    "answer": 4,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      8,
+      2,
+      1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 × log₂ √512 是多少？",
+    "answer": 18,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      36,
+      9,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "2 × log₂ √8 是多少？",
+    "answer": 3,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      6,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6 × log₂ √16 是多少？",
+    "answer": 12,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      24,
+      4,
+      2,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6 × log₂ √128 是多少？",
+    "answer": 21,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      42,
+      7,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 × log₁₀ √100 是多少？",
+    "answer": 4,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      8,
+      2,
+      1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "3 × log₇ √2401 是多少？",
+    "answer": 6,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      12,
+      4,
+      2,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "2 × log₃ √9 是多少？",
+    "answer": 2,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      4,
+      1
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 × log₂ √128 是多少？",
+    "answer": 14,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      28,
+      7,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "6 × log₂ √8 是多少？",
+    "answer": 9,
+    "hint": "開根號就是 1/2 次方。",
+    "w": [
+      18,
+      3,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ x + log₂ 8 = log₂ 112，x 是多少？",
+    "answer": 14,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      104,
+      896,
+      112,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₇ x − log₇ 8 = log₇ 4，x 是多少？",
+    "answer": 32,
+    "hint": "對數相減，真數相除。",
+    "w": [
+      12,
+      4,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ x + log₂ 5 = log₂ 10，x 是多少？",
+    "answer": 2,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      5,
+      50,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ x + log₂ 6 = log₂ 24，x 是多少？",
+    "answer": 4,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      18,
+      144,
+      24,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ x + log₃ 11 = log₃ 88，x 是多少？",
+    "answer": 8,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      77,
+      968,
+      88,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ x − log₃ 11 = log₃ 15，x 是多少？",
+    "answer": 165,
+    "hint": "對數相減，真數相除。",
+    "w": [
+      26,
+      4,
+      11,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₅ x + log₅ 6 = log₅ 72，x 是多少？",
+    "answer": 12,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      66,
+      432,
+      72,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₂ x − log₂ 3 = log₂ 8，x 是多少？",
+    "answer": 24,
+    "hint": "對數相減，真數相除。",
+    "w": [
+      11,
+      5,
+      3,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₇ x + log₇ 7 = log₇ 84，x 是多少？",
+    "answer": 12,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      77,
+      588,
+      84,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₃ x − log₃ 7 = log₃ 2，x 是多少？",
+    "answer": 14,
+    "hint": "對數相減，真數相除。",
+    "w": [
+      9,
+      5,
+      7,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₅ x + log₅ 3 = log₅ 39，x 是多少？",
+    "answer": 13,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      36,
+      117,
+      39,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "log₅ x + log₅ 10 = log₅ 40，x 是多少？",
+    "answer": 4,
+    "hint": "對數相加，真數相乘。",
+    "w": [
+      30,
+      400,
+      40,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 的 (log₃ 10) 次方是多少？",
+    "answer": 100,
+    "hint": "9 = 3²。",
+    "w": [
+      10,
+      20,
+      90,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 的 (log₂ 12) 次方是多少？",
+    "answer": 144,
+    "hint": "4 = 2²。",
+    "w": [
+      12,
+      24,
+      48,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "4 的 (log₂ 5) 次方是多少？",
+    "answer": 25,
+    "hint": "4 = 2²。",
+    "w": [
+      5,
+      10,
+      20,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 的 (log₂ 4) 次方是多少？",
+    "answer": 64,
+    "hint": "8 = 2³。",
+    "w": [
+      4,
+      12,
+      32,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "49 的 (log₇ 2) 次方是多少？",
+    "answer": 4,
+    "hint": "49 = 7²。",
+    "w": [
+      2,
+      98
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "25 的 (log₅ 4) 次方是多少？",
+    "answer": 16,
+    "hint": "25 = 5²。",
+    "w": [
+      4,
+      8,
+      100,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "49 的 (log₇ 11) 次方是多少？",
+    "answer": 121,
+    "hint": "49 = 7²。",
+    "w": [
+      11,
+      22,
+      539,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "343 的 (log₇ 6) 次方是多少？",
+    "answer": 216,
+    "hint": "343 = 7³。",
+    "w": [
+      6,
+      18,
+      2058,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "27 的 (log₃ 4) 次方是多少？",
+    "answer": 64,
+    "hint": "27 = 3³。",
+    "w": [
+      4,
+      12,
+      108,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "25 的 (log₅ 9) 次方是多少？",
+    "answer": 81,
+    "hint": "25 = 5²。",
+    "w": [
+      9,
+      18,
+      225,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "9 的 (log₃ 4) 次方是多少？",
+    "answer": 16,
+    "hint": "9 = 3²。",
+    "w": [
+      4,
+      8,
+      36,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "8 的 (log₂ 5) 次方是多少？",
+    "answer": 125,
+    "hint": "8 = 2³。",
+    "w": [
+      5,
+      15,
+      40,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ x + log₂(x − 3) = 2，x 是多少？",
+    "answer": 4,
+    "hint": "合併成 x(x − 3) = 4，真數要是正的。",
+    "w": [
+      -1,
+      1,
+      3,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₆ x + log₆(x − 106) = 3，x 是多少？",
+    "answer": 108,
+    "hint": "合併成 x(x − 106) = 216，真數要是正的。",
+    "w": [
+      -2,
+      2,
+      106,
+      216,
+      109
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₆ x + log₆(x − 6) = 3，x 是多少？",
+    "answer": 18,
+    "hint": "合併成 x(x − 6) = 216，真數要是正的。",
+    "w": [
+      -12,
+      12,
+      6,
+      216,
+      19
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ x + log₂(x − 14) = 5，x 是多少？",
+    "answer": 16,
+    "hint": "合併成 x(x − 14) = 32，真數要是正的。",
+    "w": [
+      -2,
+      2,
+      14,
+      32,
+      17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ x + log₂(x − 15) = 4，x 是多少？",
+    "answer": 16,
+    "hint": "合併成 x(x − 15) = 16，真數要是正的。",
+    "w": [
+      -1,
+      1,
+      15,
+      17
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃ x + log₃(x − 72) = 6，x 是多少？",
+    "answer": 81,
+    "hint": "合併成 x(x − 72) = 729，真數要是正的。",
+    "w": [
+      -9,
+      9,
+      72,
+      729,
+      82
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₆ x + log₆(x − 19) = 3，x 是多少？",
+    "answer": 27,
+    "hint": "合併成 x(x − 19) = 216，真數要是正的。",
+    "w": [
+      -8,
+      8,
+      19,
+      216,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃ x + log₃(x − 26) = 3，x 是多少？",
+    "answer": 27,
+    "hint": "合併成 x(x − 26) = 27，真數要是正的。",
+    "w": [
+      -1,
+      1,
+      26,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₁₂ x + log₁₂(x − 32) = 2，x 是多少？",
+    "answer": 36,
+    "hint": "合併成 x(x − 32) = 144，真數要是正的。",
+    "w": [
+      -4,
+      4,
+      32,
+      144,
+      37
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃ x + log₃(x − 78) = 5，x 是多少？",
+    "answer": 81,
+    "hint": "合併成 x(x − 78) = 243，真數要是正的。",
+    "w": [
+      -3,
+      3,
+      78,
+      243,
+      82
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₆ x + log₆(x − 1) = 1，x 是多少？",
+    "answer": 3,
+    "hint": "合併成 x(x − 1) = 6，真數要是正的。",
+    "w": [
+      -2,
+      2,
+      1,
+      6,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ x + log₂(x − 30) = 6，x 是多少？",
+    "answer": 32,
+    "hint": "合併成 x(x − 30) = 64，真數要是正的。",
+    "w": [
+      -2,
+      2,
+      30,
+      64,
+      33
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃(log₈ x) = 1，x 是多少？",
+    "answer": 512,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      24,
+      3,
+      6561,
+      8,
+      1536
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₄(log₅ x) = 1，x 是多少？",
+    "answer": 625,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      20,
+      4,
+      1024,
+      5,
+      2500
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₅(log₃ x) = 1，x 是多少？",
+    "answer": 243,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      15,
+      5,
+      125,
+      3,
+      1215
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₅ x) = 1，x 是多少？",
+    "answer": 25,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      10,
+      2,
+      32,
+      5,
+      50
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₃ x) = 1，x 是多少？",
+    "answer": 9,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      6,
+      2,
+      8,
+      3,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃(log₂ x) = 1，x 是多少？",
+    "answer": 8,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      6,
+      3,
+      9,
+      2,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₄(log₃ x) = 1，x 是多少？",
+    "answer": 81,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      12,
+      4,
+      64,
+      3,
+      324
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₂ x) = 1，x 是多少？",
+    "answer": 4,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      2,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₁₁ x) = 1，x 是多少？",
+    "answer": 121,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      22,
+      2,
+      2048,
+      11,
+      242
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃(log₆ x) = 1，x 是多少？",
+    "answer": 216,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      18,
+      3,
+      729,
+      6,
+      648
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₅ x) = 2，x 是多少？",
+    "answer": 625,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      20,
+      4,
+      1024,
+      25,
+      50
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂(log₁₀ x) = 1，x 是多少？",
+    "answer": 100,
+    "hint": "從外面一層一層解開。",
+    "w": [
+      20,
+      2,
+      1024,
+      10,
+      200
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 8 log₂ x + 12 = 0 的兩個解相乘是多少？",
+    "answer": 256,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      12,
+      8,
+      16,
+      512,
+      68
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 3 log₂ x + 2 = 0 的兩個解相乘是多少？",
+    "answer": 8,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      2,
+      3,
+      6,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 6 log₂ x + 5 = 0 的兩個解相乘是多少？",
+    "answer": 64,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      5,
+      6,
+      12,
+      128,
+      34
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 6 log₂ x + 8 = 0 的兩個解相乘是多少？",
+    "answer": 64,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      8,
+      6,
+      12,
+      128,
+      20
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 5 log₂ x + 6 = 0 的兩個解相乘是多少？",
+    "answer": 32,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      6,
+      5,
+      10,
+      64,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 5 log₂ x + 4 = 0 的兩個解相乘是多少？",
+    "answer": 32,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      4,
+      5,
+      10,
+      64,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 2 log₂ x − 3 = 0 的兩個解相乘是多少？",
+    "answer": 4,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      -3,
+      2,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₃ x)² − 5 log₃ x + 6 = 0 的兩個解相乘是多少？",
+    "answer": 243,
+    "hint": "先求 log₃ x 的兩個值，再各自換回 x。",
+    "w": [
+      6,
+      5,
+      15,
+      729,
+      36
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 9 log₂ x + 20 = 0 的兩個解相乘是多少？",
+    "answer": 512,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      20,
+      9,
+      18,
+      1024,
+      48
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₂ x)² − 7 log₂ x + 12 = 0 的兩個解相乘是多少？",
+    "answer": 128,
+    "hint": "先求 log₂ x 的兩個值，再各自換回 x。",
+    "w": [
+      12,
+      7,
+      14,
+      256,
+      24
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₅ x)² − log₅ x − 2 = 0 的兩個解相乘是多少？",
+    "answer": 5,
+    "hint": "先求 log₅ x 的兩個值，再各自換回 x。",
+    "w": [
+      -2,
+      1,
+      25
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "(log₃ x)² − 2 log₃ x − 3 = 0 的兩個解相乘是多少？",
+    "answer": 9,
+    "hint": "先求 log₃ x 的兩個值，再各自換回 x。",
+    "w": [
+      -3,
+      2,
+      6,
+      27
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 3 × log₃ 10 × log₁₀ 64 是多少？",
+    "answer": 6,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      13,
+      7,
+      64,
+      18,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₄ 11 × log₁₁ 5 × log₅ 16 是多少？",
+    "answer": 2,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      16,
+      3,
+      22,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃ 7 × log₇ 6 × log₆ 9 是多少？",
+    "answer": 2,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      13,
+      3,
+      9,
+      14,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 6 × log₆ 3 × log₃ 32 是多少？",
+    "answer": 5,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      9,
+      6,
+      32,
+      30,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 3 × log₃ 10 × log₁₀ 8 是多少？",
+    "answer": 3,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      13,
+      4,
+      8,
+      9,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 10 × log₁₀ 6 × log₆ 32 是多少？",
+    "answer": 5,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      16,
+      6,
+      32,
+      50,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₆ 5 × log₅ 13 × log₁₃ 216 是多少？",
+    "answer": 3,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      18,
+      4,
+      216,
+      15
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 5 × log₅ 6 × log₆ 16 是多少？",
+    "answer": 4,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      11,
+      5,
+      16,
+      20,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 11 × log₁₁ 10 × log₁₀ 64 是多少？",
+    "answer": 6,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      21,
+      7,
+      64,
+      66,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 11 × log₁₁ 10 × log₁₀ 128 是多少？",
+    "answer": 7,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      21,
+      8,
+      128,
+      77,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 10 × log₁₀ 13 × log₁₃ 16 是多少？",
+    "answer": 4,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      23,
+      5,
+      16,
+      40,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 10 × log₁₀ 6 × log₆ 128 是多少？",
+    "answer": 7,
+    "hint": "換底後，前後會一個一個消掉。",
+    "w": [
+      16,
+      8,
+      128,
+      70,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₅ 2 = a，log₅ 20 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 3,
+    "hint": "把 20 分解成 5 和 2 的次方相乘。",
+    "w": [
+      2,
+      1,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 5 = a，log₂ 200 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 5,
+    "hint": "把 200 分解成 2 和 5 的次方相乘。",
+    "w": [
+      6,
+      3,
+      2,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₅ 2 = a，log₅ 500 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 5,
+    "hint": "把 500 分解成 5 和 2 的次方相乘。",
+    "w": [
+      6,
+      3,
+      2,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₅ 2 = a，log₅ 1000 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 6,
+    "hint": "把 1000 分解成 5 和 2 的次方相乘。",
+    "w": [
+      9,
+      3,
+      7,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 5 = a，log₂ 800 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 7,
+    "hint": "把 800 分解成 2 和 5 的次方相乘。",
+    "w": [
+      10,
+      5,
+      2,
+      8,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₅ 7 = a，log₅ 1715 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 4,
+    "hint": "把 1715 分解成 5 和 7 的次方相乘。",
+    "w": [
+      3,
+      1,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 7 = a，log₂ 98 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 3,
+    "hint": "把 98 分解成 2 和 7 的次方相乘。",
+    "w": [
+      2,
+      1,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 5 = a，log₂ 100 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 4,
+    "hint": "把 100 分解成 2 和 5 的次方相乘。",
+    "w": [
+      2,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 3 = a，log₂ 1728 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 9,
+    "hint": "把 1728 分解成 2 和 3 的次方相乘。",
+    "w": [
+      18,
+      6,
+      3,
+      10,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 3 = a，log₂ 216 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 6,
+    "hint": "把 216 分解成 2 和 3 的次方相乘。",
+    "w": [
+      9,
+      3,
+      7,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₃ 2 = a，log₃ 432 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 7,
+    "hint": "把 432 分解成 3 和 2 的次方相乘。",
+    "w": [
+      12,
+      3,
+      4,
+      8,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "log₂ 3 = a，log₂ 1296 = p + qa，p、q 是整數。p + q 是多少？",
+    "answer": 8,
+    "hint": "把 1296 分解成 2 和 3 的次方相乘。",
+    "w": [
+      16,
+      4,
+      9,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂ 6) + 1/(log₁₀₈ 6) 是多少？",
+    "answer": 3,
+    "hint": "1/(log₂ 6) = log₆ 2。",
+    "w": [
+      110,
+      216,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₅ 10) + 1/(log₂₀₀ 10) 是多少？",
+    "answer": 3,
+    "hint": "1/(log₅ 10) = log₁₀ 5。",
+    "w": [
+      205,
+      1000,
+      4,
+      5,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂ 12) + 1/(log₇₂ 12) 是多少？",
+    "answer": 2,
+    "hint": "1/(log₂ 12) = log₁₂ 2。",
+    "w": [
+      74,
+      144,
+      3,
+      4,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂ 10) + 1/(log₅₀ 10) 是多少？",
+    "answer": 2,
+    "hint": "1/(log₂ 10) = log₁₀ 2。",
+    "w": [
+      52,
+      100,
+      3,
+      4,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₈ 4) + 1/(log₃₂ 4) 是多少？",
+    "answer": 4,
+    "hint": "1/(log₈ 4) = log₄ 8。",
+    "w": [
+      40,
+      256,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₃ 12) + 1/(log₄ 12) 是多少？",
+    "answer": 1,
+    "hint": "1/(log₃ 12) = log₁₂ 3。",
+    "w": [
+      7,
+      12,
+      2,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂ 4) + 1/(log₁₂₈ 4) 是多少？",
+    "answer": 4,
+    "hint": "1/(log₂ 4) = log₄ 2。",
+    "w": [
+      130,
+      256,
+      5,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₃ 15) + 1/(log₅ 15) 是多少？",
+    "answer": 1,
+    "hint": "1/(log₃ 15) = log₁₅ 3。",
+    "w": [
+      8,
+      15,
+      2,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂ 12) + 1/(log₆ 12) 是多少？",
+    "answer": 1,
+    "hint": "1/(log₂ 12) = log₁₂ 2。",
+    "w": [
+      8,
+      12,
+      2,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₄ 6) + 1/(log₉ 6) 是多少？",
+    "answer": 2,
+    "hint": "1/(log₄ 6) = log₆ 4。",
+    "w": [
+      13,
+      36,
+      3,
+      4,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₂₇ 12) + 1/(log₆₄ 12) 是多少？",
+    "answer": 3,
+    "hint": "1/(log₂₇ 12) = log₁₂ 27。",
+    "w": [
+      91,
+      1728,
+      4,
+      5,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "1/(log₁₂ 6) + 1/(log₁₀₈ 6) 是多少？",
+    "answer": 4,
+    "hint": "1/(log₁₂ 6) = log₆ 12。",
+    "w": [
+      120,
+      1296,
+      5,
+      6
+    ]
+  }
+]

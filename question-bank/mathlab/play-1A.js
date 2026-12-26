@@ -1,6 +1,6 @@
 /* 一上（數學 1A）新玩法題目：排序輸送帶（order）、座標尋寶（point）、公式拼圖（tiles）
    大多是隨機題型（G）：每次出題重新抽數字。切切樂直接用各單元的配對題，不在這裡。
-   格式見 js/gen-kit.js 的 K.O、K.P、K.P1、K.T。 */
+   格式見 gen-kit.js 的 K.O、K.P、K.P1、K.T。 */
 'use strict';
 (function (LG) {
   const { add } = LG.bank.forBook('1A');

@@ -1,0 +1,3181 @@
+[
+  {
+    "level": 1,
+    "prompt": "y = 1 sin x 的振幅是多少？",
+    "answer": 1,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x 的振幅是多少？",
+    "answer": 2,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x 的振幅是多少？",
+    "answer": 3,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x 的振幅是多少？",
+    "answer": 4,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x 的振幅是多少？",
+    "answer": 5,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x 的振幅是多少？",
+    "answer": 6,
+    "hint": "振幅取正弦係數的絕對值。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 1，當 x = 0 時，y 是多少？",
+    "answer": 2,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 2，當 x = 0 時，y 是多少？",
+    "answer": 3,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 3，當 x = 0 時，y 是多少？",
+    "answer": 4,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 4，當 x = 0 時，y 是多少？",
+    "answer": 5,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 5，當 x = 0 時，y 是多少？",
+    "answer": 6,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x + 6，當 x = 0 時，y 是多少？",
+    "answer": 7,
+    "hint": "cos 0 = 1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 1 的最小值是多少？",
+    "answer": -1,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 2 的最小值是多少？",
+    "answer": 0,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 3 的最小值是多少？",
+    "answer": 1,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 4 的最小值是多少？",
+    "answer": 2,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 5 的最小值是多少？",
+    "answer": 3,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x + 6 的最小值是多少？",
+    "answer": 4,
+    "hint": "sin x 最小為 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/1) 的最小正週期是幾個 π？",
+    "answer": 2,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/2) 的最小正週期是幾個 π？",
+    "answer": 4,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/3) 的最小正週期是幾個 π？",
+    "answer": 6,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/4) 的最小正週期是幾個 π？",
+    "answer": 8,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/5) 的最小正週期是幾個 π？",
+    "answer": 10,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x/6) 的最小正週期是幾個 π？",
+    "answer": 12,
+    "hint": "將基本週期 2π 除以 x 的係數。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 1 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 2,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 2 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 4,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 6,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 8,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 10,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos(2x) − 1 的最大值與最小值相差多少？",
+    "answer": 12,
+    "hint": "波峰與波谷的落差是振幅的兩倍。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/1) 的最小正週期是幾個 π？",
+    "answer": 1,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/2) 的最小正週期是幾個 π？",
+    "answer": 2,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/3) 的最小正週期是幾個 π？",
+    "answer": 3,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/4) 的最小正週期是幾個 π？",
+    "answer": 4,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/5) 的最小正週期是幾個 π？",
+    "answer": 5,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = tan(x/6) 的最小正週期是幾個 π？",
+    "answer": 6,
+    "hint": "正切函數的基本週期是 π。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 1,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 5,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 3,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 1,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 cos x − 4，x = 0 時 y 是多少？",
+    "answer": 2,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 cos x − 3，x = 0 時 y 是多少？",
+    "answer": 1,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 cos x − 4，x = 0 時 y 是多少？",
+    "answer": 4,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 4,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 0,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 6,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 cos x − 4，x = 0 時 y 是多少？",
+    "answer": 0,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 4,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 cos x − 4，x = 0 時 y 是多少？",
+    "answer": 1,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 0,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 cos x − 4，x = 0 時 y 是多少？",
+    "answer": -3,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 cos x − 4，x = 0 時 y 是多少？",
+    "answer": -2,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 cos x − 2，x = 0 時 y 是多少？",
+    "answer": 3,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 7,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 cos x − 3，x = 0 時 y 是多少？",
+    "answer": 4,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 6,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 cos x − 3，x = 0 時 y 是多少？",
+    "answer": 0,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 2,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 1 cos x − 3，x = 0 時 y 是多少？",
+    "answer": -2,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 cos x − 1，x = 0 時 y 是多少？",
+    "answer": 5,
+    "hint": "cos 0 等於 1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x − 4 的最小值是多少？",
+    "answer": -6,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x − 3 的最小值是多少？",
+    "answer": -5,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x − 4 的最小值是多少？",
+    "answer": -12,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x − 4 的最小值是多少？",
+    "answer": -11,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x − 3 的最小值是多少？",
+    "answer": -7,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 2 sin x − 1 的最小值是多少？",
+    "answer": -3,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x − 1 的最小值是多少？",
+    "answer": -5,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x − 2 的最小值是多少？",
+    "answer": -10,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x − 1 的最小值是多少？",
+    "answer": -7,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x − 2 的最小值是多少？",
+    "answer": -5,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x − 3 的最小值是多少？",
+    "answer": -4,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x − 4 的最小值是多少？",
+    "answer": -5,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 5 sin x − 2 的最小值是多少？",
+    "answer": -7,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x − 3 的最小值是多少？",
+    "answer": -6,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x − 1 的最小值是多少？",
+    "answer": -8,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 7 sin x − 3 的最小值是多少？",
+    "answer": -10,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x − 3 的最小值是多少？",
+    "answer": -11,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 4 sin x − 4 的最小值是多少？",
+    "answer": -8,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 8 sin x − 1 的最小值是多少？",
+    "answer": -9,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x − 1 的最小值是多少？",
+    "answer": -2,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 1 sin x − 2 的最小值是多少？",
+    "answer": -3,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x − 1 的最小值是多少？",
+    "answer": -4,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 6 sin x − 4 的最小值是多少？",
+    "answer": -10,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 2,
+    "prompt": "y = 3 sin x − 4 的最小值是多少？",
+    "answer": -7,
+    "hint": "sin x 的最小值是 −1。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos x + b 的最小值是 3，最大值是多少？",
+    "answer": 15,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 cos x + b 的最小值是 3，最大值是多少？",
+    "answer": 11,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 8 cos x + b 的最小值是 4，最大值是多少？",
+    "answer": 20,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 7,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 12,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 10,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 2 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 6,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 11,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 cos x + b 的最小值是 4，最大值是多少？",
+    "answer": 12,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 14,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 cos x + b 的最小值是 4，最大值是多少？",
+    "answer": 10,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 4 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 9,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 7 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 16,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 3 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 8,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 8 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 17,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 1 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 4,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 7 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 15,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 cos x + b 的最小值是 4，最大值是多少？",
+    "answer": 14,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 2 cos x + b 的最小值是 3，最大值是多少？",
+    "answer": 7,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 8 cos x + b 的最小值是 3，最大值是多少？",
+    "answer": 19,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 8 cos x + b 的最小值是 2，最大值是多少？",
+    "answer": 18,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 6 cos x + b 的最小值是 4，最大值是多少？",
+    "answer": 16,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 2 cos x + b 的最小值是 1，最大值是多少？",
+    "answer": 5,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 3,
+    "prompt": "y = 5 cos x + b 的最小值是 3，最大值是多少？",
+    "answer": 13,
+    "hint": "從最小值到最大值跨過兩倍振幅。"
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 1 的最大值是多少？",
+    "answer": 4,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -6,
+      5,
+      -1,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x + 6 的最大值是多少？",
+    "answer": 13,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -1,
+      7,
+      6,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 6 的最大值是多少？",
+    "answer": 10,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      2,
+      4,
+      6,
+      -2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 6 的最大值是多少？",
+    "answer": 12,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      0,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 7 的最大值是多少？",
+    "answer": 13,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      1,
+      6,
+      7,
+      -1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x − 2 的最大值是多少？",
+    "answer": 2,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -6,
+      4,
+      -2,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 4 的最大值是多少？",
+    "answer": -1,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -7,
+      3,
+      -4,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x + 3 的最大值是多少？",
+    "answer": 8,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -2,
+      5,
+      3,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 2 的最大值是多少？",
+    "answer": 3,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -7,
+      5,
+      -2,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x + 4 的最大值是多少？",
+    "answer": 6,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      2,
+      4,
+      -2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x + 4 的最大值是多少？",
+    "answer": 12,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -4,
+      8,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x + 6 的最大值是多少？",
+    "answer": 14,
+    "hint": "sin x 最大是 1。",
+    "w": [
+      -2,
+      8,
+      6,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 22π 中有幾個完整的週期？",
+    "answer": 11,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      22,
+      12,
+      44,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 16π 中有幾個完整的週期？",
+    "answer": 8,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      16,
+      9,
+      32,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 28π 中有幾個完整的週期？",
+    "answer": 14,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      28,
+      15,
+      56,
+      13
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = sin x 的圖形，在 0 ≤ x ≤ 8π 中有幾個完整的週期？",
+    "answer": 4,
+    "hint": "y = sin x 的週期是 2π。",
+    "w": [
+      8,
+      5,
+      16,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = sin x 的圖形，在 0 ≤ x ≤ 18π 中有幾個完整的週期？",
+    "answer": 9,
+    "hint": "y = sin x 的週期是 2π。",
+    "w": [
+      18,
+      10,
+      36,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 4π 中有幾個完整的週期？",
+    "answer": 2,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      4,
+      3,
+      8,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 18π 中有幾個完整的週期？",
+    "answer": 9,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      18,
+      10,
+      36,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = sin x 的圖形，在 0 ≤ x ≤ 26π 中有幾個完整的週期？",
+    "answer": 13,
+    "hint": "y = sin x 的週期是 2π。",
+    "w": [
+      26,
+      14,
+      52,
+      12
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 12π 中有幾個完整的週期？",
+    "answer": 6,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      12,
+      7,
+      24,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = cos x 的圖形，在 0 ≤ x ≤ 6π 中有幾個完整的週期？",
+    "answer": 3,
+    "hint": "y = cos x 的週期是 2π。",
+    "w": [
+      6,
+      4,
+      12,
+      2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = sin x 的圖形，在 0 ≤ x ≤ 14π 中有幾個完整的週期？",
+    "answer": 7,
+    "hint": "y = sin x 的週期是 2π。",
+    "w": [
+      14,
+      8,
+      28,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = sin x 的圖形，在 0 ≤ x ≤ 22π 中有幾個完整的週期？",
+    "answer": 11,
+    "hint": "y = sin x 的週期是 2π。",
+    "w": [
+      22,
+      12,
+      44,
+      10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 3，x = π/2 時 y 是多少？",
+    "answer": 9,
+    "hint": "sin(π/2) = 1。",
+    "w": [
+      -3,
+      6,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 4，x = 3π/2 時 y 是多少？",
+    "answer": -7,
+    "hint": "sin(3π/2) = −1。",
+    "w": [
+      -1,
+      3,
+      -4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 8，x = 3π/2 時 y 是多少？",
+    "answer": 4,
+    "hint": "sin(3π/2) = −1。",
+    "w": [
+      12,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 sin x + 2，x = π 時 y 是多少？",
+    "answer": 2,
+    "hint": "sin(π) = 0。",
+    "w": [
+      8,
+      10,
+      -6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x + 4，x = π 時 y 是多少？",
+    "answer": 4,
+    "hint": "sin(π) = 0。",
+    "w": [
+      5,
+      9,
+      -1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 sin x + 7，x = π/2 時 y 是多少？",
+    "answer": 11,
+    "hint": "sin(π/2) = 1。",
+    "w": [
+      3,
+      4,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 sin x − 5，x = 3π/2 時 y 是多少？",
+    "answer": -8,
+    "hint": "sin(3π/2) = −1。",
+    "w": [
+      -2,
+      3,
+      -5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 6 sin x + 6，x = 3π/2 時 y 是多少？",
+    "answer": 0,
+    "hint": "sin(3π/2) = −1。",
+    "w": [
+      12,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x + 8，x = π/2 時 y 是多少？",
+    "answer": 15,
+    "hint": "sin(π/2) = 1。",
+    "w": [
+      1,
+      7,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x − 5，x = π/2 時 y 是多少？",
+    "answer": -3,
+    "hint": "sin(π/2) = 1。",
+    "w": [
+      -7,
+      2,
+      -5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x − 6，x = π 時 y 是多少？",
+    "answer": -6,
+    "hint": "sin(π) = 0。",
+    "w": [
+      5,
+      -1,
+      -11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 sin x + 1，x = π 時 y 是多少？",
+    "answer": 1,
+    "hint": "sin(π) = 0。",
+    "w": [
+      7,
+      8,
+      -6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向上平移 10 單位後，最大值是多少？",
+    "answer": 11,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      -9,
+      10,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向上平移 1 單位後，最大值是多少？",
+    "answer": 2,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      0,
+      1
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向下平移 10 單位後，最大值是多少？",
+    "answer": -9,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      11,
+      -10,
+      -11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向下平移 1 單位後，最大值是多少？",
+    "answer": 0,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      2,
+      -1,
+      -2
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向下平移 9 單位後，最大值是多少？",
+    "answer": -8,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      10,
+      -9,
+      -10
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向下平移 7 單位後，最大值是多少？",
+    "answer": -6,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      8,
+      -7,
+      -8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向上平移 5 單位後，最大值是多少？",
+    "answer": 6,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      -4,
+      5,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向上平移 12 單位後，最大值是多少？",
+    "answer": 13,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      -11,
+      12,
+      11
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向上平移 9 單位後，最大值是多少？",
+    "answer": 10,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      -8,
+      9,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向上平移 4 單位後，最大值是多少？",
+    "answer": 5,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      -3,
+      4,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = cos x 的圖形向下平移 8 單位後，最大值是多少？",
+    "answer": -7,
+    "hint": "y = cos x 的最大值是 1。",
+    "w": [
+      9,
+      -8,
+      -9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "把 y = sin x 的圖形向上平移 7 單位後，最大值是多少？",
+    "answer": 8,
+    "hint": "y = sin x 的最大值是 1。",
+    "w": [
+      -6,
+      7,
+      6
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 tan x + 1，x = π/4 時 y 是多少？",
+    "answer": 5,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      1,
+      -3,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 tan x + 2，x = −π/4 時 y 是多少？",
+    "answer": -5,
+    "hint": "tan(−π/4) = −1。",
+    "w": [
+      2,
+      9,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 tan x + 7，x = −π/4 時 y 是多少？",
+    "answer": 0,
+    "hint": "tan(−π/4) = −1。",
+    "w": [
+      7,
+      14
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 tan x − 1，x = π/4 時 y 是多少？",
+    "answer": 3,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      -1,
+      -5,
+      4
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 tan x + 6，x = −π/4 時 y 是多少？",
+    "answer": 3,
+    "hint": "tan(−π/4) = −1。",
+    "w": [
+      6,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 tan x − 5，x = π/4 時 y 是多少？",
+    "answer": 2,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      -5,
+      -12,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 tan x − 4，x = π/4 時 y 是多少？",
+    "answer": 4,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      -4,
+      -12,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 tan x + 6，x = π/4 時 y 是多少？",
+    "answer": 9,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      6,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 3 tan x + 9，x = π/4 時 y 是多少？",
+    "answer": 12,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      9,
+      6,
+      3
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 9 tan x + 4，x = −π/4 時 y 是多少？",
+    "answer": -5,
+    "hint": "tan(−π/4) = −1。",
+    "w": [
+      4,
+      13,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 tan x − 6，x = π/4 時 y 是多少？",
+    "answer": 1,
+    "hint": "tan(π/4) = 1。",
+    "w": [
+      -6,
+      -13,
+      7
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 8 tan x + 5，x = −π/4 時 y 是多少？",
+    "answer": -3,
+    "hint": "tan(−π/4) = −1。",
+    "w": [
+      5,
+      13,
+      8
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 12 cos x 的最大值與最小值相差多少？",
+    "answer": 24,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      12,
+      0,
+      48,
+      25
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 cos x 的最大值與最小值相差多少？",
+    "answer": 4,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      2,
+      0,
+      8,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 15 sin x 的最大值與最小值相差多少？",
+    "answer": 30,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      15,
+      0,
+      60,
+      31
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 20 sin x 的最大值與最小值相差多少？",
+    "answer": 40,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      20,
+      0,
+      80,
+      41
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 7 cos x 的最大值與最小值相差多少？",
+    "answer": 14,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      7,
+      0,
+      28,
+      15
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 10 sin x 的最大值與最小值相差多少？",
+    "answer": 20,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      10,
+      0,
+      40,
+      21
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 17 sin x 的最大值與最小值相差多少？",
+    "answer": 34,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      17,
+      0,
+      68,
+      35
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 17 cos x 的最大值與最小值相差多少？",
+    "answer": 34,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      17,
+      0,
+      68,
+      35
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 11 cos x 的最大值與最小值相差多少？",
+    "answer": 22,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      11,
+      0,
+      44,
+      23
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 4 cos x 的最大值與最小值相差多少？",
+    "answer": 8,
+    "hint": "cos x 最大是 1、最小是 −1。",
+    "w": [
+      4,
+      0,
+      16,
+      9
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 2 sin x 的最大值與最小值相差多少？",
+    "answer": 4,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      2,
+      0,
+      8,
+      5
+    ]
+  },
+  {
+    "level": 1,
+    "prompt": "y = 5 sin x 的最大值與最小值相差多少？",
+    "answer": 10,
+    "hint": "sin x 最大是 1、最小是 −1。",
+    "w": [
+      5,
+      0,
+      20,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/10) 的最小正週期是多少？",
+    "answer": 20,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      10,
+      40,
+      100,
+      22
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/12) 的最小正週期是多少？",
+    "answer": 24,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      12,
+      48,
+      144,
+      26
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/8) 的最小正週期是多少？",
+    "answer": 16,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      8,
+      32,
+      64,
+      18
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(πx/7) 的最小正週期是多少？",
+    "answer": 14,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      7,
+      28,
+      49,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/4) 的最小正週期是多少？",
+    "answer": 8,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      4,
+      16,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(πx/8) 的最小正週期是多少？",
+    "answer": 16,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      8,
+      32,
+      64,
+      18
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(πx/14) 的最小正週期是多少？",
+    "answer": 28,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      14,
+      56,
+      196,
+      30
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/11) 的最小正週期是多少？",
+    "answer": 22,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      11,
+      44,
+      121,
+      24
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/5) 的最小正週期是多少？",
+    "answer": 10,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      5,
+      20,
+      25,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(πx/15) 的最小正週期是多少？",
+    "answer": 30,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      15,
+      60,
+      225,
+      32
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(πx/7) 的最小正週期是多少？",
+    "answer": 14,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      7,
+      28,
+      49,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(πx/9) 的最小正週期是多少？",
+    "answer": 18,
+    "hint": "2π 除以 x 的係數。",
+    "w": [
+      9,
+      36,
+      81,
+      20
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(2x) 的圖形，在 0 ≤ x ≤ 8π 中有幾個完整的週期？",
+    "answer": 8,
+    "hint": "週期是 2π 除以 2。",
+    "w": [
+      2,
+      4,
+      16,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(6x) 的圖形，在 0 ≤ x ≤ 8π 中有幾個完整的週期？",
+    "answer": 24,
+    "hint": "週期是 2π 除以 6。",
+    "w": [
+      6,
+      4,
+      48,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(3x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 3,
+    "hint": "週期是 2π 除以 3。",
+    "w": [
+      1,
+      6,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(5x) 的圖形，在 0 ≤ x ≤ 8π 中有幾個完整的週期？",
+    "answer": 20,
+    "hint": "週期是 2π 除以 5。",
+    "w": [
+      5,
+      4,
+      40,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(6x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 6,
+    "hint": "週期是 2π 除以 6。",
+    "w": [
+      1,
+      12,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(4x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 4,
+    "hint": "週期是 2π 除以 4。",
+    "w": [
+      1,
+      8,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(3x) 的圖形，在 0 ≤ x ≤ 4π 中有幾個完整的週期？",
+    "answer": 6,
+    "hint": "週期是 2π 除以 3。",
+    "w": [
+      3,
+      2,
+      12,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = cos(5x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 5,
+    "hint": "週期是 2π 除以 5。",
+    "w": [
+      1,
+      10,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(2x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 2,
+    "hint": "週期是 2π 除以 2。",
+    "w": [
+      1,
+      4,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(5x) 的圖形，在 0 ≤ x ≤ 2π 中有幾個完整的週期？",
+    "answer": 5,
+    "hint": "週期是 2π 除以 5。",
+    "w": [
+      1,
+      10,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(4x) 的圖形，在 0 ≤ x ≤ 6π 中有幾個完整的週期？",
+    "answer": 12,
+    "hint": "週期是 2π 除以 4。",
+    "w": [
+      4,
+      3,
+      24,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(5x) 的圖形，在 0 ≤ x ≤ 8π 中有幾個完整的週期？",
+    "answer": 20,
+    "hint": "週期是 2π 除以 5。",
+    "w": [
+      5,
+      4,
+      40,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 17、最小值是 −1，a 是正數。a 是多少？",
+    "answer": 9,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      18,
+      8,
+      17,
+      10
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 10、最小值是 4，a 是正數。a 是多少？",
+    "answer": 3,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      6,
+      7,
+      10,
+      4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 −2、最小值是 −6，a 是正數。a 是多少？",
+    "answer": 2,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      4,
+      -4,
+      -2,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 4、最小值是 −18，a 是正數。a 是多少？",
+    "answer": 11,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      22,
+      -7,
+      4,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 13、最小值是 5，a 是正數。a 是多少？",
+    "answer": 4,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      8,
+      9,
+      13,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 5、最小值是 −7，a 是正數。a 是多少？",
+    "answer": 6,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      12,
+      -1,
+      5,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 7、最小值是 −13，a 是正數。a 是多少？",
+    "answer": 10,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      20,
+      -3,
+      7,
+      11
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 −1、最小值是 −5，a 是正數。a 是多少？",
+    "answer": 2,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      4,
+      -3,
+      -1,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 6、最小值是 −8，a 是正數。a 是多少？",
+    "answer": 7,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      14,
+      -1,
+      6,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 15、最小值是 −9，a 是正數。a 是多少？",
+    "answer": 12,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      24,
+      3,
+      15,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 4、最小值是 −6，a 是正數。a 是多少？",
+    "answer": 5,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      10,
+      -1,
+      4,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a sin x + b 的最大值是 10、最小值是 −2，a 是正數。a 是多少？",
+    "answer": 6,
+    "hint": "振幅是最大值與最小值差的一半。",
+    "w": [
+      12,
+      4,
+      10,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 19、最小值是 −1，b 是多少？",
+    "answer": 9,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      18,
+      10,
+      19,
+      -9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 5、最小值是 −9，b 是多少？",
+    "answer": -2,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      -4,
+      7,
+      5,
+      2
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 −5、最小值是 −11，b 是多少？",
+    "answer": -8,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      -16,
+      3,
+      -5,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 21、最小值是 −3，b 是多少？",
+    "answer": 9,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      18,
+      12,
+      21,
+      -9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 −1、最小值是 −11，b 是多少？",
+    "answer": -6,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      -12,
+      5,
+      -1,
+      6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 15、最小值是 1，b 是多少？",
+    "answer": 8,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      16,
+      7,
+      15,
+      -8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 8、最小值是 −14，b 是多少？",
+    "answer": -3,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      -6,
+      11,
+      8,
+      3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 12、最小值是 4，b 是多少？",
+    "answer": 8,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      16,
+      4,
+      12,
+      -8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 14、最小值是 −2，b 是多少？",
+    "answer": 6,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      12,
+      8,
+      14,
+      -6
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 2、最小值是 −18，b 是多少？",
+    "answer": -8,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      -16,
+      10,
+      2,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 8、最小值是 −2，b 是多少？",
+    "answer": 3,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      6,
+      5,
+      8,
+      -3
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = a cos x + b 的最大值是 11、最小值是 −3，b 是多少？",
+    "answer": 4,
+    "hint": "中線在最大值與最小值的正中間。",
+    "w": [
+      8,
+      7,
+      11,
+      -4
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 35°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 125,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      55,
+      35,
+      90,
+      305
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 75°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 165,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      15,
+      75,
+      90,
+      345
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 10°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 80,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      100,
+      10,
+      90,
+      260
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 80°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 10,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      170,
+      80,
+      90,
+      190
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 25°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 115,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      65,
+      25,
+      90,
+      295
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 55°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 35,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      145,
+      55,
+      90,
+      215
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 45°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 45,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      135,
+      90,
+      225
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 40°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 130,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      50,
+      40,
+      90,
+      310
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 70°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 160,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      20,
+      70,
+      90,
+      340
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 70°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 20,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      160,
+      70,
+      90,
+      200
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x + 50°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 40,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      140,
+      50,
+      90,
+      220
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "y = sin(x − 15°)，0° < x < 360°，圖形最高點的 x 坐標是幾度？",
+    "answer": 105,
+    "hint": "括號裡的角等於 90° 時最高。",
+    "w": [
+      75,
+      15,
+      90,
+      285
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 5π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 6,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      5,
+      10,
+      4,
+      7
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 15π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 16,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      15,
+      30,
+      14,
+      17
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 12π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 13,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      12,
+      24,
+      11,
+      14
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 13π 中，y = cos x 的圖形與 x 軸有幾個交點？",
+    "answer": 13,
+    "hint": "cos x = 0 發生在 π/2、3π/2、…",
+    "w": [
+      14,
+      26,
+      12,
+      15
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 14π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 15,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      14,
+      28,
+      13,
+      16
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 11π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 12,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      11,
+      22,
+      10,
+      13
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 10π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 11,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      10,
+      20,
+      9,
+      12
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 6π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 7,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      6,
+      12,
+      5,
+      8
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 7π 中，y = cos x 的圖形與 x 軸有幾個交點？",
+    "answer": 7,
+    "hint": "cos x = 0 發生在 π/2、3π/2、…",
+    "w": [
+      8,
+      14,
+      6,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 7π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 8,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      7,
+      14,
+      6,
+      9
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 3π 中，y = sin x 的圖形與 x 軸有幾個交點？",
+    "answer": 4,
+    "hint": "sin x = 0 發生在 0、π、2π、…",
+    "w": [
+      3,
+      6,
+      2,
+      5
+    ]
+  },
+  {
+    "level": 2,
+    "prompt": "0 ≤ x ≤ 12π 中，y = cos x 的圖形與 x 軸有幾個交點？",
+    "answer": 12,
+    "hint": "cos x = 0 發生在 π/2、3π/2、…",
+    "w": [
+      13,
+      24,
+      11,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(7x) = 1/2 有幾個解？",
+    "answer": 14,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      7,
+      2,
+      28,
+      15,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(2x) = 1/3 有幾個解？",
+    "answer": 4,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      2,
+      8,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(2x) = −1/3 有幾個解？",
+    "answer": 4,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      2,
+      8,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，cos(2x) = 1 有幾個解？",
+    "answer": 2,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      4,
+      8,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(2x) = 1 有幾個解？",
+    "answer": 2,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      4,
+      8,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，cos(4x) = −1/2 有幾個解？",
+    "answer": 8,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      4,
+      2,
+      16,
+      9,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(5x) = 1/2 有幾個解？",
+    "answer": 10,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      5,
+      2,
+      20,
+      11,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(5x) = 1/3 有幾個解？",
+    "answer": 10,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      5,
+      2,
+      20,
+      11,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，cos(9x) = −1/2 有幾個解？",
+    "answer": 18,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      9,
+      2,
+      36,
+      19,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，cos(3x) = 1/3 有幾個解？",
+    "answer": 6,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      3,
+      2,
+      12,
+      7,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(9x) = 1/2 有幾個解？",
+    "answer": 18,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      9,
+      2,
+      36,
+      19,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x < 2π，sin(6x) = −1/3 有幾個解？",
+    "answer": 12,
+    "hint": "先看 0 ≤ x < 2π 裡有幾個完整的週期。",
+    "w": [
+      6,
+      2,
+      24,
+      13,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 25°，除了 25° 之外，x 還可以是幾度？",
+    "answer": 335,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      155,
+      205,
+      115,
+      65
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 160°，除了 160° 之外，x 還可以是幾度？",
+    "answer": 200,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      20,
+      340,
+      250,
+      70
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 30°，除了 30° 之外，x 還可以是幾度？",
+    "answer": 330,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      150,
+      210,
+      120,
+      60
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 55°，除了 55° 之外，x 還可以是幾度？",
+    "answer": 125,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      305,
+      235,
+      145,
+      35
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 160°，除了 160° 之外，x 還可以是幾度？",
+    "answer": 20,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      200,
+      340,
+      250,
+      70
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 170°，除了 170° 之外，x 還可以是幾度？",
+    "answer": 190,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      10,
+      350,
+      260,
+      80
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 120°，除了 120° 之外，x 還可以是幾度？",
+    "answer": 60,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      240,
+      300,
+      210,
+      30
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 135°，除了 135° 之外，x 還可以是幾度？",
+    "answer": 45,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      225,
+      315
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 95°，除了 95° 之外，x 還可以是幾度？",
+    "answer": 265,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      85,
+      275,
+      185,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 40°，除了 40° 之外，x 還可以是幾度？",
+    "answer": 140,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      320,
+      220,
+      130,
+      50
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，cos x = cos 45°，除了 45° 之外，x 還可以是幾度？",
+    "answer": 315,
+    "hint": "cos x 的圖形對稱於 x = 180°。",
+    "w": [
+      135,
+      225,
+      45
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° < x < 360°，sin x = sin 15°，除了 15° 之外，x 還可以是幾度？",
+    "answer": 165,
+    "hint": "sin x 的圖形對稱於 x = 90°。",
+    "w": [
+      345,
+      195,
+      105,
+      75
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 28 公尺，中心離地 36 公尺，30 分鐘轉一圈。從最低點出發 15 分鐘後，離地幾公尺？",
+    "answer": 64,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      8,
+      36,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 28 公尺，中心離地 35 公尺，18 分鐘轉一圈。從最低點出發 9 分鐘後，離地幾公尺？",
+    "answer": 63,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      7,
+      35,
+      28
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 40 公尺，中心離地 48 公尺，24 分鐘轉一圈。從最低點出發 6 分鐘後，離地幾公尺？",
+    "answer": 48,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      88,
+      8,
+      40
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 16 公尺，中心離地 20 公尺，12 分鐘轉一圈。從最低點出發 3 分鐘後，離地幾公尺？",
+    "answer": 20,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      36,
+      4,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 14 公尺，中心離地 19 公尺，18 分鐘轉一圈。從最低點出發 9 分鐘後，離地幾公尺？",
+    "answer": 33,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      5,
+      19,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 10 公尺，中心離地 13 公尺，18 分鐘轉一圈。從最低點出發 9 分鐘後，離地幾公尺？",
+    "answer": 23,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      3,
+      13,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 18 公尺，中心離地 25 公尺，12 分鐘轉一圈。從最低點出發 4 分鐘後，離地幾公尺？",
+    "answer": 34,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      16,
+      43,
+      25,
+      7,
+      18
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 38 公尺，中心離地 42 公尺，24 分鐘轉一圈。從最低點出發 8 分鐘後，離地幾公尺？",
+    "answer": 61,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      23,
+      80,
+      42,
+      4,
+      38
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 36 公尺，中心離地 39 公尺，24 分鐘轉一圈。從最低點出發 12 分鐘後，離地幾公尺？",
+    "answer": 75,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      3,
+      39,
+      36
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 32 公尺，中心離地 40 公尺，18 分鐘轉一圈。從最低點出發 9 分鐘後，離地幾公尺？",
+    "answer": 72,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      8,
+      40,
+      32
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 30 公尺，中心離地 36 公尺，18 分鐘轉一圈。從最低點出發 6 分鐘後，離地幾公尺？",
+    "answer": 51,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      21,
+      66,
+      36,
+      6,
+      30
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "摩天輪半徑 30 公尺，中心離地 34 公尺，12 分鐘轉一圈。從最低點出發 2 分鐘後，離地幾公尺？",
+    "answer": 19,
+    "hint": "先算轉了幾度，再看比中心高或低多少。",
+    "w": [
+      49,
+      64,
+      34,
+      4,
+      30
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 9π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 10,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      18,
+      8,
+      11,
+      9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 6π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 6,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      12,
+      7,
+      5,
+      8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 13π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 14,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      26,
+      12,
+      15,
+      13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 4π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 4,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      8,
+      5,
+      3,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 3π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 4,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      6,
+      2,
+      5,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 7π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 8,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      14,
+      6,
+      9,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 2π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 2,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      4,
+      3,
+      1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 11π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 12,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      22,
+      10,
+      13,
+      11
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 10π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 10,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      20,
+      11,
+      9,
+      12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 12π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 12,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      24,
+      13,
+      11,
+      14
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 8π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 8,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      16,
+      9,
+      7,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0 ≤ x ≤ 5π 中，y = sin x 與直線 y = 1/2 有幾個交點？",
+    "answer": 6,
+    "hint": "畫圖：只有在 x 軸上方的半個波才會碰到。",
+    "w": [
+      10,
+      4,
+      7,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, −12) 與 (π, 2)，a 是多少？",
+    "answer": -7,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      -14,
+      -5,
+      7,
+      -12
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 16) 與 (π, −2)，a 是多少？",
+    "answer": 9,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      18,
+      7,
+      -9,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 4) 與 (π, −6)，a 是多少？",
+    "answer": 5,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      10,
+      -1,
+      -5,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 9) 與 (π, −7)，a 是多少？",
+    "answer": 8,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      16,
+      1,
+      -8,
+      9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 3) 與 (π, −1)，a 是多少？",
+    "answer": 2,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      4,
+      1,
+      -2,
+      3
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 7) 與 (π, −3)，a 是多少？",
+    "answer": 5,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      10,
+      2,
+      -5,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 6) 與 (π, −8)，a 是多少？",
+    "answer": 7,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      14,
+      -1,
+      -7,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, −11) 與 (π, 1)，a 是多少？",
+    "answer": -6,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      -12,
+      -5,
+      6,
+      -11
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 16) 與 (π, 2)，a 是多少？",
+    "answer": 7,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      14,
+      9,
+      -7,
+      16
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 13) 與 (π, −5)，a 是多少？",
+    "answer": 9,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      18,
+      4,
+      -9,
+      13
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, 2) 與 (π, 10)，a 是多少？",
+    "answer": -4,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      -8,
+      6,
+      4,
+      2
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "y = a cos x + b 的圖形通過 (0, −10) 與 (π, −2)，a 是多少？",
+    "answer": -4,
+    "hint": "cos 0 = 1、cos π = −1，兩式相減。",
+    "w": [
+      -8,
+      -6,
+      4,
+      -10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 14 sin x − 2 的最大值是多少？",
+    "answer": 5,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      12,
+      -2,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 12 sin x + 3 的最大值是多少？",
+    "answer": 9,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      15,
+      3,
+      10
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "30° ≤ x ≤ 150° 時，y = 6 sin x + 4 的最小值是多少？",
+    "answer": 7,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      -2,
+      10,
+      4,
+      6
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "−30° ≤ x ≤ 90° 時，y = 2 sin x − 1 的最小值是多少？",
+    "answer": -2,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      -3,
+      1,
+      -1
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 6 sin x + 8 的最小值是多少？",
+    "answer": 8,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      2,
+      11,
+      7
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 6 sin x + 6 的最小值是多少？",
+    "answer": 6,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      0,
+      9,
+      5
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 210° 時，y = 6 sin x − 4 的最小值是多少？",
+    "answer": -7,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      -10,
+      2,
+      -4,
+      -8
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 210° 時，y = 10 sin x − 3 的最小值是多少？",
+    "answer": -8,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      -13,
+      7,
+      -3,
+      -9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 12 sin x + 2 的最大值是多少？",
+    "answer": 8,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      14,
+      2,
+      9
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "150° ≤ x ≤ 270° 時，y = 12 sin x + 4 的最大值是多少？",
+    "answer": 10,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      16,
+      -8,
+      4,
+      11
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 30° 時，y = 4 sin x + 1 的最大值是多少？",
+    "answer": 3,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      5,
+      1,
+      4
+    ]
+  },
+  {
+    "level": 3,
+    "prompt": "0° ≤ x ≤ 210° 時，y = 4 sin x + 4 的最小值是多少？",
+    "answer": 2,
+    "hint": "只看這段範圍裡 sin x 能到多少。",
+    "w": [
+      0,
+      8,
+      4,
+      1
+    ]
+  }
+]

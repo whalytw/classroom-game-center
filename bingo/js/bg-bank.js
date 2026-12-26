@@ -1,17 +1,10 @@
-/* 賓果連線 — 題庫：沿用礦車競速（railway/question-bank）
+/* 賓果連線 — 題庫：共用題庫（question-bank/shared，和礦車競速、滾球迷宮同一份）
    每題一個問題、答案是一個數字、分三級難度；有 w（常見錯誤答案）的題目，選項優先用它們。
    冊別目錄 books.json：[{ id, name, units: [{ label, topic }] }]；每個 topic 一個 JSON 題目陣列。 */
-const url = f => new URL(`../../railway/question-bank/${f}.json?v=bg24`, import.meta.url);
-let booksP = null;
-const topics = new Map();
-export function loadBooks() {
-  if (!booksP) booksP = fetch(url('books')).then(r => { if (!r.ok) throw new Error('題庫目錄載入失敗'); return r.json(); }).catch(e => { booksP = null; throw e; });
-  return booksP;
-}
-export function loadTopic(topic) {
-  if (!topics.has(topic)) topics.set(topic, fetch(url(topic)).then(r => { if (!r.ok) throw new Error('題庫載入失敗：' + topic); return r.json(); }).catch(e => { topics.delete(topic); throw e; }));
-  return topics.get(topic);
-}
+import { bankFor } from '../../question-bank/index.js?v=qb1';
+/* 題庫：從題庫集中管理區（question-bank/）拿，用哪一份在 question-bank/index.js 登記 */
+const bank = bankFor('bingo');
+export const loadBooks = bank.books, loadTopic = bank.topic;
 /* 難度代號 → 題庫等級 */
 export const LEVEL_OF = { easy: 1, normal: 2, hard: 3 };
 

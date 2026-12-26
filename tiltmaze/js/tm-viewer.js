@@ -1,12 +1,12 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm7';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm7';
-import { Play } from './tm-game.js?v=tm7';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm7';
-import { Input } from './tm-input.js?v=tm7';
-import { plateAt } from './tm-physics.js?v=tm7';
-import { Thumbs } from './tm-thumbs.js?v=tm7';
-import { bankTable } from '../../railway/question-bank/bank-table.js?v=tm7';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm8';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm8';
+import { Play } from './tm-game.js?v=tm8';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm8';
+import { Input } from './tm-input.js?v=tm8';
+import { plateAt } from './tm-physics.js?v=tm8';
+import { Thumbs } from './tm-thumbs.js?v=tm8';
+import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
 const view = new View($('view'), { style }), thumbs = new Thumbs(720, 450), input = new Input($('stick')), say = t => { $('msg').textContent = t; };
@@ -84,5 +84,5 @@ function frame(now) {
   const f = $('fps'); if (f) f.textContent = view.fps.toFixed(0);
   requestAnimationFrame(frame);
 }
-bankTable($('banks')); filter(); if (!list.includes(n)) n = list[0] || n; await load(); page = Math.max(0, Math.floor(list.indexOf(n) / cols)); gallery(); requestAnimationFrame(frame);
+bankTable($('banks'), 'tiltmaze'); filter(); if (!list.includes(n)) n = list[0] || n; await load(); page = Math.max(0, Math.floor(list.indexOf(n) / cols)); gallery(); requestAnimationFrame(frame);
 window.tm = { view, play, show, trans, load, set: (a, b, c) => { theme = a; n = b; ball = c; return load(); } };
