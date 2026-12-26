@@ -37,6 +37,8 @@
   #frames { position: absolute; inset: 0; z-index: 950; overflow: auto; background: #0b1424; display: none; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px; align-content: start; }
   #frames.on { display: grid; }
   #frames figure { margin: 0; } #frames canvas { width: 100%; display: block; border-radius: 6px; } #frames figcaption { font-size: .85rem; color: #93acc9; padding: 2px 4px; }
+  #bankDlg { width: min(760px, 94vw); max-height: 88vh; overflow: auto; border: 2px solid #2b4a72; border-radius: 16px; background: #0f1d33; color: #eaf3ff; padding: 14px 16px; } #bankDlg::backdrop { background: rgba(0, 0, 0, .6); }
+  #bankDlg header { position: static; display: flex; justify-content: space-between; min-height: 0; padding: 0 0 10px; border: 0; background: none; font-size: 1.15rem; }
   @media (max-width: 900px) {
     :root { --side: 0px; }
     header { padding: 8px; }
@@ -50,7 +52,7 @@
 <body>
 <header>
   <h1>🎬 賓果連線檢視工具</h1>
-  <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button></div>
+  <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button><button type="button" id="bankBtn">📚 各章節題數</button></div>
   <label class="only-an">號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
   <label class="only-an">表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
   <label class="only-an">演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
@@ -69,6 +71,7 @@
 </header>
 <aside id="list" class="only-an"></aside>
 <aside id="actors" class="only-gl"></aside>
+<dialog id="bankDlg"><header><b>各章節題數</b><button type="button" id="bankX">✕ 關閉</button></header><div id="banks"></div></dialog>
 <main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div><div id="gallery" class="only-gl"></div></main>
 <script>
   /* 直接點兩下開檔（file://）時，瀏覽器會擋掉 JS 模組，整頁不會動：改顯示說明與網址 */
@@ -88,10 +91,12 @@
 <script type="module">
   import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg24';
   import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg24';
+  import { bankTable } from '../railway/question-bank/bank-table.js?v=bg24';
   import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg24';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
+  $('bankBtn').onclick = () => { $('bankDlg').showModal(); if (!$('banks').childElementCount) bankTable($('banks')); }; $('bankX').onclick = () => $('bankDlg').close();
   const stage = $('stage'), frames = $('frames'), list = $('list');
   const show = new DrawShow(stage);
   let cur = ids.includes(Q.get('a')) ? Q.get('a') : ids[0], auto = false, muted = false, timer = 0;

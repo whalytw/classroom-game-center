@@ -23,7 +23,8 @@ export const games = [
     description: "高中數學複習闖關（25 種玩法）：學生用平板各自闖關、可重玩，大螢幕即時排行榜，結束後檢討全班錯題。",
     enabled: true,
     hostPage: "./mathlab/host.html",
-    joinPage: "./mathlab/join.html"
+    joinPage: "./mathlab/join.html",
+    viewer: { page: "./mathlab/viewer.html", label: "🎬 數學實驗室檢視工具" }
   },
   {
     id: "railway-race",

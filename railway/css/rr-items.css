@@ -16,19 +16,6 @@ body.iv { height: 100vh; display: flex; flex-direction: column; overflow: hidden
 .iv-cards button i { font-style: normal; font-size: 1.7rem; line-height: 1; }
 /* 各冊題庫數量 */
 .iv-banks { display: grid; gap: 6px; color: #dfe8f7; }
-.iv-banks details { background: #13233b; border: 2px solid #24406a; border-radius: 12px; padding: 6px 10px; }
-.iv-banks summary { cursor: pointer; display: flex; align-items: baseline; gap: 6px; font-weight: 800; list-style: none; }
-.iv-banks summary::-webkit-details-marker { display: none; }
-.iv-banks summary::before { content: '▸'; color: #7f9cc7; }
-.iv-banks details[open] summary::before { content: '▾'; }
-.iv-banks summary small { color: #8ea6c9; font-weight: 600; }
-.iv-banks summary b { margin-left: auto; font-size: 1.15rem; color: #ffd34d; }
-.iv-banks .lv { margin: 2px 0 4px 16px; font-size: .85rem; color: #9fb6d6; }
-.iv-banks table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 4px; }
-.iv-banks td { padding: 2px 4px; border-top: 1px solid #22385a; }
-.iv-banks td + td { text-align: right; white-space: nowrap; color: #b9cbe6; font-variant-numeric: tabular-nums; }
-.iv-banks .err { color: #ff8b8b; }
-.iv-banks .sum { font-size: .85rem; color: #9fb6d6; }
 .iv-cards button.on { border-color: #fff; box-shadow: 0 0 18px var(--c, #4d8dff); }
 .iv-foot { padding: 10px 18px; background: var(--panel); border-top: 3px solid var(--line); font-weight: 700; min-height: 46px; }
 /* 墨魚汁示範：假的題目區 */

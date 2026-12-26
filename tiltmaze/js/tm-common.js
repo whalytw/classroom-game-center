@@ -1,5 +1,5 @@
 /* 滾球迷宮 — 教師端與學生端共用：設定、名次、分組（不碰畫面與 Firebase，node 可直接測試，見 .dev/tm-test.mjs） */
-import { LEVEL_N, NEEDS, Q_OPTS, STARS, starOf, levelsOf } from './tm-levels.js?v=tm6';
+import { LEVEL_N, NEEDS, Q_OPTS, STARS, starOf, levelsOf } from './tm-levels.js?v=tm7';
 export const GAME = 'tilt-maze';
 export const MODES = { race: { name: '同一張迷宮比時間', icon: '🏁', tip: '全班玩同一張迷宮，先到終點的人獲勝；時間到還沒到終點的，比點亮幾站、拿到幾顆星星。每答對一題，迷宮裡會多長出一顆星星。' }, rush: { name: '限時闖關比關數', icon: '⏱', tip: '過關就接下一關，關卡順序全班相同；時間到時過關數多的獲勝；關數相同比星星數，再相同才比誰先完成。每答對一題，迷宮裡會多長出一顆星星。' }, team: { name: '分組合計', icon: '🤝', tip: '各自闖關，比每組「每人平均過關數」，平手比平均星星數；每答對一題，迷宮裡會多長出一顆星星。依座號輪流分組，人數不同也公平。' } };
 export const DEFAULTS = { mode: 'race', stars: [1], picks: [], order: 'easy', at: 0, style: 'pencil', minutes: 8, qn: 0, need: 'std', same: 0, teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6 };

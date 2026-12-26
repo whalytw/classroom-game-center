@@ -4,10 +4,10 @@
    色鉛筆、粉彩、卡通、油畫的貼圖用程式一筆一筆畫（自製，.dev/tm-pencil.html），寫實的貼圖由自製 Blender 材質烘焙；模型全部用程式產生。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm6';
-import { makeGears } from './tm-gears.js?v=tm6';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm7';
+import { makeGears } from './tm-gears.js?v=tm7';
 
-const asset = p => new URL(`../assets/${p}?v=tm6`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm7`, import.meta.url).href;
 /* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
   wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },
@@ -55,6 +55,7 @@ export const BALLS = [['鋼珠', .2, .35, .6, .12], ['黃金球', .22, .35, .6, 
   ['保齡球', .1, 0, 1, .15], ['地球', .45, 0, .3, .12], ['月球', .9, 0, 0, .1], ['太陽', .8, 0, 0, .9], ['西瓜', .35, 0, .4, .08], ['棒棒糖', .15, 0, 1, .1], ['雪球', .9, 0, 0, .15], ['熔岩球', .7, 0, 0, .7], ['微笑球', .25, 0, .7, .12], ['經緯球', .3, 0, .6, .1]];
 export const thumb = (id, style = 'pencil') => asset(`thumbs/${typeof id === 'number' ? 'ball' + (id + 1) : (STYLES[style]?.dir || '') + id}.jpg`);
 
+export const ballTexture = i => texture(`balls/${i + 1}.jpg`);
 const loader = new THREE.TextureLoader(), texCache = new Map();
 function texture(name) {
   if (!texCache.has(name)) texCache.set(name, loader.loadAsync(asset(name)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }).catch(e => { texCache.delete(name); console.warn('貼圖載入失敗', name, e); return null; }));
@@ -131,7 +132,7 @@ export class View {
     this.hemi = new THREE.HemisphereLight('#f3f0ff', '#c9b8d4', 2.35); this.hemi.position.set(0, 0, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.top = 0; this.side = 0; this.low = 0;   // 上方工具列、旁邊（正＝右、負＝左）或下方搖桿要讓出的像素
-    this.maze = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
+    this.maze = null; this.old = null; this.org = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 }; this.mix = 1; this.rig = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
     this.scene.environment = this.makeEnv();
     this.scene.environmentIntensity = 0.35;
     this.makeBall();
@@ -157,16 +158,16 @@ export class View {
     const b = BALLS[i] || BALLS[0], map = await texture(`balls/${(BALLS[i] ? i : 0) + 1}.jpg`), m = this.ball.material;
     Object.assign(m, { map, roughness: b[1], metalness: b[2], clearcoat: b[3], clearcoatRoughness: .08, emissiveMap: map, emissiveIntensity: b[4] }); m.emissive.set('#fff'); m.needsUpdate = true;
   }
-  /* 換關卡或主題：整個迷宮重建 */
-  async setLevel(lv, id) {
+  /* 換關卡或主題：整個迷宮重建。at：{ x, y } 新迷宮先放在旁邊，舊的留著，等轉場動畫把鏡頭移過去後再呼叫 settle() */
+  async setLevel(lv, id, at = null) {
     if (!THEMES[id]) id = 'wood'; const sty = STYLES[this.style], RT = this.style === 'real' ? REAL[id] : null, D = sty.dir;
     const tone = (c, f = sty.tone) => { const k = new THREE.Color(c); return '#' + (f ? f(k) : k).getHexString(); }, src = THEMES[id], th = { ...src, cap: Array.isArray(src.cap) ? src.cap.map(c => tone(c)) : tone(src.cap), wall: tone(src.wall), body: tone(src.body), deck: RT ? RT.deck : tone(src.deck), leaf: src.leaf.map(c => tone(c)), ink: RT ? RT.rim : tone(src.ink, sty.inkTone) };
     const my = ++this.ticket, part = k => texture(`tex/${D}${id}-${k}.jpg`), [floor, abyss, pencil, wallT, capT, bodyT] = await Promise.all([part('floor'), part('abyss'), RT ? null : texture(`tex/${D}${sty.paint}.jpg`), RT && !RT.wallColor && !RT.stripe ? part('wall') : null, RT && RT.cap && !RT.capColor && !RT.capStripe ? part('cap') : null, RT && !RT.bodyColor ? part('body') : null]);
     if (my !== this.ticket) return false; SK = sty.scrib; this.r.toneMapping = RT ? THREE.NeutralToneMapping : THREE.NoToneMapping; this.ballInk.visible = sty.ink >= .7;
     if (RT) { this.sun.color.set(RT.sun[0]); this.sun.intensity = RT.sun[1]; this.hemi.color.set(RT.hemi[0]); this.hemi.groundColor.set(RT.hemi[1]); this.hemi.intensity = RT.hemi[2]; } else { this.sun.color.set('#fff4e2'); this.sun.intensity = 1.6; this.hemi.color.set('#f3f0ff'); this.hemi.groundColor.set('#c9b8d4'); this.hemi.intensity = 2.35; }
-    this.clear();
+    if (at && this.maze) { this.old = { maze: this.maze, lv: this.lv }; this.abyss.visible = false; this.maze = null; } else this.clear(); this.org = at && this.old ? at : { x: 0, y: 0 };
     this.lv = lv; this.themeId = id; this.th = th;
-    const G = this.maze = new THREE.Group(), ox = -lv.w / 2, oy = -lv.h / 2; G.position.set(ox, oy, 0);
+    const G = this.maze = new THREE.Group(), ox = -lv.w / 2, oy = -lv.h / 2; G.position.set(ox + this.org.x, oy + this.org.y, 0);
     const add = (geos, mat, cast, receive) => { if (!geos.length) return null; const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat); m.castShadow = !!cast; m.receiveShadow = !!receive; m.matrixAutoUpdate = true; G.add(m); geos.forEach(g => geos.length > 1 && g.dispose()); return m; };
     const lam = (map, o = {}) => RT ? new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .75, ...o }) : sty.toon ? new THREE.MeshToonMaterial({ map, vertexColors: true, gradientMap: toonRamp(), ...o }) : new THREE.MeshLambertMaterial({ map, vertexColors: true, ...o }), wob = (p, k = .0065) => sty.wob ? wobble(p, k * sty.wob) : p, IW = sty.ink || 1, ink = o => new THREE.MeshBasicMaterial({ color: th.ink, ...o }), pen = (X, Y) => [X / 3, Y / 3], striped = RT ? !!RT.capStripe : Array.isArray(th.cap), wallMat = () => RT ? lam(RT.stripe ? stripes(RT.stripe) : wallT, { color: RT.wallColor || '#fff', roughness: RT.stripe || RT.rough ? .25 : .7 }) : lam(pencil), sideMat = () => RT ? RT.bodyGlow ? new THREE.MeshBasicMaterial({ map: bodyT, vertexColors: true }) : lam(bodyT, RT.bodyColor ? { color: RT.bodyColor } : {}) : lam(pencil, { color: th.body }), capW = RT ? RT.cap : WALL * (.8 - .18 * IW), capMat = () => RT ? RT.capGlow ? new THREE.MeshBasicMaterial({ map: capT }) : RT.capColor && RT.glow ? new THREE.MeshBasicMaterial({ color: RT.capColor }) : lam(RT.capStripe ? stripes(RT.capStripe) : capT, { color: RT.capColor || '#fff', roughness: .8 }) : th.glow ? new THREE.MeshBasicMaterial({ map: pencil, color: th.cap }) : lam(striped ? stripes(th.cap) : pencil, { color: striped ? '#fff' : th.cap });
     // 地板：看起來是一整片，沒有格線；有洞的地方真的挖穿。側面只做看得到的（深淵邊、洞內、外圍）
@@ -244,6 +245,7 @@ export class View {
     });
     this.makeWind(lv.fans, th);
     this.live = null; this.gears = makeGears(lv, { G, flat, strip, ribbon, face, lam, ink, tone, canvasTex, scribble, merge: mergeGeometries, map: pencil, th, line: IW, outline: !!sty.ink, pad: (...a) => this.pad(...a), paint: (...a) => this.paint(...a), wake: () => { this.r.shadowMap.needsUpdate = true; } });   // live：正在玩的球（門、平台、星星的狀態）
+    this.kit = { flat, lam, ink, tone, map: pencil, th, id, outline: sty.ink, real: !!RT, ink0: th.ink };   // 慶祝與轉場動畫用同一套材質（tm-show-kit.js）
     // 傳送點
     this.ports = lv.portals.flatMap((pr, i) => pr.map(([x, y, l]) => this.portal(x, y, i, l))); this.bursts = [];
     // 起點、中繼站、終點
@@ -251,9 +253,17 @@ export class View {
     const st = this.pad(...lv.start, .36, false); this.paint(st, c => { for (const [r, w, col] of [[112, 26, th.ink], [112, 14, th.start || '#4fd8ff'], [82, 6, th.ink]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } });
     this.goal = this.pad(...lv.goal, .44, false); this.goal.mesh.visible = false; this.goalT = -1;
     this.paint(this.goal, c => { const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(128, 128, r, 0, 7); c.fill(); }; disc(126, th.ink); disc(117, '#4be08c'); disc(92, th.ink); c.save(); c.beginPath(); c.arc(128, 128, 85, 0, 7); c.clip(); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { c.fillStyle = (i + j) % 2 ? '#ffffff' : '#3b3350'; c.fillRect(38 + i * 30, 38 + j * 30, 30, 30); } c.restore(); });
-        this.sun.position.set(-3.2, 4, 8.5); const c = this.sun.shadow.camera, R = Math.hypot(lv.w, lv.h) / 2 + .8; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 18 }); c.updateProjectionMatrix();
-    this.scene.background = new THREE.Color('#0b1020'); this.scene.add(G); this.r.shadowMap.needsUpdate = true; this.w = 0;
+    this.aim(); this.scene.background = new THREE.Color('#0b1020'); this.scene.add(G); this.w = 0;
     return true;
+  }
+  /* 影子的範圍：平常剛好蓋住迷宮；轉場時新舊兩張都要有影子 */
+  aim() {
+    const lv = this.lv, O = this.old, R0 = Math.hypot(lv.w, lv.h) / 2 + .8, far = O ? Math.hypot(this.org.x, this.org.y) / 2 : 0, R = O ? far + Math.max(R0, Math.hypot(O.lv.w, O.lv.h) / 2 + .8) : R0, k = O ? 2.6 : 1, x = this.org.x / 2, y = this.org.y / 2, c = this.sun.shadow.camera;
+    this.sun.position.set(x - 3.2 * k, y + 4 * k, 8.5 * k); this.sun.target.position.set(x, y, 0); this.sun.target.updateMatrixWorld(); Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 18 * k }); c.updateProjectionMatrix(); this.r.shadowMap.needsUpdate = true;
+  }
+  /* 轉場結束：丟掉舊迷宮，新迷宮移回正中央（畫面看起來完全沒動） */
+  settle() {
+    const o = this.org; this.pan = { x: 0, y: 0 }; this.mix = 1; if (!this.old) return; this.drop(this.old.maze); this.old = null; this.maze.position.x -= o.x; this.maze.position.y -= o.y; this.org = { x: 0, y: 0 }; this.aim(); this.w = 0;
   }
   /* 風：每台風扇 6 團小雲、4 片小東西，全部放在同一個模型裡，每格只改位置和透明度 */
   makeWind(fans, th) {
@@ -306,7 +316,7 @@ export class View {
   showGoal(on, now = false) { if (!this.goal) return; if (on && this.goalT < 0) this.goalT = now ? 9 : 0; if (!on) this.goalT = -1; this.goal.mesh.visible = on; }
   /* b：{ x, y, h 離下層的高度, l 樓層, z 往洞裡掉的深度, s 大小 }；dx, dy：這一格畫面移動的距離（用來滾動貼圖） */
   setBallAt(b, dx = 0, dy = 0) {
-    if (!this.lv) return; const X = b.x - this.lv.w / 2, Y = b.y - this.lv.h / 2, z = b.z || 0, h = b.h || 0, g = b.l ? h : 0, s = b.s ?? 1, d = Math.hypot(dx, dy);
+    if (!this.lv) return; const X = b.x - this.lv.w / 2 + this.org.x, Y = b.y - this.lv.h / 2 + this.org.y, z = b.z || 0, h = b.h || 0, g = b.l ? h : 0, s = b.s ?? 1, d = Math.hypot(dx, dy);
     this.ball.visible = s > .01; this.ball.position.set(X, Y, BALL_R + h - z); this.below = !b.l && h < .3 && !!this.lv.deck && [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].some(([a, c]) => this.lv.onDeck(b.x + a, b.y + c)); this.ball.scale.setScalar(s); this.shade.visible = this.halo.visible = !z && s > .5;
     this.shade.position.set(X + BALL_R * .3, Y - BALL_R * .36, g + .05); this.shade.scale.setScalar(1 + (h - g) * .5); this.shade.material.opacity = 1 / (1 + (h - g) * 1.6); this.halo.position.set(X, Y, g + .055);
     if (d > 1e-5) this.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-dy / d, dx / d, 0), d / BALL_R));
@@ -316,11 +326,15 @@ export class View {
     if (!this.deckMats.length) return; const to = this.below ? .32 : 1, was = this.deckA; if (was === to) return; this.deckA = to > was ? Math.min(to, was + dt * 4) : Math.max(to, was - dt * 4); const see = this.deckA < 1;
     this.deckMats.forEach(m => { if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; } m.opacity = this.deckA; }); this.deckPads.forEach(m => { m.material.opacity = this.deckA; }); this.tintPorts();
   }
+  /* 鏡頭：Z 高度、vis 畫面上下看到幾格 */
+  frameOf(lv, w, h) { const H = h - this.top - this.low; return { Z: Math.max(9, lv.w * 1.55), vis: Math.max((lv.h + .6) / (H / h), (lv.w + .85) / ((w - Math.abs(this.side)) / h)) }; }   // 整個迷宮剛好放進工具列以下的範圍
+  /* pan：轉場時鏡頭移到哪裡、mix：新舊兩關的鏡頭各佔幾成；rig：慶祝動畫的特寫 { x, y, vis, k 拉近幾成 } */
   fit() {
-    const el = this.r.domElement, w = el.clientWidth, h = el.clientHeight; if (!w || !h || !this.lv || (w === this.w && h === this.hh && this.top === this.tt && this.side === this.ss && this.low === this.ll)) return;
-    this.w = w; this.hh = h; this.tt = this.top; this.ss = this.side; this.ll = this.low; this.r.setSize(w, h, false);
-    const c = this.cam, H = h - this.top - this.low, bw = this.lv.w + .85, bh = this.lv.h + .6, Z = Math.max(9, this.lv.w * 1.55), vis = Math.max(bh / (H / h), bw / ((w - Math.abs(this.side)) / h));   // 整個迷宮剛好放進工具列以下的範圍
-    c.aspect = w / h; c.fov = 2 * Math.atan(vis / 2 / (Z - .5)) * 180 / Math.PI; c.position.set(0, 0, Z); c.lookAt(0, 0, 0); c.setViewOffset(w, h, this.side / 2, (this.low - this.top) / 2, w, h); c.updateProjectionMatrix();
+    const el = this.r.domElement, w = el.clientWidth, h = el.clientHeight, G = this.rig; if (!w || !h || !this.lv || (!this.old && !G && w === this.w && h === this.hh && this.top === this.tt && this.side === this.ss && this.low === this.ll)) return;
+    if (w !== this.sw || h !== this.sh || this.pr !== this.r.getPixelRatio()) { this.sw = w; this.sh = h; this.pr = this.r.getPixelRatio(); this.r.setSize(w, h, false); } this.w = G ? -1 : w; this.hh = h; this.tt = this.top; this.ss = this.side; this.ll = this.low;
+    const c = this.cam, H = h - this.top - this.low, F = this.frameOf(this.lv, w, h), O = this.old && this.frameOf(this.old.lv, w, h), mix = (a, b, k) => a + (b - a) * k; let { Z, vis } = F, { x, y } = this.pan; if (O) { Z = mix(O.Z, Z, this.mix); vis = mix(O.vis, vis, this.mix); }
+    if (G) { x = mix(x, G.x, G.k); y = mix(y, G.y, G.k); vis = mix(vis, G.vis / (H / h), G.k); } this.look = { x, y, Z, vis };
+    c.aspect = w / h; c.fov = 2 * Math.atan(vis / 2 / (Z - .5)) * 180 / Math.PI; c.position.set(x, y, Z); c.lookAt(x, y, 0); c.setViewOffset(w, h, this.side / 2, (this.low - this.top) / 2, w, h); c.updateProjectionMatrix();
     const k = (Z - this.th.abyssZ) / (Z - .5) * vis * 1.35, a = Math.max(1.6, w / h); this.abyss.scale.set(k * a, k * a / 1.6, 1);
   }
   render(dt) {
@@ -329,13 +343,14 @@ export class View {
     this.fans.forEach(f => { f.blades.rotation.x -= dt * 11; }); this.blow(dt); this.fade(dt); this.gears.update(dt, this.live, this.t);
     this.ports.forEach(p => { p.spin.mesh.rotation.z -= dt * (p.off ? .6 : 3); });
     this.bursts = this.bursts.filter(b => { b.t += dt; const k = b.t / .45; if (k >= 1) { this.maze.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); return false; } b.m.scale.setScalar(.2 + k * .7); b.m.material.opacity = 1 - k; return true; });
-    this.abyss.position.x = this.lv.w / 2 + Math.sin(this.t * .13) * .35; this.abyss.position.y = this.lv.h / 2 + Math.cos(this.t * .1) * .3;
+    const L = this.look || { x: 0, y: 0 }; this.abyss.position.x = this.lv.w / 2 - this.org.x + L.x + Math.sin(this.t * .13) * .35; this.abyss.position.y = this.lv.h / 2 - this.org.y + L.y + Math.cos(this.t * .1) * .3;   // 遠方的背景跟著鏡頭走，轉場時才接得起來
     if (this.zoomBall) { const p = this.ball.position; this.cam.position.set(p.x, p.y, 9); this.cam.fov = 7; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.w = 0; }
     this.r.render(this.scene, this.cam);
     // 平板跑不動時自動降低解析度
     if (dt > 0 && dt < .5) { this.fps += (1 / dt - this.fps) * .04; if (this.fps < 38 && ++this.slow > 90) { this.slow = 0; const p = this.r.getPixelRatio(); if (p > .75) { this.r.setPixelRatio(Math.max(.75, p - .25)); this.w = 0; } } else if (this.fps >= 38) this.slow = 0; }
   }
-  clear() { if (!this.maze) return; this.scene.remove(this.maze); this.maze.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } }); this.maze = null; }
+  clear() { this.drop(this.maze); this.drop(this.old?.maze); this.maze = this.old = null; this.pan = { x: 0, y: 0 }; this.mix = 1; }
+  drop(g) { if (!g) return; this.scene.remove(g); g.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } }); }
 }
 
 /* 迷宮外圍的裝飾；顏色寫在頂點上，合併成一個模型。hull：放大一點點的背面，看起來就是深色外框線 */

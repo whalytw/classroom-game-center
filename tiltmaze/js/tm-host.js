@@ -2,16 +2,16 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm6';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm6';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm6';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm6';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm6';
-import { loadBooks } from './tm-bank.js?v=tm6';
+import { connect, isPermissionError } from './tm-net.js?v=tm7';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm7';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm7';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm7';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm7';
+import { loadBooks } from './tm-bank.js?v=tm7';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm6';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './tm-ink.js?v=tm6';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm6';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm7';   // 向量加半邊箭號（只轉換「平面向量」單元）
+import { Ink } from './tm-ink.js?v=tm7';
+import { unlock, setVolume, sfx } from './tm-audio.js?v=tm7';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
@@ -184,8 +184,8 @@ function renderForm() {
       ${f('每題秒數', 'seconds', SECONDS.map(n => opt(n, `${n} 秒`, d.seconds)).join(''))}
     </div>
     <div class="bh-hint">${qHint(d)}${d.same ? '同一個中繼站，全班看到同一題（選項順序各自打散）。' : '每台平板各自隨機抽題。'}</div>
-    ${sec('bank', `題庫（沿用礦車競速｜${d.units.length} 個單元）`, `<div class="bh-grid2">${f('冊別', 'book', BOOKS.map(b => opt(b.id, esc(b.name), d.book)).join(''))}${f('難度', 'difficulty', Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join(''))}</div>
-      <div class="bh-hint">每個中繼站一題，答對點亮並存檔；答錯變灰 15 秒。勾選多個單元時輪流出題。</div><div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>
+    ${sec('bank', `題庫（沿用礦車競速｜${d.units.length} 個單元）`, `<div class="bh-grid2">${f('冊別', 'book', BOOKS.map(b => opt(b.id, esc(b.name), d.book)).join(''))}${f('起始難度', 'difficulty', Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join(''))}</div>
+      <div class="bh-hint">每個中繼站一題，答對點亮並存檔；答錯變灰 15 秒。勾選多個單元時輪流出題。每位學生的難度各自調整：答對一題，下一題升一級、多一個選項（4→5→6 個）；答錯降一級。</div><div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>
       <div class="bh-units">${bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${esc(u.topic)}"${d.units.includes(u.topic) ? ' checked' : ''}><span>${esc(u.label)}</span></label>`).join('')}</div>`)}
     ${sec('etc', '其他', `<div class="bh-grid2"><div class="bh-f"><label>班級人數（座號）</label><input type="number" data-k="classSize" min="5" max="60" value="${d.classSize}"></div>${f('音量', 'volume', VOLUMES.map(v => opt(v, VOL_LABEL[v], d.volume)).join(''))}</div>`)}`; onState();
 }

@@ -13,15 +13,18 @@
 - 教師開始前可設定：畫風、星級、每個星級要用哪些關卡（有縮圖，可複選）、每個勾選的星級隨機快選 n 關、關卡順序（由易到難／亂數／自訂，自訂可拖曳）、每關題數（3～10 或依星級）、答對幾題出現終點、同位置全班同題或各自隨機
 - 學生用搖桿時可選放左邊或右邊
 - 答錯：中繼站變灰 15 秒、球可通過；掉落：3 秒後回到最近的存檔點，不另外處罰
-- 題庫：沿用 `railway/question-bank`
+- 難度：從教師設定的起始難度開始，答對一題下一題升一級、答錯或逾時降一級（1～3 級，選項 4／5／6 個）；每人各自計算，重新整理會接續
+- 題庫：沿用 `railway/question-bank`；不同題型輪流出，看過的題排到最後（`js/tm-bank.js`）。各章節題數與題型數用 `railway/question-bank/bank-table.js` 產生，顯示在檢視工具
+- 過關轉場（限時闖關、分組合計）：16 種（`js/tm-show.js` 的 `TRANS`），下一關地圖滑進來接續；每種都是 3.7 秒，比賽才公平；全部輪過才重複，主題特別搭的先出
+- 終點慶祝（比時間）：10 種（`js/tm-cheers.js`），每段 10 秒，輪流播放到這一局結束，第一段之後靜音。配色、紙片形狀、吉祥物依主題，材質跟著畫風（`js/tm-show-kit.js`）
 - Firebase：需要 `firebase-rules-v20.json`（v19 加上 `tmPos`、`tmLog`）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則
 - 本機測試：`host.html?mock=1`，學生頁 `join.html?t=join-test&mock=1`
-- 改任何模組後，把全部 `?v=tm6` 一起加 1
+- 改任何模組後，把全部 `?v=tm7` 一起加 1
 
 ## 關卡產生
 
 迷宮由 `js/tm-levels.js` 依 `js/tm-seeds.js` 的參數與種子算出來，每台平板結果相同；動到產生程式，500 關都會變，種子要重做。
-開發工具在本機 `.dev/`（不提交）：`tm-build.mjs make 組 組數 檔` 找種子並用模擬操控實測難度，`check 檔` 做完整檢查只留通過的，`merge 檔…` 依難度排星級；`tm-test.mjs 組 組數` 檢查 500 關都走得通、球不會被門困住、岔路兩種結果都能到終點；`tm-quick.mjs 組 組數` 只看產生得出來、路夠寬、不會困住（約 30 秒）；`tm-all.html?a=1&b=125` 實際建立每一關並量繪圖時間；`tm-pencil.html?style=…` 畫四種手繪風貼圖、`tm-sheet.html` 試看主題與重做縮圖，搭配 `tm-recv.mjs` 存檔。
+開發工具在本機 `.dev/`（不提交）：`tm-build.mjs make 組 組數 檔` 找種子並用模擬操控實測難度，`check 檔` 做完整檢查只留通過的，`merge 檔…` 依難度排星級；`tm-test.mjs 組 組數` 檢查 500 關都走得通、球不會被門困住、岔路兩種結果都能到終點；`tm-quick.mjs 組 組數` 只看產生得出來、路夠寬、不會困住（約 30 秒）；`tm-all.html?a=1&b=125` 實際建立每一關並量繪圖時間；`tm-show.html?kind=trans|cheer&ids=…&theme=…&style=…` 看轉場與慶祝的分鏡；`tm-pencil.html?style=…` 畫四種手繪風貼圖、`tm-sheet.html` 試看主題與重做縮圖，搭配 `tm-recv.mjs` 存檔。
 
 ## 素材來源
 

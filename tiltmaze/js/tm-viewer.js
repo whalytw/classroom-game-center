@@ -1,15 +1,23 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm6';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm6';
-import { Play } from './tm-game.js?v=tm6';
-import { Input } from './tm-input.js?v=tm6';
-import { plateAt } from './tm-physics.js?v=tm6';
-import { Thumbs } from './tm-thumbs.js?v=tm6';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm7';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm7';
+import { Play } from './tm-game.js?v=tm7';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm7';
+import { Input } from './tm-input.js?v=tm7';
+import { plateAt } from './tm-physics.js?v=tm7';
+import { Thumbs } from './tm-thumbs.js?v=tm7';
+import { bankTable } from '../../railway/question-bank/bank-table.js?v=tm7';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
 const view = new View($('view'), { style }), thumbs = new Thumbs(720, 450), input = new Input($('stick')), say = t => { $('msg').textContent = t; };
 let theme = THEME_IDS.includes(q.get('theme')) ? q.get('theme') : 'wood', n = Math.min(LEVEL_N, Math.max(1, Number(q.get('level')) || (stars.size < 10 ? levelsOf([...stars][0])[0] : 5))), ball = Number(q.get('ball')) || 0, need = 'std', qn = 0, mode = '', t0 = 0;
 const play = new Play(view, () => mode === 'play' ? input.read() : { x: 0, y: 0 }, { station: () => { say('中繼站：檢視工具直接算答對'); play.answer(true); }, goal: () => say(`過關！掉落 ${play.falls} 次`), fall: () => say('掉下去了，3 秒後回到存檔點'), count: k => { if (k) say(k); else say(''); }, key: () => say('按鈕按下，門打開幾秒'), shut: () => say('門關上了'), jump: () => say('彈過去了'), gem: () => say('拿到星星') });
+/* 過關轉場與終點慶祝：每一種都能單獨播；轉場接到清單裡的下一關 */
+const show = new Show(view, play), acts = (box, list, extra) => { $(box).innerHTML = Object.entries(list).map(([id, x]) => `<button data-id="${id}">${x.name}</button>`).join('') + extra; };
+acts('trans', TRANS, '<button data-id="*">連播 16 種</button>'); acts('cheers', CHEERS, '<button data-id="*">連播 10 種</button><button data-id="">停止</button>'); let chain = 0;
+async function trans(ids) { const my = ++chain; for (const id of ids) { if (play.phase === 'load') return; mode = ''; view.showGoal(true, true); play.home(); const L = list.length > 1 ? list : levelsOf(1), m = L[(L.indexOf(n) + 1) % L.length], lv = levelAt(m, qOf(m, qn)); view.setBallAt({ x: play.lv.goal[0], y: play.lv.goal[1] }); say(`過關轉場：${TRANS[id].name}（${(OUT + FLY + LAND).toFixed(1)} 秒）`); if (!await show.transit(lv, at => play.load(lv, theme, needOf(lv.stations.length, need), {}, at), id) || my !== chain) return; n = m; $('level').value = n; info(); if (ids.length > 1) await new Promise(r => setTimeout(r, 500)); if (my !== chain) return; } }
+$('trans').onclick = e => { const id = e.target.dataset.id; if (id) trans(id === '*' ? Object.keys(TRANS) : [id]); };
+$('cheers').onclick = e => { const id = e.target.dataset.id; if (id == null) return; chain++; mode = ''; if (!id) { play.stop(); load(); return; } show.cheer(id === '*' ? undefined : id); say(`終點慶祝：${id === '*' ? '10 種輪流' : CHEERS[id].name}（每段 ${LOOP} 秒）`); };
 $('theme').innerHTML = THEME_IDS.map(id => `<option value="${id}">${THEMES[id].name}</option>`).join('');
 $('style').innerHTML = Object.entries(STYLES).map(([id, t]) => `<option value="${id}">${t.name}</option>`).join(''); $('style').value = style;
 $('gear').innerHTML = '<option value="">不限機關</option>' + ['立體', '傳送點', '風扇', ...GEARS].map(g => `<option>${g}</option>`).join('');
@@ -36,7 +44,7 @@ $('qn').innerHTML = Q_OPTS.map(i => `<option value="${i}">${i ? i + ' 題' : '�
 $('need').innerHTML = Object.entries(NEEDS).map(([k, v]) => `<option value="${k}"${k === need ? ' selected' : ''}>答對${v}</option>`).join('');
 $('balls').innerHTML = BALLS.map((b, i) => `<button data-b="${i}" title="${b[0]}"><img src="${thumb(i)}" alt="${b[0]}"></button>`).join('');
 async function load() {
-  mode = ''; $('theme').value = theme; $('level').value = n; view.style = style; view.setBall(ball); $('balls').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === ball));
+  mode = ''; chain++; play.stop(); $('theme').value = theme; $('level').value = n; view.style = style; view.setBall(ball); $('balls').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === ball));
   const lv = levelAt(n, qOf(n, qn)); if (!await play.load(lv, theme, needOf(lv.stations.length, need))) return; info(); say(`${THEMES[theme].name}（${STYLES[style].name}）｜${n} 號迷宮 ${starText(lv.star)}`);
 }
 function info() {
@@ -46,7 +54,7 @@ function info() {
 $('theme').onchange = e => { theme = e.target.value; load(); gallery(); }; $('level').onchange = e => { n = Number(e.target.value); load(); }; $('qn').onchange = e => { qn = Number(e.target.value); load(); }; $('need').onchange = e => { need = e.target.value; load(); };
 $('balls').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { ball = Number(b.dataset.b); view.setBall(ball); $('balls').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === ball)); info(); } };
 document.querySelector('.acts').onclick = async e => {
-  const a = e.target.dataset.act; if (!a) return; const lv = play.lv, B = play.ball;
+  const a = e.target.dataset.act; if (!a) return; if (play.phase === 'show') { chain++; play.stop(); view.setBallAt(play.ball); } const lv = play.lv, B = play.ball;
   if (a === 'spin') { mode = mode === 'spin' ? '' : 'spin'; play.stop(); }
   if (a === 'play') { mode = 'play'; input.sync(); play.countdown(1); }
   if (a === 'reset') load();
@@ -72,9 +80,9 @@ function frame(now) {
   if (mode === 'spin') { view.setBallAt(play.ball, dt * .6, dt * .25); }
   if (mode === 'wait') { t0 = Math.max(0, t0 - dt); play.lv.stations.forEach((_, i) => view.station(i, t0 ? 'wait' : 'on', t0)); if (!t0) mode = ''; }
   if (mode === 'grow') { t0 += dt; const L = [...play.lv.stations.map((_, i) => i), ...(play.lv.forks.length ? [MAX_Q] : [])], k = Math.min(L.length, Math.floor(t0 / .3) + 1), bit = L.slice(0, k).reduce((m, i) => m | 1 << i, 0); if (play.ball.grown !== bit) { play.ball.grown = bit; say(`答對長出的星星 ${k}／${L.length}`); } if (k === L.length) mode = ''; }
-  if (mode === 'spin' || mode === 'wait') view.render(dt); else play.update(dt);
+  if (mode === 'spin' || mode === 'wait') view.render(dt); else play.update(dt * (play.phase === 'show' ? Number($('rate').value) : 1));
   const f = $('fps'); if (f) f.textContent = view.fps.toFixed(0);
   requestAnimationFrame(frame);
 }
-filter(); if (!list.includes(n)) n = list[0] || n; await load(); page = Math.max(0, Math.floor(list.indexOf(n) / cols)); gallery(); requestAnimationFrame(frame);
-window.tm = { view, play, load, set: (a, b, c) => { theme = a; n = b; ball = c; return load(); } };
+bankTable($('banks')); filter(); if (!list.includes(n)) n = list[0] || n; await load(); page = Math.max(0, Math.floor(list.indexOf(n) / cols)); gallery(); requestAnimationFrame(frame);
+window.tm = { view, play, show, trans, load, set: (a, b, c) => { theme = a; n = b; ball = c; return load(); } };

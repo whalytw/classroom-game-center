@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>滾球迷宮檢視工具</title>
-<link rel="stylesheet" href="css/tm-viewer.css?v=tm6">
+<link rel="stylesheet" href="css/tm-viewer.css?v=tm7">
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -31,10 +31,17 @@
     <button data-act="done">中繼站點亮</button><button data-act="wait">中繼站變灰</button><button data-act="play">試玩（方向鍵）</button><button data-act="reset">回到起點</button>
   </div>
   <label class="chk"><input type="checkbox" id="zoom">放大看球</label>
+  <h2>過關轉場（限時闖關、分組合計）</h2>
+  <div class="acts" id="trans"></div>
+  <h2>終點慶祝（同一張迷宮比時間）</h2>
+  <div class="acts" id="cheers"></div>
+  <label>播放速度<select id="rate"><option value="1">原速</option><option value="0.5">0.5 倍</option><option value="0.25">0.25 倍</option></select></label>
+  <h2>各章節題數</h2>
+  <div id="banks"></div>
   <h2>資料</h2>
   <dl id="info"></dl>
 </aside>
 <main><canvas id="view"></canvas><section id="gal" class="hidden"><header><button id="pgPrev">◀ 上一頁</button><b id="pgText"></b><button id="pgNext">下一頁 ▶</button></header><div id="cards"></div></section><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
-<script type="module" src="js/tm-viewer.js?v=tm6"></script>
+<script type="module" src="js/tm-viewer.js?v=tm7"></script>
 </body>
 </html>

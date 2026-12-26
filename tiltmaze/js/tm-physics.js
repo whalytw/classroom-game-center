@@ -1,6 +1,6 @@
 /* 滾球迷宮 — 滾球物理（不碰畫面）。單位：格、秒
    l 樓層（1＝坡道或高架橋上）、h 離下層地面的高度。離開橋面就往下掉，落地後繼續滾。 */
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm6';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm7';
 export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: PORTAL_R + .03, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心進到傳送點的深色區域（半徑 PORTAL_R）就會被傳送，多 .03 補上球比地面高造成的視差；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
   slope: 0.055, wind: 0.07, windW: 0.45, push: 1.2, over: 0.45 };   // slope 上坡的阻力（傾斜約 4 度就上得去）、wind 風力（約 4 度的傾斜可以抵消）；push 掉下橋時最慢的水平速度；over 高過這個高度就不會撞到下層的牆
 Object.assign(TUNE, { ice: 0.1, sand: 2.6, belt: 0.075, spin: 1.15, mag: 0.12, fly: 0.75, top: 1.1, key: 0.36 });   // ice、sand 冰面與沙地的阻力（一般是 drag）；belt 輸送帶、spin 圓盤、mag 磁鐵的力道；fly 彈跳墊在空中幾秒、top 彈多高；key 球心多近算壓到按鈕

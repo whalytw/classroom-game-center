@@ -7,7 +7,7 @@
    機關（def.g 九位數字，依 GEARS 的順序寫各放幾個）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門；星星每關 3 顆。
    立體關卡：坡道（2 格長）→ 高架橋 → 從橋尾掉到下層的另一區；下層有傳送點可以回到橋上。橋下的下層通道照常可走。
    點的第三個數字是樓層：1＝高架橋上，沒有或 0＝下層。DECK＝橋面高度。 */
-import { SEEDS } from './tm-seeds.js?v=tm6';
+import { SEEDS } from './tm-seeds.js?v=tm7';
 export const BALL_R = 0.2, HOLE_R = 0.252, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.53;   // REACH：球碰到中繼站圓盤就算到（要大於半格，才不能從通道邊緣擦過去）
 export const GEARS = ['按鈕門', '旋轉圓盤', '彈跳墊', '輸送帶', '冰面', '沙地', '移動平台', '磁鐵', '岔路答題門'], GEMS = 3, MORE = 11, GEM_R = 0.32, SPIN_R = 0.43, JUMP_R = 0.2, PLATE = [0.46, 0.4], MAG_R = 1.05;   // GEMS 一開始就有的星星；MORE 答對後長出的星星（中繼站 0～9、岔路 10）；PLATE：移動平台的半長、半寬
 export const FAMS = { grid: '直角迷宮', snake: '蛇行彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', disc: '圓形迷宮', spiral: '漩渦迷宮' };

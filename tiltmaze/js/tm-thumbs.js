@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 關卡縮圖：用一個看不見的畫面依序畫，畫好的留著重複使用（教師頁選關、檢視工具共用）
    get(n, theme, style) 回傳圖片網址的 Promise；watch(容器) 只畫捲到看得見的 <img data-lv data-theme data-style> */
-import { View } from './tm-scene.js?v=tm6';
-import { levelAt } from './tm-levels.js?v=tm6';
+import { View } from './tm-scene.js?v=tm7';
+import { levelAt } from './tm-levels.js?v=tm7';
 export class Thumbs {
   constructor(w = 480, h = 300) { this.w = w; this.h = h; this.done = new Map(); this.queue = []; this.busy = false; this.view = null; this.seen = new IntersectionObserver(L => L.forEach(e => { const im = e.target; if (e.isIntersecting) this.fill(im); else this.drop(im); }), { rootMargin: '80px' }); }
   watch(box) { box.querySelectorAll('img[data-lv]').forEach(im => { const u = this.done.get(this.key(im.dataset.lv, im.dataset.theme, im.dataset.style)); if (u) { im.src = u; im.classList.add('ok'); } else this.seen.observe(im); }); }

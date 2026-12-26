@@ -3,6 +3,7 @@
    不連房間、不用學生：在一條示範賽道上放三台組車，點哪張卡就排一段「誰在第幾秒用了什麼」，
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻；?show=podium（start、pass、finish、run）直接開聲音與典禮。 */
+import { bankTable } from '../question-bank/bank-table.js?v=rr42';
 import { RaceScene, driverForSeat } from './rr-scene.js?v=rr42';
 import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr42';
 import { ITEMS, ItemFx } from './rr-items.js?v=rr42';
@@ -339,29 +340,8 @@ function tick(dt) {
   for (const a of document.getAnimations()) if (a.playbackRate !== rate) a.playbackRate = rate;
 }
 
-/* 各冊題庫數量：讀 question-bank 的 books.json 與每個單元的題目檔，依冊列出（簡單／中等／困難） */
-async function banks() {
-  const box = $('banks'), url = f => new URL(`../question-bank/${f}.json?v=rr42`, import.meta.url);
-  try {
-    const books = await (await fetch(url('books'))).json(), topics = [...new Set(books.flatMap(b => b.units.map(u => u.topic)))], count = {};
-    await Promise.all(topics.map(async t => {
-      try { const j = await (await fetch(url(t))).json(), qs = Array.isArray(j) ? j : j.questions || []; count[t] = [1, 2, 3].map(l => qs.filter(q => q.level === l).length); }
-      catch { count[t] = null; }
-    }));
-    const sum = list => list.reduce((a, c) => a.map((x, i) => x + (c?.[i] || 0)), [0, 0, 0]), all = a => a[0] + a[1] + a[2];
-    const lv = a => `${LEVELS[0]} ${a[0]}・${LEVELS[1]} ${a[1]}・${LEVELS[2]} ${a[2]}`;
-    box.innerHTML = books.map(b => {
-      const per = sum(b.units.map(u => count[u.topic]));
-      return `<details><summary>${b.name}<small>${b.source || ''}</small><b>${all(per)} 題</b></summary><div class="lv">${lv(per)}</div><table>${b.units.map(u => {
-        const c = count[u.topic];
-        return `<tr><td>${u.label}</td><td>${c ? `${all(c)} 題 <small>(${c.join('/')})</small>` : '<span class="err">讀不到</span>'}</td></tr>`;
-      }).join('')}</table></details>`;
-    }).join('') + `<p class="sum">括號內是簡單／中等／困難的題數。同一個單元在兩冊都有時（例如 3A、3B 的向量），兩冊各算一次。</p>`;
-  } catch (e) { box.innerHTML = `<span class="err">讀不到題庫：${e.message}</span>`; }
-}
-
 async function boot() {
-  buttons(); tourButtons(); tourPanel(); setVolume(.7); banks();
+  buttons(); tourButtons(); tourPanel(); setVolume(.7); bankTable($('banks'));
   scene = new RaceScene($('scene'), { views: [0], camera: cam, fx: [0], quality: 'mid' });
   scene.onError = e => { $('cover').classList.remove('hidden'); $('cover').innerHTML = `<p>⚠ ${e.message}</p>`; };
   screenFx = new ScreenFx($('stage')); screenFx.onJet = n => play('jet' + n);

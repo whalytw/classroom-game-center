@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 九種機關與星星的畫面（俯視）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門。
    模型與貼圖全部由程式產生。K：tm-scene.js 提供的共用工具；makeGears 回傳 { update(dt, 球) }，球＝tm-physics 的 Ball（門、平台、星星的狀態） */
 import * as THREE from 'three';
-import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm6';
-import { plateAt } from './tm-physics.js?v=tm6';
+import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm7';
+import { plateAt } from './tm-physics.js?v=tm7';
 export const DOOR_COLORS = [['#ff5f6d', '紅'], ['#2f9bff', '藍'], ['#8a5cf0', '紫']];
 export const gateText = (lv, i, side) => (lv.n + i) % 2 === (side === 'cut' ? 0 : 1) ? '甲' : '乙';   // 兩扇答題門的名字
 const GATE = { 甲: '#ff8a2b', 乙: '#1fa39a', off: '#8d8a99' }, TOP = .46;

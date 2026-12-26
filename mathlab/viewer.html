@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>數學實驗室檢視工具</title>
+<style>
+  * { box-sizing: border-box; } body { margin: 0; padding: 22px clamp(14px, 4vw, 48px) 60px; background: #0b1424; color: #eaf3ff; font: 16px/1.6 "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.15rem; margin: 26px 0 8px; color: #ffd34d; } p { margin: 0 0 10px; color: #9fb6d6; max-width: 62em; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; } button { font: inherit; font-weight: 800; color: #dfe8f7; background: #1a3158; border: 0; border-radius: 10px; padding: .45em .9em; cursor: pointer; } button.on { background: #ffd34d; color: #3a2a00; }
+  .wrap { overflow-x: auto; border: 2px solid #24406a; border-radius: 14px; background: #13233b; } table { width: 100%; border-collapse: collapse; } th, td { padding: 8px 12px; border-top: 1px solid #22385a; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } tr:first-child th { border-top: 0; color: #9fb6d6; font-size: .92rem; } th:first-child, td:first-child { text-align: left; white-space: normal; }
+  td small { display: block; color: #8ea6c9; font-size: .8rem; } td.zero { color: #61789c; } #units tr[data-u] { cursor: pointer; } #units tr[data-u]:hover { background: #1a3158; } #units tr.on { background: #22395a; } tr.sum td { font-weight: 800; color: #ffd34d; }
+</style>
+</head>
+<body>
+<h1>🎬 數學實驗室檢視工具</h1>
+<p>各章節、各難度的題目數量。大字是固定題目；「隨機」是每次出題都換數字的題型數；「不分難度」的題目三個難度都會用到。點一個章節，下面會列出它每種玩法的題數。</p>
+<div class="tabs" id="books"></div>
+<div class="wrap"><table id="units"></table></div>
+<h2 id="mTitle"></h2>
+<div class="wrap"><table id="mechs"></table></div>
+<script src="js/util.js?v=ml14"></script>
+<script src="js/bank.js?v=ml14"></script>
+<script src="js/gen-kit.js?v=ml14"></script>
+<script src="js/easy-kit.js?v=ml14"></script>
+<script src="js/banks/1A.js?v=ml14"></script>
+<script src="js/banks/gen-1A.js?v=ml14"></script>
+<script src="js/banks/play-1A.js?v=ml14"></script>
+<script src="js/banks/play2-1A.js?v=ml14"></script>
+<script src="js/banks/easy-1A.js?v=ml14"></script>
+<script src="js/banks/more-1A.js?v=ml14"></script>
+<script src="js/banks/3A.js?v=ml14"></script>
+<script src="js/banks/3A-u05-07.js?v=ml14"></script>
+<script src="js/banks/gen-3A.js?v=ml14"></script>
+<script src="js/banks/play-3A.js?v=ml14"></script>
+<script src="js/banks/play2-3A.js?v=ml14"></script>
+<script src="js/banks/easy-3A.js?v=ml14"></script>
+<script src="js/banks/more-3A.js?v=ml14"></script>
+<script src="js/banks/3B.js?v=ml14"></script>
+<script src="js/banks/4A.js?v=ml14"></script>
+<script src="js/banks/gen-4A.js?v=ml14"></script>
+<script src="js/banks/play-4A.js?v=ml14"></script>
+<script src="js/banks/play2-4A.js?v=ml14"></script>
+<script src="js/banks/easy-4A.js?v=ml14"></script>
+<script src="js/banks/more-4A.js?v=ml14"></script>
+<script src="js/banks/4B.js?v=ml14"></script>
+<script>
+  /* 題數表：直接讀題庫中樞登記的題目，題庫改了這裡就跟著變 */
+  (() => {
+    const B = LG.bank, $ = id => document.getElementById(id), LV = [['easy', '簡單'], ['normal', '中等'], ['hard', '困難'], ['', '不分難度']];
+    let book = B.books()[0].id, unit = '';
+    const tally = list => LV.map(([d]) => { const a = list.filter(it => (it.d || '') === d), g = a.filter(it => B.isGen(it.data)).length; return { n: a.length - g, g }; });
+    const add = c => c.reduce((a, x) => ({ n: a.n + x.n, g: a.g + x.g }), { n: 0, g: 0 }), cell = x => `<td class="${x.n + x.g ? '' : 'zero'}">${x.n}${x.g ? `<small>隨機 ${x.g} 型</small>` : ''}</td>`, line = c => [...c, add(c)].map(cell).join('');
+    const head = t => `<tr><th>${t}</th>${LV.map(l => `<th>${l[1]}</th>`).join('')}<th>合計</th></tr>`;
+    function draw() {
+      const bk = LG.BOOKS[book], all = B.items.filter(it => it.book === book), of = u => all.filter(it => it.unit === u); if (!bk.unitMap[unit]) unit = bk.unitIds[0];
+      $('books').innerHTML = B.books().map(b => `<button type="button" data-b="${b.id}" class="${b.id === book ? 'on' : ''}">${b.name}（${b.label}）</button>`).join('');
+      $('units').innerHTML = head('章節') + bk.units.map(u => `<tr data-u="${u.id}" class="${String(u.id) === String(unit) ? 'on' : ''}"><td>${u.no ? u.no + '　' : ''}${u.name}</td>${line(tally(of(u.id)))}</tr>`).join('') + `<tr class="sum"><td>全冊</td>${line(tally(all))}</tr>`;
+      const mine = of(bk.unitMap[unit].id), M = [...new Set(mine.map(it => it.mech))]; $('mTitle').textContent = `${bk.unitMap[unit].name}：每種玩法的題數`;
+      $('mechs').innerHTML = head('玩法') + M.map(m => `<tr><td>${LG.MECH[m]?.label || m}${Object.values(LG.MECH).filter(x => x.from === m).length ? `<small>${Object.values(LG.MECH).filter(x => x.from === m).map(x => x.label).join('、')}也用這些題目</small>` : ''}</td>${line(tally(mine.filter(it => it.mech === m)))}</tr>`).join('');
+    }
+    $('books').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { book = b.dataset.b; unit = ''; draw(); } };
+    $('units').onclick = e => { const r = e.target.closest('[data-u]'); if (r) { unit = r.dataset.u; draw(); } };
+    draw();
+  })();
+</script>
+</body>
+</html>
