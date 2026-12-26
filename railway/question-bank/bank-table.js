@@ -1,6 +1,6 @@
 /* 題庫數量表：礦車競速、賓果連線、滾球迷宮共用同一份題庫（這個資料夾），三個檢視工具都用這張表。
-   bankTable(容器)：依冊別列出每一章三個難度的題數與題型數。同一種題型＝把數字拿掉之後題目一樣。 */
-export const shapeOf = s => String(s).normalize('NFKC').replace(/[−-]?\d+(\.\d+)?/g, '#').replace(/[−-]\s*#/g, '#').replace(/[+＋−-]/g, '±').replace(/\s+/g, '');
+   bankTable(容器)：依冊別列出每一章三個難度的題數與題型數。同一種題型＝把數字和它前面的正負號拿掉之後，題目一樣。 */
+export const shapeOf = s => String(s).normalize('NFKC').replace(/\s+/g, '').replace(/\d+(\.\d+)?/g, '#').replace(/[+−-]+#/g, '#').replace(/[+−-]/g, '±');
 const V = new URL(import.meta.url).search, url = f => new URL(`./${f}.json${V}`, import.meta.url), LEVELS = ['簡單', '中等', '困難'];
 const CSS = `.bk { display: grid; gap: 6px; color: #dfe8f7; font-size: .9rem; } .bk details { background: #13233b; border: 2px solid #24406a; border-radius: 12px; padding: 6px 10px; }
 .bk summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-weight: 800; list-style: none; } .bk summary::-webkit-details-marker { display: none; } .bk summary::before { content: '▸'; color: #7f9cc7; } .bk details[open] summary::before { content: '▾'; }
