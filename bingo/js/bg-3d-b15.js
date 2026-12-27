@@ -2,13 +2,13 @@
    1 藏寶地圖：船艙桌上的立體地圖，小船載著海盜沿虛線划到紅叉 → 蠟燭上的火苗小精靈跳過去，把號碼燒出來 → 寶箱頂破地圖冒出來，金幣噴得到處都是
    2 隱形墨水：小朋友推著大水彩筆刷過白紙，白蠟筆寫的號碼一筆一筆浮現 → 熊貓踩過顏料盤，留下一整排彩色腳印，再把顏料甩得到處都是
    模型沒載到時，改用原本的刮刮樂。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, halo, ground, lights, spot, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg25';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg25';
-import { Tube, merge, piece } from './bg-3d-parts.js?v=bg25';
-import { cast, cam0, shot, rigOf, shadowAll, peak, chest, planks, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg25';
-import { say } from './bg-3d-b2.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, capsule, lathe, mesh, group, canvasTex, halo, ground, lights, spot, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg26';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg26';
+import { Tube, merge, piece } from './bg-3d-parts.js?v=bg26';
+import { cast, pace, cam0, shot, rigOf, shadowAll, peak, chest, planks, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg26';
+import { say } from './bg-3d-b2.js?v=bg26';
 
 const PI = Math.PI;
 /* 著色器共用的雜訊 */
@@ -125,13 +125,14 @@ diffuseColor.rgb = pg; diffuseColor.a = st * (.98 - .12 * gr) * (1. - .97 * wx);
   const { rig, cuts } = rigOf(keys), a0 = V3(), a1 = V3(), dv = V3(), UPY = V3(0, 1, 0);
   // 筆頭的 x：刷過每一格 → 抬起來走到下一格
   const hx = t => { let x = cx(0) - CW * 0.62 - 1.2 * (1 - smooth(seg(t, 0.3, times[0] - 0.95))); washes.forEach((w, i) => { const T0 = w.T0, l = cx(i) - CW * 0.47, r = cx(i) + CW * 0.47; const a = i ? T0 - 1.55 : T0 - 0.95; if (t > a) x = lerp(x, l, smooth(seg(t, a, T0 - 0.72))); if (t > T0 - 0.72) x = lerp(l, r, ease.inOut(seg(t, T0 - 0.72, T0 + 0.12))); }); return x; }, up = t => { let u = 1; for (const T0 of times) u = Math.min(u, 1 - smooth(seg(t, T0 - 0.9, T0 - 0.74)) * (1 - smooth(seg(t, T0 + 0.12, T0 + 0.32)))); return u; };
+  const x0h = hx(0);
   return {
     scene: S, camera: cam,
     update(t, H) {
       rig(cam, t, { shake: H.shake * 0.15, hand: 0.014 }); let i = 0; while (i < k - 1 && t > times[i + 1] - 1.4) i++; const w0 = washes[i], b = t - w0.T0, end = t > E0, x = hx(t), lift = up(t), vx = (hx(t + 0.05) - hx(t - 0.05)) / 0.1;
       washes.forEach(w => { const e = t - w.T0, xx = (hx(Math.min(t, w.T0 + 0.14)) - (cx(w.i) - CW * 0.49)) / (CW * 0.98); w.q.visible = e > -0.74; w.U.u.value = e > 0.14 ? 1 : Math.min(1, Math.max(0, xx)); w.m.roughness = lerp(0.35, 0.7, seg(e, 0.3, 3)); w.m.clearcoat = lerp(0.5, 0.08, seg(e, 0.3, 3)); });
       // 小朋友：斜斜推著筆往右走
-      const back = 0.62, kx = x - back, kz = -CHH / 2 - 0.52, park = smooth(seg(t, E0 - 0.05, E0 + 0.45)), yaw = lerp(0.95, 0.12, park); C.at(kx, 0, kz, yaw); if (!end) C.pose('Brush', t < times[0] - 0.95 || Math.abs(vx) > 0.25 ? t * lerp(0.7, 1.25, Math.min(1, Math.abs(vx) / 3)) : t * 0.0 + 0.2); else C.act(t, [[E0 - 0.05, 'Clap'], [SHK + 0.35, 'Scared'], [SHK + 1.3, 'Laugh']], 0.2);
+      const back = 0.62, kx = x - back, kz = -CHH / 2 - 0.52, park = smooth(seg(t, E0 - 0.05, E0 + 0.45)), rw = smooth(seg(Math.abs(vx), 0.9, 1.7)), yaw = lerp(lerp(0.95, 1.32, rw), 0.12, park); C.at(kx, 0, kz, yaw); if (!end) { C.A.blend([['Brush', (x - x0h) / pace('Brush', 1.42), 1 - rw], ['BrushRun', (x - x0h) / pace('BrushRun', 1.42), rw]]); } else C.act(t, [[E0 - 0.05, 'Clap'], [SHK + 0.35, 'Scared'], [SHK + 1.3, 'Laugh']], 0.2);
       // 大水彩筆：筆桿從兩手之間接到筆頭；結尾插回旁邊的桶子
       const near = washes.reduce((q, w) => (t > w.T0 - 1.0 ? w : q), washes[0]); tipM.color.set(HUE[near.i % 5]); brush.position.set(x, 0.012 + 0.42 * lift + 0.05 * bell(seg(b, -0.74, 0.12)) * 0, 0); head.rotation.z = -0.32 * Math.min(1, Math.max(-1, vx / 4)) * (1 - lift) + 0.35 * lift; if (hR && hL && !end) { C.root.updateMatrixWorld(true); hR.getWorldPosition(a0); hL.getWorldPosition(a1); a0.add(a1).multiplyScalar(0.5); } else a0.set(kx + 0.35, 1.0, kz + 0.35); a1.set(0, 0.5, 0).applyEuler(head.rotation).add(brush.position); if (end) { brush.position.set(lerp(x, x + 0.25, park), lerp(0.43, 0.012, park), lerp(0, kz + 0.1, park)); head.rotation.z = 0; a1.set(0, 0.5, 0).add(brush.position); a0.set(a1.x - 0.12, a1.y + 1.0, a1.z - 0.02); } dv.subVectors(a0, a1); const L = dv.length(); dv.normalize(); shaft.quaternion.setFromUnitVectors(UPY, dv); const full = end ? 1.15 : L + 0.34; shaft.scale.y = full; shaft.position.copy(a1).addScaledVector(dv, full / 2);
       // 熊貓

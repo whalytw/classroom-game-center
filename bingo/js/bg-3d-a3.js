@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（三）：鯨魚噴水、恐龍蛋孵化、魔術帽、抓娃娃機、廚房搗蛋鬼（舊版「貓咪推杯子」） */
-import { THREE } from './bg-3d.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT, clouds as puffs, yawTo
-} from './bg-3d-kit.js?v=bg25';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg25';
-import { hold } from './bg-3d-cast.js?v=bg25';
-import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg25';
+} from './bg-3d-kit.js?v=bg26';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg26';
+import { rexIn, hold } from './bg-3d-cast.js?v=bg26';
+import { arcade, palm, fernGeo, leafMat, bearGeo, plushMat, Tube, nest as makeNest, volcanoCone } from './bg-3d-parts.js?v=bg26';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -460,13 +460,8 @@ function dinoegg(X) {
       jaw.rotation.z = -0.65 * bell(seg(t, roar - 0.05, roar + 1.2));
       if (T) {
         // 從右後方走進來：兩步正好踩在 st1、st2，然後低頭大吼
-        const walkIn = seg(t, st1 - 0.9, roar - 0.15);
         T.root.visible = t > st1 - 1.0;   // 走進來之前先藏著，免得開場就露出尾巴
-        T.root.position.set(lerp(11, 4.4, ease.out(walkIn)), 0, lerp(-5.5, -2.6, ease.out(walkIn)));
-        T.root.rotation.y = -1.05;
-        if (t >= roar - 0.15) T.pose('TRex_Attack', (t - (roar - 0.15)) * 0.8, false);
-        else if (walkIn > 0) T.pose('TRex_Walk', (t - (st1 - 0.9)) * T.dur('TRex_Walk') / 0.9);
-        else T.pose('TRex_Idle', t);
+        rexIn(T, t, 8.13, [4.4, 0, -2.6], -1.05, st1, st2, roar + 0.05, 'TRex_Attack', Math.max(0, t - (roar - 0.4)) * 0.95, false);
       }
       roarRing.position.set(TG ? 1.45 : T ? 2.6 : 1.7, TG ? 3.0 : T ? 3.4 : 2.1, TG ? -0.9 : T ? -1.8 : -0.6); roarRing.quaternion.copy(cam.quaternion); roarRing.userData.anim(t, roar, 5, 0.6);
       shells.update(t); sp.update(t); dust.update(t); leaves.update(t); vSmoke.update(t); lava?.update(t);

@@ -2,14 +2,14 @@
    恐龍模型：Grab3D CC0（棘龍、劍龍、三角龍、腕龍、迅猛龍、翼手龍、化石挖掘坑）；暴龍是以 Grab3D 暴龍自製骨架與動作的版本。
    三種演出：0 夜間博物館（展台上的恐龍一隻隻醒來送出號碼球）、1 化石挖掘（從挖掘坑刷出號碼球）、2 火山噴球（火山噴出火球落進恐龍巢、碎開變成號碼球）
    最後都是暴龍走進畫面大吼。模型還沒載好時，恐龍改用程式產生的簡單造型，暴龍改用 Quaternius 暴龍或省略。 */
-import { THREE } from './bg-3d.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, veil, halo, Particles, Debris, sky, ground, lights, spot, beamCone, shockRing, track, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg25';
-import { makeActor } from './bg-3d-models.js?v=bg25';
-import { settleSpin, faceNumber, hold, shovel } from './bg-3d-cast.js?v=bg25';
-import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone, boulder } from './bg-3d-parts.js?v=bg25';
+} from './bg-3d-kit.js?v=bg26';
+import { makeActor } from './bg-3d-models.js?v=bg26';
+import { rexIn, settleSpin, faceNumber, hold, shovel } from './bg-3d-cast.js?v=bg26';
+import { palm, fernGeo, leafMat, nest as makeNest, volcanoCone, boulder } from './bg-3d-parts.js?v=bg26';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -54,15 +54,9 @@ function dino(kind, scale = 1) {
 }
 /* 暴龍：自製綁骨架的 Grab3D 暴龍；沒載到回傳 null */
 const makeRex = len => makeActor('grex', { length: len });
-/* 暴龍出場：從 from 走到 to（兩步踩在 st1、st2），roar 時大吼；回傳頭部位置供吼叫衝擊波用 */
-function rexWalk(T, t, from, to, st1, roar, pre = 0) {
-  if (!T) return;
-  const walkIn = seg(t, st1 - 0.9, roar - 0.15), e = ease.out(walkIn);
-  T.root.position.set(lerp(from[0], to[0], e), 0, lerp(from[2], to[2], e));
-  T.root.rotation.y = Math.atan2(to[0] - from[0], to[2] - from[2]);
-  if (t >= roar - 0.4) T.pose('TRex_Attack', (t - (roar - 0.4)) * 0.95, false);
-  else if (walkIn > 0) T.pose('TRex_Walk', (t - (st1 - 0.9)) * T.dur('TRex_Walk') / 0.9);
-  else T.pose('TRex_Idle', t + pre);
+/* 暴龍出場：沿著 from → to 的方向走進來（兩步踩在 st1、st2），roar 時大吼 */
+function rexWalk(T, t, len, from, to, st1, st2, roar) {
+  rexIn(T, t, len, to, Math.atan2(to[0] - from[0], to[2] - from[2]), st1, st2, roar + 0.05, 'TRex_Attack', Math.max(0, t - (roar - 0.4)) * 0.95, false);
 }
 const headOf = (T, len) => { const p = T.root.position, a = T.root.rotation.y; return V3(p.x + Math.sin(a) * len * 0.42, len * 0.4, p.z + Math.cos(a) * len * 0.42); };
 
@@ -294,7 +288,7 @@ function digsite(X) {
         w.g.rotation.x = 0.06 * Math.min(1, peek) + 0.01 * Math.sin(t * 1.3 + w.i);
         w.g.position.y = 0.25 * scare;
       });
-      if (T) { T.root.visible = t > st1 - 1.0; rexWalk(T, t, [11, 0, -11], [5.0, 0, -3.6], st1, roar, 0.5); }
+      if (T) { T.root.visible = t > st1 - 1.0; rexWalk(T, t, REX_LEN, [11, 0, -11], [5.0, 0, -3.6], st1, st2, roar); }
       ring.position.copy(T ? headOf(T, REX_LEN) : V3(3, 3, -3)); ring.quaternion.copy(cam.quaternion); ring.userData.anim(t, roar, 6, 0.6);
       dust.update(t); sp.update(t); pebbles.update(t);
       const cf = cutFx(t, cuts);
@@ -416,7 +410,7 @@ function volcano(X) {
         h.g.rotation.y = h.ry + 0.08 * Math.sin(t * 0.4 + h.i) + 0.5 * scare;
         h.g.position.y = h.y0 + 0.3 * scare + 0.25 * Math.min(1, jump);
       });
-      if (T) { T.root.visible = t > st1 - 1.0; rexWalk(T, t, [-14, 0, -8], [-6.4, 0, -3.2], st1, roar, 1.2); }
+      if (T) { T.root.visible = t > st1 - 1.0; rexWalk(T, t, REX_LEN, [-14, 0, -8], [-6.4, 0, -3.2], st1, st2, roar); }
       ring.position.copy(T ? headOf(T, REX_LEN) : V3(-4, 3, -3)); ring.quaternion.copy(cam.quaternion); ring.userData.anim(t, roar, 6, 0.6);
       trail.update(t); lava.update(t); sp.update(t); dust.update(t); smoke.update(t); chips.update(t);
       const cf = cutFx(t, cuts);

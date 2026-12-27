@@ -38,7 +38,7 @@
 
 以 **Meshy AI**（https://www.meshy.ai/）生成（Generated with Meshy AI），由本專案作者於 2026-12-20（鬥牛士）、2026-12-23（布幔）以 Meshy Pro 方案產生，
 可商用、可修改、可放在公開網站，不強制標示。鬥牛士的骨架與跑步動作（Running）由 Meshy 自動綁骨產生，
-其他 5 組動作（Idle、Cite、Pase、Celebrate、Bow）、布幔的 10 根骨頭與 3 組動作（Idle、Shake、Swing）、布幔背面的號碼片與貼圖縮小為本專案自行製作。
+其他 6 組動作（Idle、Cite、Pase、PaseSweep、Celebrate、Bow）、布幔的 10 根骨頭與 3 組動作（Idle、Shake、Swing）、布幔正面與背面的號碼片與貼圖縮小為本專案自行製作。
 原始檔與製作腳本保存在作者本機素材庫（Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001），不放在公開網站。
 
 ## inferno.glb（魔法王國「騎士鬥魔龍」的獄炎魔龍）
@@ -79,7 +79,7 @@
 
 | 檔案 | 模型 | 來源頁面 | 用在哪支動畫 |
 |---|---|---|---|
-| grex.glb | T-Rex（本專案綁骨架＋5 組動作：TRex_Idle/Walk/Run/Attack/Death，約 12,000 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍追逐」、恐龍蛋孵化（媽媽、暴龍寶寶）、廚房搗蛋鬼「小暴龍扯桌巾」、恐龍樂園 |
+| grex.glb | T-Rex（本專案綁骨架＋9 組動作：TRex_Idle/Walk/Run/Attack/Death/Chase/Snap，2026-12-27 加上兩腳確實踩地的 Stride（大步走）、Sprint（狂奔），並換成密閉表皮、下顎會張開的修復版，9,516 面） | https://grab3d.com/models/creatures/t-rex/ | 鬥牛場「暴龍追逐」、恐龍蛋孵化（媽媽、暴龍寶寶）、廚房搗蛋鬼「小暴龍扯桌巾」、恐龍樂園 |
 | spino.glb | Spinosaurus | https://grab3d.com/models/creatures/spinosaurus/ | 恐龍樂園、恐龍蛋孵化（寶寶） |
 | stego.glb | Stegosaurus | https://grab3d.com/models/creatures/stegosaurus/ | 恐龍樂園、恐龍蛋孵化（背景、寶寶） |
 | trice.glb | Triceratops | https://grab3d.com/models/creatures/triceratops/ | 恐龍樂園、恐龍蛋孵化（寶寶）、母雞下蛋（小恐龍） |

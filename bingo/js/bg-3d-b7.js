@@ -2,13 +2,13 @@
    1 蛋蛋躲貓貓：七顆蛋像打地鼠一樣輪流冒頭（蛋殼當帽子戴）→ 越來越快 → 對的那隻抱著號碼跳出來 → 暴龍媽媽來了，全部縮回蛋裡
    2 迅猛龍偷蛋：迅猛龍抱著蛋在山脊上狂奔、暴龍媽媽在後面追 → 一咬，蛋飛出去 → 滾下山坡撞上石頭裂開 → 最後一顆蛋跳出小暴龍，一吼嚇跑小偷
    模型沒載到時，改用原本的恐龍蛋。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, mat, mesh, group, cyl, canvasTex, ball, faceNumber, halo, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg25';
-import { makeActor, hasModel } from './bg-3d-models.js?v=bg25';
-import { fernGeo, leafMat, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg25';
-import { cam0, shot, rigOf, peak, settleSpin, crown, bend, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD, HATCH, jungleStage, crackLine, eggShell, crackGlow } from './bg-3d-a3.js?v=bg25';
-import { say } from './bg-3d-b2.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, mat, mesh, group, cyl, canvasTex, ball, faceNumber, halo, Particles, Confetti, shockRing, cutFx } from './bg-3d-kit.js?v=bg26';
+import { makeActor, hasModel } from './bg-3d-models.js?v=bg26';
+import { fernGeo, leafMat, nest as makeNest, boulder } from './bg-3d-parts.js?v=bg26';
+import { rexIn, cam0, shot, rigOf, peak, settleSpin, crown, bend, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD, HATCH, jungleStage, crackLine, eggShell, crackGlow } from './bg-3d-a3.js?v=bg26';
+import { say } from './bg-3d-b2.js?v=bg26';
 
 const PI = Math.PI, XAX = V3(1, 0, 0), YAX = V3(0, 1, 0);
 const SHELL = ['#3a8a5a', '#a0523a', '#5a6aa0', '#8a5aa0', '#a08a3a', '#2a8a98', '#b05a7a'];
@@ -94,8 +94,7 @@ function peekaboo(X) {
       });
       // 媽媽從後面走過來，低頭聞一圈
       if (mom) {
-        const w = seg(t, E1 - 0.55, SN - 0.1); mom.root.visible = t > E1 - 0.6; mom.root.position.set(lerp(1.6, 0.35, ease.out(w)), 0, lerp(-9.5, -4.15, ease.out(w))); mom.root.rotation.y = lerp(-0.22, -0.05, w);
-        if (w < 1) mom.pose('TRex_Walk', (t - E1) * 1.6 + 0.3); else mom.pose('TRex_Idle', (t - SN) * 0.8);
+        mom.root.visible = t > E1 - 0.6; rexIn(mom, t, 7.9, [0.35, 0, -4.15], -0.14, E1, E2, SN - 0.1, 'TRex_Idle', Math.max(0, t - SN) * 0.8);
         const lo = smooth(seg(t, SN - 0.35, SN + 0.15)), sw = Math.sin((t - SN) * 2.6) * seg(t, SN, SN + 0.3); bend(neck, XAX, 0.42 * lo + 0.03 * Math.sin(t * 17) * lo); bend(neck, YAX, 0.24 * sw); bend(head, XAX, 0.12 * lo); bend(head, YAX, 0.12 * sw);
         head?.getWorldPosition(mo);
       }
@@ -172,11 +171,11 @@ function heist(X) {
         hehe(-1, 0, 0, 0, 0, cam); alert(-1, 0, 0, 0, 0, cam); const xr = XL(d) + d * VR * (Math.min(a, REL) - REL), fl = Math.max(0, a - 0.05), xf = d * VR * 1.1 * fl;
         place(r1, xr + xf, RZ, d * PI / 2); if (a < REL) A1.pose('RunCarry', (a - REL) / 0.53 * 0.53 * (VR / 4.4)); else if (a < 0.05) A1.pose('Startle', a - REL, false); else A1.pose('Run', fl * 1.1);
         const x2 = XL(d) + d * VR * (a - REL) * (a < REL ? 1 : 1.05) + d * 1.9; place(r2, x2, RZ - 0.35, d * PI / 2); A2.pose('Run', t * 1.05 + 0.2);
-        const lun = smooth(seg(a, REL - 0.28, REL - 0.02)), xm = xr - d * lerp(3.7, 3.15, lun) + d * 4.6 * Math.max(0, a - 0.1); place(mg, xm, MZ, d * PI / 2 - d * 0.1); if (mom) { if (a < REL - 0.4) mom.pose('TRex_Run', t * 0.62); else if (a < 0.1) mom.blend([['TRex_Run', t * 0.62, 1 - smooth(seg(a, REL - 0.4, REL - 0.25)), true], ['TRex_Attack', Math.max(0, a - REL + 0.42) * 1.5, smooth(seg(a, REL - 0.4, REL - 0.25)), false]]); else mom.pose('TRex_Run', t * 0.62); }
+        const lun = smooth(seg(a, REL - 0.28, REL - 0.02)), xm = xr - d * lerp(3.7, 3.15, lun) + d * 4.6 * Math.max(0, a - 0.1); place(mg, xm, MZ, d * PI / 2 - d * 0.1); if (mom) { if (a < REL - 0.4) mom.pose('TRex_Sprint', d * xm / 4.97 * mom.dur('TRex_Sprint') + 6); else if (a < 0.1) mom.blend([['TRex_Sprint', d * xm / 4.97 * mom.dur('TRex_Sprint') + 6, 1 - smooth(seg(a, REL - 0.4, REL - 0.25)), true], ['TRex_Attack', Math.max(0, a - REL + 0.42) * 1.5, smooth(seg(a, REL - 0.4, REL - 0.25)), false]]); else mom.pose('TRex_Sprint', d * xm / 4.97 * mom.dur('TRex_Sprint') + 6); }
       } else {   // 結尾：小偷回頭想撿便宜，小暴龍一吼、媽媽一吼
         const fl = seg(t, FLEE, FLEE + 1.3), in1 = ease.out(seg(t, E0 - 0.1, E0 + 0.5)); place(r1, lerp(-0.8, -9, fl), lerp(-2.3, -0.35, in1) - 2.0 * fl, lerp(0.25, -1.4, seg(fl, 0, 0.1))); place(r2, lerp(0.75, 9, fl), lerp(-2.6, -0.75, in1) - 1.8 * fl, lerp(-0.2, 1.4, seg(fl, 0, 0.1)));
         for (const [A, o] of [[A1, 0], [A2, 0.13]]) { if (t < ROAR + 0.12 + o) A.pose(in1 < 1 ? 'Sneak' : 'Idle', t * 1.2 + o); else if (t < MR + 0.1) A.pose('Startle', (t - ROAR - 0.12 - o) * 1.1, false); else if (t < FLEE) A.pose('Cower', t); else A.pose('Run', t * 1.3 + o); }
-        const mi = ease.out(seg(t, ROAR + 0.1, MR)); place(mg, lerp(-3.2, -0.6, mi), lerp(-6.6, -3.9, mi), lerp(0.7, 0.18, mi)); mom?.pose(t < MR ? 'TRex_Walk' : 'TRex_Attack', t < MR ? t * 1.5 : (t - MR) * 0.9, t < MR);
+        const mi = ease.out(seg(t, ROAR + 0.1, MR)); place(mg, lerp(-3.2, -0.6, mi), lerp(-6.6, -3.9, mi), lerp(0.7, 0.18, mi)); mom?.pose(t < MR ? 'TRex_Sprint' : 'TRex_Attack', t < MR ? mi * 3.75 / 4.97 * 0.6 : (t - MR) * 0.9, t < MR);
         eek(t, MR + 0.25, 1.35, 2.0, -0.5, cam);
       }
       mg.visible = !(t > E0 && t < ROAR + 0.1);

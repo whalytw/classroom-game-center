@@ -3,15 +3,15 @@
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { ask } from '../../ask.js?v=1';
-import { connect, isPermissionError } from './bg-net.js?v=bg25';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg25';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg25';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg25';
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg25';
-import { WaitPets } from './bg-pets.js?v=bg25';
-import { QuizPanel } from './bg-quiz.js?v=bg25';
-import { deckFor } from './bg-bank.js?v=bg25';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg25';
+import { connect, isPermissionError } from './bg-net.js?v=bg26';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg26';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg26';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg26';
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg26';
+import { WaitPets } from './bg-pets.js?v=bg26';
+import { QuizPanel } from './bg-quiz.js?v=bg26';
+import { deckFor } from './bg-bank.js?v=bg26';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg26';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

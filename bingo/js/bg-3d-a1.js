@@ -1,13 +1,13 @@
 /* 賓果連線 — 3D 開獎動畫（一）：拉霸老虎機、樂透彩球、鬥牛場、母雞下蛋、扭蛋機
    每支只由時間 t 決定畫面；開獎時間 X.times 來自 bg-anim-meta.js。 */
-import { THREE } from './bg-3d.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, rrectGeo, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, faceNumber, ballTex, ballColor, halo, Particles, Confetti, Debris, sky, ground, lights, spot, beamCone, rays,
   shockRing, track, cutFx, Showcase, eyes, NUM_FONT, ZH_FONT, clouds, yawTo
-} from './bg-3d-kit.js?v=bg25';
-import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg25';
-import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg25';
+} from './bg-3d-kit.js?v=bg26';
+import { makeActor, plant, clipOf } from './bg-3d-models.js?v=bg26';
+import { crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, leafMat, piece, merge, nest as makeNest } from './bg-3d-parts.js?v=bg26';
 
 const TAU = Math.PI * 2;
 const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -409,7 +409,19 @@ function makePerson(o) {
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return { g, head, arm, ey };
 }
-/* 鬥牛士＋布幔（素材庫 Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001）：布幔每格跟著左手走，背面有一片貼著布面的號碼片。
+/* 甩布時手臂水平方向的曲線（度；0＝朝鏡頭、90＝身體左側），第 0 秒＝號碼時間前 1.75 秒。和模型裡的 PaseSweep 動作同一份，布的甩動由它算出來 */
+const PASE_AZ = [[0,-50],[0.15,-44],[0.35,-56],[0.55,-44],[0.75,-56],[0.95,-50],[1.2,-62],[1.28,-55],[1.45,8],[1.75,42],[1.92,64],[2.1,92],[2.3,100],[2.6,90],[3.4,88]], PASE_T0 = 1.75;
+function curveAt(ks, t) {   // 經過每個點、速度也連續
+  const n = ks.length - 1; if (t <= ks[0][0]) return ks[0][1]; if (t >= ks[n][0]) return ks[n][1];
+  let i = 0; while (t > ks[i + 1][0]) i++;
+  const sl = j => (j <= 0 || j >= n || (ks[j][1] - ks[j - 1][1]) * (ks[j + 1][1] - ks[j][1]) <= 0 ? 0 : (ks[j + 1][1] - ks[j - 1][1]) / (ks[j + 1][0] - ks[j - 1][0]));
+  const [a, p] = ks[i], [b, q] = ks[i + 1], h = b - a, u = (t - a) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * h * sl(i) + (3 * u2 - 2 * u3) * q + (u3 - u2) * h * sl(i + 1);
+}
+/* 布被手帶著走，下襬慢半拍、停下來後再晃幾下（阻尼擺盪）。t＝甩布動作的時間，回傳上、中、下三節各多轉幾度 */
+const clothLag = t => [0, 1, 2].map(k => { let s = 0; for (let j = 0; j < 22; j++) { const d = j * 0.045 + 0.02, x = t - k * 0.05 - d; s += (curveAt(PASE_AZ, x + 0.0225) - curveAt(PASE_AZ, x - 0.0225)) * Math.exp(-3.4 * d) * Math.cos(6.5 * d); } return 34 * Math.tanh(s * 0.62 * (0.7 + 0.3 * k) / 34); });
+/* 鬥牛士＋布幔（素材庫 Human_Matador_Rigged_001、Prop_Bullfight_Muleta_Rigged_001）：布幔每格跟著左手走，正面、背面各有一片貼著布面的號碼片。
+   整組可以左右鏡像（g.scale.x＝-1），牛從另一邊衝來時就換手、換方向甩。
    沒載到模型回傳 null，改用下面 makePerson 與平面紅布 */
 export function makeMatador(texs, cowboy) {
   const A = makeActor('matador', { height: 1.9, origin: true }), M = A && makeActor('muleta', { scale: 0.8, origin: true });
@@ -417,9 +429,9 @@ export function makeMatador(texs, cowboy) {
   const g = new THREE.Group(), hold = group(g), bone = n => A.model.getObjectByName('mixamorig' + n);
   g.add(A.root); hold.add(M.root);
   texs.forEach(t => { t.flipY = false; });   // glTF 的貼圖座標上下相反
-  let panel = null; M.model.traverse(o => { if (o.isMesh && o.material.name === 'MAT_NumberPanel') panel = o; });
+  let panel = null; M.model.traverse(o => { if (o.isMesh && o.material.name === 'MAT_NumberPanel') o.visible = false; if (o.isMesh && o.material.name === 'MAT_NumberFront') panel = o; });
   panel.material = mat('#ffffff', { map: texs[0], r: 0.38, cc: 0, m: 0.15, t: 1 }); Object.assign(panel.material, { alphaTest: 0.35, emissive: new THREE.Color('#ffd27a'), emissiveMap: texs[0], emissiveIntensity: 0.18 }); panel.visible = false;
-  const hand = bone('LeftHandMiddle1'), elbow = bone('LeftForeArm'), h = V3(), e = V3(), grip = V3();
+  const hand = bone('LeftHandMiddle1'), elbow = bone('LeftForeArm'), h = V3(), e = V3(), grip = V3(), cols = ['L', 'C', 'R'].map(c => [1, 2, 3].map(j => M.model.getObjectByName('Cloth' + c + j))), qp = new THREE.Quaternion(), qi = new THREE.Quaternion(), qr = new THREE.Quaternion(), qx = new THREE.Quaternion(), XX = V3(1, 0, 0);
   if (cowboy) {
     // 牛仔牧場：戴牛仔帽（帽簷兩側上翹、中間有折痕），綁在頭骨上
     const hat = group(g), hm = mat('#7a4a22', { r: 0.75, side: THREE.DoubleSide }), brim = new THREE.RingGeometry(0.1, 0.3, 40, 6), p = brim.attributes.position;
@@ -431,13 +443,19 @@ export function makeMatador(texs, cowboy) {
     hat.traverse(o => { o.castShadow = true; });
   }
   return { g, A, panel,
-    /* body、cloth：A.blend 的動作清單；num：要顯示的號碼（null＝不顯示） */
-    update(body, cloth, num) {
-      A.blend(body); M.blend(cloth); g.updateMatrixWorld(true);
+    /* body、cloth：A.blend 的動作清單；num：要顯示的號碼（null＝不顯示）；show：金線繡到幾分（0～1）；lag：布的三節各多甩幾度 */
+    update(body, cloth, num, show = 1, lag = null) {
+      A.blend(body); M.blend(cloth);
+      if (lag) for (const col of cols) {
+        const chain = []; for (let o = col[0].parent; o && o !== M.root; o = o.parent) chain.unshift(o);
+        qp.identity(); for (const o of chain) qp.multiply(o.quaternion);
+        col.forEach((b, j) => { qx.setFromAxisAngle(XX, -lag[j] * Math.PI / 180); qr.copy(qi.copy(qp).invert()).multiply(qx).multiply(qp); b.quaternion.premultiply(qr); qp.multiply(b.quaternion); });
+      }
+      g.updateMatrixWorld(true);
       g.worldToLocal(hand.getWorldPosition(h)); g.worldToLocal(elbow.getWorldPosition(e));
-      hold.rotation.set(0, -0.15, Math.atan2(h.y - e.y, h.x - e.x) * 0.55);
+      hold.rotation.set(0, Math.atan2(e.z - h.z, h.x - e.x) - 0.08, Math.atan2(h.y - e.y, Math.hypot(h.x - e.x, h.z - e.z)) * 0.7);   // 木桿順著前臂的方向
       hold.position.copy(h).sub(grip.set(-0.44, 0, 0).applyEuler(hold.rotation)); hold.position.y -= 0.03;
-      panel.visible = num !== null; if (num !== null && panel.material.map !== texs[num]) panel.material.map = panel.material.emissiveMap = texs[num];
+      panel.visible = num !== null && show > 0; panel.material.opacity = show; panel.material.alphaTest = 0.35 * show; panel.material.emissiveIntensity = 0.18 + 2.2 * bell(show); if (num !== null && panel.material.map !== texs[num]) panel.material.map = panel.material.emissiveMap = texs[num];
     } };
 }
 /* 布景：鬥牛場（三種演出共用）。場地半徑 9；V＝2 是牛仔牧場。回傳 { S, tick(t, 觀眾多起勁) } */
@@ -479,7 +497,7 @@ export function bullring(V, R) {
 function bull(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'bull'), last = times[k - 1], V = X.v;
   const ring = bullring(V, R), S = ring.S;
-  // 鬥牛士與紅布：公牛的跑道在 z＝LZ，鬥牛士站在後面；亮號碼時整個人往後方轉半圈，布幔掃過身後，不會切進跑道
+  // 鬥牛士與紅布：公牛的跑道在 z＝LZ，鬥牛士站在後面；布幔一直跑在牛角前面，把牛從這一側引到另一側。牛換邊衝，鬥牛士就整組左右鏡像
   const LZ = 0.5, MX = 0.45, MZ = -1.0;
   // 號碼直接繡在紅布上：透明底，金線數字＋麥穗花環（不再是一塊黃色方片）
   const backTex = nums.map(n => canvasTex(1024, 912, (g, w, h) => {
@@ -495,7 +513,7 @@ function bull(X) {
   S.userData.tex = backTex;
   const MT = makeMatador(backTex, V === 2);
   let mt = null, cape = null, capeGeo = null, capeBase = null, back = null;
-  if (MT) { S.add(MT.g); MT.g.position.set(MX, 0, MZ); }
+  if (MT) { S.add(MT.g); MT.g.position.set(MX, 0, MZ); backTex.forEach((x, i) => { if (i % 2) { x.repeat.x = -1; x.offset.x = 1; } }); }   // 鏡像的那幾趟，號碼貼圖先反過來，看起來才是正的
   else {
     mt = makePerson(V === 2 ? { suit: '#8a5a3a', trim: '#c8c8d0', hat: 'cowboy' } : { suit: '#14215a', trim: '#ffd34d', hat: 'montera' }); S.add(mt.g); mt.g.position.set(0, 0, MZ);
     cape = group(S, 0, 1.35, MZ + 0.3);
@@ -541,7 +559,8 @@ function bull(X) {
     shot(keys, T0 - 1.9, T0 - 1.1, [x0 + dir * 3.4, 0.6, 3.0], [x0 + dir * 0.6, 1.0, LZ], [x0 + dir * 3.1, 0.7, 2.7], [x0 + dir * 0.6, 1.0, LZ], 38, 36);
     shot(keys, T0 - 1.1, T0 - 0.35, [-dir * 1.5, 0.45, 4.2], [x0 * 0.5, 1.0, LZ], [-dir * 0.8, 0.55, 4.6], [x0 * 0.15, 1.0, LZ], 40, 38, 'lin');
     shot(keys, T0 - 0.35, T0 + 0.45, [-dir * 2.6, 1.3, 6.6], [0, 1.1, -0.2], [dir * 0.6, 1.25, 6.2], [0, 1.1, -0.2], 34, 34, 'lin');
-    shot(keys, T0 + 0.45, nx, [-0.4, 1.2, 2.8], [-0.62, 1.0, -1.1], [-0.55, 1.1, 2.3], [-0.68, 0.97, -1.1], 36, 34, 'out');
+    if (MT) shot(keys, T0 + 0.45, nx, [dir * 0.7, 1.25, 3.3], [dir * 1.05, 0.98, -1.0], [dir * 1.05, 1.15, 2.7], [dir * 1.2, 0.9, -1.0], 37, 35, 'out');
+    else shot(keys, T0 + 0.45, nx, [-0.4, 1.2, 2.8], [-0.62, 1.0, -1.1], [-0.55, 1.1, 2.3], [-0.68, 0.97, -1.1], 36, 34, 'out');
   });
   shot(keys, last + 0.7, last + 1.7, [lastDir * 3.6, 1.6, 4.6], [lastDir * 7.6, 1.0, LZ], [lastDir * 4.4, 1.3, 4.0], [lastDir * 7.8, 1.0, LZ], 42, 38);
   shot(keys, last + 1.7, dur + 0.5, [lastDir * 5.0, 1.1, 3.6], [lastDir * 7.9, 1.1, LZ], [lastDir * 5.3, 1.0, 3.3], [lastDir * 7.9, 1.1, LZ], 36, 34);
@@ -586,12 +605,11 @@ function bull(X) {
       const sw = Math.max(...times.map(h => ease.inOut(seg(t, h - 0.12, h + 0.4)) * (1 - ease.inOut(seg(t, h + 1.2, h + 1.6)))));
       const showN = clamp(times.findIndex(h => t < h + 1.4), 0, k - 1);
       if (MT) {
-        // 挑釁抖布 → 公牛掠過時轉身引布 → 布幔背面亮號碼 → 轉回來；最後慶祝、鞠躬
-        const cite = smooth(seg(t, T0 - 1.75, T0 - 1.45)) * (1 - smooth(seg(t, T0 - 0.45, T0 - 0.2))), pass = Math.max(...times.map(h => smooth(seg(t, h - 0.4, h - 0.15)) * (1 - smooth(seg(t, h + 1.1, h + 1.4))))), pT = times.reduce((a, h) => (t > h - 0.4 ? h : a), times[0]);
-        const cel = smooth(seg(t, last + 1.7, last + 2.0)), rest = 1 - Math.max(cite, pass, cel);
-        MT.g.rotation.y = Math.PI * sw;
-        MT.update([['Idle', t, rest], ['Cite', t, cite], ['Pase', t - (pT - 0.3), pass * (1 - cel), false], ['Celebrate', t, cel]],
-          [['Idle', t, Math.max(rest, cel)], ['Shake', t, cite], ['Swing', t - (pT - 0.25), pass * (1 - cel), false]], sw > 0.45 ? showN : null);
+        // 側身抖布叫陣 → 壓低布、屈膝 → 跨步扭腰，布帶著牛從一側掃到另一側 → 往上揚起、金線繡出號碼 → 挺胸亮布；最後慶祝。換邊藏在換鏡頭的那一刻
+        let mi = 0; while (mi < k - 1 && t >= times[mi + 1] - 1.9) mi++;
+        const md = mi % 2 ? -1 : 1, d = t - times[mi], tp = d + PASE_T0, on = mi ? 1 : smooth(seg(t, times[0] - 2.15, times[0] - 1.8)), cel = smooth(seg(t, last + 1.7, last + 2.0)), shake = on * (1 - smooth(seg(tp, 0.95, 1.15)));
+        MT.g.position.x = md * MX; MT.g.scale.x = md;
+        MT.update([['Idle', t, 1 - on], ['PaseSweep', tp, on * (1 - cel), false], ['Celebrate', t, cel]], [['Idle', t, 1 - shake], ['Shake', t, shake]], d > 0.3 ? mi : null, smooth(seg(d, 0.3, 0.55)), clothLag(tp).map(x => x * on));
       } else {
         cape.rotation.y = Math.PI * sw + 0.12 * Math.sin(t * 1.3);
         if (back.material.map !== backTex[showN]) back.material.map = backTex[showN];

@@ -2,13 +2,13 @@
    1 麥田圈舞會：三個外星人下飛碟，繞著圈子一路跑、麥子跟著一路倒 → 鏡頭拉到空中 → 三個人同時一跺腳，號碼在麥田裡倒出來、發光 → 農夫衝出來大叫，外星人鞠躬走人
    2 拔河搶母雞：光束往上吸、農夫拉著繩子往下扯 → 飛碟被拉歪、過熱冒煙 → 艙門「碰」一聲彈開，掉出號碼球 → 最後母雞掉在農夫頭上，飛碟冒著煙歪歪斜斜逃走
    模型沒載到時，改用原本的飛碟。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, ball, faceNumber, halo, sky, stars, ground, lights, beamCone, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg25';
-import { makeActor, clipOf, hasModel } from './bg-3d-models.js?v=bg25';
-import { Tube, barn as makeBarn, hayBale, moonDisc } from './bg-3d-parts.js?v=bg25';
-import { cast, cam0, shot, rigOf, peak, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD, nightFarm, makeSaucer } from './bg-3d-a4.js?v=bg25';
-import { say } from './bg-3d-b2.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, mesh, group, canvasTex, ball, faceNumber, halo, sky, stars, ground, lights, beamCone, Particles, Confetti, Debris, shockRing, cutFx, NUM_FONT } from './bg-3d-kit.js?v=bg26';
+import { makeActor, clipOf, hasModel } from './bg-3d-models.js?v=bg26';
+import { Tube, barn as makeBarn, hayBale, moonDisc } from './bg-3d-parts.js?v=bg26';
+import { cast, pace, cam0, shot, rigOf, peak, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD, nightFarm, makeSaucer } from './bg-3d-a4.js?v=bg26';
+import { say } from './bg-3d-b2.js?v=bg26';
 
 const PI = Math.PI;
 
@@ -86,14 +86,14 @@ function cropDance(X) {
       // 三個外星人
       AL.forEach(({ A, g }, j) => {
         const a0 = TH0[j]; let x, y = 0, z, ry; g.visible = t > 1.4 && t < UPT + 0.72; if (!g.visible) return;
-        if (t < 2.75 && i === 0 && b < RUN0) { const dn = ease.out(seg(t, 1.45 + 0.08 * j, 2.15 + 0.08 * j)), go = smooth(seg(t, 2.25, T0 + RUN0)), r = lerp(0.75, RR, go); x = c + Math.cos(a0) * r; z = Math.sin(a0) * r; y = lerp(3.9, 0, dn); ry = dn < 1 ? t * 5 + j : Math.atan2(Math.cos(a0), Math.sin(a0)); if (dn < 1) A.pose('Fly', t); else A.pose('Run', t * 1.2); }
-        else if (b < RUN0 + RUNL) { const p = seg(b, RUN0, RUN0 + RUNL), a = a0 + TAU / 3 * p; x = c + Math.cos(a) * RR; z = Math.sin(a) * RR; ry = Math.atan2(-Math.sin(a), Math.cos(a)); A.pose('Run', t * 1.5 + j * 0.2); y = 0.02; }
+        if (t < 2.75 && i === 0 && b < RUN0) { const dn = ease.out(seg(t, 1.45 + 0.08 * j, 2.15 + 0.08 * j)), go = smooth(seg(t, 2.25, T0 + RUN0)), r = lerp(0.75, RR, go); x = c + Math.cos(a0) * r; z = Math.sin(a0) * r; y = lerp(3.9, 0, dn); ry = dn < 1 ? t * 5 + j : Math.atan2(Math.cos(a0), Math.sin(a0)); if (dn < 1) A.pose('Fly', t); else A.pose('Run', (r - 0.75) / pace('Run', 1.7)); }
+        else if (b < RUN0 + RUNL) { const p = seg(b, RUN0, RUN0 + RUNL), a = a0 + TAU / 3 * p; x = c + Math.cos(a) * RR; z = Math.sin(a) * RR; ry = Math.atan2(-Math.sin(a), Math.cos(a)); A.pose('Run', RR * TAU / 3 * p / pace('Run', 1.7) + j * 0.2); y = 0.02; }
         else if (!end) { const a = a0 + TAU / 3, up = bell(seg(b, -0.42, 0.0)); x = c + Math.cos(a) * RR; z = Math.sin(a) * RR; y = 0.75 * up; const inn = Math.atan2(-Math.cos(a), -Math.sin(a)), run = Math.atan2(-Math.sin(a), Math.cos(a)); let dr = inn - run; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); ry = run + dr * smooth(seg(b, RUN0 + RUNL, -0.42)); if (b < 0) A.pose('Stomp', Math.max(0, b + 0.65)); else A.pose('Dance', b + j * 0.12); }
-        else { const a = a0 + TAU / 3, q = ease.in(seg(t, UPT, UPT + 0.7)), m = smooth(seg(t, E0, E0 + 0.6)), r = lerp(RR, 1.15, m); x = c + Math.cos(a) * r; z = Math.sin(a) * r; y = 3.9 * q; const inn = Math.atan2(-Math.cos(a), -Math.sin(a)); ry = lerp(inn, 0.75, m) + 6 * q; if (q > 0) A.pose('Fly', t); else if (m < 1) A.pose('Run', t * 1.2); else if (t < E0 + 0.72) A.pose('Idle', t); else A.pose('Bow', t - E0 - 0.72, false); g.scale.setScalar(1 - 0.55 * q); }
+        else { const a = a0 + TAU / 3, q = ease.in(seg(t, UPT, UPT + 0.7)), m = smooth(seg(t, E0, E0 + 0.6)), r = lerp(RR, 1.15, m); x = c + Math.cos(a) * r; z = Math.sin(a) * r; y = 3.9 * q; const inn = Math.atan2(-Math.cos(a), -Math.sin(a)); ry = lerp(inn, 0.75, m) + 6 * q; if (q > 0) A.pose('Fly', t); else if (m < 1) A.pose('Run', (RR - r) / pace('Run', 1.7)); else if (t < E0 + 0.72) A.pose('Idle', t); else A.pose('Bow', t - E0 - 0.72, false); g.scale.setScalar(1 - 0.55 * q); }
         if (t < UPT) g.scale.setScalar(1); g.position.set(x, y, z); g.rotation.y = ry;
       });
       // 農夫：聽到聲音衝出來
-      FM.root.visible = t > E0 - 0.1; if (FM.root.visible) { const q = seg(t, E0 - 0.1, E0 + 0.55), sc = E0 + 0.55; FM.at(cl + lerp(6.4, 3.55, q), 0, lerp(0.8, 1.5, q), q < 1 ? -1.35 : lerp(-1.35, -0.95, seg(t, sc, sc + 0.2))); FM.act(t, [[-1, 'Run'], [sc, 'Scared', false], [UPT + 0.1, 'LookUp']], 0.16); }
+      FM.root.visible = t > E0 - 0.1; if (FM.root.visible) { const q = seg(t, E0 - 0.1, E0 + 0.55), sc = E0 + 0.55; FM.at(cl + lerp(6.4, 3.55, q), 0, lerp(0.8, 1.5, q), q < 1 ? -1.35 : lerp(-1.35, -0.95, seg(t, sc, sc + 0.2))); FM.act(t, [[-1, 'Run', true, Math.hypot(2.85, 0.7) / 0.65 / pace('Run', 1.78)], [sc, 'Scared', false], [UPT + 0.1, 'LookUp']], 0.16); }
       my(t < WIDE ? t : -1, E0 + 0.6, cl + 3.6, 2.45, 1.6, cam); beep(t < WIDE ? t : -1, E0 + 1.0, cl - 0.8, 2.3, 0.6, cam); sp.update(t); chaff.update(t); dust.update(t);
       const cf = cutFx(t, cuts); return { flash: Math.max(cf.flash, 0.2 * peak(t, times, -0.02, 0.22)), zoom: cf.zoom, bloom: 1.05, exposure: 1.12, vignette: 0.6, sat: 1.12, tint: [0.95, 1.0, 1.06] };
     }

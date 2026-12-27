@@ -2,12 +2,12 @@
    1 暴龍追逐：鬥牛士被暴龍追著繞場跑，暴龍收不住腳，一面一面撞穿木板牆，寫著號碼的木板飛到鏡頭前
    2 牛仔套牛：牛仔甩繩圈套住蠻牛，被拖著滑行，牛撞進木桶堆，號碼球彈出來；最後牛仔被自己的繩子捆成一圈
    模型沒載到時，改用 bg-3d-a1.js 原本的鬥牛。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, Particles, Debris, Confetti, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg25';
-import { hasModel } from './bg-3d-models.js?v=bg25';
-import { Tube } from './bg-3d-parts.js?v=bg25';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD, bullring } from './bg-3d-a1.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, shockRing, Particles, Debris, Confetti, cutFx, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg26';
+import { hasModel } from './bg-3d-models.js?v=bg26';
+import { Tube } from './bg-3d-parts.js?v=bg26';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, planks, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD, bullring } from './bg-3d-a1.js?v=bg26';
 
 const PI = Math.PI;
 const say = (S, text, bd, fg, w, size = 120) => { const s = label(text, { w: 512, h: 256, bg: '#ffffff', border: bd, bw: 14, radius: 120, fg, font: ZH_FONT, size, width: w, emit: 1.05 }); S.add(s); return (t, t0, x, y, z, cam) => { s.visible = t > t0; if (!s.visible) return; s.position.set(x, y, z); s.scale.setScalar(Math.max(0.01, ease.outBack(seg(t, t0, t0 + 0.3), 2.5))); s.quaternion.copy(cam.quaternion); }; };
@@ -65,6 +65,8 @@ function chase(X) {
   });
   follow(last + 1.0, stop + 0.3);
   const aM = thM(dur), eM = (aM + aE) / 2 + 0.03, eL = P(eM, 4.2, 1.0); shot(keys, stop + 0.3, dur + 0.4, P(eM + 0.25, -1.5, 1.7), eL, P(eM + 0.1, -0.9, 1.4), eL, 46, 44, 'out');
+  // 兩個角色各自跑過的實際路程（每 1/60 秒累加），腳步照路程走就不會滑
+  const walked = (th, r) => { const L = [0]; let x = Math.cos(th(0)) * r(0), z = Math.sin(th(0)) * r(0); for (let i = 1; i <= (dur + 1) * 60; i++) { const a = th(i / 60), q = r(i / 60), x1 = Math.cos(a) * q, z1 = Math.sin(a) * q; L.push(L[i - 1] + Math.hypot(x1 - x, z1 - z)); x = x1; z = z1; } return L; }, far = (L, t) => { const i = Math.min(L.length - 2, Math.max(0, Math.floor(t * 60))); return lerp(L[i], L[i + 1], Math.min(1, Math.max(0, t * 60 - i))); }, pT = walked(thT, rT), pM = walked(thM, rM);
   const { rig, cuts } = rigOf(keys), v = V3(), f = V3(), up = V3(0, 1, 0), rt = V3();
   return {
     scene: S, camera: cam,
@@ -76,11 +78,11 @@ function chase(X) {
       // 動作的快慢跟著實際跑的距離走，慢動作時腳步也跟著慢
       const turnEnd = smooth(seg(t, stop + 0.35, stop + 0.8));
       M.at(Math.cos(aB) * rm, 0, Math.sin(aB) * rm, lerp(-aB + (t < t0 ? lerp(-0.1, 0, seg(t, 1.3, t0)) : 0), -aB - 1.35, turnEnd));
-      const dM = (thM(t) - TH0) * 4.1 / 6.0;
+      const dM = far(pM, t) / 7.4;   // 動作本身每秒跑 7.4 公尺
       if (t < t0 + 0.2) M.act(t, [[-1, 'Celebrate', true, 0.8], [1.15, 'Idle'], [t0, 'Running', true, 1]], 0.18); else if (t < stop + 0.35) M.pose('Running', dM + 0.2); else M.act(t, [[0, 'Running', true, 0.2], [stop + 0.35, 'Idle', true, 1.4], [stop + 1.05, 'Celebrate', true, 0.9]], 0.25);
       D.at(Math.cos(aT) * rt2, 0, Math.sin(aT) * rt2, -aT - 0.25 * near(t, -0.9, -0.5, -0.4, -0.1) + 0.25 * near(t, 0.9, 1.2, 1.3, 1.7));
-      const dT = (go(t) - go(0)) * 5 / 6.4;
-      if (t < t0) D.act(t, [[-1, 'TRex_Idle', true], [0.55, 'TRex_Attack', false, 1.5], [t0 - 0.05, 'TRex_Run', true, 1]], 0.2); else if (t < stop + 0.35) D.pose('TRex_Run', dT + 0.05); else D.act(t, [[0, 'TRex_Run', true, 0.2], [stop + 0.35, 'TRex_Idle', true, 2.2], [tFall, 'TRex_Death', false, 1.5]], 0.25);
+      const dT = far(pT, t) / (0.8 * 3.6);   // 奔跑一圈（兩步）前進身長的 0.8 倍
+      if (t < t0) D.act(t, [[-1, 'TRex_Idle', true], [0.55, 'TRex_Attack', false, 1.5], [t0 - 0.05, 'TRex_Sprint', true, 1]], 0.2); else if (t < stop + 0.35) D.pose('TRex_Sprint', dT * D.dur('TRex_Sprint')); else D.act(t, [[0, 'TRex_Sprint', true, 0.2], [stop + 0.35, 'TRex_Idle', true, 2.2], [tFall, 'TRex_Death', false, 1.5]], 0.25);
       walls.forEach((w, i) => {
         const T = w.T, a = t - T, br = t >= T - 0.08, tr = seg(t, T - 0.75, T - 0.1); w.mid.visible = !br; w.g.rotation.z = br ? 0.05 * Math.sin((t - T) * 30) * Math.exp(-Math.max(0, a) * 5) : 0.012 * tr * Math.sin(t * 55);
         w.sign.visible = a >= -0.02 && a < 1.0; if (!w.sign.visible) return;
@@ -122,7 +124,7 @@ function lasso(X) {
   const COL = ['#f0d0a0', '#d8b080', '#c89a68'];
   // 牛的跑法：T0-2.2 起跑、T0-1.45 掠過牛仔、T0-0.1 撞上木桶
   const herm = (p0, v0, p1, v1, T, u) => { const a = u * u * u, b = u * u; return p0 * (2 * a - 3 * b + 1) + v0 * T * (a - 2 * b + u) + p1 * (3 * b - 2 * a) + v1 * T * (a - b); };
-  const bx = d => d < -1.45 ? herm(-5.2, 0, -2.0, 5.2, 0.75, seg(d, -2.2, -1.45)) : d < -0.1 ? herm(-2.0, 5.2, 3.35, 3.6, 1.35, seg(d, -1.45, -0.1)) : 3.35 + 0.5 * ease.out(seg(d, -0.1, 0.25)) - 0.75 * smooth(seg(d, 0.45, 1.0)), cx = d => d < -0.98 ? -2.0 : lerp(-2.0, bx(d) - 2.75, smooth(seg(d, -0.98, -0.72)));
+  const bx = d => d < -1.45 ? herm(-5.2, 0, -2.0, 5.2, 0.75, seg(d, -2.2, -1.45)) : d < -0.1 ? herm(-2.0, 5.2, 3.35, 3.6, 1.35, seg(d, -1.45, -0.1)) : 3.35 + 0.5 * ease.out(seg(d, -0.1, 0.25)) - 0.75 * smooth(seg(d, 0.45, 1.0)), cx = d => d < -0.98 ? -2.0 : lerp(-2.0, bx(Math.min(d, 0.25)) - 2.75, smooth(seg(d, -0.98, -0.72)));
   rounds.forEach(({ dir, T }) => {
     for (let j = 0; j < 3; j++) dust.burst({ t: T - 3.0 + j * 0.27, n: 14, at: [dir * -4.4, 0.08, LZ + 0.2], r: 0.15, dir: [-dir, 0.6, 0.2], cone: 0.5, speed: [1, 2.6], life: [0.5, 0.9], size: [0.2, 0.45], colors: COL, k: 1, R });
     for (let d = -2.15; d < -0.1; d += 0.09) dust.burst({ t: T + d, n: 8, at: [dir * (bx(d) - 0.7), 0.08, LZ], r: 0.35, flatY: 0.05, dir: [-dir, 0.6, 0], cone: 0.7, speed: [0.5, 2], life: [0.5, 1.0], size: [0.24, 0.5], colors: COL, k: 1, R });

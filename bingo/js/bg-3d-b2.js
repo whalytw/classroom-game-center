@@ -2,11 +2,11 @@
    同一間廚房、同一排馬克杯，三隻搗蛋鬼各有各的壞法：
    0 虎斑貓（看著你，慢慢把杯子撥下桌）、1 山羊（倒退、刨地、衝刺一頭撞飛）、2 小暴龍（咬住桌巾一扯，杯子全飛上天再接連摔破）
    模型沒載到時，改用 bg-3d-a3.js 原本的推杯子（cat）。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg25';
-import { hasModel } from './bg-3d-models.js?v=bg25';
-import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, mat, metal, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, cutFx, ZH_FONT } from './bg-3d-kit.js?v=bg26';
+import { hasModel } from './bg-3d-models.js?v=bg26';
+import { cast, cam0, shot, rigOf, shadowAll, settleSpin, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD, kitchenStage, makeMug } from './bg-3d-a3.js?v=bg26';
 
 const PI = Math.PI, WHO = ['tabbycat', 'goat', 'grex'], MUG = ['#ff6a6a', '#4aa8ff', '#ffd04a', '#6ad08a', '#b48aff'];
 /* 杯子、碎片、咖啡、號碼球：at＝摔破的位置 [x, y, z]（y＝地面或檯面高度）；摔破時間 T0-0.1 */
@@ -153,13 +153,13 @@ function tablecloth(X) {
   // 桌巾：平鋪在檯面、前緣垂下來；被咬住的一端翹起
   const NX = 64, NZ = 14, XL = Math.min(-2.3, xs[0] - 0.45), XR = 0.85, geo = new THREE.PlaneGeometry(1, 1, NX, NZ), P = geo.attributes.position, uv = geo.attributes.uv, tx = gingham(); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6.4, uv.getY(i) * 1.6);
   const cm = mat('#ffffff', { map: tx, r: 0.8, sheen: '#ffffff', side: THREE.DoubleSide }), cloth = mesh(geo, cm, 0, 0, 0, S); cloth.frustumCulled = false;
-  const lay = (s, mx, my, t) => { for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v2 = j / NZ, x0 = lerp(XL, XR, u), d = v2 * 0.86, over = Math.max(0, d - 0.53), w = smooth(seg(x0 + s, mx - 0.6, mx)), x = Math.min(x0 + s, mx + 0.02), bun = Math.max(0, x0 + s - mx), rip = s > 0.3 ? 0.07 * Math.sin(x0 * 9 - t * 30) * seg(s, 0.3, 1) : 0.006 * Math.sin(x0 * 14) * seg(s, 0.02, 0.1); let z = -0.12 + Math.min(d, 0.53) + 0.02, y = CY + 0.012 + Math.max(0, rip) - over * 0.98; if (over > 0) { z = CZ + 0.02 + 0.012 * Math.sin(x0 * 11 + 1) * over * 4; y += 0; } z = lerp(z, LZ + (v2 - 0.5) * 0.1, w); y = lerp(y, my, w * w) - bun * 0.12 * (1 + Math.sin(i * 1.7 + j)); P.setXYZ(j * (NX + 1) + i, x + 0.03 * Math.sin(bun * 22 + j), y, z + 0.05 * Math.sin(bun * 17 + i) * Math.min(1, bun * 3)); } P.needsUpdate = true; geo.computeVertexNormals(); };
+  const lay = (s, mx, my, t, far = 0) => { for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v2 = j / NZ, x0 = lerp(XL, XR, u) + far * smooth(seg(u, 0.7, 1)), d = v2 * 0.86, over = Math.max(0, d - 0.53), w = smooth(seg(x0 + s, mx - 0.6, mx)), x = Math.min(x0 + s, mx + 0.02), bun = Math.max(0, x0 + s - mx), rip = s > 0.3 ? 0.07 * Math.sin(x0 * 9 - t * 30) * seg(s, 0.3, 1) : 0.006 * Math.sin(x0 * 14) * seg(s, 0.02, 0.1); let z = -0.12 + Math.min(d, 0.53) + 0.02, y = CY + 0.012 + Math.max(0, rip) - over * 0.98; if (over > 0) { z = CZ + 0.02 + 0.012 * Math.sin(x0 * 11 + 1) * over * 4; y += 0; } z = lerp(z, LZ + (v2 - 0.5) * 0.1, w); y = lerp(y, my, w * w) - bun * 0.12 * (1 + Math.sin(i * 1.7 + j)); P.setXYZ(j * (NX + 1) + i, x + 0.03 * Math.sin(bun * 22 + j), y, z + 0.05 * Math.sin(bun * 17 + i) * Math.min(1, bun * 3)); } P.needsUpdate = true; geo.computeVertexNormals(); };
   // 蓋在頭上的桌巾（幽靈）：下襬有波浪，前面兩個黑眼洞
   const gh = group(S), gg = (() => { const pts = [[0.001, 0.2], [0.09, 0.19], [0.17, 0.13], [0.215, 0.02], [0.24, -0.14], [0.27, -0.34], [0.31, -0.5]], g = lathe(pts, 72), p = g.attributes.position, q = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), h = seg(-y, -0.05, 0.5), f = 1 + 0.16 * h * Math.sin(a * 8 + 0.6); p.setXYZ(i, x * f, y + 0.03 * h * Math.sin(a * 5), z * f * (z > 0 ? 1.62 : 1.25)); q.setXY(i, q.getX(i) * 2.6, q.getY(i) * 1.4); } g.computeVertexNormals(); return g; })();
   mesh(gg, cm, 0, 0, 0, gh); for (const s of [-1, 1]) { const e = mesh(sphere(0.045, 18, 14), mat('#141018', { r: 0.5 }), s * 0.085, 0.02, 0.318, gh, false); e.scale.set(0.9, 1.35, 0.35); } const mo = mesh(sphere(0.045, 18, 14), mat('#141018', { r: 0.5 }), 0, -0.13, 0.385, gh, false); mo.scale.set(1.2, 0.9, 0.35);
   const sp = new Particles(700, { shape: 'spark', gravity: [0, -4, 0], drag: 1.4 }), puff = new Particles(400, { shape: 'smoke', add: false, drag: 2, grow: 2, opacity: 0.4 }); sp.burst({ t: Ty + 0.05, n: 120, at: [-0.6, CY + 0.1, LZ], r: 1.2, flatY: 0.05, dir: [0.6, 1, 0.2], cone: 0.6, speed: [1.5, 4], life: [0.3, 0.7], size: [0.03, 0.05], colors: ['#ffffff', '#ffd0c0'], k: 2.4, R });
   tug.concat(Ty).forEach(q => puff.burst({ t: q + 0.05, n: 22, at: [1.95, CY + 0.05, LZ], r: 0.2, flatY: 0.1, dir: [0.4, 0.5, 0.4], cone: 1.0, speed: [0.5, 1.6], life: [0.4, 0.8], size: [0.12, 0.26], colors: ['#fff4e0', '#e8d8c0'], k: 1, R })); sp.done(); puff.done(); S.add(sp.points, puff.points);
-  const XT = 1.86, plan = [[-1, 'TRex_Walk', true, 1.2], [1.35, 'TRex_Attack', false, 0.9], [1.95, 'TRex_Idle', true, 1.4], [Ty - 0.02, 'TRex_Walk', true, -2.6], [Ty + 0.4, 'TRex_Idle', true, 1.6], [Ty + 1.2, 'TRex_Walk', true, 1.0], [last + 1.0, 'TRex_Attack', false, 1.1]];
+  const XT = 1.86, plan = [[-1, 'TRex_Stride', true, 0.87], [1.35, 'TRex_Attack', false, 0.9], [1.95, 'TRex_Idle', true, 1.4], [Ty - 0.02, 'TRex_Stride', true, -1.4], [Ty + 0.4, 'TRex_Idle', true, 1.6], [Ty + 1.2, 'TRex_Stride', true, 0.8], [last + 1.0, 'TRex_Attack', false, 1.1]];
   const roar = say(S, '吼～', '#4a8a3a', '#2a6a1a', 0.75), cam = cam0(), keys = [], hv = V3(), hq = new THREE.Quaternion();
   shot(keys, 0, 1.3, [0.2, 2.1, 5.2], [-0.2, 1.25, 0], [0.7, 1.75, 4.3], [0.4, 1.3, 0], 42, 40, 'out');
   shot(keys, 1.3, tug[0] - 0.05, [0.35, CY + 0.6, CZ + 1.9], [1.0, CY + 0.4, LZ], [0.5, CY + 0.52, CZ + 1.55], [1.05, CY + 0.42, LZ], 38, 35, 'lin');
@@ -178,8 +178,8 @@ function tablecloth(X) {
       const x = lerp(2.75, XT, smooth(seg(t, 0.3, 1.45))) + step + 0.3 * ease.out(seg(t, Ty, Ty + 0.3)) - 0.6 * blind + 0.16 * wob * Math.sin((t - Ty) * 2.1), ry = lerp(lerp(-PI / 2, -0.35, blind) + 0.6 * wob * Math.sin((t - Ty) * 1.7), -0.12, smooth(seg(t, last + 0.8, last + 1.05)));
       C.at(x, CY, LZ - 0.02, ry); C.root.rotation.order = 'YXZ'; C.root.rotation.x = -0.12 * lean; C.act(t, plan, 0.14);
       const hd = C.A.model.getObjectByName('head'); C.root.updateMatrixWorld(true); hd.getWorldPosition(hv);
-      const mx = hv.x - 0.27, my = hv.y + 0.085, s = 0.05 * pull + step + Math.max(0, x - XT - step) * 0 + 4.2 * ease.in(seg(t, Ty, Ty + 0.26)), bite = smooth(seg(t, 1.55, 1.8));
-      cloth.visible = t < Ty + 0.27; if (cloth.visible) lay(s, lerp(3, Math.max(mx, 0.6), bite), lerp(CY + 0.012, my, bite), t);
+      const mx = hv.x - 0.26, my = hv.y + 0.005, s = 0.05 * pull + step + Math.max(0, x - XT - step) * 0 + 4.2 * ease.in(seg(t, Ty, Ty + 0.26)), bite = smooth(seg(t, 1.55, 1.8));
+      cloth.visible = t < Ty + 0.27; if (cloth.visible) lay(s, lerp(3, Math.max(mx, 0.6), bite), lerp(CY + 0.012, my, bite), t, bite * Math.max(0, mx + 0.03 - XR - s));
       // 桌巾飛起來蓋到頭上
       const f = seg(t, Ty + 0.22, Ty + 0.85); gh.visible = f > 0; if (gh.visible) { const fl = bell(f); gh.position.set(hv.x, hv.y + 0.02 + 0.75 * fl, hv.z); gh.position.x += Math.sin(ry) * 0.1; gh.position.z += Math.cos(ry) * 0.1; gh.rotation.set(fl * 1.6 + 0.05 * Math.sin(t * 9), ry + (1 - f) * 5, 0.06 * Math.sin(t * 7)); const w = lerp(0.45, 1, ease.out(f)), fu = 1 + 0.05 * Math.sin(t * 11) * blind; gh.scale.set(w * fu * (1 + 0.3 * fl), w * (1 - 0.35 * fl) / fu, w * fu * (1 + 0.3 * fl)); }
       M.list.forEach((q, i) => {

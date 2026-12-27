@@ -1,13 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, veil, faceNumber, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT, clouds, restHeight
-} from './bg-3d-kit.js?v=bg25';
-import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg25';
+} from './bg-3d-kit.js?v=bg26';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg26';
 
-import { makeActor, plant } from './bg-3d-models.js?v=bg25';
+import { makeActor, plant } from './bg-3d-models.js?v=bg26';
+import { pace } from './bg-3d-cast.js?v=bg26';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -624,9 +625,9 @@ function rocket(X) {
       arm.rotation.y = 1.2 * smooth(seg(t, 2.6, 3.2));
       if (AS) {
         AS.root.visible = t < times[0] - 0.2; if (asL) asL.visible = AS.root.visible;
-        const go = seg(t, 2.35, 4.1), w = smooth(seg(t, 2.3, 2.5)) * (1 - smooth(seg(t, 4.0, 4.2))), x = lerp(2.25, 5.2, go), z = lerp(1.7, 3.4, go), rr = Math.hypot(x, z);
-        AS.root.position.set(x, 0.6 * (1 - smooth(seg(rr, 3.0, 3.6))), z); AS.root.rotation.y = lerp(0.25, 1.05, smooth(seg(t, 2.2, 2.5))) + (t > 4.0 ? smooth(seg(t, 4.0, 4.3)) * 2.6 : 0);
-        const ch = smooth(seg(t, 4.0, 4.3)); AS.blend([['Wave', t, (1 - w) * (1 - ch)], ['Walk', t * 1.5, w * (1 - ch)], ['Cheer', t, ch]]);
+        const run = AS.clips.includes('Run'), go = run ? seg(t, 2.35, 3.6) : seg(t, 2.35, 4.1), g1 = run ? 3.5 : 4.0, w = smooth(seg(t, 2.3, 2.5)) * (1 - smooth(seg(t, g1, g1 + 0.2))), x = lerp(2.25, 5.2, go), z = lerp(1.7, 3.4, go), rr = Math.hypot(x, z);
+        AS.root.position.set(x, 0.6 * (1 - smooth(seg(rr, 3.0, 3.6))), z); AS.root.rotation.y = lerp(0.25, 1.05, smooth(seg(t, 2.2, 2.5))) + smooth(seg(t, g1 + 0.1, g1 + 0.5)) * 2.6;
+        const ch = smooth(seg(t, g1, g1 + 0.3)), G = run ? 'Run' : 'Walk'; AS.blend([['Wave', t, (1 - w) * (1 - ch)], [G, go * Math.hypot(2.95, 1.7) / pace(G, 1.75), w * (1 - ch)], ['Cheer', t, ch]]);
       }
       flame.visible = on; const fk = 0.85 + 0.15 * Math.sin(t * 50) + 0.1 * noise1(t * 30);
       flame.scale.set(fk, (0.7 + 0.6 * smooth(seg(t, 3.0, 3.5))) * fk, fk);

@@ -2,11 +2,11 @@
    三位劍客的節奏、招式、鏡頭、號碼出現的方式都不一樣：
    0 武士拔刀（一刀一停，收刀入鞘後木樁才滑開）、1 忍者瞬斬（後空翻、結印、化煙、一刀全斬，號碼接連跳出）、2 女忍者飛鏢（踩竹竿、空中旋身、射落卷軸）
    人物模型沒載到時，改用 bg-3d-a4.js 原本的程式畫劍客（sword）。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg25';
-import { hasModel } from './bg-3d-models.js?v=bg25';
-import { cast, hold, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg26';
+import { hasModel } from './bg-3d-models.js?v=bg26';
+import { cast, pace, hold, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg26';
 
 const PI = Math.PI, WHO = ['samurai', 'ninja', 'kunoichi'];
 
@@ -58,7 +58,7 @@ function samurai(X) {
   const legs = []; posts.forEach((p, i) => { const b = p.x - NEAR, t1 = p.T0 - 1.9, t0 = i ? p.T0 - 2.4 : 0.35; legs.push({ t0, t1, a: i ? posts[i - 1].x + FAR : b - (t1 - t0) * 1.35, b }); });
   const xAt = t => { let x = legs[0].a; posts.forEach((p, i) => { const l = legs[i]; if (t > l.t0) x = lerp(l.a, l.b, seg(t, l.t0, l.t1)); if (t > p.tc) x = lerp(l.b, p.x + FAR, ease.out(seg(t, p.tc, p.tc + 0.09))); }); return x; };
   const hatT = last + 1.42, endX = posts[k - 1].x + FAR, plan = [[-1, 'IaiReady']];
-  posts.forEach((p, i) => { plan.push([legs[i].t0, 'Walk', true, 1.35 / 1.3], [legs[i].t1, 'IaiReady'], [p.tc - 0.05, 'IaiCut', false], [p.tc + 0.36, 'Sheathe', false, 1.36], [p.T0 - 0.02, 'IaiReady']); });
+  posts.forEach((p, i) => { plan.push([legs[i].t0, 'Walk', true, 1.35 / pace('Walk', 1.98)], [legs[i].t1, 'IaiReady'], [p.tc - 0.05, 'IaiCut', false], [p.tc + 0.36, 'Sheathe', false, 1.36], [p.T0 - 0.02, 'IaiReady']); });
   plan.push([hatT - 0.14, 'IaiCut', false], [hatT + 0.42, 'Sheathe', false, 1.5]);
   // 斗笠：結尾從天上飄下來，被一刀劈成兩半
   const hat = group(S), hatM = mat('#d8b46a', { r: 0.8, side: THREE.DoubleSide }), wv = mat('#a8803c', { r: 0.8 });
@@ -128,7 +128,7 @@ function ninja(X) {
   const kn = makeSword(0.56, { w: 0.045, round: true, guard: '#6a7080', grip: '#14161c' }); hold(C, 'R', kn);
   // 時間點（號碼只有一個時整段往後挪 D 秒）
   const tb = 1.45, tFlip = tb + 0.24, tLand = tFlip + 0.66, tSeal = tLand + 0.42, tGone = 3.72 + D, tBack = 4.38 + D, tc = times[0] - 0.95, tEnd = last + 1.25;
-  const plan = [[-1, 'Run', true, 1.15], [1.32, 'Crouch', false, 2.0], [tFlip, 'Tuck'], [tLand - 0.06, 'Land', false, 1.6], [tSeal, 'Seal'], [tBack - 0.3, 'DashReady'], [tc - 0.05, 'DashCut', false], [last + 0.35, 'Seal']];
+  const plan = [[-1, 'NinRun', true, 6.2 / 1.16 / pace('NinRun', 1.84)], [1.32, 'Crouch', false, 2.0], [tFlip, 'Tuck'], [tLand - 0.06, 'Land', false, 1.6], [tSeal, 'Seal'], [tBack - 0.3, 'DashReady'], [tc - 0.05, 'DashCut', false], [last + 0.35, 'Seal']];
   const nin = label('忍', { w: 512, h: 512, fg: '#ffffff', stroke: '#0a2a6a', sw: 30, glow: '#4aa8ff', font: '"Kaiti TC", "BiauKai", "DFKai-SB", serif', size: 400, width: 2.6, emit: 1.7, dw: false }); S.add(nin);
   const seal = [0, 1].map(i => { const r = shockRing('#6ab8ff', 1.6); r.rotation.x = -PI / 2; r.position.set(0, 0.05 + i * 0.01, 1.0); S.add(r); return r; });
   const line = slashLine(S, '#cfeaff', 7), ghosts = slashLine(S, '#5aa0ff', 1.6);
@@ -191,7 +191,7 @@ function ninja(X) {
 }
 
 /* ======================================================================
-   2. 女忍者飛鏢：跳上竹竿 → 在竿頂間騰空旋身 → 射出手裡劍（鏡頭跟著飛）→ 射斷繩結，卷軸唰地展開
+   2. 女忍者飛鏢：跑進來跳上竹竿 → 蹲低蓄力、蹬竿 → 往前空翻一圈 → 打開身體射出手裡劍（鏡頭跟著飛）→ 膝蓋一彎落在下一根竿頂 → 射斷繩結，卷軸唰地展開
    ====================================================================== */
 function kunoichi(X) {
   const { nums, times, k, dur } = X, R = rng(X.seed + 'kunai'), last = times[k - 1];
@@ -216,10 +216,13 @@ function kunoichi(X) {
   const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? 0.052 : 0.17; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); const h = new THREE.Path(); h.absarc(0, 0, 0.02, 0, TAU, true); s.holes.push(h); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 10 }).translate(0, 0, -0.006); })(), stM = metal('#c8d0dc', 0.18);
   const stars3 = rolls.map(r => [0, -1, 1].map(s => { const m = mesh(star, stM, 0, 0, 0, S), to = V3(r.x + s * 0.62, YT + (s ? 0.2 : -0.08), ZS + (s ? 0.01 : 0.14)); return { m, to, s }; }));
   const trail = rolls.map(() => slashLine(S, '#ffd0e4', 2.2)); trail.forEach(l => { l.material.depthTest = true; });
-  const C = cast('kunoichi', { height: 1.8 }); S.add(C.root);
-  const jump0 = 1.35, up0 = 2.05, plan = [[-1, 'Run', true, 1.1], [jump0, 'Leap', false], [up0 - 0.04, 'Perch']];
-  rolls.forEach(r => plan.push([r.tl - 0.16, 'Leap', false], [r.tr - 0.33, 'Throw', false], [r.td - 0.03, 'Land', false, 1.5], [r.td + 0.55, 'Perch']));
+  const C = cast('kunoichi', { height: 1.8 }), piv = group(S), HIP = 0.95; piv.add(C.root); C.root.position.y = -HIP;   // 空翻繞著腰轉
+  const jump0 = 1.35, up0 = 2.05, plan = [[-1, 'NinRun', true, 5.2 / 1.2 / pace('NinRun', 1.8)], [jump0 - 0.02, 'Leap'], [up0 - 0.03, 'PoleLand', false], [up0 + 0.59, 'Perch']];
+  // 每一跳：蹲低 0.42 秒 → 蹬竿（tl）→ 抱膝前翻（tf0～tf1）→ 出鏢（tr）→ 伸腿落竿（td）
+  rolls.forEach(r => { r.tf0 = r.tl + 0.07; r.tf1 = r.tl + 0.53; plan.push([r.tl - 0.42, 'Spring', false], [r.tl + 0.06, 'Tuck'], [r.tr - 0.33, 'Throw', false], [r.td - 0.03, 'PoleLand', false], [r.td + 0.59, 'Perch']); });
   const tEnd = last + 0.9; plan.push([tEnd, 'Proud']);
+  /* 騰空的位置（u＝這一跳的 0～1）：拋物線，水平等速 */
+  const FLY = 0.95, airX = (i, u) => lerp(px(i), px(i + 1), u), airY = (i, u) => lerp(ph(i), ph(i + 1), u) + 4 * FLY * u * (1 - u);
   const sp = new Particles(1400, { shape: 'spark', gravity: [0, -4, 0], drag: 1.4 }), petals = new Particles(2400, { shape: 'glow', add: false, gravity: [0, -0.5, 0], drag: 1.3, opacity: 0.95, fadeOut: 0.75 });
   rolls.forEach((r, i) => {
     sp.burst({ t: r.th, n: 80, at: [r.x, YT - 0.05, ZS + 0.15], r: 0.06, dir: [0, 0.2, 1], cone: 1.2, speed: [1.5, 4.5], life: [0.25, 0.6], size: [0.025, 0.055], colors: ['#ffffff', '#ffe0a0', '#ff9ab8'], k: 3, R });
@@ -244,19 +247,21 @@ function kunoichi(X) {
     scene: S, camera: cam,
     update(t, H) {
       rig(cam, t, { shake: H.shake * 0.7, hand: 0.026 }); stage.tick(t);
-      const hits = [up0, ...rolls.map(r => r.td)]; let ry = PI / 2;
+      const hits = [up0, ...rolls.map(r => r.td)]; let ry = PI / 2, flip = 0;
       poles.forEach((p, j) => { const b = spring(t, hits[j]); p.g.rotation.z = -0.07 * b; p.g.scale.y = 1 - 0.035 * b; });
       if (t < up0) { const u = seg(t, jump0, up0), rx = px(0) - 1.5; pos.set(t < jump0 ? lerp(rx - 5.2, rx, seg(t, 0.15, jump0)) : lerp(rx, px(0), u), t < jump0 ? 0 : lerp(0, y0, u) + 4 * 0.75 * u * (1 - u), ZP); }
       else {
         let j = 0; pos.set(px(0), y0, ZP);
-        rolls.forEach((r, i) => { if (t >= r.tl) { j = i + 1; const u = seg(t, r.tl, r.td); pos.set(lerp(px(i), px(i + 1), u), lerp(ph(i), ph(i + 1), u) + 4 * 0.85 * u * (1 - u), ZP + 0.35 * bell(u)); const aim = Math.atan2(r.x - pos.x, ZS - pos.z), a2 = aim < 0 ? aim + TAU : aim; ry = u < 1 ? (t < r.tr ? lerp(PI / 2, a2 + TAU, ease.inOut(seg(t, r.tl, r.tr - 0.06))) : lerp(a2 + TAU, TAU + PI / 2, smooth(seg(t, r.tr + 0.08, r.td + 0.05)))) : PI / 2; } });
+        rolls.forEach((r, i) => { if (t >= r.tl) { j = i + 1; const u = seg(t, r.tl, r.td); pos.set(airX(i, u), airY(i, u), ZP + 0.3 * bell(u)); flip = TAU * ease.inOut(seg(t, r.tf0, r.tf1));
+          // 翻完才轉向卷軸（只轉大約四分之一圈，其餘靠扭腰），出鏢後轉回前進方向落地
+          const aim = Math.atan2(r.x - pos.x, ZS - pos.z), a2 = aim < 0 ? aim + TAU : aim; ry = lerp(PI / 2, a2, 0.72 * smooth(seg(t, r.tf1 - 0.12, r.tr - 0.02)) * (1 - smooth(seg(t, r.tr + 0.06, r.td)))); } });
         const b = spring(t, hits[j]), top = j ? t >= rolls[j - 1].td : true; if (top) { pos.x += 0.07 * b * ph(j); pos.y *= 1 - 0.035 * b; }
       }
-      ry = lerp(ry, -0.15, smooth(seg(t, tEnd - 0.05, tEnd + 0.3)));
-      C.at(pos.x, pos.y, pos.z, ry).act(t, plan, 0.12);
+      ry = lerp(ry, 0.15, smooth(seg(t, tEnd - 0.05, tEnd + 0.4)));
+      piv.position.set(pos.x, pos.y + HIP, pos.z); piv.rotation.set(flip, ry, 0, 'YXZ'); C.act(t, plan, 0.1);
       rolls.forEach((r, i) => {
         const u = seg(t, r.tr, r.th);
-        stars3[i].forEach(({ m, to, s }) => { m.visible = t > r.tr; if (!m.visible) return; const ux = lerp(px(i), px(i + 1), seg(r.tr, r.tl, r.td)), fy = lerp(ph(i), ph(i + 1), 0.67) + 4 * 0.85 * 0.67 * 0.33 + 1.3; m.position.set(lerp(ux + s * 0.05, to.x, u), lerp(fy, to.y, u) + 0.1 * bell(u), lerp(ZP - 0.1, to.z, u)); m.rotation.set(s ? 0.3 : 0.15, s * 0.3, u < 1 ? t * 42 : 0.4 + s); m.scale.setScalar(1.15); if (!s && t > r.th) m.position.z -= 0.02; });
+        stars3[i].forEach(({ m, to, s }) => { m.visible = t > r.tr; if (!m.visible) return; const ur = seg(r.tr, r.tl, r.td), ux = airX(i, ur), fy = airY(i, ur) + 1.35; m.position.set(lerp(ux + s * 0.05, to.x, u), lerp(fy, to.y, u) + 0.1 * bell(u), lerp(ZP - 0.1, to.z, u)); m.rotation.set(s ? 0.3 : 0.15, s * 0.3, u < 1 ? t * 42 : 0.4 + s); m.scale.setScalar(1.15); if (!s && t > r.th) m.position.z -= 0.02; });
         const L = trail[i], st = stars3[i][0].m; L.visible = u > 0.02 && u < 1; if (L.visible) { L.position.copy(st.position); L.position.z += 0.35; L.quaternion.copy(cam.quaternion); L.scale.set(0.9, 0.035, 1); L.material.opacity = 0.5; }
         // 繩結斷掉 → 卷軸往下掉、展開，尾端彈兩下
         const cutd = t >= r.th; r.tie.visible = !cutd; const un = seg(t, r.T0 - 0.03, r.T0 + 0.34), drop = ease.in(un), bn = un >= 1 ? 0.05 * Math.exp(-(t - r.T0 - 0.34) * 5) * Math.abs(Math.sin((t - r.T0 - 0.34) * 13)) : 0, len = Math.max(0.001, (un < 1 ? drop : 1 - bn));

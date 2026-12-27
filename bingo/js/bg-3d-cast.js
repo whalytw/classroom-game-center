@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg25';
-import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg25';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg25';
-import { human } from './bg-3d-parts.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg26';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg26';
+import { human } from './bg-3d-parts.js?v=bg26';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -28,6 +28,18 @@ const EASY = {
   Dig: t => [[-0.9 - 0.5 * Math.sin(t * 5.7), -0.9 - 0.5 * Math.sin(t * 5.7)], [0, 0], 0], Hold: () => [[-1.3, -1.3], [0, 0], 0], Stir: t => [[-1.1, -1.1 + 0.2 * Math.sin(t * 4)], [0.1, 0.2 * Math.cos(t * 4)], 0], Look: () => [[-0.1, -2.0], [0.1, -0.4], 0]
 };
 const SITS = new Set(['Sit', 'SitWave', 'Rod']);
+/* 走路、跑步的步幅：動作播 1 秒，身高 1 公尺的人往前走幾公尺（數字來自動作本身，踩地的腳剛好不滑）。
+   pace(動作, 身高)＝動作播 1 秒前進幾公尺。播放速度＝移動速度 ÷ pace；或直接用「走過的距離 ÷ pace」當動作時間 */
+const GAIT = { Walk: 0.533, Run: 1.929, NinRun: 3.133, Brush: 0.582, BrushRun: 2.41 };
+export const pace = (clip, height) => GAIT[clip] * height;
+/* 暴龍走進來：左腳正好在 st1 著地、右腳在 st2 著地，之後慢慢停在 to（stop 停妥），同時融入下一個動作 next（時間 nt）。
+   位移完全由步數推算（TRex_Stride 一圈兩步＝身長的 0.45 倍），所以腳不會滑 */
+export function rexIn(T, t, len, to, ry, st1, st2, stop, next, nt, loop = true) {
+  const P2 = 2 * (st2 - st1), q = Math.min(0.42, (stop - st2) / (2 * P2)), D = 2 * q * P2, u = seg(t, st2, st2 + D);
+  const ph = t < st2 ? (t - st1) / P2 : 0.5 + q * (2 * u - u * u), s = (ph - 0.5 - q) * 0.45 * len, k = smooth(seg(t, st2 + 0.08, st2 + D));
+  T.root.position.set(to[0] + Math.sin(ry) * s, to[1], to[2] + Math.cos(ry) * s); T.root.rotation.y = ry;
+  T.blend([['TRex_Stride', (ph + 6) * T.dur('TRex_Stride'), 1 - k], [next, nt, k, loop]]);
+}
 export function cast(name, opts = {}, look = {}) {
   const A = makeActor(name, opts), root = A ? A.root : new THREE.Group();
   let H = null, C;

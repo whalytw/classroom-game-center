@@ -2,14 +2,14 @@
    1 太空漫步：太空人從太空站的艙門飄出來，拉下控制桿 → 摺起來的太陽能板一節一節展開，格子一格一格亮成號碼 → 太陽從地球邊緣升起
    2 火星降落：火箭從天上掉下來、翻身、噴火反推降落 → 艙門放下斜坡，號碼膠囊滾出來 → 太空人走下斜坡，和外星人打招呼
    模型沒載到時，改用原本的火箭。 */
-import { THREE } from './bg-3d.js?v=bg25';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, lights, sky, stars, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg25';
-import { hasModel } from './bg-3d-models.js?v=bg25';
-import { Tube, merge, piece, leafMat, boulder } from './bg-3d-parts.js?v=bg25';
-import { cast, cam0, shot, rigOf, shadowAll, peak, secretBall, reach, TAU, V3 } from './bg-3d-cast.js?v=bg25';
-import { SCENES as OLD } from './bg-3d-a2.js?v=bg25';
-import { say } from './bg-3d-b2.js?v=bg25';
-import { noiseTex, numCells } from './bg-3d-fx.js?v=bg25';
+import { THREE } from './bg-3d.js?v=bg26';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label, halo, lights, sky, stars, Particles, Confetti, Debris, shockRing, cutFx, ZH_FONT, NUM_FONT } from './bg-3d-kit.js?v=bg26';
+import { hasModel } from './bg-3d-models.js?v=bg26';
+import { Tube, merge, piece, leafMat, boulder } from './bg-3d-parts.js?v=bg26';
+import { cast, pace, cam0, shot, rigOf, shadowAll, peak, secretBall, reach, TAU, V3 } from './bg-3d-cast.js?v=bg26';
+import { SCENES as OLD } from './bg-3d-a2.js?v=bg26';
+import { say } from './bg-3d-b2.js?v=bg26';
+import { noiseTex, numCells } from './bg-3d-fx.js?v=bg26';
 
 const PI = Math.PI;
 
@@ -198,7 +198,7 @@ function mars(X) {
       PL.forEach((l, i) => { l.material.color.set('#5ad8ff').multiplyScalar(0.7 + 2.2 * Math.max(0, Math.sin(t * 5 - i * 0.52))); });
       pods.forEach((o, i) => { const T0 = o.T0, a = T0 - 1.25, on = t > a; o.b.visible = on; if (!on) return; const L = L0 + L1 + Math.hypot(o.x, SZ - H0.z - FOOT), u = seg(t, a, T0 - 0.02), e = u * u * (2.4 - 1.4 * u) , d = L * e, p = roll(o, d), op = t >= T0 - 0.04; o.b.position.set(p[0], p[1] + (op ? 0.16 * bell(seg(t, T0, T0 + 0.42)) : 0), p[2]); o.b.userData.m.rotation.set(d / BR, 0, 0); o.b.userData.show(op, op ? 0.12 + 0.6 * bell(seg(t, T0, T0 + 0.7)) : 0, op ? (1 - ease.out(seg(t, T0, T0 + 0.4))) * TAU + 0.12 * Math.sin(t + i) : 0); });
       AL.forEach(a => { a.C.act(t, a.plan, 0.2); const cover = bell(seg(t, 3.3, 4.6)); a.C.root.rotation.y = t < 4.3 ? lerp(a.ry + (a.x < 0 ? 1.6 : -1.6), a.ry + (a.x < 0 ? 0.9 : -0.9), smooth(seg(t, 2.6, 4.0))) : lerp(a.ry + (a.x < 0 ? 0.9 : -0.9), a.ry, smooth(seg(t, 4.3, 5.0))); a.C.root.rotation.x = -0.12 * cover; a.C.root.position.y = 0; });
-      const go = seg(t, FIN + 0.05, FIN + 1.75), z = lerp(H0.z - 0.35, H0.z + FOOT + 0.35, go), ru = seg(z, H0.z, H0.z + FOOT); AS.root.visible = t > FIN - 0.12; AS.root.position.set(0, z > H0.z + FOOT ? 0 : lerp(H0.y, 0.09, ru), z); AS.act(t, [[-1, 'Walk', true, 1.05], [FIN + 1.75, 'Wave'], [FIN + 3.0, 'Cheer']], 0.25);
+      const WK = 2.25, go = seg(t, FIN + 0.05, FIN + WK), z = lerp(H0.z - 0.35, H0.z + FOOT + 0.35, go), ru = seg(z, H0.z, H0.z + FOOT); AS.root.visible = t > FIN - 0.12; AS.root.position.set(0, z > H0.z + FOOT ? 0 : lerp(H0.y, 0.09, ru), z); AS.act(t, [[-1, 'Walk', true, Math.hypot(FOOT + 0.7, H0.y) / (WK - 0.05) / pace('Walk', 1.66)], [FIN + WK, 'Wave'], [FIN + 3.3, 'Cheer']], 0.25);
       ring.userData.anim(t, DN - 0.05, 9, 0.8); hi(t, FIN + 2.0, 1.15, 1.85, H0.z + FOOT + 0.5, cam); hi2(t, FIN + 2.6, -2.7, 1.75, -0.3, cam);
       dust.update(t); spk.update(t); st.update(t); conf.update(t); rig(cam, t, { shake: H.shake + 0.1 * burn * smooth(seg(t, 2.9, 3.8)) + 0.3 * bell(seg(t, DN, DN + 0.4)), hand: 0.035 });
       const cf = cutFx(t, cuts); return { flash: cf.flash, zoom: cf.zoom, bloom: 0.65 + 0.35 * burn, exposure: 0.98, vignette: 0.45, sat: 1.1, tint: [1.02, 0.99, 0.96] };
