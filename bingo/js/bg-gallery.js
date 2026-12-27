@@ -3,12 +3,12 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了；02、03、05、06、65 是舊的小雞、貓咪、小恐龍、卡通暴龍、紅龍，bg19 起換掉了；25 的橘貓從版本 20 起不再載入，留作備用），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg26';
-import { lights } from './bg-3d-kit.js?v=bg26';
-import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg26';
-import { makeWhale } from './bg-3d-a3.js?v=bg26';
-import { META } from './bg-anim-meta.js?v=bg26';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg26';
+import { THREE, Engine } from './bg-3d.js?v=bg27';
+import { lights } from './bg-3d-kit.js?v=bg27';
+import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg27';
+import { makeWhale } from './bg-3d-a3.js?v=bg27';
+import { META } from './bg-anim-meta.js?v=bg27';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg27';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -68,9 +68,9 @@ export const ACTORS = [
   { code: '賓果-33', id: 'chefw', icon: '👩‍🍳', name: '女廚師', opts: { height: 1.85 }, ...person('Female Chef', 'chef-woman'),
     uses: [['pizza', '1', '「飛刀切鳳梨」的披薩師傅，高 2.06']], clips: { Idle: 'pizza', Toss: 'pizza', Chop: 'pizza', Cheer: 'pizza', Proud: 'pizza', Present: 'pizza' }, note: '手上的菜刀由遊戲程式另外畫' },
   { code: '賓果-34', id: 'samurai', icon: '🥷', name: '紅甲武士', opts: { height: 1.95 }, ...person('Samurai', 'samurai'),
-    uses: [['sword', '0', '「武士拔刀」的劍客，高 1.98']], clips: { Walk: 'sword', IaiReady: 'sword', IaiCut: 'sword', Sheathe: 'sword' }, note: '手上的刀和刀鞘由遊戲程式另外畫；拔刀預備＝手按刀柄慢慢靠近' },
+    uses: [['sword', '0', '「武士拔刀」的劍客，高 1.98']], clips: { Walk: 'sword', IaiReady: 'sword', IaiCut: 'sword', Sheathe: 'sword', KK_Leap: 'sword' }, note: '手上的刀和刀鞘由遊戲程式另外畫；拔刀預備＝手按刀柄慢慢靠近；跳起來劈＝結尾劈開斗笠；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-35', id: 'ninja', icon: '🥷', name: '忍者', opts: { height: 1.85 }, ...person('Ninja', 'ninja'),
-    uses: [['sword', '1', '「忍者瞬斬」的劍客，高 1.84']], clips: { NinRun: 'sword', Crouch: 'sword', Tuck: 'sword', Land: 'sword', Seal: 'sword', DashReady: 'sword', DashCut: 'sword' }, note: '手上的短刀由遊戲程式另外畫；團身＝後空翻，結印＝化成煙消失前的手勢' },
+    uses: [['sword', '1', '「忍者瞬斬」的劍客，高 1.84']], clips: { NinRun: 'sword', Crouch: 'sword', Tuck: 'sword', Land: 'sword', Seal: 'sword', DashReady: 'sword', DashCut: 'sword', KK_Throw: 'sword' }, note: '手上的短刀、煙霧彈由遊戲程式另外畫；團身＝後空翻，結印＝化成煙消失前的手勢，掄臂丟＝結尾丟煙霧彈；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-36', id: 'kunoichi', icon: '🥷', name: '女忍者', opts: { height: 1.8 }, ...person('Kunoichi', 'kunoichi'),
     uses: [['sword', '2', '「女忍者飛鏢」的劍客，高 1.8']], clips: { NinRun: 'sword', Spring: 'sword', Tuck: 'sword', PoleLand: 'sword', Leap: 'sword', Perch: 'sword', Throw: 'sword', Proud: 'sword' }, note: '手裡劍由遊戲程式另外畫；蹲踞＝蹲在竹子頂端' },
   { code: '賓果-37', id: 'swimm', icon: '🏊', name: '跳水選手（男）', opts: { height: 1.85 }, ...person('Man Base Mesh', 'man-base-character'),
@@ -88,7 +88,7 @@ export const ACTORS = [
   { code: '賓果-43', id: 'explorer', icon: '🧭', name: '叢林探險家', opts: { height: 1.8 }, ...person('Jungle Explorer', 'jungle-explorer'),
     uses: [['dinopark', '1', '拿鏟子挖化石，高 1.8']], clips: { Wave: 'dinopark', Idle: 'dinopark', Dig: 'dinopark', Kneel: 'dinopark', Cheer: 'dinopark' }, note: '鏟子由遊戲程式另外畫' },
   { code: '賓果-44', id: 'wizard', icon: '🧙', name: '巫師', opts: { height: 1.95 }, ...person('Wizard', 'wizard'),
-    uses: [['magic', '01', '第 1 種演出拿魔杖點帽子；「大布變動物」蓋布、掀布，高 2.12'], ['kingdom', '0', '召喚幼龍，高 1.95']], clips: { Idle: 'magic kingdom', Cast: 'magic kingdom', Proud: 'magic kingdom', Cheer: 'magic kingdom', Drape: 'magic', Whisk: 'magic' }, note: '法杖、魔杖、大布由遊戲程式另外畫' },
+    uses: [['magic', '01', '第 1 種演出拿魔杖點帽子；「大布變動物」蓋布、掀布，高 2.12'], ['kingdom', '0', '召喚幼龍、每次用法杖射出魔法讓牠噴火，高 1.95']], clips: { Idle: 'magic', Cast: 'magic', Proud: 'magic', Cheer: 'magic', Drape: 'magic', Whisk: 'magic', KK_IdleB: 'kingdom', KK_Spell: 'kingdom', KK_Raise: 'kingdom', KK_Shoot: 'kingdom', KK_Cheer: 'kingdom' }, note: '法杖、魔杖、大布由遊戲程式另外畫；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-45', id: 'inventor', icon: '🎩', name: '蒸汽龐克發明家', opts: { height: 1.95 }, ...person('Steampunk Inventor', 'steampunk-inventor'),
     uses: [['magic', '2', '「撲克牌飛橋」的魔術師，高 2']], clips: { Cast: 'magic', Present: 'magic', Bow: 'magic', Cards: 'magic', Flick: 'magic' }, note: '撲克牌由遊戲程式另外畫' },
   { code: '賓果-46', id: 'fisherman', icon: '🎣', name: '漁夫', opts: { height: 1.75 }, ...person('Fisherman', 'fisherman'),
@@ -110,13 +110,13 @@ export const ACTORS = [
   { code: '賓果-54', id: 'elfgirl', icon: '🧝‍♀️', name: '聖誕精靈（女）', opts: { height: 1.3 }, ...person('Christmas Elf Girl', 'christmas-elf-girl'),
     uses: [['santa', '02', '拍手、跳舞的小幫手，高 1.3']], clips: { Dance: 'santa', Clap: 'santa', Cheer: 'santa' } },
   { code: '賓果-55', id: 'pirate', icon: '🏴‍☠️', name: '海盜船長', opts: { height: 1.9 }, ...person('Pirate Captain', 'pirate'),
-    uses: [['pirate', '', '挖寶、對抗海怪、被寶箱怪嚇到，高 1.9'], ['scratch','1','「火苗藏寶圖」划著小船的迷你船長，高 0.56']], clips: { Idle: 'pirate', Look: 'pirate scratch', Point: 'pirate scratch', Dig: 'pirate', Cheer: 'pirate scratch', Laugh: 'pirate scratch', Ready: 'pirate', Slash: 'pirate' }, note: '鏟子、刀由遊戲程式另外畫' },
+    uses: [['pirate', '', '挖寶、揮刀射出劍氣對抗海怪、被寶箱怪嚇到，高 1.9'], ['scratch','1','「火苗藏寶圖」划著小船的迷你船長，高 0.56']], clips: { Idle: 'pirate', Look: 'pirate scratch', Point: 'pirate scratch', Dig: 'pirate', Cheer: 'pirate scratch', Laugh: 'pirate scratch', KK_IdleB: 'pirate', KK_HitB: 'pirate', KK_Diag: 'pirate', KK_Horiz: 'pirate', KK_Leap: 'pirate', KK_Cheer: 'pirate' }, note: '鏟子、刀、劍氣由遊戲程式另外畫；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-56', id: 'skeleton', icon: '💀', name: '骷髏戰士', opts: { height: 1.86 }, ...person('Skeleton Warrior', 'skeleton-warrior'),
-    uses: [['pirate', '2', '在船艙裡跳舞，高 1.86']], clips: { Dance: 'pirate', Scared: 'pirate', Laugh: 'pirate' } },
+    uses: [['pirate', '2', '在船艙裡從地上彈起來、跳舞、最後被嗝吹倒，高 1.86']], clips: { Dance: 'pirate', Scared: 'pirate', Laugh: 'pirate', KK_Rise: 'pirate', KK_Taunt: 'pirate', KK_Down: 'pirate' }, note: '刀由遊戲程式另外畫；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-57', id: 'witch', icon: '🧙‍♀️', name: '女巫', opts: { height: 1.95 }, ...person('Witch', 'witch'),
     uses: [['kingdom', '1', '攪拌大鍋，高 1.95']], clips: { Stir: 'kingdom', Cheer: 'kingdom', Laugh: 'kingdom' }, note: '長柄杓由遊戲程式另外畫' },
   { code: '賓果-58', id: 'knight', icon: '🛡️', name: '鎧甲騎士', opts: { height: 1.9 }, ...person('Armored Knight', 'armored-knight'),
-    uses: [['kingdom', '2', '劈開火球，高 1.9']], clips: { Idle: 'kingdom', Ready: 'kingdom', Slash: 'kingdom', Slash2: 'kingdom', Cheer: 'kingdom' }, note: '劍由遊戲程式另外畫' },
+    uses: [['kingdom', '2', '舉盾頂住吼聲、三種劍招劈開火球，高 1.9']], clips: { KK_IdleB: 'kingdom', KK_Block: 'kingdom', KK_BlockHit: 'kingdom', KK_Diag: 'kingdom', KK_Horiz: 'kingdom', KK_Leap: 'kingdom', KK_Cheer: 'kingdom' }, note: '劍、盾由遊戲程式另外畫；標「KayKit」的動作改編自 KayKit Character Animations 1.1（Kay Lousberg，CC0），換算成這個角色的身材' },
   { code: '賓果-59', id: 'king', icon: '👑', name: '國王', opts: { height: 1.95 }, ...person('Winter King', 'king'),
     uses: [['kingdom', '2', '在高台上頒布號碼，高 1.95'], ['dice','2','「國王換盅」換金盅的國王，高 1.86']], clips: { Laugh: 'dice', Scared: 'dice', Idle: 'kingdom dice', Present: 'kingdom', Clap: 'kingdom', Proud: 'kingdom dice', Wave: 'kingdom' } },
   { code: '賓果-60', id: 'reindeer', icon: '🦌', name: '馴鹿', opts: { length: 1.35 }, ...animal('Reindeer', 'reindeer'), motion: RIG,
@@ -204,6 +204,7 @@ const CLIP_ZH = {
   Chop: '連續快刀', Twist: '轉體', Lasso: '甩繩圈', LassoThrow: '拋繩套', Drag: '被拖著跑', Tied: '被捆住', Paw: '伸掌撥東西', Peek: '探頭往下看', Lick: '舔手掌', Pounce: '撲', Charge: '衝撞', Scrape: '前蹄刨地', Butt: '頭槌', Hop: '蹦跳', Bleat: '仰頭叫',
   Cards: '兩手拉牌', Flick: '彈指甩牌', Drape: '蓋上大布', Whisk: '掀開大布', Mallet: '掄木槌', Stomp: '踩踏', Tug: '拔河', Reel: '用力收線', RunCarry: '抱著東西跑', Sneak: '踮腳偷偷走', Startle: '嚇得跳起來', Cower: '縮成一團發抖',
   Groove: '跟著節奏搖', Mix: '轉唱盤', Drop: '高舉雙手帶動', Float: '無重力漂浮', Reach: '伸手去搆', Grab: '一把抓住', Brush: '推大筆刷', Pray: '合掌拜拜', Jiao: '擲筊', LetGo: '放開天燈',
+  KK_IdleB: '備戰站姿（KayKit）', KK_BlockUp: '把盾舉起來（KayKit）', KK_Block: '舉盾防禦（KayKit）', KK_BlockHit: '盾被撞、頂住（KayKit）', KK_Diag: '斜斬（KayKit）', KK_Horiz: '橫斬（KayKit）', KK_Leap: '跳起來劈（KayKit）', KK_Cheer: '舉手歡呼（KayKit）', KK_HitB: '被震得後仰（KayKit）', KK_Throw: '掄臂丟東西（KayKit）', KK_Raise: '高舉法杖（KayKit）', KK_Shoot: '往前射出魔法（KayKit）', KK_Spell: '持續施法（KayKit）', KK_Rise: '從地上彈起來（KayKit）', KK_Down: '往後倒地（KayKit）', KK_Taunt: '跳一下挑釁（KayKit）',
   NinRun: '忍者跑', Spring: '蹲低蹬竿', PoleLand: '竿頂落地', PaseSweep: '跨步甩布', BrushRun: '推大筆刷跑', Stride: '大步走', Sprint: '狂奔', Chase: '追車', Snap: '追車撲咬',
   Threaten: '張翅威嚇', Idle_WingFlap: '待機拍翅', Fly_Normal: '飛行', FireBall: '吐火球'
 };

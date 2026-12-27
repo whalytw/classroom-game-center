@@ -2,10 +2,10 @@
    - cast(name, opts, look)：人物。模型在就用模型，不在就用 human(look)，兩種都有同樣的介面 pose／act／hold
    - act(t, [[開始秒數, 動作, 循環?, 速度?], …])：照時間表換動作，前後 0.22 秒交叉淡入；整支是 t 的純函式
    - hold(C, 'R', obj)：把道具放進手裡（握把骨 Grip，+Y＝握把往上的方向） */
-import { THREE } from './bg-3d.js?v=bg26';
-import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg26';
-import { makeActor, clipOf } from './bg-3d-models.js?v=bg26';
-import { human } from './bg-3d-parts.js?v=bg26';
+import { THREE } from './bg-3d.js?v=bg27';
+import { faceNumber, seg, smooth, bell, lerp, ease, rng, group, track, mesh, rbox, cyl, sphere, capsule, lathe, mat, metal, glow, ball, halo, canvasTex, V } from './bg-3d-kit.js?v=bg27';
+import { makeActor, clipOf } from './bg-3d-models.js?v=bg27';
+import { human } from './bg-3d-parts.js?v=bg27';
 
 export const TAU = Math.PI * 2, V3 = V;
 export const cam0 = () => { const c = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); c.userData.fov = 40; return c; };
@@ -25,7 +25,10 @@ const EASY = {
   Wave: t => [[-0.2, -2.6], [0.15, 0.5 + 0.3 * Math.sin(t * 9)], 0], Cheer: t => [[-2.7, -2.7], [0.4, 0.4], 0.06 * Math.abs(Math.sin(t * 8))], Clap: t => [[-1.2, -1.2], [-0.3 + 0.2 * Math.sin(t * 14), -0.3 + 0.2 * Math.sin(t * 14)], 0],
   Point: () => [[-0.1, -1.6], [0.15, 0.1], 0], Present: () => [[-1.0, -1.0], [0.8, 0.8], 0], Proud: () => [[0.3, 0.3], [0.7, 0.7], 0], Scared: t => [[-2.2, -2.2], [0.2, 0.2], 0.05 * Math.sin(t * 40)], Laugh: t => [[-0.6, -0.6], [0.2, 0.2], 0.03 * Math.sin(t * 16)],
   Cast: t => [[-0.4, -1.6 - 0.8 * bell(seg(t, 0.3, 0.9))], [0.2, 0.1], 0], Slash: t => [[-0.3, lerp(-2.9, -0.6, smooth(seg(t, 0.36, 0.58)))], [0.2, 0.2], 0], Slash2: t => [[-0.3, lerp(-2.9, -0.4, smooth(seg(t, 0.38, 0.5)))], [0.2, 0.2], 0],
-  Dig: t => [[-0.9 - 0.5 * Math.sin(t * 5.7), -0.9 - 0.5 * Math.sin(t * 5.7)], [0, 0], 0], Hold: () => [[-1.3, -1.3], [0, 0], 0], Stir: t => [[-1.1, -1.1 + 0.2 * Math.sin(t * 4)], [0.1, 0.2 * Math.cos(t * 4)], 0], Look: () => [[-0.1, -2.0], [0.1, -0.4], 0]
+  Dig: t => [[-0.9 - 0.5 * Math.sin(t * 5.7), -0.9 - 0.5 * Math.sin(t * 5.7)], [0, 0], 0], Hold: () => [[-1.3, -1.3], [0, 0], 0], Stir: t => [[-1.1, -1.1 + 0.2 * Math.sin(t * 4)], [0.1, 0.2 * Math.cos(t * 4)], 0], Look: () => [[-0.1, -2.0], [0.1, -0.4], 0],
+  KK_HitB: t => [[-0.6, -0.8], [0.6, 0.6], 0.05 * bell(seg(t, 0, 0.5))], KK_Raise: () => [[-0.3, -2.5], [0.2, 0.2], 0], KK_Shoot: t => [[-0.3, -1.5 * smooth(seg(t, 0, 0.2))], [0.2, 0], 0], KK_Spell: t => [[-1.1, -1.2 + 0.3 * Math.sin(t * 6)], [0.4, 0.4], 0], KK_Taunt: t => [[-1.6, -1.6], [0.5, 0.5], 0.4 * bell(seg(t, 0.2, 0.65))], KK_Throw: t => [[-0.2, lerp(-2.6, -0.8, smooth(seg(t, 0.6, 0.85)))], [0.2, 0.2], 0], KK_SkIdle: () => [[-0.3, -0.3], [0.3, 0.3], 0],
+  KK_IdleB: () => [[-0.4, -0.5], [0.2, 0.2], 0], KK_Block: () => [[-0.3, -1.3], [0.2, -0.2], 0], KK_BlockHit: () => [[-0.3, -1.4], [0.2, -0.2], 0], KK_Cheer: t => [[-2.7, -2.2], [0.3, 0.4], 0.04 * Math.abs(Math.sin(t * 8))],
+  KK_Diag: t => [[lerp(-2.6, -0.5, smooth(seg(t, 0.34, 0.5))), -0.3], [0.2, 0.2], 0], KK_Horiz: t => [[-1.4, -0.3], [lerp(-0.8, 1.2, smooth(seg(t, 0.2, 0.36))), 0.2], 0], KK_Leap: t => [[lerp(-2.9, -0.4, smooth(seg(t, 0.62, 0.78))), -0.3], [0.2, 0.2], 0.55 * bell(seg(t, 0.2, 0.68))]
 };
 const SITS = new Set(['Sit', 'SitWave', 'Rod']);
 /* 走路、跑步的步幅：動作播 1 秒，身高 1 公尺的人往前走幾公尺（數字來自動作本身，踩地的腳剛好不滑）。
@@ -100,6 +103,26 @@ export function staff(col = '#8ad8ff', len = 1.5) {
   for (const s of [-1, 1]) { const c = mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 18, Math.PI * 0.8), wood, 0, y + 0.07, 0, g); c.rotation.set(0, s > 0 ? 0 : Math.PI, -0.3); }
   const orb = mesh(sphere(0.06, 18, 12), glow(col, 2.4), 0, y + 0.08, 0, g, false); g.userData.orb = orb; g.userData.tip = V3(0, y + 0.08, 0);
   return g;
+}
+
+/* 刀光：建場景時先把刀刃走過的路徑算好，播放時沿路徑亮起、尾巴淡掉 */
+export function bladeTrail(pts, col) {
+  const n = pts.length, geo = new THREE.BufferGeometry(), p = [], c = new Float32Array(n * 2 * 4), idx = []; pts.forEach(([a, b], i) => { p.push(a.x, a.y, a.z, b.x, b.y, b.z); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); });
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); geo.setIndex(idx); const C1 = new THREE.Color(col);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.visible = false;
+  const r = { mesh: m, show(t) { const h = (t - r.T0) / r.len, on = h > 0 && h < 1.75; m.visible = on; if (!on) return; for (let i = 0; i < n; i++) { const age = h - i / (n - 1), w = age < 0 ? 0 : Math.max(0, 1 - age / 0.7) ** 1.6; for (const s of [0, 1]) { const a = w * (s ? 0.62 : 0.0), o = (i * 2 + s) * 4; c[o] = C1.r * 1.6; c[o + 1] = C1.g * 1.6; c[o + 2] = C1.b * 1.6; c[o + 3] = a; } } geo.attributes.color.needsUpdate = true; } };
+  return r;
+}
+/* 一次揮刀的刀光：clip 從 T1 秒開始播，a～b＝要畫刀光的動作時間；place(動作時間) 先把人物擺到當時的位置。沒有模型時回傳 null */
+export function swingTrail(S, C, blade, clip, T1, a, b, place, col = '#cfe8ff', y0 = 0.42, y1 = 1.06) {
+  if (!C.A) return null; const N = 30, pts = []; for (let j = 0; j <= N; j++) { const q = lerp(a, b, j / N); place(q); C.pose(clip, q, false); S.updateMatrixWorld(true); pts.push([blade.localToWorld(V3(0, y0, 0)), blade.localToWorld(V3(0, y1, 0))]); }
+  const r = bladeTrail(pts, col); S.add(r.mesh); r.T0 = T1 + a; r.len = b - a; r.pts = pts; return r;
+}
+/* 劍氣：月牙形的光，從 from 飛到 to；roll＝月牙的傾斜 */
+export function crescent(S, col = '#9ae8ff', size = 0.62) {
+  const tx = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(255,255,255,${0.12 + i * 0.2})`; const k = 1 - i * 0.05; g.beginPath(); g.arc(118, 128, 118 * k, -1.35, 1.35); g.quadraticCurveTo(118 + (92 + i * 5) * k, 128, 118 + 118 * k * Math.cos(1.35), 128 - 118 * k * Math.sin(1.35)); g.fill(); } });
+  const m = mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(col).multiplyScalar(2.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), 0, 0, 0, S, false), X = V3(0, 0, 0), Y = V3(0, 0, 0), Z = V3(0, 0, 0), M = new THREE.Matrix4(); m.visible = false;
+  return { mesh: m, fly(t, t0, t1, from, to, cam, roll = 0) { const u = (t - t0) / (t1 - t0); m.visible = u > 0 && u < 1; if (!m.visible) return; m.position.lerpVectors(from, to, u); X.subVectors(to, from).normalize(); Z.subVectors(cam.position, m.position).normalize(); Y.crossVectors(Z, X).normalize(); Z.crossVectors(X, Y); m.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); m.rotateX(roll); m.scale.set(1, lerp(0.7, 1.5, u), 1); m.material.opacity = Math.min(1, u * 6) * (1 - 0.35 * u); } };
 }
 
 /* ---------- 號碼球：開獎前是素色的神祕球（看不到號碼），到 T0 才換成有號碼的球 ---------- */

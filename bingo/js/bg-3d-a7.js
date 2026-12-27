@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（七）：海盜尋寶
    演出變化：0 荒島挖寶（鸚鵡帶路，海盜挖出寶箱）、1 海怪來襲（克拉肯的觸手捲著號碼球）、2 骷髏船艙（寶箱怪吐出號碼） */
-import { THREE } from './bg-3d.js?v=bg26';
+import { THREE } from './bg-3d.js?v=bg27';
 import {
   lerp, seg, ease, smooth, bell, rng, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, label,
   Particles, Confetti, Debris, sky, stars, clouds, lights, spot, beamCone, shockRing, cutFx, ZH_FONT
-} from './bg-3d-kit.js?v=bg26';
-import { makeActor } from './bg-3d-models.js?v=bg26';
-import { palm, Tube, boulder } from './bg-3d-parts.js?v=bg26';
-import { ocean, waveHjs, cloud } from './bg-3d-a3.js?v=bg26';
-import { krakenRig, tentacleSkin, TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, shovel, secretBall, popUp, settleSpin, planks, chest } from './bg-3d-cast.js?v=bg26';
+} from './bg-3d-kit.js?v=bg27';
+import { makeActor } from './bg-3d-models.js?v=bg27';
+import { palm, Tube, boulder } from './bg-3d-parts.js?v=bg27';
+import { ocean, waveHjs, cloud } from './bg-3d-a3.js?v=bg27';
+import { krakenRig, tentacleSkin, TAU, V3, cam0, shot, rigOf, shadowAll, lead, peak, cast, hold, sword, shovel, secretBall, popUp, settleSpin, planks, chest, swingTrail, crescent } from './bg-3d-cast.js?v=bg27';
 
 const PIR = { suit: '#7a1a22', pants: '#2a2420', hair: '#1a1210' };
 /* 噴出來的金幣 */
@@ -102,13 +102,13 @@ function kraken(X) {
     const u = ease.outBack(seg(t, o.T0 - 1.25, o.T0 - 0.4), 1.15), sw = 0.09 * Math.sin(t * 1.7 + o.ph), hit = bell(seg(t, o.T0 - 0.12, o.T0 + 0.3)), y = lerp(-3.2, o.h, u) + 0.07 * Math.sin(t * 2.1 + o.ph) - 0.12 * hit, f1 = t > f ? 0.35 * Math.sin((t - f) * 5 + o.ph) * smooth(seg(t, f, f + 0.4)) : 0;
     return V3(o.x + sw, y + f1 * 0.4, lerp(-2.9, -1.0, u) + 0.05 * Math.cos(t * 1.4 + o.ph));
   };
-  const f = last + 0.6, B0 = V3(0, 0, 0), B1 = V3(0, 0, 0), B2 = V3(0, 0, 0), tmp = V3(0, 0, 0);
+  const PX0 = -2.55 - Math.max(0, k - 4) * 0.5, PZ0 = 0.35, f = last + 0.6, B0 = V3(0, 0, 0), B1 = V3(0, 0, 0), B2 = V3(0, 0, 0), tmp = V3(0, 0, 0);
   const coil = (o, t, C) => {
     const r0 = BR * 0.92, side = o.x >= 0.35 ? 1 : -1; B0.set(o.x * 1.12 + side * 0.5, -3.4, -3.3); B1.set(C.x + side * 1.35, C.y - 0.3 + 0.35 * Math.sin(t * 1.3 + o.ph), -2.75); B2.set(C.x + side * (r0 + 0.02), C.y - BR * 0.62, C.z - 0.12);
     o.tb.update((u, v) => { if (u < 0.62) { const w = u / 0.62, a = (1 - w) * (1 - w), b = 2 * w * (1 - w), c = w * w; v.set(B0.x * a + B1.x * b + B2.x * c, B0.y * a + B1.y * b + B2.y * c, B0.z * a + B1.z * b + B2.z * c); } else { const w = (u - 0.62) / 0.38, a = -0.3 + w * TAU * 0.98, r = r0 * lerp(1, 0.86, w); v.set(C.x + side * Math.cos(a) * r, C.y - BR * lerp(0.62, 0.5, w), C.z + Math.sin(a) * r); } }, u => lerp(0.27, 0.045, Math.pow(u, 0.75)), V3(side * -0.4, 0, 1));
     for (let j = 0; j < NS; j++) { const u = 0.3 + j / NS * 0.68, ix = Math.round(u * 56), c = o.tb.c[ix], up = o.tb.up[ix], r = lerp(0.27, 0.045, Math.pow(u, 0.75)); tmp.copy(c).addScaledVector(up, r * 0.93); Q.setFromUnitVectors(UPV, up); o.sc.setMatrixAt(j, M.compose(tmp, Q, V3(r * 0.4, r * 0.17, r * 0.4))); } o.sc.instanceMatrix.needsUpdate = true;
   };
-  const P = cast('pirate', { height: 1.9 }, PIR).at(-2.55 - Math.max(0, k - 4) * 0.5, D, 0.35, 1.7), PT = parrot(0.5); PT.g.position.set(3.55, 0.88, -2.0); PT.g.rotation.y = -0.5; S.add(P.root, PT.g); hold(P, 'R', sword(0.78, { w: 0.055 }));
+  const P = cast('pirate', { height: 1.9 }, PIR).at(PX0, D, PZ0, 1.7), PT = parrot(0.5); PT.g.position.set(3.55, 0.88, -2.0); PT.g.rotation.y = -0.5; S.add(P.root, PT.g); const cut = sword(0.78, { w: 0.055 }); hold(P, 'R', cut);
   // 水花、雨、閃電
   const spray = new Particles(3600, { shape: 'glow', gravity: [0, -8.5, 0], drag: 0.4, fadeOut: 0.6 }), rain = new Particles(900, { shape: 'spark', drag: 0, fadeIn: 0.02, fadeOut: 0.1, opacity: 0.35 }), mist = new Particles(160, { shape: 'smoke', add: false, drag: 0, grow: 0.6, opacity: 0.22, fadeIn: 0.25, fadeOut: 0.6 });
   arms.forEach(o => { spray.burst({ t: o.T0 - 1.2, n: 280, at: [o.x, -1.2, -2.8], r: 0.45, dir: [0, 1, 0.2], cone: 0.6, speed: [4, 9], life: [0.6, 1.2], size: [0.035, 0.09], colors: ['#d8f0f4', '#8ac8d4', '#5a9aac'], k: 0.55, R }); spray.burst({ t: o.T0, n: 170, at: [o.x, o.h, -0.9], r: 0.4, speed: [1.5, 4.5], life: [0.5, 1.1], size: [0.04, 0.1], colors: ['#d8fff4', '#8affe0', '#ffffff'], k: 2, R }); }); spray.burst({ t: 0.9, n: 700, at: [0.4, -1.2, -7.2], r: 2, flatY: 0.1, dir: [0, 1, 0.2], cone: 0.8, speed: [4, 11], life: [0.9, 1.7], size: [0.06, 0.16], colors: ['#d8f0f4', '#8ac8d4', '#5a9aac'], k: 0.5, R }); spray.burst({ t: f + 0.62, n: 700, at: [0.4, -1.0, -3.0], r: 1.8, flatY: 0.1, dir: [0, 1, 0.3], cone: 0.8, speed: [4, 9.5], life: [0.7, 1.3], size: [0.045, 0.12], colors: ['#d8f0f4', '#8ac8d4', '#5a9aac'], k: 0.45, R });
@@ -117,14 +117,18 @@ function kraken(X) {
   const bolts = [1.15, ...times.map(T0 => T0 - 1.2), f + 0.5];
   const cam = cam0(), keys = [], L = lead(times, k, 1.5), f0 = times[0] - L;
   shot(keys, 0, 2.2, [4.8, 1.4, 7.8], [0, 1.6, -4], [2.2, 1.7, 7.0], [0.1, 2.2, -4], 46, 46, 'out'); if (f0 - 2.2 > 0.6) shot(keys, 2.2, f0, [0.4, 1.4, 3.2], [-2.4, 1.4, 0], [1.4, 1.5, 4.4], [-1.4, 1.7, -1.2], 40, 42);
-  arms.forEach((o, i) => { const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : f; shot(keys, T0 - L, T0 - 0.1, [o.x * 0.5 - 1.2, 1.3, 4.6], [o.x * 0.9, 1.2, -2], [o.x * 0.7 - 0.5, 1.6, 3.9], [o.x, o.h * 0.9, -1.5], 44, 42); shot(keys, T0 - 0.1, nx, [o.x + 0.35, o.h + 0.05, 2.0], [o.x, o.h - 0.15, -1.2], [o.x * 0.8, o.h - 0.05, 3.7], [o.x * 0.85, o.h - 0.25, -1.4], 40, 42, 'out'); });
+  arms.forEach((o, i) => { const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : f; const mid = (o.x + PX0) / 2 - (i === k - 1 ? 0.45 : 0); shot(keys, T0 - L, T0 - 0.07, [mid + 0.3, 1.25, 5.3], [mid + 0.1, 1.25, -0.6], [mid + 0.7, 1.5, 4.8], [mid + 0.4, 1.5, -0.6], 44, 42); shot(keys, T0 - 0.07, nx, [o.x + 0.35, o.h + 0.05, 2.0], [o.x, o.h - 0.15, -1.2], [o.x * 0.8, o.h - 0.05, 3.7], [o.x * 0.85, o.h - 0.25, -1.4], 40, 42, 'out'); });
   shot(keys, f, dur + 0.5, [-0.6, 1.5, 5.4], [0.2, 2.3, -4], [0.9, 1.3, 7.4], [0.2, 2.5, -4], 48, 52, 'out');
-  const { rig, cuts } = rigOf(keys), plan = [[0, 'Look'], [1.5, 'Point', false], [2.7, 'Ready'], ...times.flatMap(T0 => [[T0 - 0.6, 'Slash', false], [T0 + 0.55, 'Ready']]).filter(q => q[0] < f), [f, 'Point', false], [f + 0.95, 'Laugh']];
+  // 海盜：大海怪冒出來時被震得後仰 → 備戰 → 每根觸手一刀，劍氣飛過去把球上的封印打開；最後一刀跳起來劈
+  const FLY = 0.36, MV = times.map((T0, i) => { const m = i === k - 1 ? { c: 'KK_Leap', at: 0.74, d: 1.25, roll: 0 } : i % 2 ? { c: 'KK_Horiz', at: 0.3, d: 0.9, roll: 1.2 } : { c: 'KK_Diag', at: 0.42, d: 0.98, roll: 0.6 }, C = shape(arms[i], T0); return { ...m, T0, t1: T0 - FLY - m.at, ry: Math.atan2(C.x - PX0, C.z - PZ0), to: C, from: V3(0, 0, 0) }; });
+  const act = t => { let j = -1; MV.forEach((m, i) => { if (t >= m.T0 - L) j = i; }); return j; }, place = (t, m) => { const d = m && m.c === 'KK_Leap' ? -0.75 * (1 - seg(t, m.t1 + 0.22, m.t1 + 0.69)) : 0, ry = m ? m.ry : 1.7; P.root.position.set(PX0 + Math.sin(ry) * d, D, PZ0 + Math.cos(ry) * d); P.root.rotation.y = ry; };
+  MV.forEach((m, i) => { m.from.set(PX0 + Math.sin(m.ry) * 1.0, D + 1.3, PZ0 + Math.cos(m.ry) * 1.0); m.tr = swingTrail(S, P, cut, m.c, m.t1, m.at - 0.2, m.at + 0.13, q => place(m.t1 + q, m), i === k - 1 ? '#ffe2a0' : '#a8f4ff', 0.35, 0.9); m.cr = crescent(S, i === k - 1 ? '#ffd88a' : '#7aeaff', i === k - 1 ? 0.95 : 0.7); });
+  const { rig, cuts } = rigOf(keys), plan = [[0, 'Look'], [0.85, 'KK_HitB', false], [1.72, 'KK_IdleB'], ...MV.flatMap(m => [[m.t1, m.c, false], [m.t1 + m.d, 'KK_IdleB']]).filter(q => q[0] < f), [f + 0.12, 'KK_HitB', false], [f + 0.98, 'Laugh']], hops = [0.85, ...MV.flatMap(m => [m.t1, m.t1 + m.d]).filter(h => h < f), f + 0.12, f + 0.98];
   return { scene: S, camera: cam, update(t, H) {
     const roar = bell(seg(t, f + 0.1, f + 1.3)); rig(cam, t, { shake: H.shake + 0.1 * roar + 0.05 * bell(seg(t, 0.7, 1.8)), hand: 0.04 }); cam.rotateZ(0.022 * Math.sin(t * 0.9)); sea.U.value = t * 1.5;
     const up = ease.out(seg(t, 0.6, 2.3)), lean = smooth(seg(t, f, f + 0.55)); KG.position.set(0.4 + 0.25 * Math.sin(t * 0.6), lerp(-9, -2.5, up) + 0.18 * Math.sin(t * 1.2) + 0.5 * lean, lerp(-8.2, -6.6, lean)); KG.rotation.set(0.05 * Math.sin(t * 0.9) + 0.16 * roar, 0.1 * Math.sin(t * 0.7), 0.05 * Math.sin(t * 1.1) + 0.05 * roar * Math.sin(t * 26)); const br = 1 + 0.018 * Math.sin(t * 2.4) + 0.05 * roar; KG.scale.set(br, 2 - br, br); KA?.tick(t * (1 + 0.5 * roar), 0.12 + 0.06 * roar);
     arms.forEach(o => { const vis = t > o.T0 - 1.3, C = shape(o, t), on = t >= o.T0; o.m.visible = o.sc.visible = o.q.visible = vis; if (vis) coil(o, t, C); o.q.position.copy(C); o.q.userData.show(on, on ? 0.12 + 0.35 * bell(seg(t, o.T0, o.T0 + 0.9)) : 0, settleSpin(t, o.T0, 1)); o.q.scale.setScalar(1 + 0.18 * bell(seg(t, o.T0, o.T0 + 0.45))); o.ring.position.copy(C); o.ring.quaternion.copy(cam.quaternion); o.ring.userData.anim(t, o.T0, 3.2, 0.6); });
-    P.act(t, plan); PT.pose(t > f || peak(t, times, -0.1, 0.9) > 0 ? 'Jump' : 'Idle', t); lamp.rotation.z = 0.16 * Math.sin(t * 1.4); lampL.intensity = 11 + 2 * Math.sin(t * 9); sail.scale.x = 1 + 0.012 * Math.sin(t * 2);
+    { const j = act(t); place(t, j < 0 ? null : MV[j]); P.root.position.y += 0.06 * Math.max(0, ...hops.map(h => bell(seg(t, h, h + 0.2)))); P.act(t, plan, 0.2); MV.forEach(m => { m.tr?.show(t); m.cr.fly(t, m.T0 - FLY, m.T0, m.from, m.to, cam, m.roll); }); } PT.pose(t > f || peak(t, times, -0.1, 0.9) > 0 ? 'Jump' : 'Idle', t); lamp.rotation.z = 0.16 * Math.sin(t * 1.4); lampL.intensity = 11 + 2 * Math.sin(t * 9); sail.scale.x = 1 + 0.012 * Math.sin(t * 2);
     const zap = Math.max(...bolts.map(b => Math.max(bell(seg(t, b, b + 0.1)), 0.7 * bell(seg(t, b + 0.14, b + 0.34))))); LT.hemi.intensity = 0.6 + 2.2 * zap; const wu = popUp(t, f + 0.2, 0.35, 2.4); wow.visible = t > f + 0.2; wow.position.set(2.9, 4.0, -3.0); wow.scale.setScalar(Math.max(0.01, wu) * (1 + 0.04 * Math.sin(t * 30) * roar)); wow.quaternion.copy(cam.quaternion);
     spray.update(t); rain.update(t); mist.update(t); const cf = cutFx(t, cuts); return { flash: cf.flash + 0.1 * zap, zoom: Math.max(cf.zoom, 0.045 * roar), bloom: 0.8, exposure: 1.15, vignette: 0.55, sat: 1.14, dof: t > f ? 0.2 : 0.85, tint: [0.96, 1.02, 1.03], ca: 0.005 * roar };
   } };
@@ -162,9 +166,10 @@ function cabin(X) {
   shot(keys, 0, 2.1, [3.8, 2.6, 6.4], [-0.2, 1.4, -0.8], [1.6, 1.9, 5.6], [0, 1.35, -0.3], 44, 42, 'out'); if (f0 - 2.1 > 0.6) shot(keys, 2.1, f0, [1.2, 1.6, 3.4], [2.1, 1.35, 0.2], [0.8, 1.6, 4.2], [0, 1.3, 0], 40, 40);
   balls.forEach((o, i) => { const T0 = o.T0, nx = i < k - 1 ? times[i + 1] - L : f; shot(keys, T0 - L, T0 + 0.12, [-1.3, 1.35, 3.5], [0, 1.05, 0], [-0.5, 1.4, 2.95], [0, 1.15, 0], 40, 38); shot(keys, T0 + 0.12, nx, [o.to.x * 0.5 + 0.3, 1.9, 4.2], [o.to.x * 0.6, 1.85, 0.2], [o.to.x * 0.4, 2.0, 4.9], [o.to.x * 0.4, 1.8, 0.1], 42, 42, 'out'); });
   shot(keys, f, dur + 0.5, [0.4, 1.5, 5.6], [0, 1.6, 0], [-0.3, 1.8, 6.4], [0, 1.65, -0.2], 42, 44, 'out');
-  const { rig, cuts } = rigOf(keys), pP = [[0, 'Look'], [2.0, 'Ready'], ...times.flatMap(T0 => [[T0 - 0.9, 'Point', false], [T0 + 0.1, 'Cheer'], [T0 + 1.4, 'Ready']]).filter(q => q[0] < f), [f, 'Laugh'], [f + 1.0, 'Cheer']], pK = [[0, 'Dance'], ...times.flatMap(T0 => [[T0 - 0.5, 'Scared', false], [T0 + 0.5, 'Laugh'], [T0 + 1.5, 'Dance']]).filter(q => q[0] < f), [f, 'Scared', false], [f + 1.0, 'Dance']];
+  const { rig, cuts } = rigOf(keys), // 骷髏：一開始散在地上，彈起來挑釁再跳舞；最後被寶箱怪的嗝吹倒。海盜被牠嚇得後仰
+    pP = [[0, 'Look'], [0.62, 'KK_HitB', false], [1.5, 'KK_IdleB'], ...times.flatMap(T0 => [[T0 - 0.9, 'Point', false], [T0 + 0.1, T0 === times[1] ? 'KK_Cheer' : 'Cheer'], [T0 + 1.4, 'KK_IdleB']]).filter(q => q[0] < f), [f + 0.2, 'KK_HitB', false], [f + 1.08, 'Laugh']], pK = [[0, 'KK_Rise', false], [1.25, 'KK_Taunt', false], [2.3, 'Dance'], ...times.flatMap((T0, i) => [[T0 - 0.5, 'Scared', false], [T0 + 0.5, i % 2 ? 'Laugh' : 'KK_Taunt', false], [T0 + 1.55, 'Dance']]).filter(q => q[0] < f), [f, 'Scared', false], [f + 1.2, 'KK_Down', false]];
   return { scene: S, camera: cam, update(t, H) {
-    const bite = t > f ? bell(seg(t, f + 0.2, f + 1.4)) : 0; rig(cam, t, { shake: H.shake + 0.04 * bite, hand: 0.03 }); cam.rotateZ(0.018 * Math.sin(t * 0.8)); P.act(t, pP); K.act(t, pK);
+    const bite = t > f ? bell(seg(t, f + 0.2, f + 1.4)) : 0; rig(cam, t, { shake: H.shake + 0.04 * bite, hand: 0.03 }); cam.rotateZ(0.018 * Math.sin(t * 0.8)); P.root.position.y = 0.06 * Math.max(...[0.62, 1.5, f + 0.2, f + 1.08].map(h => bell(seg(t, h, h + 0.2)))); P.act(t, pP); K.act(t, pK);
     // 嘴巴：平常慢慢開合；開獎前閉緊、憋氣發抖，T0 時大張吐球；最後連咬好幾口再打嗝
     let open = -0.1 + 0.07 * Math.sin(t * 2.2), sh = 0, hop = 0; times.forEach(T0 => { const shut = smooth(seg(t, T0 - 0.9, T0 - 0.65)) * (1 - smooth(seg(t, T0 - 0.08, T0 + 0.02))), wide = ease.outBack(seg(t, T0 - 0.06, T0 + 0.14), 2) * (1 - smooth(seg(t, T0 + 0.7, T0 + 1.1))); open = lerp(open, 0.36, shut); open = lerp(open, -0.52, wide); sh = Math.max(sh, shut); hop = Math.max(hop, bell(seg(t, T0 - 0.05, T0 + 0.3))); });
     if (t > f) { const c = seg(t, f + 0.1, f + 1.1); open = c < 1 ? lerp(open, -0.35 + 0.5 * Math.sin((t - f) * 22), smooth(seg(t, f, f + 0.15))) : lerp(0.3, -0.5, ease.outBack(seg(t, f + 1.15, f + 1.35), 2)); hop = Math.max(hop, 0.6 * Math.abs(Math.sin((t - f) * 11)) * (c < 1 ? 1 : 0)); }

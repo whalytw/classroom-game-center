@@ -2,11 +2,11 @@
    三位劍客的節奏、招式、鏡頭、號碼出現的方式都不一樣：
    0 武士拔刀（一刀一停，收刀入鞘後木樁才滑開）、1 忍者瞬斬（後空翻、結印、化煙、一刀全斬，號碼接連跳出）、2 女忍者飛鏢（踩竹竿、空中旋身、射落卷軸）
    人物模型沒載到時，改用 bg-3d-a4.js 原本的程式畫劍客（sword）。 */
-import { THREE } from './bg-3d.js?v=bg26';
-import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg26';
-import { hasModel } from './bg-3d-models.js?v=bg26';
-import { cast, pace, hold, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg26';
-import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg26';
+import { THREE } from './bg-3d.js?v=bg27';
+import { clamp, lerp, seg, ease, smooth, bell, rng, mat, glow, rbox, sphere, cyl, mesh, group, canvasTex, label, ball, faceNumber, halo, Particles, Debris, shockRing, cutFx, metal, NUM_FONT, ZH_FONT } from './bg-3d-kit.js?v=bg27';
+import { hasModel } from './bg-3d-models.js?v=bg27';
+import { cast, pace, hold, swingTrail, sword as makeSword, cam0, shot, rigOf, lead, peak, shadowAll, TAU, V3 } from './bg-3d-cast.js?v=bg27';
+import { SCENES as OLD, bambooStage } from './bg-3d-a4.js?v=bg27';
 
 const PI = Math.PI, WHO = ['samurai', 'ninja', 'kunoichi'];
 
@@ -57,13 +57,15 @@ function samurai(X) {
   // 走位：木樁左邊 → 一刀之後到右邊 → 走向下一根
   const legs = []; posts.forEach((p, i) => { const b = p.x - NEAR, t1 = p.T0 - 1.9, t0 = i ? p.T0 - 2.4 : 0.35; legs.push({ t0, t1, a: i ? posts[i - 1].x + FAR : b - (t1 - t0) * 1.35, b }); });
   const xAt = t => { let x = legs[0].a; posts.forEach((p, i) => { const l = legs[i]; if (t > l.t0) x = lerp(l.a, l.b, seg(t, l.t0, l.t1)); if (t > p.tc) x = lerp(l.b, p.x + FAR, ease.out(seg(t, p.tc, p.tc + 0.09))); }); return x; };
-  const hatT = last + 1.42, endX = posts[k - 1].x + FAR, plan = [[-1, 'IaiReady']];
+  const hatT = last + 1.62, endX = posts[k - 1].x + FAR, plan = [[-1, 'IaiReady']];
   posts.forEach((p, i) => { plan.push([legs[i].t0, 'Walk', true, 1.35 / pace('Walk', 1.98)], [legs[i].t1, 'IaiReady'], [p.tc - 0.05, 'IaiCut', false], [p.tc + 0.36, 'Sheathe', false, 1.36], [p.T0 - 0.02, 'IaiReady']); });
-  plan.push([hatT - 0.14, 'IaiCut', false], [hatT + 0.42, 'Sheathe', false, 1.5]);
+  plan.push([hatT - 0.74, 'KK_Leap', false], [hatT + 0.5, 'Sheathe', false, 1.5]);
+  // 結尾跳劈：騰空時往前落到斗笠下方，斗笠的位置照刀刃命中的那一點算
+  const LQ = 0.72, leapZ = q => Z + 0.75 * seg(q, 0.22, 0.69), leap = swingTrail(S, C, kat, 'KK_Leap', hatT - 0.74, 0.5, 0.8, q => C.at(endX, 0, leapZ(q), 0.5), '#ffe9c0', 0.35, 1.02), hitP = leap ? leap.pts[Math.round((LQ - 0.5) / 0.3 * 30)] : null;
   // 斗笠：結尾從天上飄下來，被一刀劈成兩半
   const hat = group(S), hatM = mat('#d8b46a', { r: 0.8, side: THREE.DoubleSide }), wv = mat('#a8803c', { r: 0.8 });
   const halves = [0, 1].map(s => { const h = group(hat); mesh(new THREE.ConeGeometry(0.5, 0.32, 36, 4, true, s * PI, PI), hatM, 0, 0.04, 0, h); for (const f of [0.35, 0.65, 0.99]) { const r = mesh(new THREE.TorusGeometry(0.5 * f, 0.008, 6, 30, PI), wv, 0, 0.2 - 0.32 * f, 0, h); r.rotation.set(PI / 2, 0, s ? PI / 2 : -PI / 2); } return h; });
-  const HX = endX + 0.12, HZ = Z + 1.0, HY = 1.42, hatLine = slashLine(S);
+  const HQ = hitP ? V3(0, 0, 0).lerpVectors(hitP[0], hitP[1], 0.6) : V3(endX + 0.12, 1.42, Z + 1.55), HX = HQ.x, HZ = HQ.z, HY = Math.max(0.9, HQ.y), hatLine = slashLine(S);
   const sp = new Particles(1400, { shape: 'spark', gravity: [0, -4, 0], drag: 1.5 }), gust = new Particles(1200, { shape: 'glow', add: false, gravity: [0, -0.7, 0], drag: 1.6, opacity: 0.95, fadeOut: 0.7 }), gold = new Particles(900, { shape: 'glow', gravity: [0, 0.5, 0], drag: 1.2 });
   posts.forEach(p => {
     gust.burst({ t: p.tc, n: 130, at: [p.x + 0.2, 0.5, 0.3], r: 1.1, flatY: 0.5, dir: [1, 0.35, 0.1], cone: 0.5, speed: [1.5, 5.5], life: [0.9, 1.8], size: [0.04, 0.09], colors: leafCols(0), k: 1, R });
@@ -81,16 +83,16 @@ function samurai(X) {
     shot(keys, p.tc - 0.03, p.T0 - 0.1, [p.x + 0.25, 1.05, 5.3], [p.x + 0.3, 1.2, 0], [p.x + 0.3, 1.1, 4.7], [p.x + 0.42, 1.2, 0], 38, 37, 'lin');
     shot(keys, p.T0 - 0.1, nx, [p.x - 0.2, 1.5, 4.3], [p.x + 0.2, 1.6, 0], [p.x - 0.35, 1.7, 4.0], [p.x + 0.2, 1.72, 0], 39, 38, 'out');
   });
-  shot(keys, last + 0.82, hatT, [endX + 0.9, 1.15, 5.4], [endX + 0.05, 1.32, Z + 0.4], [endX + 0.7, 1.2, 4.9], [endX + 0.05, 1.3, Z + 0.4], 36, 36, 'lin');
-  keys.push({ t: dur + 0.4, p: [endX + 0.3, 1.3, 4.3], l: [endX, 1.22, Z + 0.3], fov: 35, e: 'inOut' });
+  shot(keys, last + 0.82, hatT, [endX + 1.2, 0.95, 6.3], [endX + 0.05, 1.42, Z + 0.6], [endX + 0.95, 1.0, 5.9], [endX + 0.05, 1.35, Z + 0.8], 37, 37, 'lin');
+  keys.push({ t: dur + 0.4, p: [endX + 0.4, 1.3, 5.3], l: [endX, 1.15, Z + 0.8], fov: 36, e: 'inOut' });
   const { rig, cuts } = rigOf(keys);
   return {
     scene: S, camera: cam,
     update(t, H) {
       rig(cam, t, { shake: H.shake * 0.6, hand: 0.018 }); stage.tick(t);
-      C.at(xAt(t), 0, Z, lerp(PI / 2, 0.12, smooth(seg(t, last + 0.8, last + 1.15)))).act(t, plan, 0.12);
+      C.at(xAt(t), 0, leapZ(t - hatT + 0.74), t > last + 0.82 ? 0.5 : PI / 2).act(t, plan, 0.12); leap?.show(t);
       // 手上的刀：出刀才看得到；收刀時刀身一寸寸滑進鞘裡
-      const cur = [...posts.map(p => p.tc), hatT - 0.09].filter(c => t > c - 0.03).pop(), sh = cur === undefined ? 1 : cur > hatT - 0.2 ? seg(t, hatT + 0.42 + 0.35, hatT + 0.42 + 0.8) : seg(t, cur + 0.36 + 0.42, cur + 0.36 + 0.86);
+      const cur = [...posts.map(p => p.tc), hatT - 0.6].filter(c => t > c - 0.03).pop(), sh = cur === undefined ? 1 : cur > hatT - 0.7 ? Math.max(1 - seg(t, hatT - 0.62, hatT - 0.5), seg(t, hatT + 0.5 + 0.35, hatT + 0.5 + 0.8)) : seg(t, cur + 0.36 + 0.42, cur + 0.36 + 0.86);
       kat.visible = sh < 1; kat.scale.y = Math.max(0.1, 1 - 0.9 * sh);
       let dark = 0;
       posts.forEach(p => {
@@ -128,7 +130,7 @@ function ninja(X) {
   const kn = makeSword(0.56, { w: 0.045, round: true, guard: '#6a7080', grip: '#14161c' }); hold(C, 'R', kn);
   // 時間點（號碼只有一個時整段往後挪 D 秒）
   const tb = 1.45, tFlip = tb + 0.24, tLand = tFlip + 0.66, tSeal = tLand + 0.42, tGone = 3.72 + D, tBack = 4.38 + D, tc = times[0] - 0.95, tEnd = last + 1.25;
-  const plan = [[-1, 'NinRun', true, 6.2 / 1.16 / pace('NinRun', 1.84)], [1.32, 'Crouch', false, 2.0], [tFlip, 'Tuck'], [tLand - 0.06, 'Land', false, 1.6], [tSeal, 'Seal'], [tBack - 0.3, 'DashReady'], [tc - 0.05, 'DashCut', false], [last + 0.35, 'Seal']];
+  const plan = [[-1, 'NinRun', true, 6.2 / 1.16 / pace('NinRun', 1.84)], [1.32, 'Crouch', false, 2.0], [tFlip, 'Tuck'], [tLand - 0.06, 'Land', false, 1.6], [tSeal, 'Seal'], [tBack - 0.3, 'DashReady'], [tc - 0.05, 'DashCut', false], [last + 0.42, 'KK_Throw', false]];
   const nin = label('忍', { w: 512, h: 512, fg: '#ffffff', stroke: '#0a2a6a', sw: 30, glow: '#4aa8ff', font: '"Kaiti TC", "BiauKai", "DFKai-SB", serif', size: 400, width: 2.6, emit: 1.7, dw: false }); S.add(nin);
   const seal = [0, 1].map(i => { const r = shockRing('#6ab8ff', 1.6); r.rotation.x = -PI / 2; r.position.set(0, 0.05 + i * 0.01, 1.0); S.add(r); return r; });
   const line = slashLine(S, '#cfeaff', 7), ghosts = slashLine(S, '#5aa0ff', 1.6);
@@ -143,6 +145,9 @@ function ninja(X) {
   posts.forEach(p => { sp.burst({ t: tc + 0.08, n: 26, at: [p.x, p.y0, 0.15], r: 0.12, dir: [1, 0.1, 0.4], cone: 0.7, speed: [2, 6], life: [0.2, 0.45], size: [0.025, 0.05], colors: ['#ffffff', '#bfe4ff'], k: 3, R }); sp.burst({ t: p.T0, n: 90, at: [p.x, p.y0 + 0.2, 0.1], r: 0.15, dir: [0, 1, 0.3], cone: 1.1, speed: [1.5, 4.5], life: [0.4, 0.9], size: [0.03, 0.06], colors: ['#ffffff', '#8ac8ff', '#ffe28a'], k: 3, R }); smoke.burst({ t: p.T0 - 0.03, n: 26, at: [p.x, p.y0, 0], r: 0.15, speed: [0.4, 1.4], life: [0.4, 0.8], size: [0.18, 0.36], colors: ['#ffffff', '#cfe0ff'], k: 1, R }); });
   smoke.done(); chakra.done(); sp.done(); snow.done(); S.add(smoke.points, chakra.points, sp.points, snow.points);
   const log = group(S), bark = mat('#7a5232', { r: 0.9 }), ring = mat('#e2c08a', { r: 0.8 }); mesh(cyl(0.2, 0.21, 0.95, 26), [bark, ring, ring], 0, 0, 0, log); for (const y of [-0.28, 0.3]) mesh(new THREE.TorusGeometry(0.21, 0.012, 6, 30), mat('#4a2e18', { r: 0.9 }), 0, y, 0, log).rotation.x = PI / 2; mesh(new THREE.TorusGeometry(0.212, 0.03, 8, 30), mat('#22305a', { r: 0.7 }), 0, 0.2, 0, log).rotation.x = PI / 2; mesh(rbox(0.2, 0.09, 0.02, 0.008), metal('#cfd6e2', 0.3), 0, 0.2, 0.225, log); shadowAll(log);
+  // 煙霧彈：從右手甩到腳邊，砸出一團煙
+  const bomb = group(S), RG = C.A?.model.getObjectByName('GripR'), bp = V3(0, 0, 0), tRel = last + 1.12, bGo = V3(XB + 0.2, 0.08, ZL + 0.45), b0 = V3(XB - 0.2, 1.5, ZL + 0.4); mesh(sphere(0.075, 20, 14), mat('#23283a', { r: 0.4, cc: 0.6 }), 0, 0, 0, bomb); mesh(new THREE.TorusGeometry(0.076, 0.012, 8, 24), mat('#c8322a', { r: 0.5 }), 0, 0, 0, bomb).rotation.x = PI / 2; mesh(sphere(0.02, 10, 8), glow('#ffb04a', 3), 0, 0.09, 0, bomb, false);
+  if (RG) { piv.position.set(XB, HIP, ZL); piv.rotation.set(0, 0.25, 0); C.root.position.set(0, -HIP, 0); C.pose('KK_Throw', tRel - last - 0.42, false); S.updateMatrixWorld(true); RG.getWorldPosition(b0); }
   const sign = label('替身術！', { w: 768, h: 300, bg: '#16203e', border: '#8ac8ff', bw: 14, radius: 60, fg: '#ffffff', font: ZH_FONT, size: 150, width: 1.25, emit: 1.15 }); S.add(sign);
   const cam = cam0(), keys = [], W = (edge + 2.8) / 0.6;
   shot(keys, 0, tb, [2.6, 0.6, 6.4], [-1.6, 1.2, 1.2], [1.1, 0.8, 6.0], [-0.1, 1.0, 1.5], 44, 42, 'out');
@@ -166,7 +171,7 @@ function ninja(X) {
         const u = seg(t, tFlip, tLand); if (u > 0) { z = lerp(2.0, 1.0, u); y = 4 * 1.15 * u * (1 - u); rx = -TAU * smooth(seg(u, 0.04, 0.96)); }
       } else { z = ZL; ry = PI / 2; x = lerp(XA, XB, ease.out(seg(t, tc, tc + 0.17))); ry = lerp(PI / 2, 0.25, smooth(seg(t, last + 0.3, last + 0.6))); }
       piv.visible = vis; piv.position.set(x, y + HIP, z); piv.rotation.set(rx, ry, 0); C.root.position.set(0, -HIP, 0); C.act(t, plan, 0.1);
-      kn.visible = t > tBack - 0.1 && t < last + 0.45;
+      kn.visible = t > tBack - 0.1 && t < last + 0.45; bomb.visible = t > last + 0.55 && t < tEnd; if (bomb.visible) { if (t < tRel && RG) { piv.updateMatrixWorld(true); RG.getWorldPosition(bp); bomb.position.copy(bp); } else bomb.position.lerpVectors(b0, bGo, ease.in(seg(t, tRel, tEnd))); }
       // 「忍」字與腳下的查克拉圈
       const nu = seg(t, tSeal + 0.22, tSeal + 0.5), nf = 1 - seg(t, tGone - 0.05, tGone + 0.2); nin.visible = nu > 0 && nf > 0; nin.position.set(0, 1.95, -0.9); nin.scale.setScalar(lerp(2.6, 1, ease.out(nu)) * (1 + 0.06 * Math.sin(t * 5))); nin.material.opacity = nu * nf * 0.95; nin.quaternion.copy(cam.quaternion);
       seal.forEach((r, i) => r.userData.anim(t, tSeal + 0.25 + i * 0.5, 3.2, 0.8));

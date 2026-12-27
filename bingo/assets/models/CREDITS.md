@@ -101,8 +101,8 @@
 |---|---|---|---|---|
 | chef.glb | 廚師（25 根骨頭、6 組動作） | 9,497 | https://grab3d.com/models/characters/chef/ | 披薩師傅 |
 | chefw.glb | 女廚師（25 根骨頭、8 組動作） | 9,498 | https://grab3d.com/models/characters/chef-woman/ | 披薩師傅 |
-| samurai.glb | 紅甲武士（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/samurai/ | 武俠劍客 |
-| ninja.glb | 忍者（25 根骨頭、13 組動作） | 9,496 | https://grab3d.com/models/characters/ninja/ | 武俠劍客 |
+| samurai.glb | 紅甲武士（25 根骨頭、12 組動作，其中 1 組改編自 KayKit，見下） | 9,498 | https://grab3d.com/models/characters/samurai/ | 武俠劍客 |
+| ninja.glb | 忍者（25 根骨頭、15 組動作，其中 1 組改編自 KayKit，見下） | 9,496 | https://grab3d.com/models/characters/ninja/ | 武俠劍客 |
 | kunoichi.glb | 女忍者（25 根骨頭、11 組動作） | 9,498 | https://grab3d.com/models/characters/kunoichi/ | 武俠劍客 |
 | swimm.glb | 跳水選手（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/man-base-character/ | 跳水選手 |
 | swimw.glb | 跳水選手（女）（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/woman-base-character/ | 跳水選手 |
@@ -112,7 +112,7 @@
 | dj.glb | 夜店 DJ（Cyberpunk Character；25 根骨頭、7 組動作） | 9,497 | https://grab3d.com/models/characters/cyberpunk-character/ | 拉霸老虎機「霓虹夜店」 |
 | astronaut.glb | 太空人（25 根骨頭、8 組動作） | 9,498 | https://grab3d.com/models/characters/astronaut-in-spacesuit/ | 火箭升空、樂透彩球「無重力艙」 |
 | explorer.glb | 叢林探險家（25 根骨頭、6 組動作） | 9,499 | https://grab3d.com/models/characters/jungle-explorer/ | 恐龍樂園 |
-| wizard.glb | 巫師（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/wizard/ | 魔術帽、魔法王國 |
+| wizard.glb | 巫師（25 根骨頭、12 組動作，其中 5 組改編自 KayKit，見下） | 9,496 | https://grab3d.com/models/characters/wizard/ | 魔術帽、魔法王國 |
 | inventor.glb | 蒸汽龐克發明家（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/steampunk-inventor/ | 魔術帽 |
 | fisherman.glb | 漁夫（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/fisherman/ | 鯨魚噴水、抓娃娃機「水族箱垂釣」 |
 | child.glb | 小孩（25 根骨頭、10 組動作） | 9,495 | https://grab3d.com/models/characters/child/ | 夏日煙火、廟宇籤筒「天燈許願」、扭蛋機「流星星座」、刮刮樂「隱形墨水」 |
@@ -123,13 +123,15 @@
 | toymaker.glb | 精靈玩具師傅（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/elf-toymaker/ | 聖誕老人送禮 |
 | elf.glb | 聖誕精靈（男）（25 根骨頭、7 組動作） | 9,496 | https://grab3d.com/models/characters/christmas-elf/ | 聖誕老人送禮 |
 | elfgirl.glb | 聖誕精靈（女）（25 根骨頭、7 組動作） | 9,499 | https://grab3d.com/models/characters/christmas-elf-girl/ | 聖誕老人送禮 |
-| pirate.glb | 海盜船長（25 根骨頭、8 組動作） | 9,497 | https://grab3d.com/models/characters/pirate/ | 海盜尋寶、刮刮樂「火苗藏寶圖」 |
-| skeleton.glb | 骷髏戰士（25 根骨頭、6 組動作） | 9,498 | https://grab3d.com/models/characters/skeleton-warrior/ | 海盜尋寶 |
+| pirate.glb | 海盜船長（25 根骨頭、14 組動作，其中 6 組改編自 KayKit，見下） | 9,497 | https://grab3d.com/models/characters/pirate/ | 海盜尋寶、刮刮樂「火苗藏寶圖」 |
+| skeleton.glb | 骷髏戰士（25 根骨頭、9 組動作，其中 3 組改編自 KayKit，見下） | 9,498 | https://grab3d.com/models/characters/skeleton-warrior/ | 海盜尋寶 |
 | witch.glb | 女巫（25 根骨頭、5 組動作） | 9,489 | https://grab3d.com/models/characters/witch/ | 魔法王國 |
-| knight.glb | 鎧甲騎士（25 根骨頭、7 組動作） | 9,494 | https://grab3d.com/models/characters/armored-knight/ | 魔法王國 |
+| knight.glb | 鎧甲騎士（25 根骨頭、15 組動作，其中 8 組改編自 KayKit，見下） | 9,494 | https://grab3d.com/models/characters/armored-knight/ | 魔法王國 |
 | king.glb | 國王（25 根骨頭、7 組動作） | 9,498 | https://grab3d.com/models/characters/king/ | 魔法王國、十面骰子「國王換盅」 |
 
 原始檔、授權紀錄與製作腳本保存在作者本機素材庫（02_Humans 的 Grab3D_CharactersLowPoly_202612、Grab3D_Characters_Rigged），不放在公開網站。
+
+鎧甲騎士、海盜船長、骷髏戰士、巫師、紅甲武士、忍者名稱以 `KK_` 開頭的動作，改編自 **KayKit : Character Animations 1.1**（作者 Kay Lousberg，https://www.kaylousberg.com ），授權 **CC0 1.0（公眾領域）**；本專案依角色身材重新換算手腳位置，並調整張手幅度、站姿與跳躍高度。
 
 ## 動物、怪物與景物
 
