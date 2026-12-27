@@ -1,10 +1,12 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml17';
-import { createReview } from './ml-review.js?v=ml17';
+import { connect, isPermissionError } from './ml-net.js?v=ml19';
+import { createReview } from './ml-review.js?v=ml19';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { musicSwitch } from '../../live/music.js?v=lv1';   // 大螢幕音樂開關
+import * as bgm from './ml-music.js?v=ml19';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -52,6 +54,7 @@ async function boot() {
     LG.game.zones = [review.zone, review.zone, review.zone];
     fxInit();
     bindUI();
+    bgSwitch = musicSwitch({ game: 'lab', bar: document.querySelector('.mh-actions'), btn: 'mh-btn', before: $('panelsBtn'), first: false, apply: on => bgm.play(on && gs?.status === 'running'), tell }); window.addEventListener('pointerup', bgm.unlock, { capture: true });
     liveTeacher({ net, room, btn: 'mh-btn', bar: document.querySelector('.mh-actions'), tools: document.querySelector('#review .rv-nav'), ink: () => review.ink, page: () => review.page(), box: () => document.querySelector('#review .rv-body'), players: () => Object.keys(players || {}).length, tell });
     renderForm();
     net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
@@ -108,12 +111,14 @@ function onState() {
   $('lockBtn').classList.toggle('hidden', st !== 'running');
   $('extendBtn').classList.toggle('hidden', !(st === 'running' && endsAt() > 0));
   $('unlockBtn').classList.toggle('hidden', st !== 'locked');
-  document.querySelectorAll('.mh-bar .mh-btn, .mh-setfoot .mh-btn, .mh-rtools .mh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn'].includes(b.id)) b.disabled = !hostOk; });
+  document.querySelectorAll('.mh-bar .mh-btn, .mh-setfoot .mh-btn, .mh-rtools .mh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn', 'hostMusic'].includes(b.id)) b.disabled = !hostOk; });
   updateDraftNote();
   tick();
 }
 
+let bgSwitch = null;
 function tick() {
+  bgSwitch?.sync(); bgm.play(!!bgSwitch?.on() && gs?.status === 'running');
   document.querySelectorAll('.mh-awayt').forEach(el => { el.textContent = awayFor(el.dataset.away); });
   renderAwayStrip();
   if (!gs) return;

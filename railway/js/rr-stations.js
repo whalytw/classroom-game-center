@@ -4,10 +4,10 @@
    礦車靠近時，動物會轉頭看著車、舉手揮、跳起來；全部在顯示卡上算，一站六次繪製。 */
 import * as THREE from 'three';
 import { clamp, lerp, randomGenerator } from '../engine/core.js?v=13.0.0';
-import { simplifyCrowd } from './rr-lod.js?v=rr45';
-import { FAN_KINDS, petGeometry } from './rr-finish.js?v=rr45';
-import { Kit } from './rr-parts.js?v=rr45';
-import { stoneAt } from './rr-ground.js?v=rr45';
+import { simplifyCrowd } from './rr-lod.js?v=rr46';
+import { FAN_KINDS, petGeometry } from './rr-finish.js?v=rr46';
+import { Kit } from './rr-parts.js?v=rr46';
+import { stoneAt } from './rr-ground.js?v=rr46';
 
 const C = hex => new THREE.Color(hex), SIZE = .92 / 1.25;
 const FONT = '"Microsoft JhengHei", "Noto Sans TC", "PingFang TC", system-ui, sans-serif';

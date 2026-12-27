@@ -2,22 +2,23 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm12';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm12';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm12';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm12';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm12';
-import { loadBooks } from './tm-bank.js?v=tm12';
+import { connect, isPermissionError } from './tm-net.js?v=tm13';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm13';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm13';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm13';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm13';
+import { loadBooks } from './tm-bank.js?v=tm13';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { musicSwitch } from '../../live/music.js?v=lv1';   // 大螢幕音樂開關
 import { textBox } from '../../live/fit.js?v=lv1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm12';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
-import { Ink } from './tm-ink.js?v=tm12';
-import { Track } from './tm-track.js?v=tm12';
-import { Podium, preload } from './tm-podium.js?v=tm12';
-import { unlock, setVolume, sfx, music, track, warm } from './tm-audio.js?v=tm12';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm13';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './tm-ink.js?v=tm13';
+import { Track } from './tm-track.js?v=tm13';
+import { Podium, preload } from './tm-podium.js?v=tm13';
+import { unlock, setVolume, sfx, music, muteMusic, track, warm } from './tm-audio.js?v=tm13';
 
-const $ = id => document.getElementById(id), LEAD = 10000;   // 按開始到開賽：留 6 秒給平板播開場導覽，再加載入與倒數
+const $ = id => document.getElementById(id), LEAD = 14000;   // 按開始到開賽：留 10 秒給平板播開場導覽，再加載入與倒數
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
 let gs = null, draft = null, players = {}, active = {}, pos = {}, logs = {}, view = 'live', showQR = true, hostOk = true, lastLobby = '';
 const S = () => sanitize(gs?.settings, BOOKS), status = () => gs?.status || 'setup', gid = () => gs?.gid || '';
@@ -95,7 +96,8 @@ function standText() {
 let stAt = 0, allDone = 0;
 /* 背景音樂：比賽開始後才播；比時間用地圖的主題，闖關每 2 分鐘換一首；最後 30 秒加快 */
 const themeNow = (now = net.now()) => THEME_IDS[(seedOf() + (S().mode === 'race' || status() !== 'playing' ? 0 : Math.max(0, Math.floor((now - gs.startedAt) / 120000)))) % THEME_IDS.length];   // 大螢幕的賽道和音樂用同一個主題
-function tune(now) { const s = S(), on = s.music !== 'off' && status() === 'playing' && now >= gs.startedAt - 200; music(on ? themeNow(now) : null, { fast: on && gs.endsAt - now <= 30000 }); }
+let bgSwitch = null;
+function tune(now) { bgSwitch?.sync(); const s = S(), on = (s.music !== 'off' || bgSwitch?.on()) && status() === 'playing' && now >= gs.startedAt - 200; music(on ? themeNow(now) : null, { fast: on && gs.endsAt - now <= 30000 }); }
 const seedOf = () => [...(gid() || 'a')].reduce((a, c) => a + c.charCodeAt(0), 0);
 function tick() {
   if (!gs) return; const now = net.now(), el = $('phaseClock'); tune(now);
@@ -426,7 +428,7 @@ function bindUI() {
   $('qrToggle').onchange = e => setQR(e.target.checked); $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabLive').onclick = () => setView('live'); $('tabResult').onclick = () => setView('result'); $('tabWrong').onclick = () => setView('wrong');
-  $('result').addEventListener('click', e => { if (e.target.closest('[data-podium]')) ceremony(); if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk(); liveTeacher({ net, room, btn: 'bh-btn', bar: document.querySelector('.bh-actions'), tools: $('wq').querySelector('.bv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.bv-body'), players: () => Object.keys(players || {}).length, tell });
+  $('result').addEventListener('click', e => { if (e.target.closest('[data-podium]')) ceremony(); if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk(); bgSwitch = musicSwitch({ game: 'tilt', bar: document.querySelector('.bh-actions'), btn: 'bh-btn', before: $('panelsBtn'), wanted: () => S().music !== 'off', blocked: () => S().volume ? '' : '「其他」裡的音量目前是「關」，音樂和音效都不會響。把音量調成小、中或大，就會開始播。', apply: muteMusic, tell }); liveTeacher({ net, room, btn: 'bh-btn', bar: document.querySelector('.bh-actions'), tools: $('wq').querySelector('.bv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.bv-body'), players: () => Object.keys(players || {}).length, tell });
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').onclick = () => setAll(true); $('allOffBtn').onclick = async () => { if (await ask('取消全部學生的參加？')) setAll(false); };

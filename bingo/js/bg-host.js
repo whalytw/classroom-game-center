@@ -5,19 +5,20 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg28';
+import { connect, isPermissionError } from './bg-net.js?v=bg29';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg28';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg28';
-import { STYLES } from './bg-board.js?v=bg28';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg29';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg29';
+import { STYLES } from './bg-board.js?v=bg29';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { musicSwitch } from '../../live/music.js?v=lv1';   // 大螢幕音樂開關
 import { textBox } from '../../live/fit.js?v=lv1';
-import { loadBooks } from './bg-bank.js?v=bg28';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg28';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
-import { Ink } from './bg-ink.js?v=bg28';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg28';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg28';
+import { loadBooks } from './bg-bank.js?v=bg29';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg29';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './bg-ink.js?v=bg29';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg29';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, muteMusic, BGM, BGM_N } from './bg-audio.js?v=bg29';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -277,7 +278,9 @@ async function finishRound(r) {
 
 /* ---------- 答題配樂：選號、作答時循環播放，每輪隨機換一首（不和上一輪同一首） ---------- */
 let bgmKey = '', bgmTrack = -1, lastBgm = -1, tickSec = 0;
+let bgSwitch = null;
 function syncBgm() {
+  bgSwitch?.sync();
   const r = round();
   if (status() !== 'playing' || !r || (r.ph !== 'pick' && r.ph !== 'quiz')) { if (bgmTrack >= 0) { stopBgm(); bgmTrack = -1; } return; }
   const key = `${curGid()}:${r.n}`;
@@ -371,7 +374,7 @@ function renderPhase() {
     draw: `<b>第 ${r.n} 輪｜開獎</b><span>本輪共作答 ${allQ} 題、答對 ${okQ} 題</span>`,
     done: `<b>第 ${r.n} 輪</b>`
   }[r.ph] || '';
-  el.innerHTML = text + ((r.ph === 'pick' || r.ph === 'quiz') && bgmTrack >= 0 ? `<em class="bh-bgm">♪ ${BGM[bgmTrack].name}</em>` : '');
+  el.innerHTML = text + ((r.ph === 'pick' || r.ph === 'quiz') && bgmTrack >= 0 && bgSwitch?.on() ? `<em class="bh-bgm">♪ ${BGM[bgmTrack].name}</em>` : '');
   el.className = 'bh-phase ' + r.ph;
 }
 function renderClock() {
@@ -824,6 +827,7 @@ function bindUI() {
   $('tabWrong').addEventListener('click', () => setView('wrong'));
   $('result').addEventListener('click', e => { if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } });
   setupInk();
+  bgSwitch = musicSwitch({ game: 'bingo', bar: document.querySelector('.bh-actions'), btn: 'bh-btn', before: $('panelsBtn'), blocked: () => S().volume ? '' : '「其他」裡的音量目前是「關」，音樂和音效都不會響。把音量調成小、中或大，就會開始播。', apply: muteMusic, tell });
   liveTeacher({ net, room, btn: 'bh-btn', bar: document.querySelector('.bh-actions'), tools: $('wq').querySelector('.bv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.bv-body'), players: () => Object.keys(players || {}).length, tell });
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });

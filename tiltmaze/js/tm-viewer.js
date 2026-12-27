@@ -1,14 +1,14 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm12';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q, segDist } from './tm-levels.js?v=tm12';
-import { FX } from './tm-fx.js?v=tm12';
-import { Play } from './tm-game.js?v=tm12';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm12';
-import { Input } from './tm-input.js?v=tm12';
-import { plateAt } from './tm-physics.js?v=tm12';
-import { Thumbs } from './tm-thumbs.js?v=tm12';
-import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm12';
-import { SLOTS } from './tm-sfx.js?v=tm12';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm13';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q, segDist } from './tm-levels.js?v=tm13';
+import { FX } from './tm-fx.js?v=tm13';
+import { Play } from './tm-game.js?v=tm13';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm13';
+import { Input } from './tm-input.js?v=tm13';
+import { plateAt } from './tm-physics.js?v=tm13';
+import { Thumbs } from './tm-thumbs.js?v=tm13';
+import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm13';
+import { SLOTS } from './tm-sfx.js?v=tm13';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
@@ -68,7 +68,7 @@ document.querySelector('.acts').onclick = async e => {
   if (a === 'spin') { mode = mode === 'spin' ? '' : 'spin'; play.stop(); }
   if (a === 'play') { mode = 'play'; input.sync(); play.countdown(1); }
   if (a === 'reset') load();
-  if (a === 'tour') { mode = ''; play.stop(); play.home(); say('開場導覽：下降到 45 度 → 繞中心一圈 → 回到俯視（6 秒）'); play.tour().then(ok => { if (ok) { say(''); play.stop(); } }); }
+  if (a === 'tour') { mode = ''; play.stop(); play.home(); say('開場導覽：下降到 45 度 → 繞中心一圈 → 回到俯視（10 秒）'); play.tour().then(ok => { if (ok) { say(''); play.stop(); } }); }
   if (a === 'skip') play.skip();
   if (a === 'goal') { view.showGoal(false); view.showGoal(true); }
   if (a === 'done') lv.stations.forEach((_, i) => view.station(i, 'done'));

@@ -1,6 +1,6 @@
 /* 礦車競速 — 音效（答對、答錯、出發、完賽、加速）與大螢幕配樂，音檔從 math-railway-race 網站載入
    行進聲在 rr-cart-sound.js、環境聲與觀眾在 rr-ambience.js，都接到這裡的總輸出 */
-import { assetUrl } from './rr-scene.js?v=rr45';
+import { assetUrl } from './rr-scene.js?v=rr46';
 
 const CUES = { correct: { file: 'correct', gain: 0.9 }, wrong: { file: 'wrong', gain: 0.9 }, depart: { file: 'depart', gain: 0.8 }, finish: { file: 'finish', gain: 1 }, charge: { file: 'charge', gain: 0.7 } };
 let ctx = null, master = null, limiter = null, volume = 0.6;
@@ -281,6 +281,9 @@ export const SCENES = {
   sprint: { tracks: ['hyper-ultra-racing', 'super-wreck-roadway'], rate: 1.04, gain: 1.08 },
   podium: { tracks: ['racing-game-menu', 'hyperflight-racing'], gain: .8 }
 };
+let gate = null, gateOn = true;   // 教師端的音樂開關：關掉時音樂照樣往前播，再打開就接上
+export function muteMusic(on) { gateOn = on; if (gate) gate.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .12); }
+export const musicLevel = () => (music?.deck?.source && gate ? gate.gain.value : 0);   // 檢查用
 let music = null, lastTrack = null;   // music：{ base, vol, scene, bus, deck, spots }
 const musicFiles = new Map();
 export const audioReady = () => !!ctx && ctx.state === 'running';
@@ -335,7 +338,8 @@ export function playMusic(choice, vol, tracks) {
   }
   lastTrack = track;
   const bus = ctx.createGain();
-  bus.gain.value = vol; bus.connect(limiter);
+  if (!gate) { gate = ctx.createGain(); gate.gain.value = gateOn ? 1 : 0; gate.connect(limiter); }
+  bus.gain.value = vol; bus.connect(gate);
   music = { base: track, vol, scene: 'race', bus, deck: null, spots: new Map(), rate: 1 };
   startDeck(music, track, SCENES.race, .4);
   return track;

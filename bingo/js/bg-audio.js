@@ -4,6 +4,10 @@
    sfx(名稱, ...參數)：一次性音效；music(情緒, 長度, 高潮時間[], 從第幾秒開始)：開獎動畫的配樂（和開獎時間點對齊）。 */
 let ac = null, master = null, comp = null, dry = null, rev = null, vol = 0.6, noiseBuf = null;
 
+let musOn = true;
+/* 教師端的音樂開關：關掉時配樂照樣往前播，再打開就接上；音效不受影響 */
+export function muteMusic(on) { musOn = on; if (ac && master) for (const n of [master.mus, rev.mus]) n.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .12); }
+export const musicLevel = () => ((curBgm || curMusic) && master ? master.mus.gain.value : 0);   // 檢查用
 let liteAudio = false;   // 學生平板：只做常用的幾個取樣
 export function unlockAudio(o = {}) {
   if (o.lite) liteAudio = true;
@@ -28,6 +32,7 @@ function buildChain() {
   const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 105; lo.gain.value = 2.5; hi.type = 'highshelf'; hi.frequency.value = 7000; hi.gain.value = 2.5;   // 低頻厚一點、高頻亮一點
   master.connect(lo); lo.connect(hi); hi.connect(comp); comp.connect(sh); sh.connect(ac.destination);
   dry = ac.createGain(); dry.connect(master);
+  master.mus = ac.createGain(); master.mus.gain.value = musOn ? 1 : 0; master.mus.connect(master);   // 配樂（答題、開獎、頒獎）都走這裡，教師端可以單獨關掉
   // 殘響：雙聲道指數衰減雜訊，前段加幾個早期反射，聽起來像大廳
   const conv = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
@@ -36,7 +41,7 @@ function buildChain() {
     [0.013, 0.021, 0.034, 0.047].forEach((s, j) => { const p = Math.floor((s + ch * 0.004) * ac.sampleRate); d[p] += 0.5 / (j + 1); });
   }
   conv.buffer = ir;
-  rev = ac.createGain(); rev.gain.value = 0.55; rev.connect(conv); conv.connect(master);
+  rev = ac.createGain(); rev.gain.value = 0.55; rev.connect(conv); conv.connect(master); rev.mus = ac.createGain(); rev.mus.gain.value = musOn ? 1 : 0; rev.mus.connect(rev);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -401,8 +406,8 @@ function compose(mood, dur, hits, song) {
 }
 const MUSIC_GAIN = 0.55, LOOK = 1.6;
 function musicBus() {
-  const gain = ac.createGain(), gp = ac.createGain(), dk = ac.createGain(); gain.gain.value = MUSIC_GAIN; gain.connect(gp); gp.connect(dk); dk.connect(master);
-  const revIn = ac.createGain(); revIn.gain.value = 1; revIn.connect(rev);
+  const gain = ac.createGain(), gp = ac.createGain(), dk = ac.createGain(); gain.gain.value = MUSIC_GAIN; gain.connect(gp); gp.connect(dk); dk.connect(master.mus);
+  const revIn = ac.createGain(); revIn.gain.value = 1; revIn.connect(rev.mus);
   const pd = ac.createGain(), pr = ac.createGain(); pd.connect(gain); pr.connect(revIn);
   const at = (p, t, v, k) => p.setTargetAtTime(v, t, k);
   // pump：大鼓落下時墊底和弦退一下（電子樂常見的呼吸感）；gap：重擊前一瞬間整個配樂抽掉
@@ -581,8 +586,8 @@ export function bgm(track) {
   if (curBgm && curBgm.track === track) return;
   stopBgm(0.6);
   const { ev, L } = composeLoop(BGM[track]);
-  const gain = ac.createGain(); gain.connect(master);
-  const revIn = ac.createGain(); revIn.connect(rev);
+  const gain = ac.createGain(); gain.connect(master.mus);
+  const revIn = ac.createGain(); revIn.connect(rev.mus);
   const bus = { dry: gain, rev: revIn };
   const t0 = ac.currentTime + 0.15;
   gain.gain.setValueAtTime(0, ac.currentTime); gain.gain.linearRampToValueAtTime(BGM_GAIN * (BGM[track].g || 1), t0 + 1.5);

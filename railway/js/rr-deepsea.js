@@ -12,13 +12,13 @@
    - 小魚群、水母；海床、海帶、珊瑚、岩石
    供 engine/rift-world.js 的 RaceRift({ environment: deepSeaEnvironment }) 使用。 */
 import * as THREE from 'three';
-import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr45';
-import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr45';
-import { visitPlan, companionAt, meetAt } from './rr-companions.js?v=rr45';
-import { makeWhale } from './rr-whale.js?v=rr45';
-import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr45';
-import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr45';
-import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr45';
+import { TAU, UP, animate, merge, instanced, cameraParticles, Escorts } from './rr-rift-kit.js?v=rr46';
+import { layTracks, landSheets, trackBed } from './rr-rift-land.js?v=rr46';
+import { visitPlan, companionAt, meetAt } from './rr-companions.js?v=rr46';
+import { makeWhale } from './rr-whale.js?v=rr46';
+import { PlantPool, SEA_PLANTS_ID } from './rr-plants.js?v=rr46';
+import { SeaEscorts, SeaFriends, SeaCrabs, ringFinder, DOLPHIN_ID, TURTLE_ID, BOTTLENOSE_ID, SHARK_ID, CLOWNFISH_ID, CRAB_ID } from './rr-sealife.js?v=rr46';
+import { SeaSchools, seaFloorAnimals, SEA_ANIMALS_ID } from './rr-reef.js?v=rr46';
 
 /* 每場換一種水色 */
 const WATERS = {

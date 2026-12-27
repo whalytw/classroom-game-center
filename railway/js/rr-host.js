@@ -1,27 +1,28 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr45';
+import { connect, isPermissionError } from './rr-net.js?v=rr46';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { musicSwitch } from '../../live/music.js?v=lv1';   // 大螢幕音樂開關
 import { textBox } from '../../live/fit.js?v=lv1';
-import { mathHtml } from './rr-math.js?v=rr45';
-import { Ink } from './rr-ink.js?v=rr45';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr45';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr45';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr45';
-import { firework } from './rr-ambience.js?v=rr45';
-import { Soundscape } from './rr-soundscape.js?v=rr45';
-import { dragonCue } from './rr-dragon.js?v=rr45';
-import { trexCue } from './rr-trex-chase.js?v=rr45';
-import { sharkCue } from './rr-shark-chase.js?v=rr45';
-import { Confetti } from './rr-fx.js?v=rr45';
-import { Podium } from './rr-podium.js?v=rr45';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr45';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr45';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr45';
-import { skyFor } from './rr-weather.js?v=rr45';
-import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr45';
+import { mathHtml } from './rr-math.js?v=rr46';
+import { Ink } from './rr-ink.js?v=rr46';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr46';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr46';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, musicNow, muteMusic, duckMusic } from './rr-audio.js?v=rr46';
+import { firework } from './rr-ambience.js?v=rr46';
+import { Soundscape } from './rr-soundscape.js?v=rr46';
+import { dragonCue } from './rr-dragon.js?v=rr46';
+import { trexCue } from './rr-trex-chase.js?v=rr46';
+import { sharkCue } from './rr-shark-chase.js?v=rr46';
+import { Confetti } from './rr-fx.js?v=rr46';
+import { Podium } from './rr-podium.js?v=rr46';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr46';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr46';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr46';
+import { skyFor } from './rr-weather.js?v=rr46';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr46';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -148,12 +149,13 @@ function teamEntries() {
 }
 
 /* 背景音樂：比賽中播放，結束就淡出（瀏覽器規定要先點過畫面才能出聲） */
-let musicRid = null, podiumUntil = 0;
+let musicRid = null, podiumUntil = 0, bgSwitch = null;
 function syncMusic() {
-  const st = status(), s = sanitize(gs?.settings, books);
-  if (st === 'racing' && musicRid !== curRid() && audioReady()) {
+  bgSwitch?.sync();
+  const st = status(), s = sanitize(gs?.settings, books), on = bgSwitch?.on();
+  if (st === 'racing' && (musicRid !== curRid() || (on && !musicNow())) && audioReady()) {
     musicRid = curRid(); podiumUntil = 0; mood.scene = 'race'; mood.since = 0;
-    const track = playMusic(s.music, s.musicVol, Object.keys(MUSIC));
+    const track = playMusic(s.music === 'off' && on ? 'random' : s.music, s.musicVol, Object.keys(MUSIC));
     nowPlaying = track ? MUSIC[track] : '';
   } else if (st === 'finished' && musicRid && moodOn && view === 'result' && (!podiumUntil || performance.now() < podiumUntil)) {   // 頒獎：換成頒獎曲，45 秒後淡出
     if (!podiumUntil) { podiumUntil = performance.now() + 45000; musicRate(1); musicScene('podium'); }
@@ -178,7 +180,7 @@ function tick() {
   const st = status(), c = $('raceClock');
   if (st === 'racing') {
     const t = (net.now() - Number(gs.startAt)) / 1000;
-    c.textContent = (t < 0 ? `${Math.ceil(-t)} 秒後出發` : `比賽時間 ${mmss(t * 1000)}`) + (nowPlaying ? `　♪ ${nowPlaying}` : '');
+    c.textContent = (t < 0 ? `${Math.ceil(-t)} 秒後出發` : `比賽時間 ${mmss(t * 1000)}`) + (nowPlaying && bgSwitch?.on() ? `　♪ ${nowPlaying}` : '');
   } else c.textContent = '';
   renderReady();
 }
@@ -1090,6 +1092,7 @@ function bindUI() {
     const b = e.target.closest('[data-w]'); if (b) openWq(Number(b.dataset.w));
   });
   setupInk();
+  bgSwitch = musicSwitch({ game: 'rail', bar: document.querySelector('.rh-actions'), btn: 'rh-btn', before: $('panelsBtn'), wanted: () => sanitize(gs?.settings, books).music !== 'off', apply: muteMusic, tell });
   liveTeacher({ net, room, btn: 'rh-btn', bar: document.querySelector('.rh-actions'), tools: $('wq').querySelector('.rv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.rv-body'), players: () => Object.keys(players || {}).length, tell });
   bindTeamDrag();
   $('wqShow').addEventListener('click', () => { $('wqChoices').querySelector('.ans')?.classList.remove('hidden'); $('wqShow').disabled = true; });

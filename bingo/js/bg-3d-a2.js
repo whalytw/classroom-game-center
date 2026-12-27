@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（二）：廟宇籤筒、十面骰子、刮刮樂、火箭升空、夏日煙火 */
-import { THREE } from './bg-3d.js?v=bg28';
+import { THREE } from './bg-3d.js?v=bg29';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, textTex, label, ball, veil, faceNumber, ballColor, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, Showcase, glyphPoints, PX, NUM_FONT, ZH_FONT, clouds, restHeight
-} from './bg-3d-kit.js?v=bg28';
-import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg28';
+} from './bg-3d-kit.js?v=bg29';
+import { crowd as makeCrowd, lantern, piece, merge, leafMat } from './bg-3d-parts.js?v=bg29';
 
-import { makeActor, plant } from './bg-3d-models.js?v=bg28';
-import { pace } from './bg-3d-cast.js?v=bg28';
+import { makeActor, plant } from './bg-3d-models.js?v=bg29';
+import { pace } from './bg-3d-cast.js?v=bg29';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
