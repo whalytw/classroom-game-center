@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 過關的演出。
    轉場（限時闖關、分組合計）：球在終點被裝置送上天，鏡頭跟著球越來越大再變小，底下的迷宮滑到下一關，球落在新的起點。16 種，每一種時間完全相同，比賽才公平。
    慶祝（同一張迷宮比時間）：到終點後鏡頭拉近，每 10 秒演一段，10 種輪流（tm-cheers.js）。 */
-import { THREE, Stage, G3, LOOK, TAU, clamp, lerp, seg, io, out3, back, hash, pet } from './tm-show-kit.js?v=tm8';
-import { CHEERS } from './tm-cheers.js?v=tm8';
+import { THREE, Stage, G3, LOOK, TAU, clamp, lerp, seg, io, out3, back, hash, pet } from './tm-show-kit.js?v=tm9';
+import { CHEERS } from './tm-cheers.js?v=tm9';
 export { CHEERS };
 const { cyl, egg, box, torus, cone, ball, plate } = G3, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const OUT = 1.25, FLY = 2.1, LAND = .35, LOOP = 10;   // 秒：裝置啟動、飛行、落地；慶祝一段的長度
@@ -126,39 +126,42 @@ export const TRANS = {
 export const TRANS_IDS = Object.keys(TRANS), CHEER_IDS = Object.keys(CHEERS);
 
 export class Show {
-  constructor(view, play, snd = () => {}) { Object.assign(this, { view, play, snd, run: null, bag: {} }); play.show = this; }
+  constructor(view, play, snd = () => {}, music = null) { Object.assign(this, { view, play, snd, music, run: null, bag: {} }); play.show = this; }
   /* 抽下一種：全部輪完才會重複；每個主題有幾種特別搭的先出現 */
   next(kind) {
     const all = kind === 'cheer' ? CHEER_IDS : TRANS_IDS, B = this.bag[kind] ||= { list: [], last: '' }, mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
     if (!B.list.length) { const love = kind === 'cheer' || B.last ? [] : LOOK[this.view.themeId]?.love || []; B.list = [...mix(love), ...mix(all.filter(i => !love.includes(i)))]; if (B.list[0] === B.last) B.list.push(B.list.shift()); } return B.last = B.list.shift();
   }
-  ctx(S) { const seen = new Set(), last = { t: 0 }; return { S, L: S.look, once: k => !seen.has(k) && !!seen.add(k), snd: (n, k = n) => { if (!this.quiet && !seen.has('♪' + k)) { seen.add('♪' + k); this.snd(n); } }, every: s => { if (this.run.clock - last.t < s) return false; last.t = this.run.clock; return true; }, trail: b => { if (Math.random() < .7) S.bits.add({ x: b.x, y: b.y, z: b.z, size: .1 * b.s, life: .5, grow: -.1, kind: Math.random() < .5 ? 'bit' : 'star', col: S.look.pal[Math.random() * 4 | 0] }); S.roll(.05, .02); } }; }
+  ctx(S) { const seen = new Set(), last = { t: 0 }; return { S, L: S.look, once: k => !seen.has(k) && !!seen.add(k), snd: (n, k = n) => { if (!this.music && !this.quiet && !seen.has('♪' + k)) { seen.add('♪' + k); this.snd(n); } }, every: s => { if (this.run.clock - last.t < s) return false; last.t = this.run.clock; return true; }, trail: b => { if (Math.random() < .7) S.bits.add({ x: b.x, y: b.y, z: b.z, size: .1 * b.s, life: .5, grow: -.1, kind: Math.random() < .5 ? 'bit' : 'star', col: S.look.pal[Math.random() * 4 | 0] }); S.roll(.05, .02); } }; }
   /* 下一關放在哪個方向：往畫面比較空的那一側、斜上方 */
   route(lv, next) {
     const a = { x: lv.goal[0] - lv.w / 2, y: lv.goal[1] - lv.h / 2 }, b = { x: next.start[0] - next.w / 2, y: next.start[1] - next.h / 2 }, D = { x: (a.x <= .3 ? 1 : -1) * ((lv.w + next.w) / 2 + 2.2), y: (lv.h + next.h) * .22 }, l = Math.hypot(D.x, D.y); return { a, b, D, dir: { x: D.x / l, y: D.y / l }, ang: Math.atan2(D.y, D.x), A: a, B: { x: D.x + b.x, y: D.y + b.y } };
   }
   /* 終點一出現，裝置就先站在旁邊等（終點旁邊沒有通道擋住時才放，不會蓋住路） */
   prepare(next) {
-    this.clear(); const lv = this.play.lv, id = this.next('trans'), r = this.route(lv, next); this.ready = { id, lv, next, r }; if (!TRANS[id].near) return; const g = lv.goal, spots = [[-.7, .0], [-1.1, 0], [-.7, .35], [-.7, -.35], [.8, 0]].map(([u, v]) => [g[0] + r.dir.x * u - r.dir.y * v, g[1] + r.dir.y * u + r.dir.x * v]); if (spots.slice(0, 4).some(([x, y]) => lv.isFloor(x, y)) || (id === 'seesaw' && lv.isFloor(...spots[4])) || ['sling', 'spring'].includes(id)) return;
+    this.clear(); const lv = this.play.lv, id = this.next('trans'), r = this.route(lv, next); this.ready = { id, lv, next, r }; this.warm(`trans-${id}-out`, `trans-${id}-fly`); if (!TRANS[id].near) return; const g = lv.goal, spots = [[-.7, .0], [-1.1, 0], [-.7, .35], [-.7, -.35], [.8, 0]].map(([u, v]) => [g[0] + r.dir.x * u - r.dir.y * v, g[1] + r.dir.y * u + r.dir.x * v]); if (spots.slice(0, 4).some(([x, y]) => lv.isFloor(x, y)) || (id === 'seesaw' && lv.isFloor(...spots[4])) || ['sling', 'spring'].includes(id)) return;
     const S = new Stage(this.view), c = Object.assign(this.ctx(S), r, { early: true }); this.wait = { S, c, d: TRANS[id].make(c), t: 0 }; this.wait.d.idle(.001);
   }
+  warm(...keys) { for (const k of keys) this.music?.warm(k); }
+  /* 比時間：終點一出現就先選好慶祝、把配樂算好 */
+  prepareCheer() { this.first ||= this.next('cheer'); this.warm('cheer-' + this.first); }
   clear() { this.wait?.S.end(); this.wait = null; this.ready = null; }
   /* 播一次轉場。build({ x, y })：在旁邊蓋好下一關，回傳 false＝比賽結束不用蓋了。播完回傳 true，中途停掉回傳 false */
   transit(next, build, id) {
     let w = this.wait, R = this.ready; if (id || !R || R.next.n !== next.n || R.lv !== this.play.lv) { this.clear(); w = null; id = id || this.next('trans'); R = { id, r: this.route(this.play.lv, next) }; } this.wait = this.ready = null; this.halt();
     const S = w?.S || new Stage(this.view), c = w?.c || Object.assign(this.ctx(S), R.r), d = w?.d || TRANS[R.id].make(c); this.quiet = false; this.play.phase = 'show';
-    return new Promise(done => { this.view.rig = { x: c.A.x * .85, y: c.A.y * .85, vis: 5, k: 0 }; this.run = { kind: 'trans', id: R.id, S, c, d, t: 0, clock: 0, stage: 'out', build, done }; });
+    return new Promise(done => { this.view.rig = { x: c.A.x * .85, y: c.A.y * .85, vis: 5, k: 0 }; this.run = { kind: 'trans', id: R.id, S, c, d, t: 0, clock: 0, stage: 'out', build, done, tune: this.music?.track(`trans-${R.id}-out`) }; this.warm(`trans-${R.id}-fly`); });
   }
   /* 慶祝：一直輪流播到 stop() */
   cheer(id) { this.halt(); this.clear(); this.play.phase = 'show'; this.quiet = false; const lv = this.play.lv; this.view.showGoal(true, true); this.run = { kind: 'cheer', clock: 0, t: LOOP, only: id, C: { x: lv.goal[0] - lv.w / 2, y: lv.goal[1] - lv.h / 2 } }; this.view.rig = { x: this.run.C.x, y: this.run.C.y + .1, vis: 4.9, k: 0 }; }
   update(dt) {
     const r = this.run; if (!r) return; r.clock += dt; r.t += dt; if (r.kind === 'cheer') { this.party(r, dt); return; }
     const { S, c, d } = r, V = this.view, { D, a, b } = c; S.bits.update(dt);
-    if (r.stage === 'out') { const k = Math.min(1, r.t / OUT); V.rig.k = .72 * io(seg(k, 0, .55)); d.out(k, r.t, dt); if (k < 1) return; r.stage = 'build'; Promise.resolve(r.build(D)).then(ok => { if (this.run !== r) return; if (!ok) { this.halt(); return; } this.play.phase = 'show'; r.stage = 'fly'; r.t = 0; V.mix = 0; S.ball(c.P0.x, c.P0.y, c.P0.z, c.P0.s); }); return; }
+    if (r.stage === 'out') { const k = Math.min(1, r.t / OUT); V.rig.k = .72 * io(seg(k, 0, .55)); d.out(k, r.t, dt); if (k < 1) return; r.stage = 'build'; Promise.resolve(r.build(D)).then(ok => { if (this.run !== r) return; if (!ok) { this.halt(); return; } this.play.phase = 'show'; r.stage = 'fly'; r.t = 0; r.tune?.stop(.12); r.tune = this.music?.track(`trans-${r.id}-fly`); V.mix = 0; S.ball(c.P0.x, c.P0.y, c.P0.z, c.P0.s); }); return; }
     if (r.stage === 'build') return;
     if (r.stage === 'fly') {
       const k = Math.min(1, r.t / FLY), e = io(seg(k, .03, .95)), h = Math.sin(k * Math.PI), P = c.P0, top = Math.min(6.5, (V.look?.Z || 12) * .4), pull = 1 - .78 * h; V.pan = { x: D.x * e, y: D.y * e }; V.mix = e; if (V.rig) { V.rig.k = .72 * (1 - io(seg(k, 0, .34))); if (!V.rig.k) { V.rig = null; V.w = 0; } }   // 啟動時鏡頭拉近看裝置，飛出去再拉遠
-      d.fly(k, { x: D.x * e + lerp(P.x, b.x, e) * pull, y: D.y * e + lerp(P.y, b.y, e) * pull, z: lerp(P.z, 0, k) + top * h, s: lerp(P.s, 1, seg(k, 0, .2)) * (1 + .85 * h) }, r.t, dt); if (k < 1) return; r.stage = 'land'; r.t = 0; S.puffs(c.B.x, c.B.y, .5, 10, { speed: 1.5, size: .1 }); this.snd('land'); return;
+      d.fly(k, { x: D.x * e + lerp(P.x, b.x, e) * pull, y: D.y * e + lerp(P.y, b.y, e) * pull, z: lerp(P.z, 0, k) + top * h, s: lerp(P.s, 1, seg(k, 0, .2)) * (1 + .85 * h) }, r.t, dt); if (k < 1) return; r.stage = 'land'; r.t = 0; S.puffs(c.B.x, c.B.y, .5, 10, { speed: 1.5, size: .1 }); if (!this.music) this.snd('land'); return;
     }
     const k = Math.min(1, r.t / LAND); V.pan = { x: D.x, y: D.y }; S.ball(c.B.x, c.B.y, Math.abs(Math.sin(k * Math.PI)) * .32 * (1 - k * .4)); if (k === 1) { this.run = null; S.end(); V.settle(); V.setBallAt(this.play.ball); r.done(true); }
   }
@@ -166,10 +169,11 @@ export class Show {
     const V = this.view; V.rig.k = io(seg(r.clock, 0, 1.1));
     if (!r.dim) { const g = new THREE.PlaneGeometry(60, 60), m = r.dim = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#0d0a26', transparent: true, opacity: 0, depthWrite: false })); m.position.set(r.C.x, r.C.y, .66); m.renderOrder = 12; V.scene.add(m); }   // 迷宮壓暗，慶祝的東西才醒目
     const dark = (CHEERS[r.id]?.dark ?? .34) * V.rig.k; r.dim.material.opacity += (dark - r.dim.material.opacity) * Math.min(1, dt * 3);
-    if (r.t >= LOOP) { r.S?.end(); r.S = new Stage(V); r.t = 0; r.id = r.only || this.next('cheer'); this.quiet = r.clock > LOOP; const c = Object.assign(this.ctx(r.S), { C: r.C }); r.c = c; r.stand = CHEERS[r.id].stand === false ? null : r.S.part(p => { p(cyl(.66, .16, 36), r.S.look.a, 0, 0, 0); p(torus(.64, .05, TAU, 40), r.S.look.c, 0, 0, .08); p(cyl(.42, .06, 30), r.S.look.b, 0, 0, .1); }); r.d = CHEERS[r.id].make(c); }
+    if (r.t >= LOOP) { r.S?.end(); r.S = new Stage(V); r.t = 0; r.id = r.only || r.then || this.first || this.next('cheer'); this.first = null; if (!r.only) r.then = this.next('cheer'); r.ahead = false; this.quiet = r.clock > LOOP; r.tune = this.music?.track('cheer-' + r.id, this.quiet ? .25 : 1); const c = Object.assign(this.ctx(r.S), { C: r.C }); r.c = c; r.stand = CHEERS[r.id].stand === false ? null : r.S.part(p => { p(cyl(.66, .16, 36), r.S.look.a, 0, 0, 0); p(torus(.64, .05, TAU, 40), r.S.look.c, 0, 0, .08); p(cyl(.42, .06, 30), r.S.look.b, 0, 0, .1); }); r.d = CHEERS[r.id].make(c); }
+    if (!r.ahead && r.t > 5) { r.ahead = true; this.warm('cheer-' + (r.only || r.then)); }   // 下一段的配樂先算好
     const inn = back(seg(r.t, .05, .55)), end = 1 - io(seg(r.t, LOOP - .5, LOOP)), s = Math.max(.001, inn * end); if (r.stand) pose(r.stand, r.C.x, r.C.y, .68 * Math.min(1, s), s); r.floor = r.stand ? .82 * Math.min(1, s) : 0; r.S.bits.update(dt); r.d(r.t, { floor: r.floor, s, dt });
   }
   /* 停掉正在播的動畫；轉場播到一半時，直接把新的一關放回正中央 */
-  halt() { const r = this.run; if (!r) return; this.run = null; r.S?.end(); if (r.dim) { this.view.scene.remove(r.dim); r.dim.geometry.dispose(); r.dim.material.dispose(); } this.view.rig = null; this.view.w = 0; if (r.kind === 'trans') { this.view.settle(); if (this.play.ball) this.view.setBallAt(this.play.ball); r.done(false); } else if (this.play.ball) this.view.setBallAt(this.play.ball); }
+  halt() { const r = this.run; if (!r) return; this.run = null; r.tune?.stop(.35); r.S?.end(); if (r.dim) { this.view.scene.remove(r.dim); r.dim.geometry.dispose(); r.dim.material.dispose(); } this.view.rig = null; this.view.w = 0; if (r.kind === 'trans') { this.view.settle(); if (this.play.ball) this.view.setBallAt(this.play.ball); r.done(false); } else if (this.play.ball) this.view.setBallAt(this.play.ball); }
   stop() { this.halt(); this.clear(); }
 }

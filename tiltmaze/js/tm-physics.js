@@ -1,11 +1,15 @@
 /* 滾球迷宮 — 滾球物理（不碰畫面）。單位：格、秒
    l 樓層（1＝坡道或高架橋上）、h 離下層地面的高度。離開橋面就往下掉，落地後繼續滾。 */
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm8';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm9';
 export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: PORTAL_R + .03, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心進到傳送點的深色區域（半徑 PORTAL_R）就會被傳送，多 .03 補上球比地面高造成的視差；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
   slope: 0.055, wind: 0.07, windW: 0.45, push: 1.2, over: 0.45 };   // slope 上坡的阻力（傾斜約 4 度就上得去）、wind 風力（約 4 度的傾斜可以抵消）；push 掉下橋時最慢的水平速度；over 高過這個高度就不會撞到下層的牆
 Object.assign(TUNE, { ice: 0.1, sand: 2.6, belt: 0.075, spin: 1.15, mag: 0.12, fly: 0.75, top: 1.1, key: 0.36 });   // ice、sand 冰面與沙地的阻力（一般是 drag）；belt 輸送帶、spin 圓盤、mag 磁鐵的力道；fly 彈跳墊在空中幾秒、top 彈多高；key 球心多近算壓到按鈕
-/* 移動平台在時間 t 的位置與速度：兩端各停一下，中間等速 */
-export function plateAt(p, t) { const T = 2 * (p.go + p.wait), k = (t + p.t0) % T, l = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), at = q => [p.a[0] + p.d[0] * l * q, p.a[1] + p.d[1] * l * q], v = l / p.go; if (k < p.wait) return { c: at(0), v: 0, end: 0, left: p.wait - k }; if (k < p.wait + p.go) return { c: at((k - p.wait) / p.go), v }; if (k < 2 * p.wait + p.go) return { c: at(1), v: 0, end: 1, left: 2 * p.wait + p.go - k }; return { c: at(1 - (k - 2 * p.wait - p.go) / p.go), v: -v }; }
+/* 移動平台在時間 t 的位置與速度：s 平台中心沿中線走了多遠、c 中心點、v 速度；兩端各停一下，中間等速 */
+export function plateAt(p, t) { const T = 2 * (p.go + p.wait), k = (t + p.t0) % T, h = PLATE[0], l = p.len - h * 2, v = l / p.go, q = (w, v, o) => { const s = h + l * w; return { s, c: p.at(s, 0), v, ...o }; }; if (k < p.wait) return q(0, 0, { end: 0, left: p.wait - k }); if (k < p.wait + p.go) return q((k - p.wait) / p.go, v); if (k < 2 * p.wait + p.go) return q(1, 0, { end: 1, left: 2 * p.wait + p.go - k }); return q(1 - (k - 2 * p.wait - p.go) / p.go, -v); }
+/* 平台的外框（點繞一圈）；more：前後各多出多少 */
+export function plateRim(p, s, more = 0) { const [h, w] = [PLATE[0] + more, p.half], o = [], n = 6; for (let i = 0; i <= n; i++) o.push(p.at(s - h + 2 * h * i / n, w)); for (let i = 1; i < n; i++) o.push(p.at(s + h, w - 2 * w * i / n)); for (let i = 0; i <= n; i++) o.push(p.at(s + h - 2 * h * i / n, -w)); for (let i = 1; i < n; i++) o.push(p.at(s - h, -w + 2 * w * i / n)); return o; }
+/* 點在平台中線座標的位置：[沿中線 s, 往左偏 v]（從平台中心附近找起） */
+function onPlate(p, s, x, y) { let v = 0; for (let i = 0; i < 3; i++) { const c = p.at(s, v), d = p.dir(s), a = p.at(s, v + .01), l = [(a[0] - c[0]) * 100, (a[1] - c[1]) * 100], X = x - c[0], Y = y - c[1], q = d[0] * l[1] - d[1] * l[0]; s += (X * l[1] - Y * l[0]) / q; v += (d[0] * Y - d[1] * X) / q; } return [s, v]; }
 export const SENS = { low: 0.7, mid: 1, high: 1.4 };
 
 const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
@@ -58,7 +62,7 @@ export class Ball {
     if (low) {
       lv.doors.forEach((q, i) => { if (!this.doors[i]) for (let k = 1; k < q.p.length; k++) this.bump(q.p[k - 1], q.p[k], R); });
       lv.forks.forEach((q, i) => { const s = this.forks[i]; if (s !== 1) for (const side of s ? ['cut'] : ['cut', 'way']) { const p = q[side].p; for (let k = 1; k < p.length; k++) if (this.bump(p[k - 1], p[k], R) && !s) this.ev.push({ t: 'knock', i, side }); } });
-      this.plate = -1; if (lv.plates.length && !lv.isFloor(this.x, this.y)) lv.plates.forEach((p, i) => { const q = plateAt(p, this.T), x = this.x - q.c[0], y = this.y - q.c[1]; if (Math.abs(x * p.d[0] + y * p.d[1]) < PLATE[0] + .04 && Math.abs(x * p.d[1] - y * p.d[0]) < PLATE[1]) { this.plate = i; this.x += p.d[0] * q.v * h; this.y += p.d[1] * q.v * h; } });   // 站在平台上會被帶著走
+      this.plate = -1; if (lv.plates.length && !lv.isFloor(this.x, this.y)) lv.plates.forEach((p, i) => { const q = plateAt(p, this.T); if (Math.hypot(this.x - q.c[0], this.y - q.c[1]) > 1) return; const [s, v] = onPlate(p, q.s, this.x, this.y); if (Math.abs(s - q.s) < PLATE[0] + .04 && Math.abs(v) < p.half) { this.plate = i; if (q.v) { const a = p.at(s, v), b = p.at(s + q.v * h, v); this.x += b[0] - a[0]; this.y += b[1] - a[1]; } } });   // 站在平台上會被帶著走
       lv.doors.forEach((q, i) => q.keys.forEach((k, j) => { if (Math.hypot(this.x - k.at[0], this.y - k.at[1]) < TUNE.key) { if (this.doors[i] < k.sec - .3) this.ev.push({ t: 'key', i, j }); this.doors[i] = k.sec; } }));
       lv.gems.forEach((g, i) => { if (!(this.gems >> i & 1) && Math.hypot(this.x - g[0], this.y - g[1]) < GEM_R) { this.gems |= 1 << i; this.ev.push({ t: 'gem', i }); } });
       if (this.grown) lv.more.forEach((g, i) => { const k = i + GEMS; if (this.grown >> i & 1 && !(this.gems >> k & 1) && Math.hypot(this.x - g[0], this.y - g[1]) < GEM_R) { this.gems |= 1 << k; this.ev.push({ t: 'gem', i: k }); } });

@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 到終點後等其他同學時的慶祝動畫，10 種，每段 10 秒。
    make(c) → (t, { floor 台面高度, s 進場與退場的大小 }) 每格呼叫；c：S 舞台、C 終點的位置、L 主題配色、once／every／snd */
-import { THREE, G3, TAU, clamp, lerp, seg, io, back, hash, pet } from './tm-show-kit.js?v=tm8';
-import { ballTexture } from './tm-scene.js?v=tm8';
+import { THREE, G3, TAU, clamp, lerp, seg, io, back, hash, pet } from './tm-show-kit.js?v=tm9';
+import { ballTexture } from './tm-scene.js?v=tm9';
 const { cyl, egg, box, torus, cone, ball, plate } = G3, starPts = (r, n = 5, k = .45) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
 const pose = (g, x, y, z, s = 1, rz = 0, ry = 0, rx = 0) => { g.rotation.order = 'ZYX'; g.position.set(x, y, z); g.scale.setScalar(Math.max(.001, s)); g.rotation.set(rx, ry, rz); };
 const bounce = (t, f = 2.2) => Math.abs(Math.sin(t * f)), ring = (n, f) => Array.from({ length: n }, (_, i) => f(i, i / n * TAU));

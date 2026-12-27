@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 九種機關與星星的畫面（俯視）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門。
    模型與貼圖全部由程式產生。K：tm-scene.js 提供的共用工具；makeGears 回傳 { update(dt, 球) }，球＝tm-physics 的 Ball（門、平台、星星的狀態） */
 import * as THREE from 'three';
-import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm8';
-import { plateAt } from './tm-physics.js?v=tm8';
+import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm9';
+import { plateAt } from './tm-physics.js?v=tm9';
 export const DOOR_COLORS = [['#ff5f6d', '紅'], ['#2f9bff', '藍'], ['#8a5cf0', '紫']];
 export const gateText = (lv, i, side) => (lv.n + i) % 2 === (side === 'cut' ? 0 : 1) ? '甲' : '乙';   // 兩扇答題門的名字
 const GATE = { 甲: '#ff8a2b', 乙: '#1fa39a', off: '#8d8a99' }, TOP = .46;
@@ -14,10 +14,10 @@ export function makeGears(lv, K) {
   /* 門和按鈕上的記號：顏色分不清楚時也認得出來 */
   const sign = (c, i, x, y, r) => { c.beginPath(); if (i % 3 === 0) c.arc(x, y, r * .8, 0, 7); else { const n = i % 3 === 1 ? 3 : 4; for (let k = 0; k < n; k++) c[k ? 'lineTo' : 'moveTo'](x + r * Math.cos(-Math.PI / 2 + k * 2 * Math.PI / n), y + r * Math.sin(-Math.PI / 2 + k * 2 * Math.PI / n)); c.closePath(); } c.fill(); };
   /* 鋪在地上的一片（冰面、沙地、輸送帶）：整片貼圖加外框 */
-  const patch = (cells, tex, uv, edge) => {
+  const patch = (cells, tex, uv, edge, make) => {
     const n = new Map(), key = (a, b) => [a, b].map(p => p.map(v => Math.round(v * 200)).join()).sort().join('|'), each = (p, f) => p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-4) f(a, b); });
     cells.forEach(c => each(c.poly, (a, b) => n.set(key(a, b), (n.get(key(a, b)) || 0) + 1)));
-    const m = mesh(cells.map(c => flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, .0035), (x, y) => uv(x, y, c))), lam(tex)), o = []; cells.forEach(c => each(c.poly, (a, b) => { if (n.get(key(a, b)) === 1) o.push(flat(strip([a, b], .035 * line, .0055, .0))); }));
+    const m = mesh(cells.map(c => make ? make(c) : flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, .0035), (x, y) => uv(x, y, c))), lam(tex)), o = []; cells.forEach(c => each(c.poly, (a, b) => { if (n.get(key(a, b)) === 1) o.push(flat(strip([a, b], .035 * line, .0055, .0))); }));
     mesh(o, new THREE.MeshBasicMaterial({ color: tone(edge) })); return m;
   };
   const rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -32,7 +32,10 @@ export function makeGears(lv, K) {
   })), (x, y) => [x / 1.4, y / 1.4], '#a8742c');
   if (lv.belts.length) {
     const tex = rep(canvasTex(128, (c, s) => { c.fillStyle = tone('#59607a'); c.fillRect(0, 0, s, s); c.fillStyle = tone('#474d66'); c.fillRect(0, 0, 10, s); c.strokeStyle = tone('#ffd23f'); c.lineWidth = 17; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(38, 14); c.lineTo(88, 64); c.lineTo(38, 114); c.stroke(); scribble(c, s, .5); }));
-    patch(lv.belts, tex, (x, y, c) => { const X = x - c.c[0], Y = y - c.c[1]; return [(X * c.d[0] + Y * c.d[1]) * 2, (Y * c.d[0] - X * c.d[1]) * 1.12 + .5]; }, '#2f3346'); ups.push(dt => { tex.offset.x = (tex.offset.x - dt * 1.5) % 1; });
+    mesh(lv.belts.map(c => flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, .0028), null, C('#59607a'))), lam(null));   // 底色
+    patch(lv.belts, tex, null, '#2f3346', c => {   // 箭頭順著通道彎，格子和格子之間接得起來
+      const g = new THREE.PlaneGeometry(1, 1, 12, 8), p = g.attributes.position, u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = u.getY(i), [x, y] = c.flow.at(a, b); p.setXYZ(i, x, y, .0035); n.setXYZ(i, 0, 0, 1); u.setXY(i, (c.s + a * c.flow.len) * 2, (b - .5) * 1.12 + .5); } const o = g.toNonIndexed(), w = o.attributes.uv; const q = flat(o); q.setAttribute('uv', w); return q;
+    }); ups.push(dt => { tex.offset.x = (tex.offset.x - dt * 1.5) % 1; });
   }
   for (const s of lv.spins) {
     const r = SPIN_R + .02, base = pad(...s.at, r + .035, false), p = pad(...s.at, r, false); base.mesh.position.z = .007; p.mesh.position.z = .009; paint(base, c => disc(c, 127, dark));
@@ -45,12 +48,12 @@ export function makeGears(lv, K) {
     const m = pad(...j.to, .2, false); m.mesh.position.z = .008; paint(m, c => { c.strokeStyle = tone('#1fae62'); c.lineWidth = 15; c.setLineDash([42, 29]); c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke(); c.setLineDash([]); });
     ups.push((dt, b) => { t += dt; if (b?.ev?.some(e => e.t === 'jump' && e.at === j.at)) t = 0; const k = t < .5 ? 1 + Math.sin(t * 25) * .3 * (1 - t * 2) : 1; p.mesh.scale.setScalar(k); p.base.scale.set(k, k, 1); });
   }
-  for (const p of lv.plates) {   // 移動平台：兩條軌道在下面，平台上有左右箭頭
-    const n = [-p.d[1], p.d[0]], e = PLATE[0], A = s => [p.a[0] - p.d[0] * e + n[0] * s, p.a[1] - p.d[1] * e + n[1] * s], B = s => [p.b[0] + p.d[0] * e + n[0] * s, p.b[1] + p.d[1] * e + n[1] * s];
-    mesh([-.22, .22].flatMap(s => [flat(strip([A(s), B(s)], .075, -.17, 0))]), ink()); mesh([-.22, .22].map(s => flat(strip([A(s), B(s)], .035, -.165, 0), null, C('#cfd6e6'))), new THREE.MeshBasicMaterial({ vertexColors: true }));
-    const g = new THREE.Group(), [W, H] = [PLATE[0] * 2, PLATE[1] * 2], box = (w, q, z, k) => new THREE.BoxGeometry(w, q, k).translate(0, 0, z); mesh([box(W, H, -.075, .15)], ink(), g, false); mesh([flat(box(W - .06 * line, H - .06 * line, .003, .004), (x, y) => [x / 2, y / 2], C('#ffb74a'))], lam(map), g);
-    const s = pad(0, 0, .3, false); G.remove(s.mesh); g.add(s.mesh); s.mesh.position.set(0, 0, .008); paint(s, c => { c.lineCap = c.lineJoin = 'round'; for (const [w, k] of [[40, dark], [18, '#ffffff']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(48, 128); c.lineTo(208, 128); c.moveTo(84, 88); c.lineTo(44, 128); c.lineTo(84, 168); c.moveTo(172, 88); c.lineTo(212, 128); c.lineTo(172, 168); c.stroke(); } });
-    g.rotation.z = Math.atan2(p.d[1], p.d[0]); G.add(g); ups.push((dt, b, T) => { const q = plateAt(p, T); g.position.set(...q.c, 0); });
+  for (const p of lv.plates) {   // 移動平台：兩條軌道在下面，沿著通道的弧度；平台的形狀跟著位置一點一點變，靠岸時和地板邊緣切齊
+    const rail = v => Array.from({ length: 25 }, (_, i) => p.at(p.len * i / 24, v)), [W, H] = [PLATE[0] * 2, p.half * 2], g = new THREE.Group(); G.add(g);
+    mesh([-.22, .22].map(v => flat(strip(rail(v), .075, -.17, 0))), ink()); mesh([-.22, .22].map(v => flat(strip(rail(v), .035, -.165, 0), null, C('#cfd6e6'))), new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const box = (w, q, z, k) => new THREE.BoxGeometry(w, q, k, 10, 6, 1).translate(0, 0, z), s = pad(0, 0, .3, false); G.remove(s.mesh); paint(s, c => { c.lineCap = c.lineJoin = 'round'; for (const [w, k] of [[40, dark], [18, '#ffffff']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(48, 128); c.lineTo(208, 128); c.moveTo(84, 88); c.lineTo(44, 128); c.lineTo(84, 168); c.moveTo(172, 88); c.lineTo(212, 128); c.lineTo(172, 168); c.stroke(); } });
+    const parts = [mesh([box(W, H, -.075, .15)], ink(), g), mesh([flat(box(W - .06 * line, H - .06 * line, .003, .004), (x, y) => [x / 2, y / 2], C('#ffb74a'))], lam(map), g), s.mesh].map(m => { const q = m.geometry.attributes.position; if (m !== s.mesh) m.frustumCulled = false; return { m, q, from: q.array.slice() }; }); g.add(s.mesh); let was = null;
+    ups.push((dt, b, T) => { const { s: at, c } = plateAt(p, T); if (at === was) return; was = at; const d = p.dir(at); s.mesh.position.set(c[0], c[1], .008); s.mesh.rotation.z = Math.atan2(d[1], d[0]); for (const { m, q, from } of parts) if (m !== s.mesh) { for (let i = 0; i < q.count; i++) { const r = p.at(at + from[i * 3], from[i * 3 + 1]); q.array[i * 3] = r[0]; q.array[i * 3 + 1] = r[1]; } q.needsUpdate = true; } });
   }
   for (const m of lv.magnets) {   // 磁鐵：馬蹄形，兩極朝向通道；一圈圈磁力線往磁鐵縮
     const g = new THREE.Group(), z = TOP + .08, arch = (t, a0, a1, c) => flat(new THREE.TorusGeometry(.15, t, 10, 20, a1 - a0).rotateZ(a0).translate(0, 0, z), null, C(c)), leg = (y, x0, x1, t, c) => flat(new THREE.CylinderGeometry(t, t, x1 - x0, 12).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, z), null, C(c)), q = Math.PI / 2;

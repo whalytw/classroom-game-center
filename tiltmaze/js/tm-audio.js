@@ -20,3 +20,12 @@ const SFX = {
   bump: v => { const n = performance.now(); if (n - lastBump < 70) return; lastBump = n; const k = Math.min(1, v / 4); hiss(0, 0.07, 0.35 * k, 900); tone(190, 0, 0.08, 0.3 * k, 'sine', 90); }
 };
 export function sfx(name, v) { if (!ac || !vol || ac.state !== 'running') return; try { SFX[name]?.(v); } catch (e) { console.warn('音效失敗', name, e); } }
+/* 轉場與慶祝的配樂（assets/sound 的 MP3）。warm 先下載備用；track 開始播，下載得慢就從該播到的地方接上，回傳 { stop(淡出秒數) } */
+const files = new Map(), load = key => { if (!files.has(key)) { const p = fetch(new URL(`../assets/sound/${key}.mp3?v=tm9`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => files.delete(key)); files.set(key, p); if (files.size > 12) files.delete(files.keys().next().value); } return files.get(key); };
+const on = () => ac && vol;
+export function warm(key) { if (on()) load(key).catch(e => console.warn('配樂下載失敗', key, e)); }
+export function track(key, k = 1) {
+  if (!on()) return { stop() {} }; let s = null, g = null, off = false; const t0 = performance.now();
+  Promise.all([load(key), ac.state === 'running' ? 0 : ac.resume()]).then(([b]) => { const at = (performance.now() - t0) / 1000; if (off || at > b.duration - .3) return; s = ac.createBufferSource(); g = ac.createGain(); s.buffer = b; const now = ac.currentTime, v = .85 * k; g.gain.setValueAtTime(at > .06 ? 0 : v, now); g.gain.linearRampToValueAtTime(v, now + .05); s.connect(g); g.connect(out); s.start(now, at > .06 ? at : 0); }).catch(e => console.warn('配樂播不出來', key, e));
+  return { stop(fade = .2) { off = true; if (!s) return; const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); try { s.stop(t + fade + .02); } catch {} } };
+}

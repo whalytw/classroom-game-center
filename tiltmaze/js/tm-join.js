@@ -2,17 +2,17 @@
    流程：掃 QR Code → 選座號 → 選主題和球、歸零、試滾 → 老師開始後倒數 → 滾球、中繼站答題、到終點 → 看名次
    寫入：tmPos/{room}/{uid}（目前進度，每秒最多一次）；tmLog/{room}/{uid}/{gid}/{題序}（作答紀錄，給錯題檢討）
      tmPos：s 座號、t 時間、gid、n 第幾關、cl 過關數、ct 最後一次過關是開始後幾毫秒、lit 已點亮、nd 需點亮、m 點亮了哪幾站（位元）＋這一關拿到的星星、at 存檔點、x y 位置、f 掉落＋1000×星星、q 答題、ok 答對、k 1＝用搖桿、th 主題、b 球 */
-import { connect, isPermissionError } from './tm-net.js?v=tm8';
-import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm8';
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm8';
-import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm8';
-import { Play } from './tm-game.js?v=tm8';
-import { Show } from './tm-show.js?v=tm8';
-import { Input } from './tm-input.js?v=tm8';
-import { QuizPanel, GateCard } from './tm-quiz.js?v=tm8';
-import { gateText } from './tm-gears.js?v=tm8';
-import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm8';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm8';
+import { connect, isPermissionError } from './tm-net.js?v=tm9';
+import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm9';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm9';
+import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm9';
+import { Play } from './tm-game.js?v=tm9';
+import { Show } from './tm-show.js?v=tm9';
+import { Input } from './tm-input.js?v=tm9';
+import { QuizPanel, GateCard } from './tm-quiz.js?v=tm9';
+import { gateText } from './tm-gears.js?v=tm9';
+import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm9';
+import { unlock, setVolume, sfx, track, warm } from './tm-audio.js?v=tm9';
 
 const $ = id => document.getElementById(id), token = new URLSearchParams(location.search).get('t'), HUD = 52, SIDE = 330, PRACTICE = Array.from({ length: LEVEL_N }, (_, i) => i + 1).find(n => infoOf(n).portals) || 1;   // 試滾用最簡單、有傳送點的一張
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); if (v === null) localStorage.removeItem('cgcTilt.' + k); else localStorage.setItem('cgcTilt.' + k, String(v)); } catch { /* 略過 */ } return null; };
@@ -86,7 +86,7 @@ async function enterGame() {
   theme = THEME_IDS.includes(store('theme')) ? store('theme') : THEME_IDS[(seat - 1) % THEME_IDS.length]; ball = store('ball') !== null && BALLS[store('ball')] ? Number(store('ball')) : (seat * 7) % BALLS.length;
   try { view = new View($('view'), { style: S.style }); } catch (e) { console.error(e); cover('⚠', '這台不能顯示 3D 畫面', '請換一台平板，或請老師檢查瀏覽器的硬體加速。'); return; }
   input = new Input($('stick')); input.forced = store('stick') === '1'; input.left = store('side') === 'left'; quiz = new QuizPanel(document.body); card = new GateCard(document.body); $('hudGate').onclick = () => { const i = G?.gate; if (i != null && play.phase === 'play') { play.phase = 'gate'; showGate(i); } };
-  play = new Play(view, () => input.read(), { station: onStation, lit: onLit, goal: onGoal, fall: onFall, count: onCount, bump: v => sfx('bump', v), respawn: () => {}, port: () => sfx('port'), land: () => sfx('land'), key: () => sfx('key'), shut: () => sfx('shut'), jump: () => sfx('jump'), gem: onGem, gate: onGate, knock: onKnock }); show = new Show(view, play, sfx); play.sens = ['low', 'mid', 'high'].includes(store('sens')) ? store('sens') : 'mid';
+  play = new Play(view, () => input.read(), { station: onStation, lit: onLit, goal: onGoal, fall: onFall, count: onCount, bump: v => sfx('bump', v), respawn: () => {}, port: () => sfx('port'), land: () => sfx('land'), key: () => sfx('key'), shut: () => sfx('shut'), jump: () => sfx('jump'), gem: onGem, gate: onGate, knock: onKnock }); show = new Show(view, play, sfx, { track, warm }); play.sens = ['low', 'mid', 'high'].includes(store('sens')) ? store('sens') : 'mid';
   view.setBall(ball); buildLobby(); showTilt(); $('hudSeat').textContent = `${seat} 號`;
   let had = false;
   net.on(`playerAccess/${room}/${uid}`, v => { if (v) { had = true; return; } if (had) { store(seatKey(), null); cover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`); setTimeout(() => location.reload(), 2600); } });
@@ -157,7 +157,7 @@ async function loadLevel(g, saved, at = null) {
 }
 /* 終點出現後，先把下一關算好、把轉場的裝置擺到終點旁邊 */
 const nextMaze = g => levelAt(mazeNo(g.cl + 1), qOf(mazeNo(g.cl + 1), S.qn));
-function getSet(g) { if (S.mode === 'race' || !play.open) return; setTimeout(() => { if (G === g && !g.over && play.open && ['play', 'count', 'quiz', 'gate', 'fall'].includes(play.phase)) show.prepare(nextMaze(g)); }, 60); }
+function getSet(g) { if (!play.open) return; if (S.mode === 'race') { show.prepareCheer(); return; } setTimeout(() => { if (G === g && !g.over && play.open && ['play', 'count', 'quiz', 'gate', 'fall'].includes(play.phase)) show.prepare(nextMaze(g)); }, 60); }
 const elapsed = () => Math.max(0, Math.round(net.now() - gs.startedAt));
 
 /* 難度：從老師設定的難度開始，答對下一題升一級（多一個選項）、答錯降一級；重新整理後接著原來的等級 */
@@ -204,8 +204,8 @@ function logAnswer(g, item, choice) { const rec = { s: seat, q: item.prompt.slic
 function onLit() { if (G) { report(true); if (play.lit === play.need) getSet(G); } hud(); if (play.lit === play.need) { sfx('open'); toast('答對了！終點出現，還多了一顆星星', 'ok'); } else toast('答對了！迷宮裡多了一顆星星', 'ok'); }
 function onFall(type) { sfx('fall'); if (G) { G.f++; report(true); } toast(type === 'hole' ? '掉進洞裡了，3 秒後從存檔點繼續' : '掉下深淵了，3 秒後從存檔點繼續', 'warn'); }
 async function onGoal() {
-  sfx('goal'); const g = G;
-  if (!g) { big('練習完成！', true, 1500); setTimeout(async () => { if (scene === 'lobby') { await play.load(levelAt(PRACTICE, 3), theme, 2); if (scene === 'lobby') play.countdown(1); } }, 1600); return; }
+  const g = G;   // 正式比賽的過關聲在轉場與慶祝的配樂裡
+  if (!g) { sfx('goal'); big('練習完成！', true, 1500); setTimeout(async () => { if (scene === 'lobby') { await play.load(levelAt(PRACTICE, 3), theme, 2); if (scene === 'lobby') play.countdown(1); } }, 1600); return; }
   if (net.now() >= gs.endsAt) return; const next = S.mode === 'race' ? null : nextMaze(g); g.cl++; g.ct = elapsed(); g.bank += g.gem; g.gem = 0; g.gate = null; hudGate(); report(true); hud();
   if (S.mode === 'race') { arrived(); return; }
   big('過關！', true, 1100); if (await show.transit(next, at => loadLevel(g, null, at)) && G === g && !g.over) play.countdown(1, '開始');

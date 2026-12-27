@@ -7,7 +7,7 @@
    機關（def.g 九位數字，依 GEARS 的順序寫各放幾個）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、岔路答題門；星星每關 3 顆。
    立體關卡：坡道（2 格長）→ 高架橋 → 從橋尾掉到下層的另一區；下層有傳送點可以回到橋上。橋下的下層通道照常可走。
    點的第三個數字是樓層：1＝高架橋上，沒有或 0＝下層。DECK＝橋面高度。 */
-import { SEEDS } from './tm-seeds.js?v=tm8';
+import { SEEDS } from './tm-seeds.js?v=tm9';
 export const BALL_R = 0.2, HOLE_R = 0.252, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.53;   // REACH：球碰到中繼站圓盤就算到（要大於半格，才不能從通道邊緣擦過去）
 export const GEARS = ['按鈕門', '旋轉圓盤', '彈跳墊', '輸送帶', '冰面', '沙地', '移動平台', '磁鐵', '岔路答題門'], GEMS = 3, MORE = 11, GEM_R = 0.32, SPIN_R = 0.43, JUMP_R = 0.2, PLATE = [0.46, 0.4], MAG_R = 1.05;   // GEMS 一開始就有的星星；MORE 答對後長出的星星（中繼站 0～9、岔路 10）；PLATE：移動平台的半長、半寬
 export const FAMS = { grid: '直角迷宮', snake: '蛇行彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', disc: '圓形迷宮', spiral: '漩渦迷宮' };
@@ -246,7 +246,7 @@ export function generate(def) {
       for (const c of q.slice(1, -1)) { voids.add(c); gapWall.set(c, [a, b, ...q.slice(1, -1)]); for (const x of adj[c]) adj[x].delete(c); adj[c].clear(); } q.forEach(c => used.add(c)); f(a, b, e1.m, e2.m, u, q); return true;
     };
     for (let k = 0; k < nJump; k++) if (!gap(1, (a, b, m1, m2, u) => { const p = (m, s, d) => [m[0] + u[0] * s * d, m[1] + u[1] * s * d]; gear.jumps.push({ at: p(m1, -1, .27), to: p(m2, 1, .74), d: u, i: k }, { at: p(m2, 1, .27), to: p(m1, -1, .74), d: [-u[0], -u[1]], i: k }); })) return false;
-    for (let k = 0; k < nPlate; k++) if (!gap(2, (a, b, m1, m2) => { const l = D(m1, m2), u = [(m2[0] - m1[0]) / l, (m2[1] - m1[1]) / l], h = PLATE[0]; gear.plates.push({ a: [m1[0] + u[0] * h, m1[1] + u[1] * h], b: [m2[0] - u[0] * h, m2[1] - u[1] * h], d: u, go: (l - h * 2) / .7, wait: 1.5, t0: R() * 4 }); })) return false;
+    for (let k = 0; k < nPlate; k++) if (!gap(2, (a, b, m1, m2, u, q) => { gear.plates.push({ ...glide(edge(q[0], q[1]).p, edge(q[2], q[3]).p, [q[1], q[2]].flatMap((c, k) => cells[c].e.filter(e => e.to !== q[k] && e.to !== q[k + 2]).map(e => e.p))), wait: 1.5, t0: R() * 4 }); })) return false;
     // 按鈕門：門關在主線上，兩邊各有一個同色按鈕；按鈕離門越遠，門開得越久
     for (let k = 0; k < nDoor; k++) {
       const o = []; for (let i = 2; i < len - 2; i++) { const a = path[i], b = path[i + 1]; if (!base(a) || !base(b) || !adj[a].has(b) || cut(a, b) || gear.doors.some(d => D(d.m, edge(a, b).m) < 1.8)) continue; const side = (x, y, lo, hi) => { const d = around(x, y, hi); return [...d].filter(([c, q]) => q >= lo && okay(c) && c !== x).map(([c, q]) => [c, q]); }; const A = side(a, b, 1, 4), B = side(b, a, 1, 3); if (A.length && B.length) o.push([a, b, A, B]); }
@@ -259,7 +259,7 @@ export function generate(def) {
     for (let k = 0; k < nSpin; k++) { const o = free.filter(i => okay(i) && adj[i].size >= 2 && lineDist(...C(i), [...cells[i].poly, cells[i].poly[0]]) > SPIN_R + .03 && gear.spins.every(q => D(q.at, C(i)) > 1.8)); if (!o.length) return false; const i = pick(o); used.add(i); gear.spins.push({ at: C(i), w: R() < .5 ? 2.2 : -2.2 }); }
     // 輸送帶、冰面、沙地：連續幾格的直通道
     const runs = (n, least) => { const o = []; for (const i of shuffle(free.filter(lane), R)) { const q = [i]; while (q.length < n) { const nx = [...adj[q[q.length - 1]]].find(c => !q.includes(c) && c < N && lane(c) && !cut(q[q.length - 1], c)); if (nx === undefined) break; q.push(nx); } if (q.length >= least) { o.push(q); if (o.length > 5) break; } } return o.sort((a, b) => b.length - a.length)[0]; };
-    for (let k = 0; k < nBelt; k++) { const q = runs(2 + Math.floor(R() * 2), 2); if (!q) return false; const way = i => { const n = [...adj[q[i]]], f = q[i + 1] ?? n.find(c => c !== q[i - 1]), p = q[i - 1] ?? n.find(c => c !== q[i + 1]); return unit([edge(q[i], f).m[0] - edge(q[i], p).m[0], edge(q[i], f).m[1] - edge(q[i], p).m[1]]); }; q.forEach((c, i) => { used.add(c); gear.belts.push({ poly: cells[c].poly, c: C(c), d: way(i), i: k }); }); }
+    for (let k = 0; k < nBelt; k++) { const q = runs(2 + Math.floor(R() * 2), 2); if (!q) return false; let s = 0; q.forEach((c, i) => { const n = [...adj[c]], f = q[i + 1] ?? n.find(v => v !== q[i - 1]), p = q[i - 1] ?? n.find(v => v !== q[i + 1]), m = edge(c, f).m, o = edge(c, p).m, flow = stream(cells[c], p, f); used.add(c); gear.belts.push({ poly: cells[c].poly, c: C(c), d: unit([m[0] - o[0], m[1] - o[1]]), i: k, flow, s }); s += flow.len; }); }
     for (const [n, name] of [[nIce, 'ice'], [nSand, 'sand']]) for (let k = 0; k < n; k++) { const q = runs(name === 'ice' ? 4 : 3, 2); if (!q) return false; q.forEach(c => { used.add(c); gear[name].push({ poly: cells[c].poly, c: C(c) }); }); }
     return true;
   }
@@ -281,6 +281,36 @@ export function generate(def) {
     const out = []; for (let i = 0; i < MORE && g.length; i++) { const s = i < MAX_Q ? C(spots[i]) : gear.forks[0]?.at || C(start); g.sort((a, b) => Math.abs(D(a, s) - 1.6) - Math.abs(D(b, s) - 1.6)); out.push(g.shift()); } return out;
   }
 }
+/* 把一條折線重新取成等距的 n + 1 個點 */
+const evenly = (p, n) => { const T = [0]; for (let i = 1; i < p.length; i++) T.push(T[i - 1] + D(p[i - 1], p[i])); return Array.from({ length: n + 1 }, (_, k) => { const t = T[T.length - 1] * k / n; let i = 1; while (i < p.length - 1 && T[i] < t) i++; const w = T[i] > T[i - 1] ? (t - T[i - 1]) / (T[i] - T[i - 1]) : 0; return [0, 1].map(q => p[i - 1][q] + ((p[i] || p[0])[q] - p[i - 1][q]) * w); }); };
+/* 一格輸送帶的走向：從 from 那一邊進、往 to 那一邊出。回傳 { len 長度, at(u, w)：前進幾成、從右到左幾成的位置（剛好鋪滿整格）, way(x, y) 這一點往哪裡推 } */
+function stream(c, from, to) {
+  const n = c.e.length, i = c.e.findIndex(e => e.to === from), o = c.e.findIndex(e => e.to === to), M = 12, [E, X] = [c.e[i], c.e[o]], g = [X.m[0] - E.m[0], X.m[1] - E.m[1]];
+  const side = (x, y) => { const p = [c.e[x].p[c.e[x].p.length - 1]]; for (let j = (x + 1) % n; j !== y; j = (j + 1) % n) p.push(...c.e[j].p.slice(1)); return p.length > 1 ? evenly(p, M) : Array(M + 1).fill(p[0]); };
+  let L = side(i, o), Q = side(o, i).reverse(), I = evenly(E.p, M), O = evenly(X.p, M).reverse(); const area = c.poly.reduce((s, a, k) => { const b = c.poly[(k + 1) % c.poly.length]; return s + a[0] * b[1] - a[1] * b[0]; }, 0); if (area > 0) { [L, Q] = [Q, L]; I.reverse(); O.reverse(); }   // 逆時針繞的格子，接在入口後面的是右側
+  const pick = (P, t) => { const k = Math.min(M - 1, Math.floor(t * M)), w = t * M - k; return [0, 1].map(j => P[k][j] + (P[k + 1][j] - P[k][j]) * w); }, run = P => P.slice(1).reduce((s, p, k) => s + D(P[k], p), 0);
+  const norm = (P, s) => { const a = P[0], b = P[M], l = D(a, b); return [(b[1] - a[1]) / l * s, -(b[0] - a[0]) / l * s]; }, din = norm(I, 1), dout = norm(O, 1);
+  return { len: (run(L) + run(Q)) / 2 || Math.hypot(...g), at(u, w) { const l = pick(L, u), r = pick(Q, u), a = pick(I, w), b = pick(O, w); return [0, 1].map(k => r[k] * (1 - w) + l[k] * w + a[k] * (1 - u) + b[k] * u - ((1 - u) * ((1 - w) * I[0][k] + w * I[M][k]) + u * ((1 - w) * O[0][k] + w * O[M][k]))); },
+    way(x, y) { const a = lineDist(x, y, E.p), b = lineDist(x, y, X.p), t = a / (a + b || 1), vx = din[0] * (1 - t) + dout[0] * t, vy = din[1] * (1 - t) + dout[1] * t, l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; } };
+}
+/* 移動平台的路線：從這一岸的開口正中央垂直出發，順著一條平順的弧線，垂直靠上對岸（彎道、斜向都一樣）；靠岸的那一邊會貼合岸邊的弧度，剛好切齊。
+   e1、e2：兩岸的開口（一串點）；sides：通道兩側，中線會避開。回傳 { len 中線長, half 平台半寬（不超過開口）, line 中線, at(s, v)：沿中線走 s、往左偏 v 的位置, dir(s) 前進方向, a／b 兩端停靠時的中心, go 走一趟幾秒 } */
+function glide(e1, e2, sides) {
+  const rims = [e1, e2].map(p => evenly(p, 24));
+  const [A, B] = rims.map(p => p[12]), L0 = D(A, B), go = [(B[0] - A[0]) / L0, (B[1] - A[1]) / L0], ends = rims.map(p => { const o = [p[24][0] - p[0][0], p[24][1] - p[0][1]], l = Math.hypot(...o), k = o[0] * go[1] - o[1] * go[0] < 0 ? -1 : 1; return { d: [-o[1] / l * k, o[0] / l * k], w: l / 2 }; }), [a, b] = ends.map(e => e.d);
+  const N = 32; let line = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, u = t * t, c = u * t, h = [2 * c - 3 * u + 1, (c - 2 * u + t) * L0, 3 * u - 2 * c, (c - u) * L0]; return [0, 1].map(k => A[k] * h[0] + a[k] * h[1] + B[k] * h[2] + b[k] * h[3]); });
+  const room = PLATE[1] + WALL / 2, hit = line.some(([x, y]) => sides.some(p => lineDist(x, y, p) < .32)); if (hit) for (let r = 0; r < 60; r++) {   // 太靠近某一側就往另一側讓，再磨平
+    line = line.map(([x, y], i) => { const k = Math.min(1, i / 6, (N - i) / 6) * .5; let X = 0, Y = 0; if (k) for (const p of sides) { let m = room, u = null; for (let j = 1; j < p.length; j++) { const [q, w] = [p[j - 1], p[j]], ex = w[0] - q[0], ey = w[1] - q[1], s = Math.max(0, Math.min(1, ((x - q[0]) * ex + (y - q[1]) * ey) / (ex * ex + ey * ey))), dx = x - q[0] - ex * s, dy = y - q[1] - ey * s, d = Math.hypot(dx, dy); if (d < m && d > 1e-6) { m = d; u = [dx / d, dy / d]; } } if (u) { X += u[0] * (room - m); Y += u[1] * (room - m); } } return [x + X * k, y + Y * k]; });
+    for (let z = 0; z < 7; z++) line = line.map((p, i) => i > 1 && i < N - 1 ? [0, 1].map(k => (line[i - 1][k] + p[k] * 2 + line[i + 1][k]) / 4) : p);
+  }
+  const T = [0]; for (let i = 1; i <= N; i++) T.push(T[i - 1] + D(line[i - 1], line[i])); const len = T[N];
+  const dirs = line.map((_, i) => i === 0 ? a : i === N ? b : (l => [(line[i + 1][0] - line[i - 1][0]) / l, (line[i + 1][1] - line[i - 1][1]) / l])(D(line[i - 1], line[i + 1])));
+  const find = s => { if (s <= 0) return [0, 0]; if (s >= len) return [N - 1, 1]; let i = Math.min(N - 1, Math.floor(s / len * N)); while (T[i] > s) i--; while (T[i + 1] < s) i++; return [i, (s - T[i]) / (T[i + 1] - T[i])]; }, mix = (P, [i, w]) => [P[i][0] * (1 - w) + P[i + 1][0] * w, P[i][1] * (1 - w) + P[i + 1][1] * w];
+  const dir = s => { const [x, y] = mix(dirs, find(s)), l = Math.hypot(x, y); return [x / l, y / l]; }, over = s => s < 0 ? s : s > len ? s - len : 0;   // 超出兩端時沿原方向延伸
+  const bows = rims.map((p, k) => { const c = p[12], d = ends[k].d; return p.map(q => [d[0] * (q[1] - c[1]) - d[1] * (q[0] - c[0]), d[0] * (q[0] - c[0]) + d[1] * (q[1] - c[1])]).sort((x, y) => x[0] - y[0]); }), bow = (e, v) => { let i = 0; while (i < 23 && e[i + 1][0] < v) i++; const w = Math.max(0, Math.min(1, (v - e[i][0]) / (e[i + 1][0] - e[i][0] || 1))); return e[i][1] + (e[i + 1][1] - e[i][1]) * w; }, soft = s => Math.max(0, 1 - Math.max(0, s) / .8);
+  const at = (s, v) => { const c = mix(line, find(s)), d = dir(s), o = over(s) + bow(bows[0], v) * soft(s) + bow(bows[1], v) * soft(len - s); return [c[0] + d[0] * o - d[1] * v, c[1] + d[1] * o + d[0] * v]; };
+  const h = PLATE[0]; return { len, half: Math.min(PLATE[1], ...ends.map(e => e.w), hit ? Math.max(.3, Math.min(...line.map(([x, y]) => Math.min(...sides.map(p => lineDist(x, y, p))))) - WALL / 2) : 1), line, at, dir, a: at(h, 0), b: at(len - h, 0), go: (len - h * 2) / .7 };
+}
 /* 把方向連續的牆段接成一整條 */
 function chain(list) {
   const V = [], vid = p => { let i = V.findIndex(q => D(p, q) < .01); if (i < 0) i = V.push(p) - 1; return i; }, ends = new Map(), mate = list.map(() => [null, null]);
@@ -300,7 +330,7 @@ function index(lv) {
   const area = cells => { const F = new Map(); for (const c of cells) { const X = c.poly.map(p => p[0]), Y = c.poly.map(p => p[1]); put(F, Math.min(...X) - .03, Math.min(...Y) - .03, Math.max(...X) + .03, Math.max(...Y) + .03, c.poly); } return (x, y) => { const L = F.get(key(x, y)); return !!L && (L.some(p => inPoly(p, x, y)) || L.some(p => lineDist(x, y, [...p, p[0]]) < .015)); }; };
   const S = [segs(lv.walls), lv.deck ? segs(lv.deck.walls) : new Map()]; lv.segsAt = (x, y, l = 0) => S[l].get(key(x, y)) || []; lv.isFloor = area(lv.cells);
   const kinds = [...lv.ice.map(c => ({ ...c, k: 'ice' })), ...lv.sand.map(c => ({ ...c, k: 'sand' })), ...lv.belts.map(c => ({ ...c, k: 'belt' }))], KM = new Map(); for (const c of kinds) { const X = c.poly.map(p => p[0]), Y = c.poly.map(p => p[1]); put(KM, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), c); }
-  lv.ground = (x, y) => KM.get(key(x, y))?.find(c => inPoly(c.poly, x, y)) || null;   // 這一點鋪的是冰面、沙地還是輸送帶
+  lv.ground = (x, y) => { const c = KM.get(key(x, y))?.find(c => inPoly(c.poly, x, y)); return c ? c.flow ? { k: 'belt', d: c.flow.way(x, y) } : c : null; };   // 這一點鋪的是冰面、沙地還是輸送帶
   const no = () => false; lv.onDeck = lv.deck ? area(lv.deck.cells) : no; lv.onRamp = lv.deck ? area(lv.deck.ramps) : no;
   /* 坡道：沿著中線走了幾成就是幾成高；回傳 [高度, 上坡方向 x, y] */
   if (lv.deck) { const p = lv.deck.line, T = [0]; for (let i = 1; i < p.length; i++) T.push(T[i - 1] + D(p[i - 1], p[i])); lv.rampAt = (x, y) => { let m = 1e9, r = null; for (let i = 1; i < p.length; i++) { const a = p[i - 1], l = T[i] - T[i - 1], ux = (p[i][0] - a[0]) / l, uy = (p[i][1] - a[1]) / l, t = Math.max(0, Math.min(l, (x - a[0]) * ux + (y - a[1]) * uy)), d = Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t); if (d < m - 1e-9) { m = d; r = [DECK * (T[i - 1] + t) / T[p.length - 1], ux, uy]; } } return r; }; }

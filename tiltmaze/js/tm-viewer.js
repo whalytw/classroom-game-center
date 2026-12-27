@@ -1,11 +1,12 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm8';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm8';
-import { Play } from './tm-game.js?v=tm8';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm8';
-import { Input } from './tm-input.js?v=tm8';
-import { plateAt } from './tm-physics.js?v=tm8';
-import { Thumbs } from './tm-thumbs.js?v=tm8';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm9';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm9';
+import { Play } from './tm-game.js?v=tm9';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm9';
+import { Input } from './tm-input.js?v=tm9';
+import { plateAt } from './tm-physics.js?v=tm9';
+import { Thumbs } from './tm-thumbs.js?v=tm9';
+import { unlock, setVolume, track, warm } from './tm-audio.js?v=tm9';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
@@ -13,7 +14,8 @@ const view = new View($('view'), { style }), thumbs = new Thumbs(720, 450), inpu
 let theme = THEME_IDS.includes(q.get('theme')) ? q.get('theme') : 'wood', n = Math.min(LEVEL_N, Math.max(1, Number(q.get('level')) || (stars.size < 10 ? levelsOf([...stars][0])[0] : 5))), ball = Number(q.get('ball')) || 0, need = 'std', qn = 0, mode = '', t0 = 0;
 const play = new Play(view, () => mode === 'play' ? input.read() : { x: 0, y: 0 }, { station: () => { say('中繼站：檢視工具直接算答對'); play.answer(true); }, goal: () => say(`過關！掉落 ${play.falls} 次`), fall: () => say('掉下去了，3 秒後回到存檔點'), count: k => { if (k) say(k); else say(''); }, key: () => say('按鈕按下，門打開幾秒'), shut: () => say('門關上了'), jump: () => say('彈過去了'), gem: () => say('拿到星星') });
 /* 過關轉場與終點慶祝：每一種都能單獨播；轉場接到清單裡的下一關 */
-const show = new Show(view, play), acts = (box, list, extra) => { $(box).innerHTML = Object.entries(list).map(([id, x]) => `<button data-id="${id}">${x.name}</button>`).join('') + extra; };
+addEventListener('pointerup', unlock, { capture: true }); $('vol').oninput = e => setVolume(e.target.value / 100);
+const show = new Show(view, play, () => {}, { track, warm }), acts = (box, list, extra) => { $(box).innerHTML = Object.entries(list).map(([id, x]) => `<button data-id="${id}">${x.name}</button>`).join('') + extra; };
 acts('trans', TRANS, '<button data-id="*">連播 16 種</button>'); acts('cheers', CHEERS, '<button data-id="*">連播 10 種</button><button data-id="">停止</button>'); let chain = 0;
 async function trans(ids) { const my = ++chain; for (const id of ids) { if (play.phase === 'load') return; mode = ''; view.showGoal(true, true); play.home(); const L = list.length > 1 ? list : levelsOf(1), m = L[(L.indexOf(n) + 1) % L.length], lv = levelAt(m, qOf(m, qn)); view.setBallAt({ x: play.lv.goal[0], y: play.lv.goal[1] }); say(`過關轉場：${TRANS[id].name}（${(OUT + FLY + LAND).toFixed(1)} 秒）`); if (!await show.transit(lv, at => play.load(lv, theme, needOf(lv.stations.length, need), {}, at), id) || my !== chain) return; n = m; $('level').value = n; info(); if (ids.length > 1) await new Promise(r => setTimeout(r, 500)); if (my !== chain) return; } }
 $('trans').onclick = e => { const id = e.target.dataset.id; if (id) trans(id === '*' ? Object.keys(TRANS) : [id]); };
