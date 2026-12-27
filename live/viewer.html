@@ -24,7 +24,7 @@ let g = new URLSearchParams(location.search).get('g'); if (!G[g]) g = 'tilt'; le
 $('games').innerHTML = Object.entries(G).map(([k, v]) => `<button data-g="${k}">${v[0]}</button>`).join('');
 function title(m = mode) {
   mode = m; $('sync').hidden = true; $('frame').hidden = false; $('frame').className = m === 'v' ? 'v' : ''; clearInterval(tick);
-  const src = new URL('title.js?v=lv1', location.href).href, base = new URL(({ tilt: 'tiltmaze', rail: 'railway', bingo: 'bingo', lab: 'mathlab' })[g] + '/', new URL('../', location.href)).href;
+  const src = new URL('title.js?v=' + (g === 'lab' ? 'lv2' : 'lv1'), location.href).href, base = new URL(({ tilt: 'tiltmaze', rail: 'railway', bingo: 'bingo', lab: 'mathlab' })[g] + '/', new URL('../', location.href)).href;
   $('frame').srcdoc = `<!doctype html><meta charset="utf-8"><base href="${base}"><body style="margin:0;background:#0b1324;color:#fff;font:700 24px sans-serif;display:grid;place-items:center;height:100vh"><script src="${src}" data-game="${g}" data-demo="${m === 's' ? 'still' : ''}"><\/script><p>接著進入選座號畫面</p>`;
   document.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === g)); document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === m)); $('toSync').classList.remove('on');
   $('info').innerHTML = `<dt>演出</dt><dd>${G[g][1]}</dd><dt>長度</dt><dd>演出 5.6 秒，之後 4 秒一段無縫循環</dd><dt>來源</dt><dd>${G[g][2]}；標題字 Noto Sans TC（OFL）</dd>`;
