@@ -1,18 +1,20 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm9';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q } from './tm-levels.js?v=tm9';
-import { Play } from './tm-game.js?v=tm9';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm9';
-import { Input } from './tm-input.js?v=tm9';
-import { plateAt } from './tm-physics.js?v=tm9';
-import { Thumbs } from './tm-thumbs.js?v=tm9';
-import { unlock, setVolume, track, warm } from './tm-audio.js?v=tm9';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm10';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q, segDist } from './tm-levels.js?v=tm10';
+import { FX } from './tm-fx.js?v=tm10';
+import { Play } from './tm-game.js?v=tm10';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm10';
+import { Input } from './tm-input.js?v=tm10';
+import { plateAt } from './tm-physics.js?v=tm10';
+import { Thumbs } from './tm-thumbs.js?v=tm10';
+import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm10';
+import { SLOTS } from './tm-sfx.js?v=tm10';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
 const view = new View($('view'), { style }), thumbs = new Thumbs(720, 450), input = new Input($('stick')), say = t => { $('msg').textContent = t; };
 let theme = THEME_IDS.includes(q.get('theme')) ? q.get('theme') : 'wood', n = Math.min(LEVEL_N, Math.max(1, Number(q.get('level')) || (stars.size < 10 ? levelsOf([...stars][0])[0] : 5))), ball = Number(q.get('ball')) || 0, need = 'std', qn = 0, mode = '', t0 = 0;
-const play = new Play(view, () => mode === 'play' ? input.read() : { x: 0, y: 0 }, { station: () => { say('中繼站：檢視工具直接算答對'); play.answer(true); }, goal: () => say(`過關！掉落 ${play.falls} 次`), fall: () => say('掉下去了，3 秒後回到存檔點'), count: k => { if (k) say(k); else say(''); }, key: () => say('按鈕按下，門打開幾秒'), shut: () => say('門關上了'), jump: () => say('彈過去了'), gem: () => say('拿到星星') });
+const play = new Play(view, () => mode === 'play' ? input.read() : { x: 0, y: 0 }, { station: () => { say('中繼站：檢視工具直接算答對'); play.answer(true); }, goal: () => say(`過關！掉落 ${play.falls} 次`), fall: () => say('掉下去了，3 秒後回到存檔點'), count: k => { if (k) say(k); else say(''); }, key: () => say('按鈕按下，門打開幾秒'), shut: () => say('門關上了'), jump: () => say('彈過去了'), gem: () => { sfx('gem'); say('拿到星星'); }, near: () => { sfx('near'); say('快掉下去了！'); }, phew: () => { sfx('phew'); say('好險！'); }, land: () => sfx('land'), bump: v => sfx('bump', v, { mat: BALLS[ball][5] }), roll: (v, gr) => roll(v, BALLS[ball][5], gr) }, new FX(view));
 /* 過關轉場與終點慶祝：每一種都能單獨播；轉場接到清單裡的下一關 */
 addEventListener('pointerup', unlock, { capture: true }); $('vol').oninput = e => setVolume(e.target.value / 100);
 const show = new Show(view, play, () => {}, { track, warm }), acts = (box, list, extra) => { $(box).innerHTML = Object.entries(list).map(([id, x]) => `<button data-id="${id}">${x.name}</button>`).join('') + extra; };
@@ -20,6 +22,11 @@ acts('trans', TRANS, '<button data-id="*">連播 16 種</button>'); acts('cheers
 async function trans(ids) { const my = ++chain; for (const id of ids) { if (play.phase === 'load') return; mode = ''; view.showGoal(true, true); play.home(); const L = list.length > 1 ? list : levelsOf(1), m = L[(L.indexOf(n) + 1) % L.length], lv = levelAt(m, qOf(m, qn)); view.setBallAt({ x: play.lv.goal[0], y: play.lv.goal[1] }); say(`過關轉場：${TRANS[id].name}（${(OUT + FLY + LAND).toFixed(1)} 秒）`); if (!await show.transit(lv, at => play.load(lv, theme, needOf(lv.stations.length, need), {}, at), id) || my !== chain) return; n = m; $('level').value = n; info(); if (ids.length > 1) await new Promise(r => setTimeout(r, 500)); if (my !== chain) return; } }
 $('trans').onclick = e => { const id = e.target.dataset.id; if (id) trans(id === '*' ? Object.keys(TRANS) : [id]); };
 $('cheers').onclick = e => { const id = e.target.dataset.id; if (id == null) return; chain++; mode = ''; if (!id) { play.stop(); load(); return; } show.cheer(id === '*' ? undefined : id); say(`終點慶祝：${id === '*' ? '10 種輪流' : CHEERS[id].name}（每段 ${LOOP} 秒）`); };
+/* 聲音試聽：12 首背景音樂、短音效 */
+const SFX_NAME = { tick: '倒數', go: '開始', land: '落地', port: '傳送', pop: '出題', ding: '答對', bonk: '答錯', fall: '掉落', open: '終點出現', goal: '過關', end: '時間到', key: '踩按鈕', shut: '門關上', jump: '彈跳墊', gem: '拿星星', metal: '撞牆：金屬', glass: '撞牆：玻璃', wood: '撞牆：木頭', rubber: '撞牆：橡膠', soft: '撞牆：雪', near: '差點掉洞', phew: '好險', star: '計分星星', record: '新紀錄', badge: '得到收藏', over: '超越', lead: '新的第一名', flag: '過一關' };
+$('songs').innerHTML = THEME_IDS.map(id => `<button data-id="${id}">${THEMES[id].name}</button>`).join('') + '<button data-id="">停止</button><button data-fast>最後 30 秒加快</button><button data-duck>答題時變悶</button>'; let song = '', fast = false, duck = false;
+$('songs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('fast' in b.dataset) fast = !fast; else if ('duck' in b.dataset) duck = !duck; else song = b.dataset.id; $('songs').querySelectorAll('button').forEach(x => x.classList.toggle('on', 'fast' in x.dataset ? fast : 'duck' in x.dataset ? duck : !!song && x.dataset.id === song)); music(song || null, { fast, duck }); };
+$('sfxs').innerHTML = Object.keys(SLOTS).filter(k => SFX_NAME[k]).map(k => `<button data-id="${k}">${SFX_NAME[k]}</button>`).join(''); $('sfxs').onclick = e => { const id = e.target.dataset.id; if (id) sfx(id); };
 $('theme').innerHTML = THEME_IDS.map(id => `<option value="${id}">${THEMES[id].name}</option>`).join('');
 $('style').innerHTML = Object.entries(STYLES).map(([id, t]) => `<option value="${id}">${t.name}</option>`).join(''); $('style').value = style;
 $('gear').innerHTML = '<option value="">不限機關</option>' + ['立體', '傳送點', '風扇', ...GEARS].map(g => `<option>${g}</option>`).join('');
@@ -46,6 +53,7 @@ $('qn').innerHTML = Q_OPTS.map(i => `<option value="${i}">${i ? i + ' 題' : '�
 $('need').innerHTML = Object.entries(NEEDS).map(([k, v]) => `<option value="${k}"${k === need ? ' selected' : ''}>答對${v}</option>`).join('');
 $('balls').innerHTML = BALLS.map((b, i) => `<button data-b="${i}" title="${b[0]}"><img src="${thumb(i)}" alt="${b[0]}"></button>`).join('');
 async function load() {
+  if (demo) showDemo(demo);
   mode = ''; chain++; play.stop(); $('theme').value = theme; $('level').value = n; view.style = style; view.setBall(ball); $('balls').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === ball));
   const lv = levelAt(n, qOf(n, qn)); if (!await play.load(lv, theme, needOf(lv.stations.length, need))) return; info(); say(`${THEMES[theme].name}（${STYLES[style].name}）｜${n} 號迷宮 ${starText(lv.star)}`);
 }
@@ -54,9 +62,9 @@ function info() {
   $('info').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 $('theme').onchange = e => { theme = e.target.value; load(); gallery(); }; $('level').onchange = e => { n = Number(e.target.value); load(); }; $('qn').onchange = e => { qn = Number(e.target.value); load(); }; $('need').onchange = e => { need = e.target.value; load(); };
-$('balls').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { ball = Number(b.dataset.b); view.setBall(ball); $('balls').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === ball)); info(); } };
+$('balls').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { ball = Number(b.dataset.b); view.setBall(ball); if (demo) showDemo(demo); $('balls').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === ball)); info(); } };
 document.querySelector('.acts').onclick = async e => {
-  const a = e.target.dataset.act; if (!a) return; if (play.phase === 'show') { chain++; play.stop(); view.setBallAt(play.ball); } const lv = play.lv, B = play.ball;
+  const a = e.target.dataset.act; if (!a) return; if (demo) showDemo(''); if (play.phase === 'show') { chain++; play.stop(); view.setBallAt(play.ball); } const lv = play.lv, B = play.ball;
   if (a === 'spin') { mode = mode === 'spin' ? '' : 'spin'; play.stop(); }
   if (a === 'play') { mode = 'play'; input.sync(); play.countdown(1); }
   if (a === 'reset') load();
@@ -72,13 +80,19 @@ document.querySelector('.acts').onclick = async e => {
   if (a === 'ice') put(lv.ice[0], '冰面', mid, 0, 1, .4); if (a === 'sand') put(lv.sand[0], '沙地', mid, 0, 1, .4); if (a === 'plate') put(lv.plates[0], '移動平台', o => plateAt(o, B.T).c); if (a === 'mag') put(lv.magnets[0], '磁鐵', o => [o.at[0] + o.d[0] * .8, o.at[1] + o.d[1] * .8]); if (a === 'gem') put(lv.gems[0], '星星', o => o);
   if (a === 'yes' || a === 'no') { if (!lv.forks.length) return say('這一關沒有岔路答題門'); play.phase = 'play'; mode = ''; lv.forks.forEach((_, i) => play.choose(i, a === 'yes')); say(a === 'yes' ? '答對：兩扇門都打開' : '答錯：捷徑鎖住，只剩遠路'); }
   if (a === 'grow') { B.grown = 0; view.render(.001); mode = 'grow'; t0 = 0; }
+  if (a === 'bang') { const o = lv.start; let best = [0, 1, 0]; for (let k = 0; k < 24; k++) { const t = k * Math.PI / 12; let d = 0; while (d < 6 && lv.isFloor(o[0] + Math.cos(t) * d, o[1] + Math.sin(t) * d) && lv.segsAt(o[0] + Math.cos(t) * d, o[1] + Math.sin(t) * d, 0).every(([p, q]) => segDist(o[0] + Math.cos(t) * d, o[1] + Math.sin(t) * d, p, q) > .2)) d += .05; if (d > best[0] && d < 6) best = [d, Math.cos(t), Math.sin(t)]; } put(lv, '起點', () => o, best[1] * 5, best[2] * 5); }
+  if (a === 'near') { const h = lv.holes.map(([x, y]) => Array.from({ length: 24 }, (_, k) => k * Math.PI / 12).map(t => [x, y, Math.cos(t), Math.sin(t)])).flat().find(([x, y, c, s]) => [.31, .5, .8, 1.1].every(r => lv.isFloor(x + c * r, y + s * r) && lv.segsAt(x + c * r, y + s * r, 0).every(([p, q]) => segDist(x + c * r, y + s * r, p, q) > .24))); if (!h) return say('這一關沒有洞，或洞旁邊太窄'); play.done.fill(true); put(h, '洞', ([x, y, c, s]) => [x + c * .32, y + s * .32]); setTimeout(() => { B.vx = h[2] * 1.6; B.vy = h[3] * 1.6; }, 900); }
   if (a !== 'play') $('stick').classList.add('hidden');
 };
+/* 新畫面示範：ui.html 放在右邊，選項跟著左邊的主題、畫風、球 */
+const UIS = { quiz: '題目卡', ok: '答對', bad: '答錯', gate: '岔路答題門', result: '學生結算', side: '到終點的結算', champ: '第一名', album: '收藏冊', rush: '大螢幕：闖關賽道', team: '大螢幕：分組賽道', podium: '頒獎典禮', teampodium: '分組頒獎' }; let demo = '';
+const showDemo = k => { demo = k; $('demo').classList.toggle('hidden', !k); $('demo').firstChild.src = k ? `ui.html?ui=${k}&th=${theme}&look=${style}&b=${ball}` : 'about:blank'; $('uis').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.ui === k)); };
+$('uis').innerHTML = Object.entries(UIS).map(([k, t]) => `<button data-ui="${k}">${t}</button>`).join(''); $('uis').onclick = e => { const k = e.target.dataset.ui; if (k) showDemo(k); }; $('demo').lastChild.onclick = () => showDemo('');
 $('zoom').onchange = e => { view.zoomBall = e.target.checked; };
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (cols > 1) { requestAnimationFrame(frame); return; }   // 看縮圖時主畫面休息
+  if (cols > 1 || demo) { requestAnimationFrame(frame); return; }   // 看縮圖時主畫面休息
   if (mode === 'spin') { view.setBallAt(play.ball, dt * .6, dt * .25); }
   if (mode === 'wait') { t0 = Math.max(0, t0 - dt); play.lv.stations.forEach((_, i) => view.station(i, t0 ? 'wait' : 'on', t0)); if (!t0) mode = ''; }
   if (mode === 'grow') { t0 += dt; const L = [...play.lv.stations.map((_, i) => i), ...(play.lv.forks.length ? [MAX_Q] : [])], k = Math.min(L.length, Math.floor(t0 / .3) + 1), bit = L.slice(0, k).reduce((m, i) => m | 1 << i, 0); if (play.ball.grown !== bit) { play.ball.grown = bit; say(`答對長出的星星 ${k}／${L.length}`); } if (k === L.length) mode = ''; }

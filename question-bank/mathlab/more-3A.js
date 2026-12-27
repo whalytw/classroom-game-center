@@ -79,11 +79,11 @@
   ]);
   add(2, 'match', [
     M('y=\\sin4x', '\\frac{\\pi}{2}', '$\\frac{2\\pi}{4}$', '它的週期'),
-    M('y=\\cos\\frac{x}{2}', '4\\pi', '$\\frac{2\\pi}{1/2}$', '它的週期'),
+    M('y=\\cos\\frac{x}{2}', '4\\pi', '$\\frac{2\\pi}{\\frac{1}{2}}$', '它的週期'),
     M('y=\\tan x', '\\pi', '正切的週期', '它的週期'),
     M('y=5\\sin x', '2\\pi', '振幅不影響週期', '它的週期'),
     M('y=\\cos3x', '\\frac{2\\pi}{3}', '$\\frac{2\\pi}{3}$', '它的週期'),
-    M('y=\\tan\\frac{x}{3}', '3\\pi', '$\\frac{\\pi}{1/3}$', '它的週期')
+    M('y=\\tan\\frac{x}{3}', '3\\pi', '$\\frac{\\pi}{\\frac{1}{3}}$', '它的週期')
   ]);
   add(2, 'num', [
     N('$y=7\\sin x-2$ 的最大值是多少？', 5, '', '7\\sin x-2', '7-2=5',
@@ -128,8 +128,8 @@
     M('\\cos^{2}75^{\\circ}+\\sin^{2}75^{\\circ}', '1', '平方關係', '它的值')
   ]);
   add(3, 'num', [
-    N('$\\tan\\alpha=\\dfrac12$、$\\tan\\beta=\\dfrac13$，$\\tan(\\alpha+\\beta)$ 是多少？', 1, '', '\\frac{\\frac12+\\frac13}{1-\\frac16}', '\\frac{5/6}{5/6}=1',
-      '正切和角公式', '$\\frac{5/6}{5/6}=1$'),
+    N('$\\tan\\alpha=\\dfrac12$、$\\tan\\beta=\\dfrac13$，$\\tan(\\alpha+\\beta)$ 是多少？', 1, '', '\\frac{\\frac12+\\frac13}{1-\\frac16}', '\\frac{\\frac{5}{6}}{\\frac{5}{6}}=1',
+      '正切和角公式', '$\\frac{\\frac{5}{6}}{\\frac{5}{6}}=1$'),
     N('$2(\\sin15^{\\circ}+\\cos15^{\\circ})^{2}$ 的值是多少？', 3, '', '2(1+2\\sin15^{\\circ}\\cos15^{\\circ})', '2(1+\\sin30^{\\circ})=3',
       '展開後用 $\\sin^2+\\cos^2=1$', '$2\\left(1+\\frac12\\right)=3$'),
     N('$\\cos\\theta=\\dfrac35$（$\\theta$ 為銳角），$25\\sin2\\theta$ 是多少？', 24, '', '25\\times2\\times\\frac45\\times\\frac35', '24',

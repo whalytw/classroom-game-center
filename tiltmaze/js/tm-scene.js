@@ -4,10 +4,10 @@
    色鉛筆、粉彩、卡通、油畫的貼圖用程式一筆一筆畫（自製，.dev/tm-pencil.html），寫實的貼圖由自製 Blender 材質烘焙；模型全部用程式產生。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm9';
-import { makeGears } from './tm-gears.js?v=tm9';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm10';
+import { makeGears } from './tm-gears.js?v=tm10';
 
-const asset = p => new URL(`../assets/${p}?v=tm9`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm10`, import.meta.url).href;
 /* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
   wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },
@@ -51,8 +51,11 @@ const REAL = {
 };
 export const THEME_IDS = Object.keys(THEMES);
 /* 名稱、粗糙度、金屬、清漆、自發光 */
-export const BALLS = [['鋼珠', .2, .35, .6, .12], ['黃金球', .22, .35, .6, .18], ['玻璃彈珠', .08, 0, 1, .1], ['水晶球', .08, 0, 1, .2], ['木球', .45, 0, .4, .05], ['籃球', .65, 0, 0, .05], ['足球', .4, 0, .3, .05], ['網球', .9, 0, 0, .05], ['棒球', .6, 0, 0, .05], ['黑八撞球', .08, 0, 1, .05],
-  ['保齡球', .1, 0, 1, .15], ['地球', .45, 0, .3, .12], ['月球', .9, 0, 0, .1], ['太陽', .8, 0, 0, .9], ['西瓜', .35, 0, .4, .08], ['棒棒糖', .15, 0, 1, .1], ['雪球', .9, 0, 0, .15], ['熔岩球', .7, 0, 0, .7], ['微笑球', .25, 0, .7, .12], ['經緯球', .3, 0, .6, .1]];
+/* 名稱、粗糙度、金屬感、亮漆、自體發光、材質（滾動與撞牆的聲音、痕跡） */
+export const BALLS = [['鋼珠', .2, .35, .6, .12, 'metal'], ['黃金球', .22, .35, .6, .18, 'metal'], ['玻璃彈珠', .08, 0, 1, .1, 'glass'], ['水晶球', .08, 0, 1, .2, 'glass'], ['木球', .45, 0, .4, .05, 'wood'], ['籃球', .65, 0, 0, .05, 'rubber'], ['足球', .4, 0, .3, .05, 'rubber'], ['網球', .9, 0, 0, .05, 'rubber'], ['棒球', .6, 0, 0, .05, 'wood'], ['黑八撞球', .08, 0, 1, .05, 'glass'],
+  ['保齡球', .1, 0, 1, .15, 'wood'], ['地球', .45, 0, .3, .12, 'wood'], ['月球', .9, 0, 0, .1, 'wood'], ['太陽', .8, 0, 0, .9, 'soft'], ['西瓜', .35, 0, .4, .08, 'rubber'], ['棒棒糖', .15, 0, 1, .1, 'glass'], ['雪球', .9, 0, 0, .15, 'soft'], ['熔岩球', .7, 0, 0, .7, 'wood'], ['微笑球', .25, 0, .7, .12, 'rubber'], ['經緯球', .3, 0, .6, .1, 'metal'],
+  // 收藏球（21～30）：達成條件才拿得到，見 tm-album.js
+  ['彩虹球', .2, 0, .9, .14, 'glass'], ['星空球', .2, 0, .9, .3, 'glass'], ['恐龍蛋', .7, 0, .2, .08, 'wood'], ['埃及寶球', .3, .25, .6, .14, 'metal'], ['甜甜圈球', .35, 0, .6, .1, 'rubber'], ['閃電球', .25, 0, .8, .4, 'metal'], ['冰晶球', .08, 0, 1, .22, 'glass'], ['櫻花球', .4, 0, .5, .12, 'soft'], ['齒輪球', .3, .4, .5, .12, 'metal'], ['馬戲球', .3, 0, .7, .12, 'rubber']];
 export const thumb = (id, style = 'pencil') => asset(`thumbs/${typeof id === 'number' ? 'ball' + (id + 1) : (STYLES[style]?.dir || '') + id}.jpg`);
 
 export const ballTexture = i => texture(`balls/${i + 1}.jpg`);
@@ -155,7 +158,7 @@ export class View {
     this.scene.add(this.shade, this.halo, this.ball); this.ball.visible = this.shade.visible = this.halo.visible = false;
   }
   async setBall(i) {
-    const b = BALLS[i] || BALLS[0], map = await texture(`balls/${(BALLS[i] ? i : 0) + 1}.jpg`), m = this.ball.material;
+    const b = BALLS[i] || BALLS[0]; this.ballId = BALLS[i] ? i : 0; this.ballMat = b[5]; const map = await texture(`balls/${(BALLS[i] ? i : 0) + 1}.jpg`), m = this.ball.material;
     Object.assign(m, { map, roughness: b[1], metalness: b[2], clearcoat: b[3], clearcoatRoughness: .08, emissiveMap: map, emissiveIntensity: b[4] }); m.emissive.set('#fff'); m.needsUpdate = true;
   }
   /* 換關卡或主題：整個迷宮重建。at：{ x, y } 新迷宮先放在旁邊，舊的留著，等轉場動畫把鏡頭移過去後再呼叫 settle() */
@@ -345,7 +348,7 @@ export class View {
     this.bursts = this.bursts.filter(b => { b.t += dt; const k = b.t / .45; if (k >= 1) { this.maze.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); return false; } b.m.scale.setScalar(.2 + k * .7); b.m.material.opacity = 1 - k; return true; });
     const L = this.look || { x: 0, y: 0 }; this.abyss.position.x = this.lv.w / 2 - this.org.x + L.x + Math.sin(this.t * .13) * .35; this.abyss.position.y = this.lv.h / 2 - this.org.y + L.y + Math.cos(this.t * .1) * .3;   // 遠方的背景跟著鏡頭走，轉場時才接得起來
     if (this.zoomBall) { const p = this.ball.position; this.cam.position.set(p.x, p.y, 9); this.cam.fov = 7; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.w = 0; }
-    this.r.render(this.scene, this.cam);
+    const jolt = this.jolt || 0; if (jolt) this.cam.position.x += jolt; this.r.render(this.scene, this.cam); if (jolt) this.cam.position.x -= jolt;   // 用力撞牆時輕輕震一下（tm-fx.js）
     // 平板跑不動時自動降低解析度
     if (dt > 0 && dt < .5) { this.fps += (1 / dt - this.fps) * .04; if (this.fps < 38 && ++this.slow > 90) { this.slow = 0; const p = this.r.getPixelRatio(); if (p > .75) { this.r.setPixelRatio(Math.max(.75, p - .25)); this.w = 0; } } else if (this.fps >= 38) this.slow = 0; }
   }

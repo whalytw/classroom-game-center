@@ -11,7 +11,8 @@ select { font: inherit; color: inherit; background: #0c1829; border: 1px solid #
 .balls button { padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
 .balls button.on { border-color: #ffd34d; } .balls img { width: 100%; border-radius: 50%; }
 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.acts button { font: inherit; font-size: .88rem; color: #fff; background: #2b4a72; border: 0; border-radius: 8px; padding: 8px 4px; cursor: pointer; }
+.acts button { font: inherit; font-size: .88rem; color: #fff; background: #2b4a72; border: 0; border-radius: 8px; padding: 8px 4px; cursor: pointer; } .acts button.on { background: #b8791b; box-shadow: inset 0 0 0 2px #ffd34d; }
+#demo { position: absolute; inset: 0; background: #0b1424; } #demo iframe { width: 100%; height: 100%; border: 0; display: block; } #demo > button { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: inherit; font-weight: 700; color: #fff; background: rgba(20, 30, 60, .85); border: 2px solid #ffd34d; border-radius: 99px; padding: 6px 18px; cursor: pointer; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: .85rem; } dt { color: #93acc9; } dd { margin: 0; }
 main { position: relative; min-width: 0; height: 100vh; } canvas { display: block; width: 100%; height: 100%; }
 #msg { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000; pointer-events: none; }

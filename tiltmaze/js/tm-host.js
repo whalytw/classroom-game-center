@@ -2,16 +2,18 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm9';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm9';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm9';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm9';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm9';
-import { loadBooks } from './tm-bank.js?v=tm9';
+import { connect, isPermissionError } from './tm-net.js?v=tm10';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm10';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm10';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm10';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm10';
+import { loadBooks } from './tm-bank.js?v=tm10';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm9';   // 向量加半邊箭號（只轉換「平面向量」單元）
-import { Ink } from './tm-ink.js?v=tm9';
-import { unlock, setVolume, sfx } from './tm-audio.js?v=tm9';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm10';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './tm-ink.js?v=tm10';
+import { Track } from './tm-track.js?v=tm10';
+import { Podium, preload } from './tm-podium.js?v=tm10';
+import { unlock, setVolume, sfx, music, track, warm } from './tm-audio.js?v=tm10';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
@@ -59,7 +61,7 @@ function onState() {
   $('startBtn').classList.toggle('hidden', st === 'playing'); $('startBtn').textContent = st === 'finished' ? '↺ 準備下一局' : '▶ 開始遊戲'; $('endBtn').classList.toggle('hidden', st !== 'playing');
   document.querySelectorAll('.bh-bar .bh-btn, .bh-rtools .bh-btn, #clearBtn').forEach(b => { if (!['fsBtn', 'panelsBtn'].includes(b.id)) b.disabled = !hostOk; });
   $('setForm').classList.toggle('locked', st === 'playing'); document.querySelectorAll('#setForm select, #setForm input, #setForm button').forEach(el => { el.disabled = st === 'playing' || !hostOk; });
-  if (st !== lastStatus) { if (st === 'finished' && lastStatus) sfx('goal'); if (st === 'finished') setView('result'); if (st === 'playing' && lastStatus) { setQR(false); setView('live'); } lastStatus = st; }
+  if (st !== lastStatus) { if (st !== 'finished') stage?.close(true); if (st === 'finished') { setView('result'); if (lastStatus) { if (bigN !== '時間到！') sfx('end'); setTimeout(() => { if (status() === 'finished') ceremony(); }, 700); } } if (st === 'playing') { fresh(); if (S().volume) preload(); } if (st === 'playing' && lastStatus) { setQR(false); setView('live'); } lastStatus = st; }
   $('draftNote').textContent = st === 'playing' ? '遊戲中不能改設定；結束後可以調整。' : '設定一改，學生平板立刻更新。'; refresh();
 }
 let laterT = 0;
@@ -89,11 +91,16 @@ function standText() {
   if (s.mode === 'team') { o.t = {}; teamStandings(list, s.teams).forEach(t => { o.t[t.team] = [Math.round(t.avg * 100) / 100, t.rank || 0]; }); } return JSON.stringify(o);
 }
 let stAt = 0, allDone = 0;
+/* 背景音樂：比賽開始後才播；比時間用地圖的主題，闖關每 2 分鐘換一首；最後 30 秒加快 */
+const themeNow = (now = net.now()) => THEME_IDS[(seedOf() + (S().mode === 'race' || status() !== 'playing' ? 0 : Math.max(0, Math.floor((now - gs.startedAt) / 120000)))) % THEME_IDS.length];   // 大螢幕的賽道和音樂用同一個主題
+function tune(now) { const s = S(), on = s.music !== 'off' && status() === 'playing' && now >= gs.startedAt - 200; music(on ? themeNow(now) : null, { fast: on && gs.endsAt - now <= 30000 }); }
+const seedOf = () => [...(gid() || 'a')].reduce((a, c) => a + c.charCodeAt(0), 0);
 function tick() {
-  if (!gs) return; const now = net.now(), el = $('phaseClock');
+  if (!gs) return; const now = net.now(), el = $('phaseClock'); tune(now);
   document.querySelectorAll('[data-away]').forEach(e => { e.textContent = awayFor(e.dataset.away); });
-  if (status() !== 'playing') { el.textContent = ''; $('roundBox').textContent = ''; allDone = 0; return; }
+  if (status() !== 'playing') { if (bigN) { bigN = ''; $('big').innerHTML = ''; } el.textContent = ''; $('roundBox').textContent = ''; allDone = 0; return; }
   const left = gs.endsAt - Math.max(now, gs.startedAt); el.textContent = now < gs.startedAt ? `倒數 ${Math.ceil((gs.startedAt - now) / 1000)}` : mmss(left); el.classList.toggle('low', left <= 10000); $('roundBox').textContent = MODES[S().mode].icon + ' ' + MODES[S().mode].name;
+  count(now); speak(now);
   if (!hostOk) return;
   if (now > gs.endsAt + 1500) { endGame(true); return; }   // 多等一下，讓最後一刻的過關送到
   if (S().mode === 'race' && now > gs.startedAt) { const list = people().filter(p => active[p.uid] === true); if (list.length && list.every(p => p.p?.cl)) { if (!allDone) allDone = now; else if (now - allDone > 2500) { endGame(true); return; } } else allDone = 0; }
@@ -109,38 +116,62 @@ function renderPhase() {
 }
 let map = null, mapKey = '', raf = 0;
 function showMap(on) {
-  $('map').classList.toggle('hidden', !on); $('dots').classList.toggle('hidden', !on); $('ladder').classList.toggle('hidden', on); if (!on) { mapKey = ''; return; }
+  $('map').classList.toggle('hidden', !on); $('dots').classList.toggle('hidden', !on); if (on) { $('ladder').classList.add('hidden'); showTrack(false); } if (!on) { mapKey = ''; return; }
   if (map === null) { try { map = new View($('map'), { quality: 1 }); } catch (e) { console.warn('大螢幕不能顯示 3D 地圖', e); map = false; } }
-  const s = S(), n = seq()[0], q = qOf(n, s.qn), seed = [...(gid() || 'a')].reduce((a, c) => a + c.charCodeAt(0), 0), th = THEME_IDS[seed % THEME_IDS.length], key = `${n}|${th}|${q}|${s.style}`;
+  const s = S(), n = seq()[0], q = qOf(n, s.qn), th = THEME_IDS[seedOf() % THEME_IDS.length], key = `${n}|${th}|${q}|${s.style}`;
   if (map && key !== mapKey) { mapKey = key; map.style = s.style; map.setLevel(levelAt(n, q), th).then(ok => { if (ok) { map.lv.stations.forEach((_, i) => map.station(i, 'on')); map.showGoal(true, true); drawDots(); } }); }
   if (map && !raf) { let last = 0; const f = now => { raf = requestAnimationFrame(f); if ($('map').offsetParent === null || showQR || view !== 'live' || now - last < 60) return; const w = map.w, h = map.hh; map.render(Math.min(.1, (now - last) / 1000)); last = now; if (w !== map.w || h !== map.hh) drawDots(); }; raf = requestAnimationFrame(f); }
 }
-/* 每個學生的球：座號圓點，位置每秒更新一次 */
+/* 闖關和分組：會往前捲的賽道 */
+let road = null;
+function showTrack(on) { $('track').classList.toggle('hidden', !on); if (on) $('ladder').classList.add('hidden'); if (on && !road) road = new Track($('track')); if (road) on ? road.start() : road.stop(); }
+/* 每個學生的球：用學生自己選的球，加上座號；位置每秒更新一次。擠在一起時（起點、終點）往外散開 */
 function drawDots() {
-  const box = $('dots'); if (!map || !map.lv || !map.w) return; const lv = map.lv; const seen = new Set();
-  for (const p of people()) {
+  const box = $('dots'); if (!map || !map.lv || !map.w) return; const lv = map.lv; const seen = new Set(), near = [];
+  for (const p of standings(people(), 'race')) {
     const [x, y] = p.p ? p.p.cl ? lv.goal : [p.p.x, p.p.y] : lv.start; if (!Number.isFinite(x)) continue; seen.add(String(p.seat)); let b = box.querySelector(`[data-s="${p.seat}"]`);
-    if (!b) { b = document.createElement('b'); b.dataset.s = p.seat; b.textContent = p.seat; b.style.setProperty('--c', seatColour(p.seat)); box.appendChild(b); }
-    const v = map.ball.position.clone().set(x - lv.w / 2, y - lv.h / 2, .2).project(map.cam); b.style.transform = `translate(${((v.x + 1) / 2 * map.w).toFixed(1)}px,${((1 - v.y) / 2 * map.hh).toFixed(1)}px)`;
+    if (!b) { b = document.createElement('b'); b.dataset.s = p.seat; b.innerHTML = `<i></i><span>${p.seat}</span>`; b.style.setProperty('--c', seatColour(p.seat)); box.appendChild(b); }
+    const img = p.p ? `url("${thumb(p.p.b || 0)}")` : ''; if (b.dataset.b !== img) { b.dataset.b = img; b.firstChild.style.backgroundImage = img; } b.className = p.p?.cl ? 'done' : ''; if (p.rank && p.rank <= 3 && p.p?.cl) b.dataset.r = p.rank; else delete b.dataset.r; b.style.zIndex = 100 - Math.min(99, p.rank || 99);
+    const v = map.ball.position.clone().set(x - lv.w / 2, y - lv.h / 2, .2).project(map.cam); let X = (v.x + 1) / 2 * map.w, Y = (1 - v.y) / 2 * map.hh; const k = near.filter(q => Math.hypot(q[0] - X, q[1] - Y) < 16).length; near.push([X, Y]);
+    if (k) { const a = k * 2.4, r = 19 * Math.sqrt(k); X += Math.cos(a) * r; Y += Math.sin(a) * r; } b.style.transform = `translate(${Math.max(18, Math.min(map.w - 18, X)).toFixed(1)}px,${Math.max(18, Math.min(map.hh - 18, Y)).toFixed(1)}px)`;
   }
   box.querySelectorAll('b').forEach(b => { if (!seen.has(b.dataset.s)) b.remove(); });
 }
-const chip = (e, c) => `<span class="th-chip" style="--c:${c || seatColour(e.seat)};--p:${e.p?.nd ? Math.min(100, e.p.lit / e.p.nd * 100) : 0}%">${e.seat}<small></small></span>`;
-let topRank = '';
 function renderLive() {
   const s = S(), list = standings(people(), s.mode), race = s.mode === 'race', known = race && seq().length > 0; showMap(known); if (known) drawDots();
-  else if (race) $('ladder').innerHTML = `<div class="bh-empty">🎲 這一局：${slotText(nextSlot(s))}，全班相同。<br>想先看迷宮，可在左邊選好關卡，順序選「由易到難」或「自訂順序」。</div>`;
-  else if (s.mode === 'rush') {
-    const at = new Map(); list.forEach(e => { const n = e.p?.cl || 0; if (!at.has(n)) at.set(n, []); at.get(n).push(e); });
-    $('ladder').innerHTML = [...at].sort((a, b) => b[0] - a[0]).map(([n, l]) => `<div class="th-row"><span>過 ${n} 關</span><div>${l.map(e => chip(e)).join('')}</div></div>`).join('') || '<div class="bh-empty">等學生加入…</div>';
-  } else {
-    const T = teamStandings(people(), s.teams), max = Math.max(1, ...T.map(t => t.avg));
-    $('ladder').innerHTML = T.map(t => `<div class="th-team" style="--c:${TEAMS[t.team][1]}"><header>${TEAMS[t.team][0]}<small>${t.members.length} 人，共過 ${t.cl} 關、⭐ ${t.gem}</small><em>${t.avg.toFixed(2)} 關</em></header><div class="th-bar"><i style="width:${t.avg / max * 100}%"></i></div><div>${t.members.map(e => chip(e, TEAMS[t.team][1])).join('')}</div></div>`).join('') || '<div class="bh-empty">等學生加入…</div>';
-  }
+  else if (race || !list.length) { showTrack(false); $('ladder').classList.remove('hidden'); $('ladder').innerHTML = race ? `<div class="bh-empty">🎲 這一局：${slotText(nextSlot(s))}，全班相同。<br>想先看迷宮，可在左邊選好關卡，順序選「由易到難」或「自訂順序」。</div>` : '<div class="bh-empty">等學生加入…</div>'; }
+  else { showTrack(true); road.set({ list, teams: s.mode === 'team' ? teamStandings(people(), s.teams) : null, theme: themeNow(), style: s.style, tag: gid() + s.mode + (status() === 'setup') }); }
   $('topTitle').textContent = s.mode === 'team' ? '個人排行' : '排行'; const top = list.filter(e => e.rank).slice(0, 12);
   $('topList').innerHTML = top.map(e => `<div class="row${e.p.cl ? ' fin' : ''}"><i>${medal(e.rank)}</i><b>${e.seat}</b> 號<span>${score(e, s)}${gemText(e)}</span></div>`).join('') || '<span class="dim">還沒有人點亮中繼站</span>';
-  const f = list[0]; if (race && status() === 'playing' && f?.p?.cl) { const k = gid() + f.seat; if (k !== topRank) { topRank = k; banner(`🏁 ${f.seat} 號第一個到終點！${took(f.p.ct)}`); sfx('goal'); } }
+  if (status() === 'playing') watch(list, s);
 }
+/* ---------- 播報：新的第一名、一口氣超過很多人、第一個過某一關、前三個到終點。一次一則，至少隔 3.5 秒 ---------- */
+let was = null, talk = [], talkAt = 0, bigN = '', warned = '', stage = null;
+function fresh() { was = null; talk = []; bigN = ''; $('banner').classList.remove('show'); }
+const say = (rank, text, sound) => { talk.push({ rank, text, sound, at: net.now() }); talk.sort((a, b) => b.rank - a.rank); };
+function speak(now) { talk = talk.filter(t => now - t.at < 7000 || t.rank > 8); if (!talk.length || now - talkAt < 3500) return; const t = talk.shift(); talkAt = now; banner(t.text); sfx(t.sound); }
+function watch(list, s) {
+  const now = { key: gid(), rank: new Map(list.map(e => [e.seat, e.rank || list.length])), cl: new Map(list.map(e => [e.seat, e.p?.cl || 0])), top: 0, lead: 0 }, old = was; now.top = Math.max(0, ...now.cl.values());
+  const T = s.mode === 'team' ? teamStandings(people(), s.teams) : null; now.lead = T ? T[0]?.cl && (T.length < 2 || T[0].rank !== T[1].rank) ? T[0].team + 1 : old?.key === now.key ? old.lead : 0 : list[0]?.p?.cl ? list[0].seat : 0; was = now;
+  if (!old || old.key !== now.key) return;   // 剛開局或重新整理網頁：先記住目前的狀況，不要把舊消息全部再報一次
+  if (s.mode === 'race') { list.filter(e => e.p?.cl && !old.cl.get(e.seat)).forEach(e => { if (e.rank === 1) say(9, `🏁 ${e.seat} 號第一個到終點！${took(e.p.ct)}`, 'goal'); else if (e.rank <= 3) say(6, `${medal(e.rank)} ${e.seat} 號到終點，目前第 ${e.rank}！`, 'flag'); }); return; }
+  if (T) { if (now.lead && now.lead !== old.lead) say(8, `👑 ${TEAMS[now.lead - 1][0]}${old.lead ? '超前，換他們第一' : '搶先領先'}！`, 'lead'); }
+  else if (now.lead && now.lead !== old.lead) say(8, `👑 ${now.lead} 號${old.lead ? '衝上第一名' : '搶先過關，暫時領先'}！`, 'lead');
+  if (now.top > old.top) { const e = list.find(e => e.p?.cl === now.top); if (e && now.top > 1) say(4, `🚩 ${e.seat} 號第一個過第 ${now.top} 關！`, 'flag'); }
+  let best = null; for (const e of list) { const up = (old.rank.get(e.seat) || 0) - (e.rank || 999); if (e.p?.cl > old.cl.get(e.seat) && up >= 3 && e.seat !== now.lead && (!best || up > best.up)) best = { up, seat: e.seat }; } if (best) say(5, `🚀 ${best.seat} 號一口氣超過 ${best.up} 人！`, 'over');
+}
+/* 開場 3、2、1、開始，和最後 10 秒的大數字 */
+function count(now) {
+  const go = gs.startedAt - now, left = gs.endsAt - now; let n = ''; if (go > 0 && go <= 3000) n = String(Math.ceil(go / 1000)); else if (go <= 0 && go > -900) n = '開始！'; else if (left > 0 && left <= 10000 && go < -900) n = String(Math.ceil(left / 1000)); else if (left <= 0) n = '時間到！';
+  if (go < 0 && left <= 30000 && left > 28000 && gs.endsAt - gs.startedAt > 60000 && warned !== gid()) { warned = gid(); say(20, '⏰ 最後 30 秒，衝刺！', 'over'); }
+  if (n === bigN) return; const first = bigN === '' && n === '時間到！'; bigN = n; const el = $('big'); el.innerHTML = n ? `<b class="${n.length > 2 ? 'w' : ''}${left <= 10000 ? ' end' : ''}">${n}</b>` : ''; if (n && !first) sfx(n === '開始！' ? 'go' : n === '時間到！' ? 'end' : 'tick');
+}
+/* ---------- 頒獎典禮（tm-podium.js）：這一局有人過關才播；排行榜上可以再看一次 ---------- */
+function places() {
+  const s = S(), list = standings(people(), s.mode); if (s.mode === 'team') return teamStandings(people(), s.teams).filter(t => t.rank && t.cl).slice(0, 3).map(t => ({ rank: t.rank, name: TEAMS[t.team][0], unit: '', text: `平均 ${t.avg.toFixed(2)} 關　⭐ ${t.gem}`, color: TEAMS[t.team][1] }));
+  return list.filter(e => e.rank && e.p?.cl).slice(0, 3).map(e => ({ rank: e.rank, name: String(e.seat), unit: '號', text: (s.mode === 'race' ? took(e.p.ct) : `${e.p.cl} 關`) + `　⭐ ${e.p.gem || 0}`, b: e.p.b || 0 }));
+}
+function ceremony() { const P = places(); if (!P.length) return; stage ||= new Podium($('podium')); stage.play({ places: P, theme: themeNow(), style: S().style, title: MODES[S().mode].icon + ' ' + MODES[S().mode].name }); }
 const medal = r => (r <= 3 ? ['🥇', '🥈', '🥉'][r - 1] : r);
 const score = (e, s) => s.mode === 'race' ? e.p?.cl ? took(e.p.ct) : `點亮 ${e.p?.lit || 0} 站` : `${e.p?.cl || 0} 關`, gemText = e => e.p?.gem ? ` ⭐${e.p.gem}` : '';
 let bannerT = 0;
@@ -153,7 +184,7 @@ function renderResult() {
   const done = status() === 'finished', nWrong = done ? wrongEntries('game').length : 0, T = s.mode === 'team' ? teamStandings(people(), s.teams) : null;
   const pod = (r, cls, name, unit, text) => `<div class="pl r${Math.min(r, 3)} ${cls}"><i>${medal(r)}</i><b>${name}</b><small>${unit}</small><span>${text}</span></div>`;
   const podium = T ? T.filter(t => t.rank && t.rank <= 3).slice(0, 3).map(t => pod(t.rank, 'team', TEAMS[t.team][0], '', `平均 ${t.avg.toFixed(2)} 關`)) : list.filter(e => e.p?.cl).slice(0, 3).map(e => pod(e.rank, '', e.seat, '號', s.mode === 'race' ? took(e.p.ct) : `${e.p.cl} 關`));
-  const html = `<h2>${done ? '🏆 最終排行榜' : '目前排行'}<small>${MODES[s.mode].name}</small>${nWrong ? `<button type="button" class="bh-btn small bh-towrong" data-towrong>📝 錯題檢討（${nWrong} 題）</button>` : ''}</h2>
+  const html = `<h2>${done ? '🏆 最終排行榜' : '目前排行'}<small>${MODES[s.mode].name}</small>${done && podium.length ? '<button type="button" class="bh-btn small ghost" data-podium>🎬 再看一次頒獎</button>' : ''}${nWrong ? `<button type="button" class="bh-btn small bh-towrong" data-towrong>📝 錯題檢討（${nWrong} 題）</button>` : ''}</h2>
     <div class="bh-podium">${podium.join('') || `<div class="dim">還沒有人${s.mode === 'race' ? '到終點' : '過關'}</div>`}</div>
     ${T ? `<table class="bh-table"><thead><tr><th>名次</th><th>隊伍</th><th>人數</th><th>平均過關</th><th>合計過關</th><th>⭐ 平均</th></tr></thead><tbody>${T.map(t => `<tr><td>${t.rank ? medal(t.rank) : '—'}</td><td style="color:${TEAMS[t.team][1]};font-weight:900">${TEAMS[t.team][0]}</td><td>${t.members.length}</td><td><b>${t.avg.toFixed(2)}</b></td><td>${t.cl}</td><td>${t.avgGem.toFixed(1)}</td></tr>`).join('')}</tbody></table><br>` : ''}
     <table class="bh-table"><thead><tr><th>名次</th><th>座號</th>${T ? '<th>隊伍</th>' : ''}<th>${s.mode === 'race' ? '用時' : '過關數'}</th><th>⭐ 星星</th><th>答對／作答</th><th>掉落</th><th>操控</th></tr></thead><tbody>
@@ -187,7 +218,7 @@ function renderForm() {
     ${sec('bank', `題庫（沿用礦車競速｜${d.units.length} 個單元）`, `<div class="bh-grid2">${f('冊別', 'book', BOOKS.map(b => opt(b.id, esc(b.name), d.book)).join(''))}${f('起始難度', 'difficulty', Object.entries(DIFF_LABEL).map(([k, v]) => opt(k, v, d.difficulty)).join(''))}</div>
       <div class="bh-hint">每個中繼站一題，答對點亮並存檔；答錯變灰 15 秒。勾選多個單元時輪流出題。每位學生的難度各自調整：答對一題，下一題升一級、多一個選項（4→5→6 個）；答錯降一級。</div><div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>
       <div class="bh-units">${bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${esc(u.topic)}"${d.units.includes(u.topic) ? ' checked' : ''}><span>${esc(u.label)}</span></label>`).join('')}</div>`)}
-    ${sec('etc', '其他', `<div class="bh-grid2"><div class="bh-f"><label>班級人數（座號）</label><input type="number" data-k="classSize" min="5" max="60" value="${d.classSize}"></div>${f('音量', 'volume', VOLUMES.map(v => opt(v, VOL_LABEL[v], d.volume)).join(''))}</div>`)}`; onState();
+    ${sec('etc', '其他', `<div class="bh-grid2"><div class="bh-f"><label>班級人數（座號）</label><input type="number" data-k="classSize" min="5" max="60" value="${d.classSize}"></div>${f('音量', 'volume', VOLUMES.map(v => opt(v, VOL_LABEL[v], d.volume)).join(''))}${f('背景音樂', 'music', Object.entries(MUSIC).map(([k, v]) => opt(k, v, d.music)).join(''))}</div>`)}`; onState();
 }
 /* 關卡順序的說明 */
 let quickN = Math.min(PER_STAR, Math.max(1, Number(keep('quickN')) || 5));
@@ -388,7 +419,7 @@ function bindUI() {
   $('qrToggle').onchange = e => setQR(e.target.checked); $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabLive').onclick = () => setView('live'); $('tabResult').onclick = () => setView('result'); $('tabWrong').onclick = () => setView('wrong');
-  $('result').addEventListener('click', e => { if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk();
+  $('result').addEventListener('click', e => { if (e.target.closest('[data-podium]')) ceremony(); if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk();
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').onclick = () => setAll(true); $('allOffBtn').onclick = async () => { if (await ask('取消全部學生的參加？')) setAll(false); };

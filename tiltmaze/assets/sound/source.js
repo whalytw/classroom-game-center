@@ -1,12 +1,12 @@
 /* 滾球迷宮 — 過關轉場與終點慶祝的配樂音效「原始檔」。遊戲不會載入這支程式，只播同資料夾算好的 MP3（平板不用運算）。
    全部由程式合成（樂器、環境聲、殘響），沒有用任何錄音或第三方素材。要改聲音：改這裡，再用本機的 .dev/tm-sound.html?save=1 和 .dev/tm-sound-save.mjs 重新輸出。
    時間點對著 tm-show.js、tm-cheers.js 的動畫（out 1.25 秒、fly 2.1 秒後落地、慶祝 10 秒）。全部用 C 大調，跟其他音效接在一起才不會打架。 */
-const SR = 44100, hz = n => 440 * 2 ** ((n - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
-const C3 = 48, C4 = 60, C5 = 72, C6 = 84, PENTA = [0, 2, 4, 7, 9], pen = (i, base = C5) => base + PENTA[(i % 5 + 5) % 5] + 12 * Math.floor(i / 5);
-const CH = { C: [0, 4, 7], F: [5, 9, 12], G: [7, 11, 14], Am: [9, 12, 16], Dm: [2, 5, 9], Em: [4, 7, 11] };
+export const SR = 44100, hz = n => 440 * 2 ** ((n - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+export const C3 = 48, C4 = 60, C5 = 72, C6 = 84, PENTA = [0, 2, 4, 7, 9], pen = (i, base = C5) => base + PENTA[(i % 5 + 5) % 5] + 12 * Math.floor(i / 5);
+export const CH = { C: [0, 4, 7], F: [5, 9, 12], G: [7, 11, 14], Am: [9, 12, 16], Dm: [2, 5, 9], Em: [4, 7, 11] };
 
 /* ---------- 樂器箱 ---------- */
-class Kit {
+export class Kit {
   constructor(sec) {
     const o = this.o = new OfflineAudioContext(2, Math.ceil(SR * sec), SR), hp = o.createBiquadFilter(), sat = o.createWaveShaper(), cv = new Float32Array(1025), rev = o.createConvolver(), wet = o.createGain();
     for (let i = 0; i < 1025; i++) cv[i] = Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6); sat.curve = cv; hp.type = 'highpass'; hp.frequency.value = 45; sat.connect(o.destination);

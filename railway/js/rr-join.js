@@ -2,26 +2,26 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr43';
-import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr43';
-import { skyFor } from './rr-weather.js?v=rr43';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr43';
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr43';
-import { firework } from './rr-ambience.js?v=rr43';
-import { Soundscape } from './rr-soundscape.js?v=rr43';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr43';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr43';
+import { connect, isPermissionError } from './rr-net.js?v=rr44';
+import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr44';
+import { skyFor } from './rr-weather.js?v=rr44';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr44';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr44';
+import { firework } from './rr-ambience.js?v=rr44';
+import { Soundscape } from './rr-soundscape.js?v=rr44';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr44';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr44';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr43';
-import { trexCue } from './rr-trex-chase.js?v=rr43';
-import { sharkCue } from './rr-shark-chase.js?v=rr43';
-import { pteroCue } from './rr-dinosaurs.js?v=rr43';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr43';
-import { GEM_INFO } from './rr-rift-play.js?v=rr43';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr43';
-import { Showroom } from './rr-showroom.js?v=rr43';
-import { mathHtml } from './rr-math.js?v=rr43';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr43';
+import { dragonCue } from './rr-dragon.js?v=rr44';
+import { trexCue } from './rr-trex-chase.js?v=rr44';
+import { sharkCue } from './rr-shark-chase.js?v=rr44';
+import { pteroCue } from './rr-dinosaurs.js?v=rr44';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr44';
+import { GEM_INFO } from './rr-rift-play.js?v=rr44';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr44';
+import { Showroom } from './rr-showroom.js?v=rr44';
+import { mathHtml } from './rr-math.js?v=rr44';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr44';
 
 const $ = id => document.getElementById(id);
 /* 內容真的變了才改：每秒更新十次，沒變還重寫的話，瀏覽器會一直重新排版 */

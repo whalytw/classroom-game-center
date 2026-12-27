@@ -2,29 +2,34 @@
    流程：掃 QR Code → 選座號 → 選主題和球、歸零、試滾 → 老師開始後倒數 → 滾球、中繼站答題、到終點 → 看名次
    寫入：tmPos/{room}/{uid}（目前進度，每秒最多一次）；tmLog/{room}/{uid}/{gid}/{題序}（作答紀錄，給錯題檢討）
      tmPos：s 座號、t 時間、gid、n 第幾關、cl 過關數、ct 最後一次過關是開始後幾毫秒、lit 已點亮、nd 需點亮、m 點亮了哪幾站（位元）＋這一關拿到的星星、at 存檔點、x y 位置、f 掉落＋1000×星星、q 答題、ok 答對、k 1＝用搖桿、th 主題、b 球 */
-import { connect, isPermissionError } from './tm-net.js?v=tm9';
-import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm9';
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm9';
-import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm9';
-import { Play } from './tm-game.js?v=tm9';
-import { Show } from './tm-show.js?v=tm9';
-import { Input } from './tm-input.js?v=tm9';
-import { QuizPanel, GateCard } from './tm-quiz.js?v=tm9';
-import { gateText } from './tm-gears.js?v=tm9';
-import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm9';
-import { unlock, setVolume, sfx, track, warm } from './tm-audio.js?v=tm9';
+import { connect, isPermissionError } from './tm-net.js?v=tm10';
+import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm10';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm10';
+import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm10';
+import { FX } from './tm-fx.js?v=tm10';
+import { Play } from './tm-game.js?v=tm10';
+import { Show } from './tm-show.js?v=tm10';
+import { Input } from './tm-input.js?v=tm10';
+import { skin } from './tm-skin.js?v=tm10';
+import { QuizPanel, GateCard } from './tm-quiz.js?v=tm10';
+import { Album, FREE, wonText } from './tm-album.js?v=tm10';
+import { Result, openAlbum } from './tm-result.js?v=tm10';
+import { gateText } from './tm-gears.js?v=tm10';
+import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm10';
+import { unlock, setVolume, sfx, track, warm, music, roll } from './tm-audio.js?v=tm10';
 
 const $ = id => document.getElementById(id), token = new URLSearchParams(location.search).get('t'), HUD = 52, SIDE = 330, PRACTICE = Array.from({ length: LEVEL_N }, (_, i) => i + 1).find(n => infoOf(n).portals) || 1;   // 試滾用最簡單、有傳送點的一張
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); if (v === null) localStorage.removeItem('cgcTilt.' + k); else localStorage.setItem('cgcTilt.' + k, String(v)); } catch { /* 略過 */ } return null; };
 let net, uid, pass, room, seat = null, gs = null, S = sanitize(null), active = false, lobby = null, deck = null, deckKey = '';
-let view, input, play, show, quiz, card, theme = 'wood', ball = 0, scene = '', G = null, ready = false;
+let view, input, play, show, quiz, card, theme = 'wood', ball = 0, scene = '', G = null, ready = false, album = null, result = null;
 const unsubs = [];
 
 /* ---------- 小工具 ---------- */
 function setStatus(type, text) { const el = $('joinStatus'); el.className = 'tj-status ' + type; el.textContent = text; }
 /* 這一局的關卡順序由大螢幕抽好（gameState 的 seq）；第 i 關是幾號迷宮 */
 const mazeNo = i => { const L = String(gs?.seq || '1').split(',').map(Number); return L[i % L.length] || 1; };
-let toastT = 0;
+let toastT = 0, dangerT = 0;
+const buzz = p => { try { navigator.vibrate?.(p); } catch { /* 沒有震動功能 */ } };   // 手機會震動；Chromebook 沒有震動馬達，不會有反應
 function toast(text, type = '') { const el = $('toast'); el.textContent = text; el.className = 'tj-toast show ' + type; clearTimeout(toastT); toastT = setTimeout(() => { el.className = 'tj-toast'; }, 2600); }
 let bigT = 0;
 function big(text, msg = false, ms = 0) { const el = $('count'); clearTimeout(bigT); el.className = 'tj-count' + (msg ? ' msg' : ''); el.innerHTML = text === '' ? '' : `<span>${esc(text)}</span>`; if (ms) bigT = setTimeout(() => { el.innerHTML = ''; }, ms); }
@@ -83,10 +88,10 @@ async function joinSeat(n) {
 /* ---------- 進入遊戲 ---------- */
 async function enterGame() {
   unsubs.splice(0).forEach(f => f()); $('joinView').classList.add('hidden'); $('gameView').classList.remove('hidden'); keepAwake();
-  theme = THEME_IDS.includes(store('theme')) ? store('theme') : THEME_IDS[(seat - 1) % THEME_IDS.length]; ball = store('ball') !== null && BALLS[store('ball')] ? Number(store('ball')) : (seat * 7) % BALLS.length;
+  theme = THEME_IDS.includes(store('theme')) ? store('theme') : THEME_IDS[(seat - 1) % THEME_IDS.length]; album = new Album(seat); result = new Result($('result')); { const b = store('ball'); ball = b !== null && BALLS[b] && album.has(Number(b)) ? Number(b) : (seat * 7) % FREE; }
   try { view = new View($('view'), { style: S.style }); } catch (e) { console.error(e); cover('⚠', '這台不能顯示 3D 畫面', '請換一台平板，或請老師檢查瀏覽器的硬體加速。'); return; }
   input = new Input($('stick')); input.forced = store('stick') === '1'; input.left = store('side') === 'left'; quiz = new QuizPanel(document.body); card = new GateCard(document.body); $('hudGate').onclick = () => { const i = G?.gate; if (i != null && play.phase === 'play') { play.phase = 'gate'; showGate(i); } };
-  play = new Play(view, () => input.read(), { station: onStation, lit: onLit, goal: onGoal, fall: onFall, count: onCount, bump: v => sfx('bump', v), respawn: () => {}, port: () => sfx('port'), land: () => sfx('land'), key: () => sfx('key'), shut: () => sfx('shut'), jump: () => sfx('jump'), gem: onGem, gate: onGate, knock: onKnock }); show = new Show(view, play, sfx, { track, warm }); play.sens = ['low', 'mid', 'high'].includes(store('sens')) ? store('sens') : 'mid';
+  play = new Play(view, () => input.read(), { station: onStation, lit: onLit, goal: onGoal, fall: onFall, count: onCount, bump: v => sfx('bump', v, { mat: BALLS[ball][5] }), roll: (v, gr) => roll(v, BALLS[ball][5], gr), near: () => { sfx('near'); $('gameView').classList.add('danger'); clearTimeout(dangerT); dangerT = setTimeout(() => $('gameView').classList.remove('danger'), 700); buzz(25); }, phew: () => { sfx('phew'); toast('好險！', 'ok'); }, respawn: () => {}, port: () => sfx('port'), land: () => sfx('land'), key: () => sfx('key'), shut: () => sfx('shut'), jump: () => sfx('jump'), gem: onGem, gate: onGate, knock: onKnock }, new FX(view)); show = new Show(view, play, sfx, { track, warm }); play.sens = ['low', 'mid', 'high'].includes(store('sens')) ? store('sens') : 'mid';
   view.setBall(ball); buildLobby(); showTilt(); $('hudSeat').textContent = `${seat} 號`;
   let had = false;
   net.on(`playerAccess/${room}/${uid}`, v => { if (v) { had = true; return; } if (had) { store(seatKey(), null); cover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`); setTimeout(() => location.reload(), 2600); } });
@@ -109,12 +114,15 @@ function syncDeck() { const key = S.book + '|' + S.units.join(); if (key === dec
 
 /* ---------- 準備畫面：選主題、球、操控 ---------- */
 const themeButtons = () => { $('themes').innerHTML = THEME_IDS.map(id => `<button type="button" data-t="${id}" class="${id === theme ? 'on' : ''}"><img src="${thumb(id, S.style)}" alt=""><span>${THEMES[id].name}</span></button>`).join(''); };
+const ballButtons = () => { $('balls').innerHTML = BALLS.map((b, i) => `<button type="button" data-b="${i}" class="${i === ball ? 'on' : ''}${album.has(i) ? '' : ' no'}" title="${b[0]}"><img src="${thumb(i)}" alt="${b[0]}"></button>`).join(''); };
+const useBall = i => { ball = i; store('ball', i); ballButtons(); view.setBall(i); };
 function buildLobby() {
   themeButtons();
-  $('balls').innerHTML = BALLS.map((b, i) => `<button type="button" data-b="${i}" title="${b[0]}"><img src="${thumb(i)}" alt="${b[0]}"></button>`).join('');
+  ballButtons();
   const mark = () => { $('themes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === theme)); $('balls').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.b) === ball)); $('sens').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === play.sens)); };
   $('themes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { theme = b.dataset.t; store('theme', theme); mark(); play.retheme(theme); } };
-  $('balls').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { ball = Number(b.dataset.b); store('ball', ball); mark(); view.setBall(ball); } };
+  $('balls').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; const i = Number(b.dataset.b); if (album.has(i)) useBall(i); else { const g = album.goal(i); toast(`${BALLS[i][0]}：${g.text}（${g.now}／${g.need}）`, 'warn'); } };
+  $('albumBtn').onclick = () => openAlbum($('album'), album, { theme, style: S.style, ball, use: i => { useBall(i); sfx('gem'); } });
   $('sens').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { play.sens = b.dataset.s; store('sens', play.sens); mark(); } };
   const zero = () => { if (!input.live) { toast('這台沒有讀到傾斜，請用搖桿', 'warn'); return; } input.zero(); toast('已歸零：現在的拿法就是水平', 'ok'); }; $('zeroBtn').onclick = $('zeroBtn2').onclick = zero;
   $('side').onclick = e => { const b = e.target.closest('[data-side]'); if (b) { input.left = b.dataset.side === 'left'; store('side', b.dataset.side); showTilt(); } };
@@ -140,9 +148,9 @@ function sync() {
   if (want !== scene) { scene = want; if (want === 'lobby') enterLobby(); else enterRace(gs.gid); }
   else if (G) hud();
 }
-async function enterLobby() { G = null; quiz.forceEnd(); card.close(); hudGate(); uncover(); big(''); $('gameView').classList.add('lobby'); view.top = 0; $('stageNote').textContent = '試滾練習：中繼站先不用答題，球進到同色漩渦會傳送'; showTilt(); await play.load(levelAt(PRACTICE, 3), theme, 2); if (scene === 'lobby') play.countdown(.5); }
+async function enterLobby() { G = null; quiz.forceEnd(); card.close(); hudGate(); uncover(); result.hide(); ballButtons(); big(''); $('gameView').classList.add('lobby'); view.top = 0; $('stageNote').textContent = '試滾練習：中繼站先不用答題，球進到同色漩渦會傳送'; showTilt(); await play.load(levelAt(PRACTICE, 3), theme, 2); if (scene === 'lobby') play.countdown(.5); }
 async function enterRace(gid) {
-  quiz.forceEnd(); card.close(); uncover(); big(''); $('gameView').classList.remove('lobby'); view.top = HUD; $('stageNote').textContent = ''; showTilt();
+  quiz.forceEnd(); card.close(); uncover(); result.hide(); $('album').classList.add('hidden'); album.begin(gid); big(''); $('gameView').classList.remove('lobby'); view.top = HUD; $('stageNote').textContent = ''; showTilt();
   const g = G = { gid, cl: 0, ct: 0, f: 0, q: 0, ok: 0, bank: 0, gem: 0, over: false, last: '', sent: 0, fresh: true }; let saved = null;
   const p = readPos(await net.get(`tmPos/${room}/${uid}`).catch(() => null)); if (G !== g) return;
   if (p && p.gid === gid) { Object.assign(g, { cl: p.cl || 0, ct: p.ct || 0, f: p.f || 0, q: p.q || 0, ok: p.ok || 0, bank: p.gem, fresh: false }); if (p.n === mazeNo(S.mode === 'race' ? 0 : g.cl)) { saved = { mask: p.m, at: p.at ?? -1, gems: p.gems }; g.gem = bits(p.gems); g.bank = Math.max(0, p.gem - g.gem); } }   // 重新整理：接著玩
@@ -150,7 +158,7 @@ async function enterRace(gid) {
   await loadLevel(g, saved);
 }
 async function loadLevel(g, saved, at = null) {
-  g.gates = []; g.gate = null; hudGate(); g.n = mazeNo(S.mode === 'race' ? 0 : g.cl); const lv = levelAt(g.n, qOf(g.n, S.qn)); hud();
+  g.gates = []; g.gate = null; g.f0 = saved ? -1 : g.f; hudGate(); g.n = mazeNo(S.mode === 'race' ? 0 : g.cl); const lv = levelAt(g.n, qOf(g.n, S.qn)); hud();
   if (!await play.load(lv, theme, needOf(lv.stations.length, S.need), saved || {}, at) || G !== g || g.over) return false;
   if (at) { hud(); report(true); return true; }   // 轉場中：落地後才開始
   getSet(g); const wait = (gs.startedAt - net.now()) / 1000; g.zeroAt = g.fresh || !!saved; g.fresh = false; play.countdown(Math.max(wait, 3), saved ? '繼續' : '開始'); hud(); report(true);
@@ -170,6 +178,9 @@ function question(g, i, again = 0) {
   return deck?.fixed(levelNow(g), g.gid, again ? -(k * 3 + again) : k);
 }
 
+/* 拿到新的球或徽章：比賽中只跳一行字，結算畫面再好好展示 */
+function won(list) { if (list.length) setTimeout(() => { sfx('badge'); toast('🎁 ' + list.map(wonText).join('、') + '！', 'ok'); }, 900); }
+
 /* ---------- 比賽中的事件 ---------- */
 function onCount(n, word) {
   if (!G) { big(n > 1 ? n : ''); return; }
@@ -180,10 +191,12 @@ function onCount(n, word) {
 function onStation(i) {
   if (!G) { play.answer(true); return; }
   const g = G, q = question(g, i, play.tries[i]); if (!q) { toast('題庫還在載入，這一站先直接點亮', 'warn'); play.answer(true); return; }
-  big(''); quiz.ask({ q, time: S.seconds, label: `中繼站 ${i + 1}`, next: ok => nextText(g, ok), onAnswer: (a, item) => {
-    g.q++; if (a === 'o') g.ok++; stepLevel(g, a === 'o'); logAnswer(g, item, item.choice);
+  big(''); quiz.ask({ q, look: lookAt(play.lv.stations[i]), time: S.seconds, label: `中繼站 ${i + 1}`, next: ok => nextText(g, ok), onAnswer: (a, item) => {
+    g.q++; if (a === 'o') g.ok++; won(album.answer(a === 'o')); stepLevel(g, a === 'o'); logAnswer(g, item, item.choice);
   }, onClose: ok => { if (G === g) play.answer(ok); } });
 }
+/* 題目卡的外觀：主題、畫風、自己的球，從迷宮上的這個位置彈出來 */
+function lookAt([x, y]) { const v = view.ball.position.clone().set(x - view.lv.w / 2, y - view.lv.h / 2, .1).project(view.cam), b = $('view').getBoundingClientRect(); return { theme, style: S.style, ball, at: { x: Math.round(b.left + (v.x + 1) / 2 * b.width), y: Math.round(b.top + (1 - v.y) / 2 * b.height) } }; }
 /* 星星：每關 3 顆，每答對一題再長出一顆；同名次時比星星數，掉下去也不會不見 */
 function onGem() { sfx('gem'); if (!G) return; G.gem = bits(play.ball.gems); hud(); report(true); }
 /* 岔路答題門：走到岔路先看題目，兩扇門各寫一個答案；撞開對的門是捷徑，選錯只剩遠路 */
@@ -193,34 +206,39 @@ function onGate(i) {
     const cut = gateText(play.lv, i, 'cut'); g.gates[i] = { q, 甲: cut === '甲' ? q.answer : bad, 乙: cut === '乙' ? q.answer : bad }; }
   g.gate = i; big(''); hudGate(); showGate(i);
 }
-function showGate(i) { const c = G.gates[i]; card.show({ q: c.q, a: c['甲'], b: c['乙'], onClose: () => play.resume() }); }
+function showGate(i) { const c = G.gates[i]; card.show({ look: lookAt([play.ball.x, play.ball.y]), q: c.q, a: c['甲'], b: c['乙'], onClose: () => play.resume() }); }
 function hudGate() { const c = G?.gate != null ? G.gates[G.gate] : null, el = $('hudGate'); el.classList.toggle('hidden', !c); if (c) el.innerHTML = `❓ <b class="a">甲</b> ${esc(fmtNum(c['甲']))} <b class="b">乙</b> ${esc(fmtNum(c['乙']))}`; }
 function onKnock(i, side) {
   if (!G) { play.choose(i, true); return; } if (!G.gates[i]) { play.told[i] = true; play.phase = 'gate'; onGate(i); return; }   // 從另一邊先撞到門：先看題目
-  const g = G, { q, ...ab } = g.gates[i], v = ab[gateText(play.lv, i, side)], ok = v === q.answer; g.gate = null; hudGate(); play.choose(i, ok); g.q++; if (ok) g.ok++; stepLevel(g, ok); sfx(ok ? 'ding' : 'bonk');
+  const g = G, { q, ...ab } = g.gates[i], v = ab[gateText(play.lv, i, side)], ok = v === q.answer; g.gate = null; hudGate(); play.choose(i, ok); g.q++; if (ok) g.ok++; won(album.answer(ok)); stepLevel(g, ok); sfx(ok ? 'ding' : 'bonk');
   toast(ok ? '答對了！捷徑打開，還多了一顆星星' : `答錯了，正解是 ${fmtNum(q.answer)}。捷徑鎖住了，從這扇門繞遠路`, ok ? 'ok' : 'warn'); logAnswer(g, q, v); report(true);
 }
 function logAnswer(g, item, choice) { const rec = { s: seat, q: item.prompt.slice(0, 300), a: item.answer, u: String(item.unit || '').slice(0, 40), n: g.n, at: net.TS }; if (choice != null) rec.c = choice; net.set(`tmLog/${room}/${uid}/${g.gid}/${g.q}`, rec).catch(e => console.warn('作答紀錄寫入失敗', e)); }
 function onLit() { if (G) { report(true); if (play.lit === play.need) getSet(G); } hud(); if (play.lit === play.need) { sfx('open'); toast('答對了！終點出現，還多了一顆星星', 'ok'); } else toast('答對了！迷宮裡多了一顆星星', 'ok'); }
-function onFall(type) { sfx('fall'); if (G) { G.f++; report(true); } toast(type === 'hole' ? '掉進洞裡了，3 秒後從存檔點繼續' : '掉下深淵了，3 秒後從存檔點繼續', 'warn'); }
+function onFall(type) { sfx('fall'); buzz([60, 40, 90]); $('gameView').classList.remove('danger'); if (G) { G.f++; report(true); } toast(type === 'hole' ? '掉進洞裡了，3 秒後從存檔點繼續' : '掉下深淵了，3 秒後從存檔點繼續', 'warn'); }
 async function onGoal() {
   const g = G;   // 正式比賽的過關聲在轉場與慶祝的配樂裡
   if (!g) { sfx('goal'); big('練習完成！', true, 1500); setTimeout(async () => { if (scene === 'lobby') { await play.load(levelAt(PRACTICE, 3), theme, 2); if (scene === 'lobby') play.countdown(1); } }, 1600); return; }
-  if (net.now() >= gs.endsAt) return; const next = S.mode === 'race' ? null : nextMaze(g); g.cl++; g.ct = elapsed(); g.bank += g.gem; g.gem = 0; g.gate = null; hudGate(); report(true); hud();
+  if (net.now() >= gs.endsAt) return; const next = S.mode === 'race' ? null : nextMaze(g); g.cl++; g.ct = elapsed(); won(album.clear({ theme, gems: g.gem, safe: g.f0 === g.f })); g.bank += g.gem; g.gem = 0; g.gate = null; hudGate(); report(true); hud();
   if (S.mode === 'race') { arrived(); return; }
   big('過關！', true, 1100); if (await show.transit(next, at => loadLevel(g, null, at)) && G === g && !g.over) play.countdown(1, '開始');
 }
 function arrived() { G.over = true; G.done = true; play.stop(); view.side = SIDE; show.cheer(); showResult(); }
 function finish() { G.over = true; if (!G.done) play.stop(); quiz.forceEnd(); card.close(); G.gate = null; hudGate(); report(true); sfx('end'); }
 const ranks = () => { try { return JSON.parse(gs.st || '{}'); } catch { return {}; } };
+/* 前三名（和分組）先看大螢幕頒獎，大約揭曉冠軍時平板才公布名次，才不會破梗 */
+const REVEAL = 9500; let revealT = 0;
 function showResult() {
-  const r = ranks(), rank = r.r?.[seat], done = gs.status === 'finished', t = S.mode === 'team' ? r.t?.[teamOf(seat, S.teams)] : null;
-  const mine = S.mode === 'race' ? G.cl ? `到終點用時 <b>${took(G.ct)}</b>` : `還沒到終點，點亮 ${play.lit} 站` : `過了 <b>${G.cl}</b> 關`;
-  cover(done && rank === 1 ? '🏆' : G.cl ? '🎉' : '⏱', done ? '比賽結束' : G.done ? '到終點了！' : '時間到', `${mine}${rank ? `\n目前第 <b>${rank}</b> 名`.replace('目前', done ? '' : '目前') : ''}${t ? `\n${TEAMS[teamOf(seat, S.teams)][0]}平均 ${Number(t[0]).toFixed(1)} 關${t[1] ? `，第 <b>${t[1]}</b> 名` : ''}` : ''}\n答對 ${G.ok}／${G.q} 題，星星 ⭐ ${G.bank + G.gem} 顆${G.done ? '\n' : '，'}掉落 ${G.f} 次${done ? '' : '\n等其他同學…'}`);
-  $('cover').classList.toggle('side', !!G.done);   // 到終點的人：成績縮到右邊，畫面留給慶祝動畫
+  const r = ranks(), g = G, done = gs.status === 'finished', race = S.mode === 'race', team = S.mode === 'team' ? TEAMS[teamOf(seat, S.teams)] : null, t = team ? r.t?.[teamOf(seat, S.teams)] : null, rank = r.r?.[seat] || 0;
+  if (done && !g.doneAt) { g.doneAt = Date.now(); clearTimeout(revealT); revealT = setTimeout(() => { if (G === g) showResult(); }, REVEAL + 60); } const stage = done && g.cl > 0 && (team ? t?.[1] : rank && rank <= 3) && Date.now() - g.doneAt < REVEAL;
+  g.rec ||= album.record({ mode: S.mode, maze: g.n, minutes: S.minutes, ms: g.ct, cl: g.cl });
+  result.show({ key: g.gid, side: !!g.done, good: g.cl > 0, title: done ? '比賽結束' : g.done ? '到終點了！' : '時間到',
+    main: race ? g.cl ? `<small>用時</small> ${took(g.ct)}` : `<small>點亮</small> ${play.lit}<small> 站，還沒到終點</small>` : `<small>過了</small> ${g.cl}<small> 關</small>`,
+    stars: g.bank + g.gem, ok: g.ok, q: g.q, falls: g.f, rank: stage ? 0 : rank, final: done, rec: g.rec || null, won: album.begin(g.gid).won, theme, style: S.style, ball,
+    team: t && !stage ? `<b style="background:${team[1]}">${team[0]}</b>平均 ${Number(t[0]).toFixed(1)} 關${t[1] ? `，第 <strong>${t[1]}</strong> 名` : ''}` : team ? `<b style="background:${team[1]}">${team[0]}</b>` : '', wait: stage ? '🎬 快看大螢幕，頒獎典禮開始了！' : done ? '' : '等其他同學…' });
 }
 function hud() {
-  if (!G) return; const lit = play.lv && play.done ? play.lit : 0, need = play.need || 0, team = S.mode === 'team' ? TEAMS[teamOf(seat, S.teams)] : null, rank = ranks().r?.[seat];
+  skin($('gameView'), theme, S.style); if (!G) return; const lit = play.lv && play.done ? play.lit : 0, need = play.need || 0, team = S.mode === 'team' ? TEAMS[teamOf(seat, S.teams)] : null, rank = ranks().r?.[seat];
   $('hudTeam').textContent = team ? team[0] : ''; $('hudTeam').style.background = team ? team[1] : ''; $('hudLevel').innerHTML = `${S.mode === 'race' ? '' : `第 ${G.cl + 1} 關 `}${G.n ? starTag(starOf(G.n)) : ''}`; $('hudGem').textContent = `⭐ ${G.bank + G.gem}`;
   const open = need && lit >= need; $('hudLit').className = 'tj-lit' + (open ? ' open' : ''); $('hudLit').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('') + (open ? '到終點！' : `再點亮 ${need - lit} 站`); $('hudRank').textContent = rank ? `第 ${rank} 名` : '';
   if (G.over) showResult();
@@ -231,7 +249,10 @@ function report(now = false) {
   const d = { s: seat, gid: g.gid, n: g.n, cl: g.cl, ct: g.ct, lit: play.lit, nd: play.need, ...packPos({ falls: g.f, gem: g.bank + g.gem, mask: play.mask, gems: play.ball.gems }), at: play.at, x: Math.round(play.ball.x * 100) / 100, y: Math.round(play.ball.y * 100) / 100, q: g.q, ok: g.ok, k: input.useStick ? 1 : 0, th: theme, b: ball }, key = JSON.stringify(d); if (key === g.last) return;
   g.last = key; g.sent = t; net.set(`tmPos/${room}/${uid}`, { ...d, t: net.TS }).catch(e => { g.last = ''; if (!g.warned) { g.warned = true; toast(isPermissionError(e) ? '進度送不出去：請老師發布 Firebase 規則 v20' : '進度送不出去，會再試', 'warn'); } });
 }
+/* 背景音樂：老師選「每台平板」時才播；答題變悶、轉場與慶祝時讓給它們的配樂、最後 30 秒加快 */
+function tune() { const busy = play?.phase === 'show' || G?.over; music(S.music === 'both' && gs && !busy ? theme : null, { k: .8, duck: quiz?.open || card?.open, fast: !!G && gs.endsAt - net.now() <= 30000 }); }
 function tick() {
+  tune();
   if (!G || !gs?.endsAt) return; const now = net.now(), left = gs.endsAt - Math.max(now, gs.startedAt), el = $('hudTime'); el.textContent = mmss(left); el.classList.toggle('low', left <= 30000);
   if (!G.over) { if (left <= 0) { finish(); showResult(); } else report(); }
 }

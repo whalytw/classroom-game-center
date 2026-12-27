@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>滾球迷宮｜教師大螢幕</title>
-<link rel="stylesheet" href="css/tm-host.css?v=tm9">
+<link rel="stylesheet" href="css/tm-host.css?v=tm10">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bh">
@@ -46,10 +46,11 @@
         <div id="live" class="bh-live">
           <div id="phase" class="bh-phase"></div>
           <div class="bh-livebody">
-            <div id="board" class="th-board"><canvas id="map"></canvas><div id="dots" class="th-dots"></div><div id="ladder" class="th-ladder"></div></div>
+            <div id="board" class="th-board"><canvas id="map"></canvas><canvas id="track" class="hidden"></canvas><div id="dots" class="th-dots"></div><div id="ladder" class="th-ladder"></div></div>
             <div class="bh-side"><div class="bh-top"><h3 id="topTitle">排行</h3><div id="topList"></div></div></div>
           </div>
           <div id="banner" class="bh-banner"></div>
+          <div id="big" class="th-big"></div>
         </div>
         <div id="result" class="bh-result hidden"></div>
         <div id="wrong" class="bh-wrong hidden"></div>
@@ -114,6 +115,8 @@
   </footer>
 </section>
 
-<script type="module" src="js/tm-host.js?v=tm9"></script>
+<script type="module" src="js/tm-host.js?v=tm10"></script>
+<!-- 頒獎典禮：全螢幕，蓋在最上面 -->
+<div id="podium" class="tp hidden"></div>
 </body>
 </html>

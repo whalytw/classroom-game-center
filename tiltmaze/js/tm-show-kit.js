@@ -2,7 +2,7 @@
    材質和外框線沿用場景目前的畫風（view.kit），所以同一個動畫在 12 種主題、5 種畫風下長得不一樣。模型與圖案全部用程式產生（自製）。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R } from './tm-levels.js?v=tm9';
+import { BALL_R } from './tm-levels.js?v=tm10';
 export { THREE };
 export const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a)), io = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3, back = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, hash = (a, b = 1) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -45,6 +45,8 @@ const DRAW = {
   spark(g) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? 13 : 58; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); },
   heart(g) { g.beginPath(); g.moveTo(0, 50); g.bezierCurveTo(-74, -4, -40, -62, 0, -26); g.bezierCurveTo(40, -62, 74, -4, 0, 50); g.fill(); g.stroke(); }
 };
+/* 單一圖案的圖片網址（題目卡、結算用） */
+const bitUrls = new Map(); export function bitImage(kind, fill, ink) { const k = kind + fill + ink; if (!bitUrls.has(k)) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.scale(.5, .5); g.translate(64, 64); g.lineJoin = g.lineCap = 'round'; g.fillStyle = fill; g.strokeStyle = ink; g.lineWidth = 8; DRAW[kind](g); bitUrls.set(k, c.toDataURL()); } return bitUrls.get(k); }
 function atlas(bit, ink, line) {
   const key = bit + ink + line; if (atlases.has(key)) return atlases.get(key);
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
