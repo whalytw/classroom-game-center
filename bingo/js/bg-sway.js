@@ -4,7 +4,7 @@
    - swayOf(root)：複製出來的角色身上的擺動器；step(dt) 每格呼叫一次（播放器與圖鑑都會呼叫）
    擺動＝彈簧拉回原位＋身體移動造成的落後＋重力；時間倒退、跳格或剛開始時直接回到原位，不會亂甩。
    座標一律用「身高＝1、腳底 y＝0、臉朝 +z、角色的左邊是 +x」。 */
-import { THREE } from './bg-3d.js?v=bg31';
+import { THREE } from './bg-3d.js?v=bg32';
 
 const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return u * u * (3 - 2 * u); };
 /* 裙襬：前後左右四根。top＝腰、hem＝裙底、r＝離腿骨多遠才算布、s＝最多轉移多少權重 */

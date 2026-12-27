@@ -1,4 +1,5 @@
-/* 賓果連線 — 程式合成的音效與配樂（不需要音檔）。瀏覽器規定要先點一下畫面才能出聲：unlockAudio() 掛在 pointerup。
+import { CLIPS, MARK } from './bg-real-map.js?v=bg32';
+/* 賓果連線 — 音效與配樂：動物、水火、碰撞、掌聲等用真實錄音（assets/sound/real.mp3），其餘與備援是程式合成。瀏覽器規定要先點一下畫面才能出聲：unlockAudio() 掛在 pointerup。
    音訊鏈：每個聲音 → 立體聲定位 → 乾聲＋殘響（程式產生的空間脈衝）→ 高低頻修飾 → 壓縮器 → 喇叭。
    大型音效（重擊、龍吼、人群、合唱、弦樂）先用離線算圖做成取樣（bake），播放時只要一個節點，疊很多層也不會卡。
    sfx(名稱, ...參數)：一次性音效；music(情緒, 長度, 高潮時間[], 從第幾秒開始)：開獎動畫的配樂（和開獎時間點對齊）。 */
@@ -17,6 +18,7 @@ export function unlockAudio(o = {}) {
     ac = new AC();
     buildChain();
     setTimeout(bakeAll, 400);
+    if (!liteAudio) loadReal();   // 學生平板不下載真實錄音，照舊用合成音
   }
   if (ac.state === 'suspended') ac.resume().catch(() => {});
 }
@@ -285,9 +287,96 @@ const SFX = {
   fwork: () => { osc({ f: 90, f1: 40, dur: 0.5, g: 0.22, wet: 0.5 }); nz({ dur: 0.35, g: 0.28, f: 700, f1: 200, type: 'lowpass', wet: 0.55 }); for (let i = 0; i < 9; i++) nz({ dur: 0.03, g: 0.07, f: 4000 + (i % 3) * 1500, q: 4, at: 0.25 + i * 0.045 + ((i * 7) % 5) * 0.01, pan: ((i * 5) % 9) / 4.5 - 1, wet: 0.4 }); },
   zap: () => { osc({ type: 'sawtooth', f: 900, f1: 90, dur: 0.25, g: 0.08, lp: 3000 }); nz({ dur: 0.2, g: 0.2, f: 5000, type: 'highpass' }); }
 };
+/* ---------- 真實錄音 ----------
+   一個 MP3 裝全部片段，解碼後切開放進 RL。檔頭 MARK 秒處有一個校正記號：各瀏覽器解 MP3 會多出幾十毫秒的空白，用記號的實際位置修正。
+   RS＝真實版音效表；沒列在這裡的、還沒載好、或載入失敗，都用上面的合成版 SFX。 */
+const RL = new Map(); let realRun = null, realOn = true, lastPick = {};
+export const realReady = () => RL.size > 0, setReal = on => { realOn = on; }, hasReal = n => !!RS[n], sfxNames = () => Object.keys(SFX);
+export function loadReal() {
+  if (!realRun) realRun = (async () => {
+    try {
+      const r = await fetch(new URL('../assets/sound/real.mp3?v=bg32', import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status);
+      cutReal(await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer()));
+    } catch (e) { console.warn('真實音效載入失敗，改用合成音效', e); }
+    return RL.size;
+  })();
+  return realRun;
+}
+function cutReal(buf) {
+  const d = buf.getChannelData(0), sr = buf.sampleRate; let m = 0; const end = Math.min(d.length, Math.floor(sr * 0.4)); while (m < end && Math.abs(d[m]) < 0.2) m++;
+  const off = m < end ? m / sr - MARK : 0;
+  for (const [n, [s, len]] of Object.entries(CLIPS)) { const a = Math.max(0, Math.round((s + off) * sr)), L = Math.min(Math.round(len * sr), d.length - a); if (L < 64) continue; const b = new AudioBuffer({ length: L, numberOfChannels: 1, sampleRate: sr }); b.copyToChannel(d.subarray(a, a + L), 0); RL.set(n, b); }
+}
+/* 播一段錄音：n 可給陣列，隨機挑一個（不連續重複）；o = { g, rate, jit 隨機變速幅度, pan, wet, at, dur, lp 低通 } */
+let lvNow = 1;
+function rl(n, o = {}) {
+  if (Array.isArray(n)) { const key = n.join(); let i = Math.floor(Math.random() * n.length); if (n.length > 1 && i === lastPick[key]) i = (i + 1) % n.length; lastPick[key] = i; n = n[i]; }
+  const buf = RL.get(n); if (!buf) return;
+  const j = o.jit ?? 0.05, rate = (o.rate || 1) * rv(1 - j, 1 + j), t = ac.currentTime + Math.max(0, o.at || 0), s = ac.createBufferSource(), g = ac.createGain(), v = (o.g ?? 0.5) * lvNow, len = buf.duration / rate, dur = Math.min(o.dur || len, len);
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); if (dur < len) { g.gain.setValueAtTime(v, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
+  let node = s; if (o.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); node = f; }
+  node.connect(g); g.connect(outNode(o.pan || 0, o.wet ?? 0.18)); s.start(t); s.stop(t + dur + 0.02);
+}
+/* 檢視工具用：單獨播一段原始錄音 */
+export function playClip(n) { if (!ac || !vol) return; lvNow = 1; rl(n, { g: 0.6, jit: 0, wet: 0 }); }
+const two = (p, o) => { rl(p, { ...o, pan: -0.45 }); rl(p, { ...o, pan: 0.45, at: (o.at || 0) + 0.03 }); };   // 左右各放一段不同的，聽起來比較寬
+const CH = ['cheer1', 'cheer2'], SW = ['sw1', 'sw2', 'sw3', 'sw4'], PLK = ['plank1', 'plank2', 'plank3'], WH = ['woodH1', 'woodH2'], MH = ['metalH1', 'metalH2'], PU = ['punch1', 'punch2'], TH = ['thud1', 'thud2'], MN = ['mining1', 'mining2'], GL = ['glass2', 'glass3'], POT = ['pot1', 'pot2', 'pot3'], CUT = ['cut1', 'cut2', 'cut3'], DIG = ['dig1', 'dig2', 'dig3'], SS = ['splashS1', 'splashS2'], BB = ['bub1', 'bub2', 'bub3'];
+const FOOT = { stone: ['fConc1', 'fConc2', 'fConc3', 'fConc4'], wood: ['fWood1', 'fWood2', 'fWood3', 'fWood4'], grass: ['fGrass1', 'fGrass2', 'fGrass3', 'fGrass4'], snow: ['fSnow1', 'fSnow2', 'fSnow3', 'fSnow4'], soft: ['fSoft1', 'fSoft2', 'fSoft3'] };
+const RS = {
+  // 人聲
+  cheer: () => { two(CH, { g: 0.4, wet: 0.25 }); rl('hall', { g: 0.22, wet: 0.3 }); rl('clap1', { g: 0.2, at: 0.1 }); },
+  clap: () => { rl('clap1', { g: 0.5, dur: 1.8 }); },
+  ole: () => { brass(392, 0, 0.06, 0.3); brass(523, 0.22, 0.06, 0.55); two(CH, { g: 0.4, at: 0.05, wet: 0.3 }); },
+  giggle: () => { rl(['laugh1', 'laugh2'], { g: 0.5, rate: 1.08 }); },
+  // 動物
+  moo: () => { rl(['moo1', 'moo2'], { g: 0.5 }); }, bleat: () => { rl('goat', { g: 0.5 }); }, meow: () => { rl('meow', { g: 0.5 }); }, cluck: () => { rl(['hen1', 'hen2', 'hen3'], { g: 0.5 }); }, gallop: () => { rl(['hoof1', 'hoof2'], { g: 0.5, rate: 1.25 }); },
+  chirp: k => { if (k !== 'parrot') return false; rl('parrot', { g: 0.5 }); },   // 鸚鵡才用鳥叫錄音；小雞、小恐龍、海豚維持合成的啾啾聲
+  rawr: k => { duck(0.35, 1.3); const sea = k === 'sea'; rl(sea ? 'roar3' : ['roar1', 'roar2'], { g: 0.6, rate: sea ? 0.68 : 0.88, wet: 0.45 }); rl(['bear1', 'bear2'], { g: 0.3, rate: sea ? 0.5 : 0.62, wet: 0.35 }); smp('roar', { g: 0.2, rate: 0.9, wet: 0.4 }); },
+  rawrs: () => { duck(0.6, 0.5); rl(['roar3', 'roar1'], { g: 0.5, rate: 1.6, wet: 0.3 }); },
+  huff: () => { rl('snort', { g: 0.45, rate: 0.95, dur: 0.9 }); nz({ dur: 0.4, g: 0.16, f: 700, f1: 240, q: 1.4, pan: -0.3, pan1: 0.3 }); },
+  // 水
+  splash: () => { rl('splashM', { g: 0.55, wet: 0.3 }); rl(SS, { g: 0.25, at: 0.12, pan: rv(-0.6, 0.6) }); },
+  bigsplash: () => { duck(0.5, 0.5); rl('splashL', { g: 0.8, wet: 0.35, rate: 0.9 }); rl('splashM', { g: 0.5, rate: 0.75 }); sub(0, 0.35, 70, 0.7); },
+  water: () => { rl(SS, { g: 0.35, rate: 0.85, wet: 0.35 }); rl(BB, { g: 0.2, at: 0.25, pan: 0.3 }); }, bubble: () => { rl(BB, { g: 0.45, rate: 1.15, wet: 0.3 }); }, ink: () => { rl('bub1', { g: 0.45, rate: 0.7, wet: 0.45 }); rl('splashS1', { g: 0.3, rate: 0.7, lp: 1400 }); },
+  // 火、雷、爆炸
+  flame: () => { smp('fire', { g: 0.42, wet: 0.3 }); rl('fire', { g: 0.9 }); }, thunder: () => { duck(0.6, 0.6); rl('thunder', { g: 0.6, wet: 0.5 }); },
+  boom: () => { duck(0.5, 0.45); rl('blast', { g: 0.6, wet: 0.45 }); smp('boom', { g: 0.45, rate: 0.92, wet: 0.4 }); },
+  fwork: () => { const pan = rv(-0.7, 0.7); rl('bang', { g: 0.5, pan, wet: 0.55, jit: 0.15 }); for (let i = 0; i < 9; i++) nz({ dur: 0.03, g: 0.07, f: 4000 + (i % 3) * 1500, q: 4, at: 0.25 + i * 0.045 + ((i * 7) % 5) * 0.01, pan: ((i * 5) % 9) / 4.5 - 1, wet: 0.4 }); },
+  // 碰撞、碎裂
+  hit: () => { rl(PU, { g: 0.6 }); smp('boom', { g: 0.35, wet: 0.35 }); }, stomp: () => { rl(TH, { g: 0.6, wet: 0.25 }); smp('taiko', { g: 0.4, rate: 0.72, wet: 0.3 }); },
+  crash: () => { duck(0.5, 0.4); rl(MN, { g: 0.55, wet: 0.3 }); rl(WH, { g: 0.5, at: 0.02 }); rl(PLK, { g: 0.4, at: 0.13, pan: -0.5 }); rl(PLK, { g: 0.3, at: 0.24, pan: 0.5 }); smp('boom', { g: 0.25, rate: 1.15, wet: 0.35 }); },
+  shatter: () => { rl('glass1', { g: 0.5, wet: 0.25 }); rl(GL, { g: 0.35, at: 0.05, pan: 0.4 }); }, crack: () => { rl('ice1', { g: 0.8 }); rl('twig', { g: 0.7 }); rl('ice2', { g: 0.4, at: 0.1 }); },
+  clank: () => { rl(POT, { g: 0.4 }); rl(['metalM1', 'metalM2'], { g: 0.4 }); }, kachunk: () => { rl('latch', { g: 0.6 }); rl(MH, { g: 0.6, at: 0.04 }); rl('door', { g: 0.3, at: 0.06 }); }, crank: () => { for (let i = 0; i < 4; i++) rl('latch', { g: 0.4, at: i * 0.12, rate: i % 2 ? 0.8 : 0.95 }); },
+  wood: () => { rl(PLK, { g: 0.55 }); }, bonk: () => { rl(WH, { g: 0.4, rate: 1.3 }); SFX.bonk(); }, splat: () => { rl('thud1', { g: 0.4, rate: 1.4 }); rl(SS, { g: 0.35, rate: 0.75, dur: 0.4, lp: 2200 }); },
+  creak: () => { rl(['creak1', 'creak2', 'creak3'], { g: 0.45, wet: 0.25 }); }, coins: () => { rl('coin1', { g: 0.7 }); rl('chips1', { g: 0.3, at: 0.12, pan: 0.4, rate: 1.2 }); rl('coin2', { g: 0.5, at: 0.4, pan: -0.4 }); smp('coins', { g: 0.16, wet: 0.25 }); },
+  // 刀、風
+  slash: () => { rl(['sword1', 'sword2'], { g: 0.5, wet: 0.3 }); smp('shing', { g: 0.12, rate: rv(0.94, 1.08), wet: 0.4 }); }, iai: () => { rl('sword1', { g: 0.55, wet: 0.5 }); rl('air', { g: 0.4, at: 0.04 }); smp('shing', { g: 0.16, wet: 0.5 }); bell(3400, 0.05, 0.04, 2.2); },
+  sheathe: () => { rl('draw', { g: 0.6, wet: 0.3 }); rl('latch', { g: 0.5, at: 0.27, wet: 0.35, jit: 0.02 }); }, shuri: () => { rl('slice1', { g: 0.4, rate: 1.35, pan: -0.5 }); rl('slice2', { g: 0.4, rate: 1.35, at: 0.12, pan: 0.5 }); },
+  chop: () => { rl(CUT, { g: 0.8 }); rl(WH, { g: 0.4, rate: 1.2 }); }, whoosh: () => { rl('whoosh', { g: 0.45, at: 0.16, rate: 0.85, wet: 0.25 }); nz({ dur: 0.6, a: 0.28, curve: 'lin', g: 0.2, f: 240, f1: 1700, q: 0.8, pan: -0.8, pan1: 0.8, wet: 0.25 }); },
+  swish: () => { rl(SW, { g: 0.45, pan: rv(-0.5, 0.5) }); }, lasso: () => { for (let i = 0; i < 3; i++) rl(SW, { g: 0.5, at: i * 0.19, rate: 0.75, pan: i % 2 ? 0.5 : -0.5 }); },
+  // 翻、刮、滾：k 說明是什麼東西
+  flip: k => { if (k === 'cloth') { rl('cloth', { g: 0.7 }); rl('air', { g: 0.25, rate: 0.7 }); } else rl(k === 'page' ? 'page' : 'card1', { g: 0.6 }); },
+  scrape: k => { if (k === 'dig') rl(DIG, { g: 0.6 }); else rl(['shove1', 'shove2'], { g: 0.6, rate: 0.9 }); }, scratch: () => { rl('shove1', { g: 0.5, rate: 1.3 }); rl('shove2', { g: 0.3, at: 0.25, rate: 1.4 }); },
+  strain: () => { rl('rope', { g: 0.45 }); }, rattle: k => { if (k === 'bone') { for (let i = 0; i < 5; i++) rl(PLK, { g: 0.3, rate: 2.1, jit: 0.2, at: i * 0.1, pan: i % 2 ? 0.4 : -0.4 }); return; } if (k === 'chain') { rl('chain', { g: 0.5 }); return; } rl(['shake1', 'shake3'], { g: 0.7, dur: 0.8 }); }, roll: () => { rl(['droll2', 'droll3', 'dthrow'], { g: 0.6 }); },
+  // 樂器
+  gong: () => { rl(['gong1', 'gong2'], { g: 0.5, wet: 0.35, jit: 0.02 }); }, sleigh: () => { rl('sleigh', { g: 0.45, jit: 0.02 }); }, drumroll: () => { rl('droll', { g: 0.4, jit: 0.02 }); }, drum: () => { rl('dhit', { g: 0.5, jit: 0.02 }); cym(1.0, 0.18, 1.5); },
+  // 腳步聲：依地面挑錄音，貓兔用軟腳掌，巨獸用重踏
+  foot: ({ g = 0.6, pan = 0, ground = 'stone', big = false, soft = false } = {}) => {
+    if (big) { rl(TH, { g: 0.6 * g, rate: 0.85, pan, wet: 0.25 }); smp('taiko', { g: 0.35 * g, rate: 0.66, pan, wet: 0.3 }); return; }
+    if (soft) { rl(FOOT.soft, { g: 0.28 * g, pan, jit: 0.1 }); return; }
+    if (ground === 'sand') rl(FOOT.snow, { g: 0.5 * g, rate: 0.78, lp: 2600, pan, jit: 0.1, wet: 0.1 });
+    else if (ground === 'wet') { rl(FOOT.stone, { g: 0.4 * g, pan, jit: 0.1 }); rl(SS, { g: 0.22 * g, rate: 1.5, dur: 0.3, pan }); }
+    else rl(FOOT[ground] || FOOT.stone, { g: 0.5 * g, pan, jit: 0.1, wet: 0.1 });
+  }
+};
+/* 每個真實音效的音量修正（離線量過，對齊原本合成版的響度，整體平衡不變） */
+const LV = { cheer: 1.29, clap: 0.65, ole: 1.35, giggle: 0.49, moo: 0.41, bleat: 0.42, meow: 0.36, cluck: 0.42, gallop: 1.78, chirp_parrot: 0.33, rawr: 1.46, rawr_sea: 1.45, rawrs: 1.58, huff: 0.44, splash: 0.79, bigsplash: 1.24, water: 0.63, bubble: 0.36, ink: 0.23, flame: 1.35, thunder: 1.55, boom: 1.68, fwork: 0.83, hit: 1.58, stomp: 1.58, crash: 1.58, shatter: 0.62, crack: 0.69, clank: 0.52, kachunk: 0.83, crank: 0.43, wood: 0.67, bonk: 1.03, splat: 0.56, creak: 0.48, coins: 1.55, slash: 0.85, iai: 0.74, sheathe: 0.53, shuri: 0.42, chop: 1.48, whoosh: 0.71, swish: 0.34, lasso: 0.48, flip: 0.37, flip_cloth: 0.15, flip_page: 1.09, scrape: 1.3, scrape_dig: 1.26, scratch: 1.14, strain: 0.32, rattle: 0.55, rattle_bone: 0.41, rattle_chain: 0.18, roll: 0.81, gong: 1.57, sleigh: 0.55, drumroll: 0.42, drum: 0.8, foot_stone: 0.86, foot_wood: 0.98, foot_grass: 0.68, foot_sand: 0.44, foot_snow: 0.33, foot_wet: 0.98, foot_big: 1.51, foot_soft: 0.79 };
 export function sfx(name, ...args) {
   if (!ac || !vol || !SFX[name]) return;
-  try { SFX[name](...args); } catch (e) { console.warn('音效失敗', name, e); }
+  try {
+    if (realOn && RL.size && RS[name]) { lvNow = LV[name === 'foot' ? 'foot_' + (args[0]?.big ? 'big' : args[0]?.soft ? 'soft' : args[0]?.ground || 'stone') : args[0] && typeof args[0] === 'string' ? name + '_' + args[0] : name] ?? LV[name] ?? 1; if (RS[name](...args) !== false) return; }
+    SFX[name](...args);
+  } catch (e) { console.warn('音效失敗', name, e); }
 }
 
 /* ---------- 配樂：依情緒產生節奏、和弦、旋律；每次開獎前加張力上升音，開出時重擊，最後號角收尾 ----------
@@ -637,6 +726,22 @@ export async function renderBgmStats(track) {
 }
 /* 開發檢查用：每個取樣分 8 段的音量（檢查有沒有無聲、爆音） */
 export const bakedStats = () => Object.fromEntries([...BK].map(([n, b]) => { const d = b.getChannelData(0), w = Math.floor(d.length / 8); return [n, Array.from({ length: 8 }, (_, i) => { let s = 0; for (let j = i * w; j < (i + 1) * w; j++) s += d[j] * d[j]; return +Math.sqrt(s / w).toFixed(2); }).join(' ')]; }));
+/* 開發檢查用：離線播一次音效（real＝真實版或合成版），回傳峰值 dB、最響 50 毫秒的 RMS dB、那一刻的秒數；lv＝1 時不套音量修正 */
+export async function measure(name, real, args = [], sec = 3) {
+  await bakeAll(); await loadReal(); const keep = [ac, master, comp, dry, rev, noiseBuf, realOn], sr = 44100, oc = new OfflineAudioContext(2, sr * sec, sr); let job;
+  try { ac = oc; buildChain(); realOn = real; sfx(name, ...args); job = oc.startRendering(); } finally { [ac, master, comp, dry, rev, noiseBuf, realOn] = keep; }
+  const b = await job, L = b.getChannelData(0), R = b.getChannelData(1), w = 2205; let pk = 0, best = 0, at = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); for (let q = 0; q + w < L.length; q += 441) { let s = 0; for (let j = q; j < q + w; j++) s += L[j] * L[j] + R[j] * R[j]; if (s > best) { best = s; at = q / sr; } }
+  return [20 * Math.log10(pk + 1e-9), 10 * Math.log10(best / w / 2 + 1e-12), at].map(x => +x.toFixed(2));
+}
+/* 開發檢查用：把一整支演出的音效依時間離線混出來，回傳峰值、超過 0.99 的取樣數、每秒 RMS（dB） */
+export async function renderCues(cues, dur, real = true) {
+  await bakeAll(); await loadReal(); const keep = [ac, master, comp, dry, rev, noiseBuf, realOn], put = () => { [ac, master, comp, dry, rev, noiseBuf, realOn] = keep; }, sr = 32000, oc = new OfflineAudioContext(2, Math.ceil(sr * dur), sr), G = new Map(); let mine;
+  try { ac = oc; buildChain(); mine = [ac, master, comp, dry, rev, noiseBuf, real]; } finally { put(); }
+  for (const c of cues) { const t = Math.floor(Math.max(0.004, c[0]) * sr / 128) * 128 / sr; if (t < dur) (G.get(t) || G.set(t, []).get(t)).push(c); }
+  for (const [t, L] of G) oc.suspend(t).then(() => { const now = [ac, master, comp, dry, rev, noiseBuf, realOn]; [ac, master, comp, dry, rev, noiseBuf, realOn] = mine; try { for (const c of L) c[1] === 'step' ? sfx(c[2], ...c.slice(3)) : sfx(c[1], ...c.slice(2)); } finally { [ac, master, comp, dry, rev, noiseBuf, realOn] = now; } oc.resume(); });
+  const b = await oc.startRendering(), d = b.getChannelData(0), out = []; let pk = 0, clip = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); pk = Math.max(pk, v); if (v > 0.99) clip++; } for (let q = 0; q + sr <= d.length; q += sr) { let e = 0; for (let j = q; j < q + sr; j++) e += d[j] * d[j]; out.push(Math.round(10 * Math.log10(e / sr + 1e-9))); }
+  return { pk: +pk.toFixed(2), clip, rms: out };
+}
 /* 開發檢查用：離線播一次某個音效，回傳峰值與每 0.25 秒音量 */
 export async function renderSfxStats(name, sec = 3) {
   await bakeAll(); const keep = [ac, master, comp, dry, rev, noiseBuf], sr = 44100, oc = new OfflineAudioContext(2, sr * sec, sr); let job;

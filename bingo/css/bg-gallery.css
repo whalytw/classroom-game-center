@@ -1,5 +1,6 @@
 /* 賓果連線 — 角色圖鑑（anims.html 的第二個模式） */
 .seg { display: flex; } .seg button { border-radius: 0; } .seg button:first-child { border-radius: 10px 0 0 10px; } .seg button:last-child { border-radius: 0 10px 10px 0; }
+body:not(.sound) .only-sd, body.sound .only-an, body.sound #stage > :not(#sound),
 body:not(.gallery) .only-gl, body.gallery .only-an, body.gallery #stage > :not(#gallery) { display: none !important; }
 #gallery { position: absolute; inset: 0; overflow: hidden; background: #3c4656; }
 #gallery canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; } #gallery canvas.drag { cursor: grabbing; }
@@ -20,3 +21,18 @@ body:not(.gallery) .only-gl, body.gallery .only-an, body.gallery #stage > :not(#
 .gl-clips span { align-self: center; padding: .3em .7em; border-radius: 9px; background: #0c1626d0; font-size: .8rem; color: #b9cbe6; }
 .gl-wait { position: absolute; inset: 0; z-index: 1; display: none; place-items: center; background: #3c4656; font-size: 1.2rem; font-weight: 800; } .gl-wait.on { display: grid; }
 @media (max-width: 900px) { .gl-bar { gap: 5px; } .gl-bar button { padding: .3em .55em; font-size: .82rem; } .gl-info .bar b { font-size: 1rem; } .gl-info dl, .gl-uses { font-size: .82rem; } .gl-uses { grid-template-columns: 1fr; gap: 3px; } .gl-uses button { justify-self: start; } }
+
+/* 音效試聽頁 */
+body.sound #stage { left: 0; bottom: 0; }
+#sound { position: absolute; inset: 0; overflow: auto; background: #0b1424; }
+#sound .lab { max-width: 1240px; margin: 0 auto; padding: 14px 20px 60px; }
+#sound .st { color: #ffd34d; font-weight: 800; margin: 0 0 4px; }
+#sound p { margin: 0 0 10px; color: #b9cce6; }
+#sound table { width: 100%; border-collapse: collapse; }
+#sound th { position: sticky; top: 0; background: #0f1d33; text-align: left; padding: 8px 10px; color: #b9cce6; }
+#sound td { padding: 6px 10px; border-top: 1px solid #1f3352; vertical-align: middle; line-height: 1.5; }
+#sound td b { display: block; } #sound small { color: #7f98b8; font-weight: 600; } #sound td i { color: #7f98b8; font-style: normal; }
+#sound td:nth-child(2), #sound td:nth-child(3) { white-space: nowrap; }
+#sound button.r { background: #1f8a4c; }
+#sound .clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
+#sound .clips button { text-align: left; background: #16294a; } #sound .clips small { display: block; }

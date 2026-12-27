@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜檢視工具（開獎動畫、角色圖鑑）</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg31">
-<link rel="stylesheet" href="css/bg-gallery.css?v=bg31">
+<link rel="stylesheet" href="css/bg-show.css?v=bg32">
+<link rel="stylesheet" href="css/bg-gallery.css?v=bg32">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -52,7 +52,7 @@
 <body>
 <header>
   <h1>🎬 賓果連線檢視工具</h1>
-  <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button><button type="button" id="bankBtn">📚 各章節題數</button></div>
+  <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button><button type="button" data-mode="sound">🔊 音效</button><button type="button" id="bankBtn">📚 各章節題數</button></div>
   <a href="../live/viewer.html?g=bingo" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;background:#1c3a66;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap">🎞 標題畫面與檢討同步</a>
   <label class="only-an">號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
   <label class="only-an">表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
@@ -73,7 +73,7 @@
 <aside id="list" class="only-an"></aside>
 <aside id="actors" class="only-gl"></aside>
 <dialog id="bankDlg"><header><b>各章節題數</b><button type="button" id="bankX">✕ 關閉</button></header><div id="banks"></div></dialog>
-<main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div><div id="gallery" class="only-gl"></div></main>
+<main id="stage"><div id="idle">從左邊選一種動畫</div><div id="frames"></div><div id="gallery" class="only-gl"></div><div id="sound" class="only-sd"></div></main>
 <script>
   /* 直接點兩下開檔（file://）時，瀏覽器會擋掉 JS 模組，整頁不會動：改顯示說明與網址 */
   if (!/^https?:$/.test(location.protocol)) {
@@ -90,10 +90,11 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg31';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg31';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg32';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg32';
   import { bankTable } from '../question-bank/bank-table.js?v=qb1';
-  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg31';
+  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg32';
+  import { SoundLab } from './js/bg-sound-lab.js?v=bg32';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
@@ -183,10 +184,12 @@
   const gallery = new Gallery({ root: $('gallery'), list: $('actors'),
     go: (a, v) => { cur = a; fillVars(); $('av').value = v; setMode('anims'); },
     onShow: b => { const u = new URL(location.href); u.search = '?m=' + b.id; history.replaceState(null, '', u); } });
+  const lab = new SoundLab($('sound'));
   const setMode = (m, id) => {
-    mode = m; document.body.classList.toggle('gallery', m === 'gallery');
+    mode = m; document.body.classList.toggle('gallery', m === 'gallery'); document.body.classList.toggle('sound', m === 'sound');
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     if (m === 'gallery') { clearTimeout(timer); sheetSeq++; frames.classList.remove('on'); $('sheet').classList.remove('on'); show.stop(); gallery.start(id); }
+    else if (m === 'sound') { clearTimeout(timer); sheetSeq++; frames.classList.remove('on'); $('sheet').classList.remove('on'); show.stop(); gallery.stop(); history.replaceState(null, '', '?s=1'); lab.open(); }
     else { gallery.stop(); play(); }
   };
   $('mode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); });
@@ -194,6 +197,7 @@
 
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (mode === 'sound') return;
     if (mode === 'gallery') {
       if (/^Arrow/.test(e.key)) { e.preventDefault(); gallery.step(/Right|Down/.test(e.key) ? 1 : -1); }
       else if (e.key === ' ') { e.preventDefault(); gallery.pause(); }
@@ -209,6 +213,7 @@
   window.addEventListener('pointerup', unlockAudio, { capture: true });
   window.__show = show; window.__gallery = gallery;
   if (ACTORS.some(b => b.id === Q.get('m'))) setMode('gallery', Q.get('m'));
+  else if (Q.get('s')) setMode('sound');
   else { document.querySelector('[data-mode=anims]').classList.add('on'); if (Q.get('sheet')) toggleSheet(true); else play(); }
 </script>
 </body>
