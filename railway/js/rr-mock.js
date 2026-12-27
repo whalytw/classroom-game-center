@@ -50,11 +50,14 @@ function prune(n) {
   for (const k of Object.keys(n)) { prune(n[k]); if (n[k] && typeof n[k] === 'object' && !Object.keys(n[k]).length) delete n[k]; }
 }
 /* 寫入前先重讀一次（tree = load()），免得忙碌的分頁拿舊資料蓋掉別的分頁剛寫的 */
-function commit() {
+/* 每次寫入廣播「寫了哪些路徑、什麼值」，各分頁套用到自己的資料上；整棵資料樹互相覆蓋的話，同時寫入時會有人的資料被蓋掉 */
+function commit(ops) {
   localStorage.setItem(KEY, JSON.stringify(tree));
-  chan.postMessage('changed');
+  chan.postMessage(ops || 'changed');
   fire();
 }
+function apply(ops) { ops.forEach(([p, v]) => setAt(p, v)); }
+function write(ops) { ops = ops.map(([p, v]) => [p, clean(v)]); apply(ops); commit(ops); }
 function fire() {
   for (const l of listeners) {
     const v = getAt(tree, l.path);
@@ -62,7 +65,10 @@ function fire() {
     if (s !== l.last) { l.last = s; try { l.cb(v == null ? null : JSON.parse(s)); } catch (e) { console.error(e); } }
   }
 }
-chan.onmessage = () => { tree = load(); fire(); };
+chan.onmessage = e => {
+  if (Array.isArray(e.data)) { apply(e.data); localStorage.setItem(KEY, JSON.stringify(tree)); } else tree = load();
+  fire();
+};
 
 export function mockNet() {
   let uid = sessionStorage.getItem('rrMock.uid');
@@ -72,9 +78,9 @@ export function mockNet() {
     mock: true,
     async signIn() { await delay(); return uid; },
     async get(p) { checkPath(p); await delay(); const v = getAt(tree, p); return v == null ? null : JSON.parse(JSON.stringify(v)); },
-    async set(p, v) { checkPath(p); checkKeys(v, p); await delay(); tree = load(); setAt(p, v); commit(); },
-    async update(p, obj) { checkPath(p, true); for (const [k, v] of Object.entries(obj)) { checkPath(k); checkKeys(v, k); } await delay(); tree = load(); for (const [k, v] of Object.entries(obj)) setAt(parts(p).concat(parts(k)).join('/'), v); commit(); },
-    async remove(p) { checkPath(p); await delay(); tree = load(); setAt(p, null); commit(); },
+    async set(p, v) { checkPath(p); checkKeys(v, p); await delay(); write([[p, v]]); },
+    async update(p, obj) { checkPath(p, true); for (const [k, v] of Object.entries(obj)) { checkPath(k); checkKeys(v, k); } await delay(); write(Object.entries(obj).map(([k, v]) => [parts(p).concat(parts(k)).join('/'), v])); },
+    async remove(p) { checkPath(p); await delay(); write([[p, null]]); },
     on(p, cb) {
       checkPath(p);
       const l = { path: p, cb, last: undefined };

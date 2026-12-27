@@ -2,7 +2,8 @@
    流程：掃 QR Code → 選座號 → 等老師開始 → 自己一局一局玩（可重玩，每局成績都上排行榜）
    老師改設定：下一局生效；老師「全員重新開始」：目前這局結束（分數保留），用新設定重開；
    時間到或老師結束：鎖定畫面，請學生看大螢幕檢討。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml14';
+import { connect, isPermissionError } from './ml-net.js?v=ml17';
+import { liveStudent } from '../../live/student.js?v=lv1';   // 看老師的手寫講解、聽老師的聲音
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);
@@ -125,6 +126,8 @@ async function joinSeat(n) {
 }
 
 /* ---------- 進入遊戲 ---------- */
+let duck = 1;   // 老師說話時把遊戲聲音壓低
+const applyVolume = () => LG.audio.setVolume(LG.settings.data.volume * duck);
 async function enterGame() {
   unsubs.splice(0).forEach(f => { try { f(); } catch { /* 略過 */ } });
   $('joinView').classList.add('hidden');
@@ -148,6 +151,7 @@ async function enterGame() {
     released();
   }));
   watchAway();
+  liveStudent({ net, room, uid, board: 'board.html', busy: () => canStart(), duck: on => { duck = on ? .3 : 1; applyVolume(); }, slot: () => zone?.hud?.el || null });
   unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; syncState(); }, () => { active = false; syncState(); }));
   unsubs.push(net.on(`gameState/${room}`, onGameState, () => showCover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。')));
   setInterval(() => { syncState(); zone.refreshRail(); }, 500);
@@ -414,7 +418,7 @@ function createZone() {
   zone = new MLZone((seat - 1) % 3, host);
   LG.game.zones = [zone, zone, zone];   // 3D 特效以區號找遊戲區
   zone.refreshRail();
-  import('./mascot3d.js?v=ml14').then(m => { m3d = m; m.sync(); }).catch(e => console.warn('3D 吉祥物模組載入失敗', e));
+  import('./mascot3d.js?v=ml17').then(m => { m3d = m; m.sync(); }).catch(e => console.warn('3D 吉祥物模組載入失敗', e));
 }
 
 /* ---------- 遊戲引擎啟動（取代原版 main.js） ---------- */
@@ -430,7 +434,7 @@ function startEngine() {
   document.body.appendChild(warm);
   LG.game = { zones: [], paused: false, best: 0 };
   LG.settings.onChange(k => {
-    if (k === 'volume' || k === '*') LG.audio.setVolume(LG.settings.data.volume);
+    if (k === 'volume' || k === '*') applyVolume();
     if (k === 'theme' || k === '*') { LG.applyTheme(LG.settings.data.theme); LG.fx3d.clear(); if (zone) zone.onSettingsChanged(); }
     if (k === 'fx' || k === 'renderScale' || k === '*') LG.fx3d.applySetting();
     if ((k === 'mascot' || k === 'mascotSet') && zone) { LG.mascot.preload(); if (m3d) m3d.sync(); zone.onSettingsChanged(); }

@@ -3,7 +3,7 @@
    但空拍時鏡頭離它們 30～70 公尺，那些細節根本看不到。這裡在讀完模型後自動算一份「合併細碎頂點」的簡化版，
    離鏡頭遠的時候換上，走近再換回原本的模型。不改原版引擎：引擎的 setVisibility 本來就會讀 userData.sceneryLOD。 */
 import * as THREE from 'three';
-import { splitBatches } from './rr-tune.js?v=rr44';
+import { splitBatches } from './rr-tune.js?v=rr45';
 
 const triangles = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 

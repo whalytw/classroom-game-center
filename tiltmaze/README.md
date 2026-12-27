@@ -25,9 +25,11 @@
 - 收藏（`js/tm-album.js`）：原有 20 顆球一直可用，另有 10 顆收藏球達成條件才得到；每個主題過關 1／5／15 次得銅、銀、金徽章。紀錄存在這台平板的 localStorage，以座號區分，不上傳；不同班共用同一台平板且座號相同會共用一份
 - 手感特效（`js/tm-fx.js`）：沙痕、冰痕、撞牆火花、差點掉洞的紅圈與輕微震動，只是畫面效果，不改物理。由畫面端傳進 `Play`，`tm-game.js` 不可 import three，否則 node 測試跑不起來
 - 檢視工具的「畫面」按鈕用 `ui.html`（`js/tm-ui.js`）示範題目卡、結算、收藏冊、賽道、頒獎典禮，不連線、不寫資料
-- Firebase：需要 `firebase-rules-v20.json`（v19 加上 `tmPos`、`tmLog`）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則
+- Firebase：需要 `firebase-rules-v21.json`（v20 的 `tmPos`、`tmLog`，加上筆跡同步與麥克風的 `live`、`liveRtc`）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則
+- 右上角「音樂」「音效」由學生自己開關，記在這台平板；沒按過時音樂跟著教師設定（預設只有大螢幕播）
+- 標題畫面、檢討筆跡同步、教師麥克風：共用模組，見 `../live/README.md`
 - 本機測試：`host.html?mock=1`，學生頁 `join.html?t=join-test&mock=1`
-- 改任何模組後，把全部 `?v=tm10` 一起加 1
+- 改任何模組後，把全部 `?v=tm11` 一起加 1
 
 ## 關卡產生
 

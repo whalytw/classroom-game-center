@@ -5,17 +5,19 @@
      pick  選希望號碼（時間到或全員按確定）
      quiz  每人一題數學實驗室的題目（時間到或全員作答完）
      draw  依答題得分抽號、全班同步播開獎動畫；動畫結束後圈號、算連線、看要不要結束 */
-import { connect, isPermissionError } from './bg-net.js?v=bg27';
+import { connect, isPermissionError } from './bg-net.js?v=bg28';
 import { DEFAULTS, SIZES, LINE_OPTS, TOP_OPTS, SECONDS, PER_OPTS, QN_OPTS, BOT_LABEL, PICK_OPTS, VOLUMES, VOL_LABEL, DIFF_LABEL, LEAD, QUIZ_LEAD, QUIZ_GRACE, QUIZ_GAP, DRAW_LEAD, DRAW_HOLD,
-  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg27';
-import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg27';
-import { STYLES } from './bg-board.js?v=bg27';
+  sanitize, roundPoints, botPoints, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, validCells, drawNumbers, standings, completed, esc, mmss, gameId, seatColour, estimateRounds } from './bg-common.js?v=bg28';
+import { ANIMS, READY_ANIMS, animDur, pickAnim, DrawShow, VARIANTS, HUD_FX_N } from './bg-anims.js?v=bg28';
+import { STYLES } from './bg-board.js?v=bg28';
 import { ask, tell } from '../../ask.js?v=1';
-import { loadBooks } from './bg-bank.js?v=bg27';
-import { mathHtml } from '../../railway/js/rr-math.js?v=bg27';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
-import { Ink } from './bg-ink.js?v=bg27';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg27';
-import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg27';
+import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { textBox } from '../../live/fit.js?v=lv1';
+import { loadBooks } from './bg-bank.js?v=bg28';
+import { mathHtml } from '../../railway/js/rr-math.js?v=bg28';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './bg-ink.js?v=bg28';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg28';
+import { unlockAudio, setVolume, sfx, bgm, stopBgm, BGM, BGM_N } from './bg-audio.js?v=bg28';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -772,6 +774,11 @@ function syncInk() {
   $('wqRedo').disabled = !ink.page.redo.length;
   $('wqClear').disabled = !ink.visible().length;
 }
+/* 同步到學生平板用：正在檢討的題目（live/teacher.js） */
+function livePage() {
+  const E = wrongList[wqIndex], body = $('wq').querySelector('.bv-body'); if ($('wq').classList.contains('hidden') || !E || !body) return null;
+  return { q: E.q, u: E.u || '', a: String(fmt(E.a)), c: [...E.picks.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => [String(fmt(c)), n]), show: $('wqShow').disabled, sw: body.classList.contains('swap'), f: textBox($('wqPrompt'), body) };
+}
 function openWq(i) {
   if (!wrongList.length) return;
   wqIndex = (i + wrongList.length) % wrongList.length;
@@ -817,6 +824,7 @@ function bindUI() {
   $('tabWrong').addEventListener('click', () => setView('wrong'));
   $('result').addEventListener('click', e => { if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } });
   setupInk();
+  liveTeacher({ net, room, btn: 'bh-btn', bar: document.querySelector('.bh-actions'), tools: $('wq').querySelector('.bv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.bv-body'), players: () => Object.keys(players || {}).length, tell });
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').addEventListener('click', () => setAll(true));

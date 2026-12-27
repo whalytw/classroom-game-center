@@ -1,14 +1,14 @@
 /* 賓果連線 — 3D 開獎動畫（四）：披薩師傅、外星飛碟、跳水選手、章魚舉牌、武俠劍客 */
-import { THREE } from './bg-3d.js?v=bg27';
+import { THREE } from './bg-3d.js?v=bg28';
 import {
   clamp, lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, capsule, cyl, lathe, mesh, group,
   canvasTex, label, ball, halo, Particles, Confetti, Debris, sky, stars, ground, lights, spot, beamCone,
   shockRing, track, cutFx, eyes, NUM_FONT, ZH_FONT
-} from './bg-3d-kit.js?v=bg27';
-import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg27';
-import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg27';
-import { makeWhale } from './bg-3d-a3.js?v=bg27';
-import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg27';
+} from './bg-3d-kit.js?v=bg28';
+import { makeActor, plant, bakeParts, clipOf } from './bg-3d-models.js?v=bg28';
+import { hold, sword as makeSword, planks, krakenRig, tentacleSkin, secretBall, soles } from './bg-3d-cast.js?v=bg28';
+import { makeWhale } from './bg-3d-a3.js?v=bg28';
+import { human, crowd as makeCrowd, barn as makeBarn, hayBale, grassGeo, fernGeo, leafMat, Tube, moonDisc, bulbString } from './bg-3d-parts.js?v=bg28';
 
 const TAU = Math.PI * 2;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

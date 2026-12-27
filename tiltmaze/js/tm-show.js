@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 過關的演出。
    轉場（限時闖關、分組合計）：球在終點被裝置送上天，鏡頭跟著球越來越大再變小，底下的迷宮滑到下一關，球落在新的起點。16 種，每一種時間完全相同，比賽才公平。
    慶祝（同一張迷宮比時間）：到終點後鏡頭拉近，每 10 秒演一段，10 種輪流（tm-cheers.js）。 */
-import { THREE, Stage, G3, LOOK, TAU, clamp, lerp, seg, io, out3, back, hash, pet } from './tm-show-kit.js?v=tm10';
-import { CHEERS } from './tm-cheers.js?v=tm10';
+import { THREE, Stage, G3, LOOK, TAU, clamp, lerp, seg, io, out3, back, hash, pet } from './tm-show-kit.js?v=tm11';
+import { CHEERS } from './tm-cheers.js?v=tm11';
 export { CHEERS };
 const { cyl, egg, box, torus, cone, ball, plate } = G3, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const OUT = 1.25, FLY = 2.1, LAND = .35, LOOP = 10;   // 秒：裝置啟動、飛行、落地；慶祝一段的長度

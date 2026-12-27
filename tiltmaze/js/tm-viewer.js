@@ -1,14 +1,14 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm10';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q, segDist } from './tm-levels.js?v=tm10';
-import { FX } from './tm-fx.js?v=tm10';
-import { Play } from './tm-game.js?v=tm10';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm10';
-import { Input } from './tm-input.js?v=tm10';
-import { plateAt } from './tm-physics.js?v=tm10';
-import { Thumbs } from './tm-thumbs.js?v=tm10';
-import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm10';
-import { SLOTS } from './tm-sfx.js?v=tm10';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm11';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, MAX_Q, segDist } from './tm-levels.js?v=tm11';
+import { FX } from './tm-fx.js?v=tm11';
+import { Play } from './tm-game.js?v=tm11';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm11';
+import { Input } from './tm-input.js?v=tm11';
+import { plateAt } from './tm-physics.js?v=tm11';
+import { Thumbs } from './tm-thumbs.js?v=tm11';
+import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm11';
+import { SLOTS } from './tm-sfx.js?v=tm11';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));

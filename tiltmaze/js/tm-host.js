@@ -2,18 +2,20 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm10';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm10';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm10';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm10';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm10';
-import { loadBooks } from './tm-bank.js?v=tm10';
+import { connect, isPermissionError } from './tm-net.js?v=tm11';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm11';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm11';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm11';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm11';
+import { loadBooks } from './tm-bank.js?v=tm11';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm10';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
-import { Ink } from './tm-ink.js?v=tm10';
-import { Track } from './tm-track.js?v=tm10';
-import { Podium, preload } from './tm-podium.js?v=tm10';
-import { unlock, setVolume, sfx, music, track, warm } from './tm-audio.js?v=tm10';
+import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { textBox } from '../../live/fit.js?v=lv1';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm11';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './tm-ink.js?v=tm11';
+import { Track } from './tm-track.js?v=tm11';
+import { Podium, preload } from './tm-podium.js?v=tm11';
+import { unlock, setVolume, sfx, music, track, warm } from './tm-audio.js?v=tm11';
 
 const $ = id => document.getElementById(id), LEAD = 6000;
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
@@ -46,7 +48,7 @@ async function boot() {
     net.on(`gameState/${room}`, v => { if (v) { gs = v; onState(); } }, e => fatal('讀取遊戲狀態失敗：' + (e?.message || e)));
     net.on(`playerAccess/${room}`, v => { players = v || {}; autoInclude(); syncLobby(); renderRoster(); });
     net.on(`activePlayers/${room}`, v => { active = v || {}; renderRoster(); });
-    net.on(`tmPos/${room}`, v => { pos = v || {}; later(); }, e => fatal(isPermissionError(e) ? '讀不到學生的進度：請到 Firebase 發布 firebase-rules-v20.json（含 tmPos、tmLog）。' : '讀取進度失敗：' + (e?.message || e)));
+    net.on(`tmPos/${room}`, v => { pos = v || {}; later(); }, e => fatal(isPermissionError(e) ? '讀不到學生的進度：請到 Firebase 發布 firebase-rules-v21.json（含 tmPos、tmLog）。' : '讀取進度失敗：' + (e?.message || e)));
     net.on(`tmLog/${room}`, v => { logs = v || {}; if (view === 'wrong') renderWrong(); }, e => console.warn('讀取作答失敗', e));
     net.on(`hostPasses/${token}`, v => { hostOk = !!v && v.status === 'active' && Date.now() < v.expiresAt; if (!hostOk) fatal('教師控制連結已關閉或到期。'); onState(); });
     setInterval(tick, 250); makeQR(); setQR(status() === 'setup'); if (status() === 'finished') setView('result'); onState();
@@ -387,6 +389,11 @@ function syncInk() {
   $('wqRedo').disabled = !ink.page.redo.length;
   $('wqClear').disabled = !ink.visible().length;
 }
+/* 同步到學生平板用：正在檢討的題目（live/teacher.js） */
+function livePage() {
+  const E = wrongList[wqIndex], body = $('wq').querySelector('.bv-body'); if ($('wq').classList.contains('hidden') || !E || !body) return null;
+  return { q: E.q, u: E.u || '', a: String(fmt(E.a)), c: [...E.picks.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => [String(fmt(c)), n]), show: $('wqShow').disabled, sw: body.classList.contains('swap'), f: textBox($('wqPrompt'), body) };
+}
 function openWq(i) {
   if (!wrongList.length) return;
   wqIndex = (i + wrongList.length) % wrongList.length;
@@ -411,7 +418,7 @@ function setView(v) {
   if (v === 'result') renderResult(); if (v === 'wrong') renderWrong();
 }
 function bindUI() {
-  $('startBtn').onclick = () => start().catch(e => fatal(isPermissionError(e) ? '無法開始：請到 Firebase 發布 firebase-rules-v20.json。' : '無法開始：' + (e?.message || e))); $('endBtn').onclick = () => endGame(false);
+  $('startBtn').onclick = () => start().catch(e => fatal(isPermissionError(e) ? '無法開始：請到 Firebase 發布 firebase-rules-v21.json。' : '無法開始：' + (e?.message || e))); $('endBtn').onclick = () => endGame(false);
   $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
   $('panelsBtn').onclick = () => { document.body.classList.toggle('focus'); setTimeout(makeQR, 350); };
   $('setForm').addEventListener('change', onFormChange); $('setForm').addEventListener('click', onFormClick); $('setForm').addEventListener('click', e => { if (e.target.closest('[data-group]')) { draft.units = (BOOKS.find(b => b.id === draft.book) || BOOKS[0]).units.map(u => u.topic); changed(); } });
@@ -419,7 +426,7 @@ function bindUI() {
   $('qrToggle').onchange = e => setQR(e.target.checked); $('qrCover').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (b) setQRSize(b.dataset.qs); if (e.target.closest('[data-qhide]')) setQR(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && showQR && qrSize === 'huge') setQRSize('big'); });
   $('tabLive').onclick = () => setView('live'); $('tabResult').onclick = () => setView('result'); $('tabWrong').onclick = () => setView('wrong');
-  $('result').addEventListener('click', e => { if (e.target.closest('[data-podium]')) ceremony(); if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk();
+  $('result').addEventListener('click', e => { if (e.target.closest('[data-podium]')) ceremony(); if (e.target.closest('[data-towrong]')) { wrongScope = 'game'; setView('wrong'); } }); setupInk(); liveTeacher({ net, room, btn: 'bh-btn', bar: document.querySelector('.bh-actions'), tools: $('wq').querySelector('.bv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.bv-body'), players: () => Object.keys(players || {}).length, tell });
   $('roster').addEventListener('change', e => { const u = e.target.dataset.act; if (u) net.set(`activePlayers/${room}/${u}`, e.target.checked ? true : null); });
   $('roster').addEventListener('click', e => { const b = e.target.closest('[data-rel]'); if (b) release(b.dataset.rel); });
   $('allOnBtn').onclick = () => setAll(true); $('allOffBtn').onclick = async () => { if (await ask('取消全部學生的參加？')) setAll(false); };

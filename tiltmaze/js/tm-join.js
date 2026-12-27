@@ -2,21 +2,22 @@
    流程：掃 QR Code → 選座號 → 選主題和球、歸零、試滾 → 老師開始後倒數 → 滾球、中繼站答題、到終點 → 看名次
    寫入：tmPos/{room}/{uid}（目前進度，每秒最多一次）；tmLog/{room}/{uid}/{gid}/{題序}（作答紀錄，給錯題檢討）
      tmPos：s 座號、t 時間、gid、n 第幾關、cl 過關數、ct 最後一次過關是開始後幾毫秒、lit 已點亮、nd 需點亮、m 點亮了哪幾站（位元）＋這一關拿到的星星、at 存檔點、x y 位置、f 掉落＋1000×星星、q 答題、ok 答對、k 1＝用搖桿、th 主題、b 球 */
-import { connect, isPermissionError } from './tm-net.js?v=tm10';
-import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm10';
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm10';
-import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm10';
-import { FX } from './tm-fx.js?v=tm10';
-import { Play } from './tm-game.js?v=tm10';
-import { Show } from './tm-show.js?v=tm10';
-import { Input } from './tm-input.js?v=tm10';
-import { skin } from './tm-skin.js?v=tm10';
-import { QuizPanel, GateCard } from './tm-quiz.js?v=tm10';
-import { Album, FREE, wonText } from './tm-album.js?v=tm10';
-import { Result, openAlbum } from './tm-result.js?v=tm10';
-import { gateText } from './tm-gears.js?v=tm10';
-import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm10';
-import { unlock, setVolume, sfx, track, warm, music, roll } from './tm-audio.js?v=tm10';
+import { connect, isPermissionError } from './tm-net.js?v=tm11';
+import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm11';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm11';
+import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm11';
+import { FX } from './tm-fx.js?v=tm11';
+import { Play } from './tm-game.js?v=tm11';
+import { Show } from './tm-show.js?v=tm11';
+import { Input } from './tm-input.js?v=tm11';
+import { skin } from './tm-skin.js?v=tm11';
+import { QuizPanel, GateCard } from './tm-quiz.js?v=tm11';
+import { Album, FREE, wonText } from './tm-album.js?v=tm11';
+import { Result, openAlbum } from './tm-result.js?v=tm11';
+import { gateText } from './tm-gears.js?v=tm11';
+import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm11';
+import { liveStudent } from '../../live/student.js?v=lv1';   // 看老師的手寫講解、聽老師的聲音
+import { unlock, setVolume, setSfx, sfx, track, warm, music, roll } from './tm-audio.js?v=tm11';
 
 const $ = id => document.getElementById(id), token = new URLSearchParams(location.search).get('t'), HUD = 52, SIDE = 330, PRACTICE = Array.from({ length: LEVEL_N }, (_, i) => i + 1).find(n => infoOf(n).portals) || 1;   // 試滾用最簡單、有傳送點的一張
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); if (v === null) localStorage.removeItem('cgcTilt.' + k); else localStorage.setItem('cgcTilt.' + k, String(v)); } catch { /* 略過 */ } return null; };
@@ -47,6 +48,7 @@ $('joinFsBtn').onclick = $('fsBtn').onclick = goFullscreen;
 /* 感測器授權一定要在點擊裡要求；重新整理後第一次點畫面也會補要一次 */
 let asked = false;
 addEventListener('pointerup', () => { goFullscreen(); unlock(); if (input && !input.live && !asked) { asked = true; input.start().finally(() => setTimeout(() => { if (input.live) firstZero(); showTilt(); }, 700)); } }, { capture: true });
+let duck = 1;   // 老師說話時把遊戲聲音壓低
 let zeroed = false;
 function firstZero() { if (!zeroed && input.live) { zeroed = true; input.zero(); } }
 
@@ -96,8 +98,9 @@ async function enterGame() {
   let had = false;
   net.on(`playerAccess/${room}/${uid}`, v => { if (v) { had = true; return; } if (had) { store(seatKey(), null); cover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`); setTimeout(() => location.reload(), 2600); } });
   watchAway();
+  liveStudent({ net, room, uid, board: '../live/board.html?g=tilt&v=tm11', busy: () => gs?.status === 'playing' && active && !!G && !G.done, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('gameView').classList.contains('lobby') ? null : $('liveSlot') });
   net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; ready = true; sync(); }, () => { active = false; sync(); });
-  net.on(`gameState/${room}`, v => { gs = v || { status: 'setup' }; S = sanitize(gs.settings); setVolume(S.volume); if (view.style !== S.style) { view.style = S.style; themeButtons(); if (play.lv) play.retheme(theme); } syncDeck(); sync(); }, () => cover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。'));
+  net.on(`gameState/${room}`, v => { gs = v || { status: 'setup' }; S = sanitize(gs.settings); setVolume(S.volume * duck); soundButtons(); if (view.style !== S.style) { view.style = S.style; themeButtons(); if (play.lv) play.retheme(theme); } syncDeck(); sync(); }, () => cover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。'));
   setInterval(tick, 200); let last = performance.now();
   const frame = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; play.update(dt); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   screen.orientation?.addEventListener?.('change', () => { if (input.live) setTimeout(() => { input.zero(); toast('畫面轉向了，已重新歸零', 'warn'); }, 400); });
@@ -250,7 +253,15 @@ function report(now = false) {
   g.last = key; g.sent = t; net.set(`tmPos/${room}/${uid}`, { ...d, t: net.TS }).catch(e => { g.last = ''; if (!g.warned) { g.warned = true; toast(isPermissionError(e) ? '進度送不出去：請老師發布 Firebase 規則 v20' : '進度送不出去，會再試', 'warn'); } });
 }
 /* 背景音樂：老師選「每台平板」時才播；答題變悶、轉場與慶祝時讓給它們的配樂、最後 30 秒加快 */
-function tune() { const busy = play?.phase === 'show' || G?.over; music(S.music === 'both' && gs && !busy ? theme : null, { k: .8, duck: quiz?.open || card?.open, fast: !!G && gs.endsAt - net.now() <= 30000 }); }
+/* 右上角的兩個開關：沒按過就照老師的設定（預設只有大螢幕放音樂），按過就記在這台平板 */
+const musicOn = () => store('music') === null ? S.music === 'both' : store('music') === '1', sfxOn = () => store('sfx') !== '0';
+function soundButtons() {
+  setSfx(sfxOn()); for (const [id, on, ic, name] of [['musicBtn', musicOn(), '🎵', '音樂'], ['sfxBtn', sfxOn(), '🔊', '音效']]) { const b = $(id); b.innerHTML = `<i>${ic}</i>${name}<em>${on ? '開' : '關'}</em>`; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on); }
+}
+$('musicBtn').onclick = () => { store('music', musicOn() ? '0' : '1'); soundButtons(); tune(); if (musicOn() && !S.volume) toast('老師把音量設為靜音，暫時聽不到', 'warn'); };
+$('sfxBtn').onclick = () => { store('sfx', sfxOn() ? '0' : '1'); soundButtons(); if (sfxOn()) sfx('gem'); };
+soundButtons();
+function tune() { const busy = play?.phase === 'show' || G?.over; music(musicOn() && gs && !busy ? theme : null, { k: .8, duck: quiz?.open || card?.open, fast: !!G && gs.endsAt - net.now() <= 30000 }); }
 function tick() {
   tune();
   if (!G || !gs?.endsAt) return; const now = net.now(), left = gs.endsAt - Math.max(now, gs.startedAt), el = $('hudTime'); el.textContent = mmss(left); el.classList.toggle('low', left <= 30000);

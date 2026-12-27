@@ -4,21 +4,21 @@
    交給和比賽一模一樣的 TeamRace／ItemFx／ScreenFx／ItemShow 去演，所以這裡看到的就是比賽時的樣子。
    網址可帶 ?card=shell&view=hit 直接開某一張；?rift=sky&km=3&speed=60 直接開異次元路線（可加 &seed=代號）；?beast=whale 直接開生物圖鑑的某一隻；?show=podium（start、pass、finish、run）直接開聲音與典禮。 */
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
-import { RaceScene, driverForSeat } from './rr-scene.js?v=rr44';
-import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr44';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr44';
-import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr44';
-import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr44';
-import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr44';
-import { ambience } from './rr-ambience.js?v=rr44';
-import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr44';
-import { dragonCue } from './rr-dragon.js?v=rr44';
-import { trexCue } from './rr-trex-chase.js?v=rr44';
-import { sharkCue } from './rr-shark-chase.js?v=rr44';
-import { pteroCue } from './rr-dinosaurs.js?v=rr44';
-import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr44';
-import { ShowTour } from './rr-show-tour.js?v=rr44';
-import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr44';
+import { RaceScene, driverForSeat } from './rr-scene.js?v=rr45';
+import { TeamRace, LEVELS, ITEM_DELAY, ITEM_SHOW } from './rr-lane.js?v=rr45';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr45';
+import { ScreenFx, QuizInk, RIFT_CARDS } from './rr-fx.js?v=rr45';
+import { ItemShow, ITEM_STYLE, IMPACT, HIT_WORD, CAST_SFX } from './rr-itemshow.js?v=rr45';
+import { unlockAudio, sfx, setVolume } from './rr-audio.js?v=rr45';
+import { ambience } from './rr-ambience.js?v=rr45';
+import { DEFAULTS, TEAMS, mapOf, newSeed, READY_THEMES, RIFT_THEMES } from './rr-common.js?v=rr45';
+import { dragonCue } from './rr-dragon.js?v=rr45';
+import { trexCue } from './rr-trex-chase.js?v=rr45';
+import { sharkCue } from './rr-shark-chase.js?v=rr45';
+import { pteroCue } from './rr-dinosaurs.js?v=rr45';
+import { RiftTour, TOUR_KM } from './rr-rift-tour.js?v=rr45';
+import { ShowTour } from './rr-show-tour.js?v=rr45';
+import { Bestiary, BEAST_SCENES, NO_BEASTS, beastRange, metres } from './rr-bestiary.js?v=rr45';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const START = 13, USE = 14.2;                       // 示範從出發後第 13 秒開始播，1.2 秒後出手

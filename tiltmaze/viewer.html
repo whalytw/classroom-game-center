@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>滾球迷宮檢視工具</title>
-<link rel="stylesheet" href="css/tm-viewer.css?v=tm10">
+<link rel="stylesheet" href="css/tm-viewer.css?v=tm11">
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 </head>
 <body>
 <aside>
   <h1>滾球迷宮檢視工具</h1>
+  <a href="../live/viewer.html?g=tilt" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;background:#1c3a66;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap">🎞 標題畫面與檢討同步</a>
   <h2>關卡</h2>
   <div class="seg" id="mode"><button data-m="1">單張</button><button data-m="4">4 張</button><button data-m="9">9 張</button></div>
   <div class="row"><b>星等</b><button data-all>全選</button><button data-none>全不選</button></div>
@@ -50,6 +51,6 @@
   <dl id="info"></dl>
 </aside>
 <main><canvas id="view"></canvas><section id="gal" class="hidden"><header><button id="pgPrev">◀ 上一頁</button><b id="pgText"></b><button id="pgNext">下一頁 ▶</button></header><div id="cards"></div></section><section id="demo" class="hidden"><iframe title="畫面示範"></iframe><button type="button">✕ 關閉</button></section><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
-<script type="module" src="js/tm-viewer.js?v=tm10"></script>
+<script type="module" src="js/tm-viewer.js?v=tm11"></script>
 </body>
 </html>

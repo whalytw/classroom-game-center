@@ -1,25 +1,27 @@
 /* 礦車競速（Classroom Game Center 版）— 教師大螢幕
    左：比賽設定　中：QR Code／3D 轉播（三格分割，跟拍前三名）／比賽成績／錯題檢討　右：已加入的學生（比賽中依名次排）
    狀態：setup（準備）→ racing（比賽中）→ finished（成績）→ 再按「開始比賽」就是下一場（同一張地圖或換地圖）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr44';
+import { connect, isPermissionError } from './rr-net.js?v=rr45';
 import { ask, tell } from '../../ask.js?v=1';
-import { mathHtml } from './rr-math.js?v=rr44';
-import { Ink } from './rr-ink.js?v=rr44';
-import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr44';
-import { TeamRace, gemLayout } from './rr-lane.js?v=rr44';
-import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr44';
-import { firework } from './rr-ambience.js?v=rr44';
-import { Soundscape } from './rr-soundscape.js?v=rr44';
-import { dragonCue } from './rr-dragon.js?v=rr44';
-import { trexCue } from './rr-trex-chase.js?v=rr44';
-import { sharkCue } from './rr-shark-chase.js?v=rr44';
-import { Confetti } from './rr-fx.js?v=rr44';
-import { Podium } from './rr-podium.js?v=rr44';
-import { ITEMS, ItemFx } from './rr-items.js?v=rr44';
-import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr44';
-import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr44';
-import { skyFor } from './rr-weather.js?v=rr44';
-import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr44';
+import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
+import { textBox } from '../../live/fit.js?v=lv1';
+import { mathHtml } from './rr-math.js?v=rr45';
+import { Ink } from './rr-ink.js?v=rr45';
+import { RaceScene, driverForSeat, driverOf, mixForSeed } from './rr-scene.js?v=rr45';
+import { TeamRace, gemLayout } from './rr-lane.js?v=rr45';
+import { unlockAudio, playMusic, stopMusic, audioReady, sfx, musicRate, musicScene, duckMusic } from './rr-audio.js?v=rr45';
+import { firework } from './rr-ambience.js?v=rr45';
+import { Soundscape } from './rr-soundscape.js?v=rr45';
+import { dragonCue } from './rr-dragon.js?v=rr45';
+import { trexCue } from './rr-trex-chase.js?v=rr45';
+import { sharkCue } from './rr-shark-chase.js?v=rr45';
+import { Confetti } from './rr-fx.js?v=rr45';
+import { Podium } from './rr-podium.js?v=rr45';
+import { ITEMS, ItemFx } from './rr-items.js?v=rr45';
+import { ItemShow, HIT_WORD } from './rr-itemshow.js?v=rr45';
+import { TEAMS, teamOf, MUSIC, MUSIC_VOLS, CAP_MAX } from './rr-common.js?v=rr45';
+import { skyFor } from './rr-weather.js?v=rr45';
+import { SKIES, SECONDS, LENGTHS, ELEVATIONS, ROUTES, STATIONS, RIFTS, DENSITIES, VIEWS, RESOLUTIONS, BIOMES, VOLUMES, VOL_LABEL, cleanMix, sanitize, loadBooks, RIFT_THEMES, STRAIGHT_MAX, riftFor, mapOf, mapKey, newSeed, esc, seatColour, standings, raceId, mmss } from './rr-common.js?v=rr45';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -995,6 +997,11 @@ function syncInk() {
   $('wqRedo').disabled = !ink.page.redo.length;
   $('wqClear').disabled = !ink.visible().length;
 }
+/* 同步到學生平板用：正在檢討的題目（live/teacher.js） */
+function livePage() {
+  const E = wrongList[wqIndex], body = $('wq').querySelector('.rv-body'); if ($('wq').classList.contains('hidden') || !E || !body) return null;
+  return { q: E.q, u: E.u || '', a: String(E.a), c: [...E.picks.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => [String(c), n]), show: $('wqShow').disabled, sw: body.classList.contains('swap'), f: textBox($('wqPrompt'), body) };
+}
 function openWq(i) {
   wqIndex = (i + wrongList.length) % Math.max(1, wrongList.length);
   const E = wrongList[wqIndex];
@@ -1083,6 +1090,7 @@ function bindUI() {
     const b = e.target.closest('[data-w]'); if (b) openWq(Number(b.dataset.w));
   });
   setupInk();
+  liveTeacher({ net, room, btn: 'rh-btn', bar: document.querySelector('.rh-actions'), tools: $('wq').querySelector('.rv-nav'), ink: () => ink, page: livePage, box: () => $('wq').querySelector('.rv-body'), players: () => Object.keys(players || {}).length, tell });
   bindTeamDrag();
   $('wqShow').addEventListener('click', () => { $('wqChoices').querySelector('.ans')?.classList.remove('hidden'); $('wqShow').disabled = true; });
   $('wqPrev').addEventListener('click', () => openWq(wqIndex - 1));

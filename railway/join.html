@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1626">
 <title>礦車競速｜學生平板</title>
-<link rel="stylesheet" href="css/rr-join.css?v=rr44">
+<link rel="stylesheet" href="css/rr-join.css?v=rr45">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/rr-join.js?v=rr44"></script>
+<script type="module" src="js/rr-join.js?v=rr45"></script>
 </head>
 <body class="rj">
+<!-- 標題畫面：最先出現；遊戲在背後同時載入（live/title.js） -->
+<script src="../live/title.js?v=lv1" data-game="rail" data-list="../live/preload/rail.json?v=rr45"></script>
 
 <!-- 掃描 QR Code 後：選座號 -->
 <section id="joinView" class="rj-join">

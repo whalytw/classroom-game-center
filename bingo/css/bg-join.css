@@ -197,3 +197,7 @@ body.swap .bj-boardwrap { order: 2; }
 .bq.ok .bq-fb b { color: var(--go); }
 .bq.bad .bq-fb b { color: var(--bad); }
 .bq-fb em { font-style: normal; color: var(--gold); font-weight: 900; }
+
+/* 答題時「老師說話中」放在單元名稱旁邊，秒數留在最右邊 */
+.bq-top .bq-sec { order: 2; }
+.bq-top .lv-chips { order: 1; margin-left: 12px; flex: none; }

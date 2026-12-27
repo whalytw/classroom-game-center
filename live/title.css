@@ -1,0 +1,22 @@
+/* 遊戲標題畫面 */
+#cgcTitle { position: fixed; inset: 0; z-index: 2147480000; overflow: hidden; background: #05060f center/cover no-repeat; color: #fff; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; transition: opacity .5s ease, transform .5s ease; }
+#cgcTitle.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
+#cgcTitle .bg { position: absolute; inset: -6%; background: center/cover no-repeat; filter: blur(26px) brightness(.6); }
+#cgcTitle video, #cgcTitle .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: center/contain no-repeat; }
+#cgcTitle.fill video { object-fit: cover; } #cgcTitle.fill .still { background-size: cover; }
+#cgcTitle video { opacity: 0; } #cgcTitle video.on { opacity: 1; }
+/* 影片放不出來時：靜態圖＋推近、掃光 */
+#cgcTitle .still { opacity: 0; } #cgcTitle.css .still { opacity: 1; animation: ct-in 5s cubic-bezier(.2, .7, .2, 1) both, ct-sway 6s 5s ease-in-out infinite alternate; }
+@keyframes ct-in { 0% { transform: scale(2.4); filter: brightness(0) blur(12px); } 45% { filter: brightness(1.6) blur(3px); } 100% { transform: scale(1); filter: none; } }
+@keyframes ct-sway { to { transform: scale(1.035); } }
+#cgcTitle .shine { display: none; } #cgcTitle.css .shine { display: block; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 42%, #ffffff40 50%, transparent 58%) no-repeat; background-size: 250% 100%; animation: ct-shine 4s 3s linear infinite; }
+@keyframes ct-shine { from { background-position: 130% 0; } to { background-position: -60% 0; } }
+#cgcTitle .press { position: absolute; left: 0; right: 0; bottom: max(3.2vh, env(safe-area-inset-bottom)); text-align: center; font-size: clamp(22px, 5vmin, 54px); font-weight: 900; letter-spacing: .1em; opacity: 0; text-shadow: 0 0 .5em #000, 0 2px .15em #000c; }
+#cgcTitle .press b { display: inline-block; padding: .42em 1.5em; border-radius: 2em; background: linear-gradient(90deg, transparent, #050818c0 18%, #050818c0 82%, transparent); }
+#cgcTitle.ready .press { animation: ct-pop .45s ease-out both; } #cgcTitle.ready .press b { animation: ct-pulse 1.5s .4s ease-in-out infinite; }
+#cgcTitle.go .press b { animation: ct-go .22s linear infinite alternate; }
+@keyframes ct-pop { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+@keyframes ct-pulse { 50% { opacity: .35; transform: scale(.975); } }
+@keyframes ct-go { from { color: #ffe27a; transform: scale(1.05); } to { color: #fff; transform: scale(1.09); } }
+#cgcTitle .hall { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: clamp(15px, 2.6vmin, 28px); font-weight: 700; letter-spacing: .32em; white-space: nowrap; opacity: 0; animation: ct-hall 1.5s ease both; text-shadow: 0 0 12px #000; }
+@keyframes ct-hall { 20%, 60% { opacity: .95; } 100% { opacity: 0; } }

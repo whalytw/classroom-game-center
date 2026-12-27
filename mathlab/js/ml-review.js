@@ -1,10 +1,12 @@
 /* 數學實驗室（Classroom Game Center 版）— 錯題檢討：在大螢幕重現題目，教師用畫筆講解
    題目由學生平板記錄的「題目代號＋亂數種子」重建（LG.bank.rebuild），和學生當時看到的一樣。 */
+import { Ink } from '../../live/ink.js?v=lv1';   // 畫筆四個遊戲共用
+
 const LG = window.LG, U = LG.util, M = LG.ml;
 const $ = id => document.getElementById(id);
 
 /* ---------- 只顯示題目的遊戲區（不能作答、不計時） ---------- */
-class ReviewZone extends LG.Zone {
+export class ReviewZone extends LG.Zone {
   constructor(host) {
     super(0, host);
     this.root.classList.add('ml-land', 'ml-review');
@@ -49,140 +51,13 @@ class ReviewZone extends LG.Zone {
   }
 }
 
-/* ---------- 畫筆 ---------- */
-class Ink {
-  constructor(canvas) {
-    this.cv = canvas;
-    this.g = canvas.getContext('2d');
-    this.base = document.createElement('canvas');   // 已經寫完的筆跡：動筆時只要貼上這張，不必整頁重畫
-    this.b = this.base.getContext('2d');
-    this.raf = 0;
-    this.color = '#ff4d5e';
-    this.width = 6;
-    this.mode = 'pen';
-    this.page = { strokes: [], redo: [] };
-    this.live = new Map();
-    new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener('pointerdown', e => this.down(e));
-    canvas.addEventListener('pointermove', e => this.move(e));
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => canvas.addEventListener(t, e => this.up(e)));
-  }
-  resize() {
-    const r = this.cv.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
-    if (!r.width || !r.height) return;
-    this.w = r.width; this.h = r.height;
-    for (const c of [this.cv, this.base]) { c.width = Math.round(r.width * pr); c.height = Math.round(r.height * pr); }
-    this.g.setTransform(pr, 0, 0, pr, 0, 0); this.b.setTransform(pr, 0, 0, pr, 0, 0);
-    this.redraw();
-  }
-  setPage(page) { this.page = page; this.live.clear(); this.redraw(); }
-  pt(e, r = this.cv.getBoundingClientRect()) { return [(e.clientX - r.left) / this.w, (e.clientY - r.top) / this.h]; }
-  // 線寬以 1920 寬的畫面為準，換螢幕大小時比例不變
-  px(w) { return w * this.w / 1920 * 1.6; }
-  down(e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    try { this.cv.setPointerCapture(e.pointerId); } catch { /* 略過 */ }
-    const s = { mode: this.mode, color: this.color, w: this.mode === 'eraser' ? this.width * 4 : this.width, pts: [this.pt(e)] };
-    this.live.set(e.pointerId, s);
-    this.later();
-    e.preventDefault();
-  }
-  move(e) {
-    const s = this.live.get(e.pointerId);
-    if (!s) return;
-    let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (!evs.length) evs = [e];
-    const r = this.cv.getBoundingClientRect();
-    for (const ev of evs) s.pts.push(this.pt(ev, r));
-    this.later();
-  }
-  up(e) {
-    const s = this.live.get(e.pointerId);
-    if (!s) return;
-    this.live.delete(e.pointerId);
-    this.page.strokes.push(s);
-    this.page.redo = [];
-    this.drawStroke(s, this.b);
-    this.paint();
-    this.onChange?.();
-  }
-  undo() { const s = this.page.strokes.pop(); if (s) { this.page.redo.push(s); this.redraw(); this.onChange && this.onChange(); } }
-  redo() { const s = this.page.redo.pop(); if (s) { this.page.strokes.push(s); this.redraw(); this.onChange && this.onChange(); } }
-  clear() {
-    if (!this.visible().length) return;
-    this.page.strokes.push({ mode: 'clear' });
-    this.page.redo = [];
-    this.redraw();
-    this.onChange && this.onChange();
-  }
-  visible() {
-    const st = this.page.strokes;
-    let i = st.length - 1;
-    while (i >= 0 && st[i].mode !== 'clear') i--;
-    return st.slice(i + 1);
-  }
-  /* 全部重畫：換頁、復原、清除、改變大小時才需要 */
-  redraw() {
-    if (!this.w) return;
-    this.b.clearRect(0, 0, this.w, this.h);
-    for (const s of this.visible()) this.drawStroke(s, this.b);
-    this.paint();
-  }
-  /* 貼上寫完的，再畫正在寫的那幾筆；寫字途中只更新這幾筆經過的那一塊（part） */
-  paint(part) {
-    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
-    if (!this.w) return;
-    const g = this.g, k = this.cv.width / this.w;
-    let x0 = 0, y0 = 0, x1 = this.cv.width, y1 = this.cv.height;
-    if (part) {
-      let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-      for (const s of this.live.values()) {
-        const m = this.px(s.w) / 2 + 3;
-        for (const p of s.pts) { const x = p[0] * this.w, y = p[1] * this.h; a = Math.min(a, x - m); b = Math.min(b, y - m); c = Math.max(c, x + m); d = Math.max(d, y + m); }
-      }
-      x0 = Math.max(0, Math.floor(a * k)); y0 = Math.max(0, Math.floor(b * k)); x1 = Math.min(x1, Math.ceil(c * k)); y1 = Math.min(y1, Math.ceil(d * k));
-      if (x1 <= x0 || y1 <= y0) return;
-    }
-    g.save();
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(x0, y0, x1 - x0, y1 - y0);
-    g.drawImage(this.base, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-    g.restore();
-    for (const s of this.live.values()) this.drawStroke(s, g);
-  }
-  later() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(true); }); }
-  drawStroke(s, g) {
-    const p = s.pts;
-    if (!p || !p.length) return;
-    g.save();
-    g.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';
-    g.strokeStyle = g.fillStyle = s.color;
-    g.lineWidth = this.px(s.w);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const X = q => q[0] * this.w, Y = q => q[1] * this.h;
-    if (p.length === 1) {
-      g.beginPath(); g.arc(X(p[0]), Y(p[0]), g.lineWidth / 2, 0, Math.PI * 2); g.fill();
-    } else {
-      g.beginPath();
-      g.moveTo(X(p[0]), Y(p[0]));
-      for (let i = 1; i < p.length - 1; i++) {
-        const mx = (X(p[i]) + X(p[i + 1])) / 2, my = (Y(p[i]) + Y(p[i + 1])) / 2;
-        g.quadraticCurveTo(X(p[i]), Y(p[i]), mx, my);
-      }
-      g.lineTo(X(p[p.length - 1]), Y(p[p.length - 1]));
-      g.stroke();
-    }
-    g.restore();
-  }
-}
-
 /* ---------- 檢討畫面 ---------- */
 export function createReview({ getCfg, onClose }) {
   const el = $('review');
   const zone = new ReviewZone($('rvZones'));
   const ink = new Ink($('rvInk'));
   const pages = new Map();          // 每一題（含版本）各自保留板書
-  let list = [], idx = 0, ver = 0;
+  let list = [], idx = 0, ver = 0, hints = 0;
 
   const light = () => ['ink', 'pastel'].includes(LG.settings.data.theme);
   const colors = () => [light() ? ['#1d2733', '黑'] : ['#ffffff', '白'], ['#ff4d5e', '紅'], ['#ffc233', '黃'], ['#3ddc84', '綠'], ['#3fa9ff', '藍']];
@@ -232,7 +107,7 @@ export function createReview({ getCfg, onClose }) {
     for (const pg of pages.values()) { pg.strokes.forEach(shift); pg.redo.forEach(shift); }
     ink.redraw();
   });
-  $('rvHint').addEventListener('click', () => zone.hint());
+  $('rvHint').addEventListener('click', () => { hints++; zone.hint(); });
   $('rvAns').addEventListener('click', () => { zone.answerOn(); $('rvAns').disabled = true; renderStep(); });
   function renderStep() {
     const n = zone.steps();
@@ -265,6 +140,7 @@ export function createReview({ getCfg, onClose }) {
       ? `<button type="button" data-d="-1">◀</button>不同版本 ${ver + 1}／${E.inst.length}<button type="button" data-d="1">▶</button>` : '';
     $('rvPrev').disabled = $('rvNext').disabled = list.length < 2;
     $('rvAns').disabled = false;
+    hints = 0;
     if (R) zone.show(R, getCfg());
     else { zone.clearScreen(); zone.screen = U.el('div', 'rv-missing', '這一題無法重建（題庫版本可能已更新）'); zone.screenHost.appendChild(zone.screen); }
     const key = E.key + '#' + ver;
@@ -285,5 +161,7 @@ export function createReview({ getCfg, onClose }) {
     zone.clearScreen();
     onClose && onClose();
   }
-  return { open, close, zone, get isOpen() { return !el.classList.contains('hidden'); } };
+  /* 同步到學生平板用：目前這一題的重建資料與狀態（live/teacher.js） */
+  const page = () => { const E = list[idx]; if (el.classList.contains('hidden') || !E) return null; return { u: E.unitLabel, i: JSON.stringify(E.inst[ver]), cfg: JSON.stringify(getCfg()), th: LG.settings.data.theme, k: zone.stepK || 0, an: !!zone.revealed, ht: hints > 0, sw: swapped }; };
+  return { open, close, zone, ink, page, get isOpen() { return !el.classList.contains('hidden'); } };
 }

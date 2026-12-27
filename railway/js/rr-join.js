@@ -2,26 +2,27 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr44';
-import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr44';
-import { skyFor } from './rr-weather.js?v=rr44';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr44';
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr44';
-import { firework } from './rr-ambience.js?v=rr44';
-import { Soundscape } from './rr-soundscape.js?v=rr44';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr44';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr44';
+import { connect, isPermissionError } from './rr-net.js?v=rr45';
+import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr45';
+import { skyFor } from './rr-weather.js?v=rr45';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr45';
+import { liveStudent } from '../../live/student.js?v=lv1';   // 看老師的手寫講解、聽老師的聲音
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr45';
+import { firework } from './rr-ambience.js?v=rr45';
+import { Soundscape } from './rr-soundscape.js?v=rr45';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr45';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr45';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr44';
-import { trexCue } from './rr-trex-chase.js?v=rr44';
-import { sharkCue } from './rr-shark-chase.js?v=rr44';
-import { pteroCue } from './rr-dinosaurs.js?v=rr44';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr44';
-import { GEM_INFO } from './rr-rift-play.js?v=rr44';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr44';
-import { Showroom } from './rr-showroom.js?v=rr44';
-import { mathHtml } from './rr-math.js?v=rr44';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr44';
+import { dragonCue } from './rr-dragon.js?v=rr45';
+import { trexCue } from './rr-trex-chase.js?v=rr45';
+import { sharkCue } from './rr-shark-chase.js?v=rr45';
+import { pteroCue } from './rr-dinosaurs.js?v=rr45';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr45';
+import { GEM_INFO } from './rr-rift-play.js?v=rr45';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr45';
+import { Showroom } from './rr-showroom.js?v=rr45';
+import { mathHtml } from './rr-math.js?v=rr45';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr45';
 
 const $ = id => document.getElementById(id);
 /* 內容真的變了才改：每秒更新十次，沒變還重寫的話，瀏覽器會一直重新排版 */
@@ -140,6 +141,7 @@ async function joinSeat(n) {
 }
 
 /* ---------- 進入遊戲 ---------- */
+let duck = 1;   // 老師說話時把遊戲聲音壓低
 async function enterGame() {
   unsubs.splice(0).forEach(f => { try { f(); } catch { /* 略過 */ } });
   $('joinView').classList.add('hidden');
@@ -175,6 +177,7 @@ async function enterGame() {
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
+  liveStudent({ net, room, uid, board: '../live/board.html?g=rail&v=rr45', busy: () => gs?.status === 'racing' && active, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('pickView').classList.contains('hidden') ? document.querySelector('.rj-hud') : null });
   unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; render(); }, () => { active = false; render(); }));
   unsubs.push(net.on(`rrPos/${room}`, v => { pos = v || {}; }, () => { pos = {}; }));
   unsubs.push(net.on(`gameState/${room}`, onGameState, () => showCover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。')));
@@ -210,7 +213,7 @@ function watchAway() {
 async function onGameState(v) {
   gs = v || { status: 'setup' };
   S = sanitize(gs.settings, books);
-  setVolume(S.volume);
+  setVolume(S.volume * duck);
   ensureWorld();
   if (!$('loading').classList.contains('hidden')) loadingMode();
   applyFocus();

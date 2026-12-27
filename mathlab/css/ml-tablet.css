@@ -170,3 +170,7 @@ body.ml-student:not(.in-game) #zones { visibility: hidden; }
 .ml-dots i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes mlDot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-0.35em); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ml-wait-fx { display: none; } .ml-waiting .idle-mascot, .ml-waiting .idle-title, .ml-dots i { animation: none; } }
+
+/* 「老師說話中」放在全場剩餘時間下面的空位 */
+.zone.ml-land .lv-chips { order: 4; flex-direction: column; align-items: stretch; }
+.zone.ml-land .lv-chip { justify-content: center; padding: 0 6px; }

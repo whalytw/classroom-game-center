@@ -124,3 +124,7 @@ body { --ink: #eaf3ff; --dim: #a5bbd6; --go: #3ccf7a; --bad: #ff5d6c; --gold: #f
 .tr[data-th="neon"] :is(.tr-title, .tr-main, .tr-team, .tr-wait) { color: #fff; text-shadow: 0 0 .5em var(--night), 0 0 .25em var(--night), 0 .08em 0 var(--night); }
 /* 快掉進洞裡：畫面邊緣泛紅 */
 .tj-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse at center, transparent 58%, rgba(255, 30, 55, .5)); } .danger .tj-stage::after { opacity: 1; transition: opacity .08s; }
+
+/* 右上角：背景音樂、遊戲音效的開關（在工具列裡，不蓋住迷宮） */
+.tj-snd { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; } .tj-snd i { font-style: normal; } .tj-snd em { font-style: normal; font-weight: 900; color: #8cf06a; } .tj-snd.off { opacity: .72; } .tj-snd.off i { filter: grayscale(1); } .tj-snd.off em { color: #ff9aa4; }
+@media (max-width: 900px) { .tj-snd { font-size: .78rem; padding-left: .5em; padding-right: .5em; } }

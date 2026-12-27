@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>標題畫面與檢討同步檢視工具</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{display:grid;grid-template-columns:300px 1fr;background:#0b1324;color:#eaf1ff;font:500 15px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+aside{padding:16px;overflow-y:auto;background:#111d36;border-right:1px solid #ffffff1f}h1{font-size:20px;margin:0 0 8px}h2{font-size:15px;margin:18px 0 6px;color:#ffcf4d}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}button,a.b{min-height:40px;padding:6px 10px;border:1px solid #ffffff33;border-radius:10px;background:#1c2d50;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}button.on{background:#ffcf4d;color:#1b1400}button:focus-visible{outline:3px solid #6fd3ff}
+dl{margin:0;font-size:14px}dt{color:#9db3d8}dd{margin:0 0 8px}#say{min-height:3.2em;color:#a9f0c6}
+main{position:relative;overflow:hidden;display:grid;place-items:center;padding:14px}#frame{border:0;background:#000;border-radius:12px;width:100%;aspect-ratio:16/9;max-height:100%}#frame.v{width:auto;height:100%;aspect-ratio:9/16}
+#sync{width:100%;height:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:center}#sync[hidden],#frame[hidden],[hidden]{display:none}.col b{display:block;margin-bottom:6px}.pane{position:relative;overflow:hidden;width:100%;aspect-ratio:16/8;border-radius:12px;background:#0d2523}.pane iframe{position:absolute;left:0;top:0;border:0;width:1280px;height:640px;transform-origin:0 0}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:2}#teach{pointer-events:none}
+@media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}#sync{grid-template-columns:1fr}}
+</style></head><body>
+<aside><h1>標題畫面與檢討同步</h1><h2>遊戲</h2><div class="g" id="games"></div>
+<h2>標題畫面</h2><div class="g"><button data-t="h">橫向播放</button><button data-t="v">直向播放</button><button data-t="s">網路太慢的備援</button></div><p id="say" aria-live="polite"></p><dl id="info"></dl>
+<h2>檢討筆跡同步</h2><div class="g"><button id="toSync">開始示範</button><button id="undo">復原</button><button id="erase">橡皮擦</button><button id="clear">全部清除</button><button id="swap">左右互換</button><button id="ans">顯示正解</button></div><p>在左邊寫字，右邊是學生平板看到的畫面。這裡不連線、不寫資料。</p></aside>
+<main><iframe id="frame" title="標題畫面"></iframe><section id="sync" hidden><div class="col"><b>老師的筆電</b><div class="pane"><iframe id="teach" title="老師的題目"></iframe><canvas id="cv"></canvas></div></div><div class="col"><b>學生的平板</b><div class="pane"><iframe id="stud" title="學生看到的畫面"></iframe></div></div></section></main>
+<script type="module">
+import { Ink } from './ink.js?v=lv1'; import { liveTeacher } from './teacher.js?v=lv1';
+const $ = i => document.getElementById(i), G = {
+  tilt: ['滾球迷宮', '鋼球衝進圓形迷宮，各種球彈跳入場，四個立體字落下', '球、迷宮、幾何積木由程式產生；球面貼圖同遊戲'],
+  rail: ['礦車競速', '三輛礦車衝出峽谷，標題字從遠方飛到鏡頭前', '礦車與沙漠素材同遊戲；駕駛動物為 Kenney Cube Pets（CC0）'],
+  bingo: ['賓果連線', '霓虹舞台亮燈，號碼球噴出，四顆大彩球排成標題', '角色同遊戲（授權見賓果連線說明）；舞台、彩球由程式產生'],
+  lab: ['數學實驗室', '全息地板亮起，正多面體、曲線與燒瓶組成標題', '角色為 KayKit Adventurers（CC0）；其餘由程式產生'] };
+let g = new URLSearchParams(location.search).get('g'); if (!G[g]) g = 'tilt'; let mode = 'h', tick = 0;
+$('games').innerHTML = Object.entries(G).map(([k, v]) => `<button data-g="${k}">${v[0]}</button>`).join('');
+function title(m = mode) {
+  mode = m; $('sync').hidden = true; $('frame').hidden = false; $('frame').className = m === 'v' ? 'v' : ''; clearInterval(tick);
+  const src = new URL('title.js?v=lv1', location.href).href, base = new URL(({ tilt: 'tiltmaze', rail: 'railway', bingo: 'bingo', lab: 'mathlab' })[g] + '/', new URL('../', location.href)).href;
+  $('frame').srcdoc = `<!doctype html><meta charset="utf-8"><base href="${base}"><body style="margin:0;background:#0b1324;color:#fff;font:700 24px sans-serif;display:grid;place-items:center;height:100vh"><script src="${src}" data-game="${g}" data-demo="${m === 's' ? 'still' : ''}"><\/script><p>接著進入選座號畫面</p>`;
+  document.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === g)); document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === m)); $('toSync').classList.remove('on');
+  $('info').innerHTML = `<dt>演出</dt><dd>${G[g][1]}</dd><dt>長度</dt><dd>演出 5.6 秒，之後 4 秒一段無縫循環</dd><dt>來源</dt><dd>${G[g][2]}；標題字 Noto Sans TC（OFL）</dd>`;
+  tick = setInterval(() => { const t = $('frame').contentWindow?.cgcTitle; $('say').textContent = !t ? '載入中…' : ({ wait: '載入中…', intro: '演出中，點畫面不會跳過', ready: '循環中，點畫面就開始（至少停 3 秒）', done: '標題結束，進入選座號' })[t.phase] || ''; }, 200);
+}
+document.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { g = b.dataset.g; $('sync').hidden ? title() : sync(); }; }); document.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => title(b.dataset.t); });
+/* 檢討同步：用真正的教師端模組，資料只在這一頁裡傳 */
+let ink = null, sw = false, show = false, tree = {};
+const page = () => $('sync').hidden ? null : { q: '設 a 為實數，若 log₂(a+1)=3/4，則 a²+2a 的值最接近下列哪一個選項？', u: '對數', a: '2', c: [['3/4', 5], ['-2', 3]], show, sw };
+const setAt = (p, v) => { const k = p.split('/'), z = k.pop(); let n = tree; for (const x of k) n = n[x] ??= {}; if (v == null) delete n[z]; else n[z] = JSON.parse(JSON.stringify(v)); };
+const net = { TS: 0, on: () => () => {}, set: async (p, v) => setAt(p, v), get: async () => null, remove: async p => setAt(p, null), update: async (p, o) => { for (const [k, v] of Object.entries(o)) setAt(p ? p + '/' + k : k, v); paint(); } };
+const put = (f, v) => f.contentWindow?.showBoard?.(v);
+function paint() { const v = tree.live?.demo?.ink, k = $('cv').clientWidth / 1280; for (const f of [$('teach'), $('stud')]) f.style.transform = `scale(${k})`; const pg = { ...page(), w: 1280, h: 640, vw: 1280, vh: 640 }; if (!pg.q) return; put($('teach'), { pg, s: {} }); put($('stud'), v?.pg ? { pg: { ...v.pg, w: 1280, h: 640 }, s: v.s || {} } : { pg, s: {} }); }
+let made = '';
+function sync() {
+  clearInterval(tick); $('frame').hidden = true; $('frame').srcdoc = ''; $('sync').hidden = false; $('toSync').classList.add('on'); document.querySelectorAll('[data-t]').forEach(b => b.classList.remove('on')); document.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === g)); $('say').textContent = '';
+  const k = g === 'lab' ? 'tilt' : g; if (made !== k) { made = k; for (const f of [$('teach'), $('stud')]) { f.src = `board.html?g=${k}`; f.onload = () => { const t = setInterval(() => { if (f.contentWindow?.showBoard) { clearInterval(t); paint(); } }, 80); }; } }
+  $('info').innerHTML = g === 'lab' ? '<dt>說明</dt><dd>數學實驗室的講解頁會重建整個關卡，要開房間才看得到；筆跡的傳法和這裡相同。</dd>' : '<dt>說明</dt><dd>橡皮擦、復原、左右互換、顯示正解都會同步。</dd>';
+  if (!ink) { ink = new Ink($('cv')); const bar = document.createElement('div'), tools = document.createElement('div'); liveTeacher({ net, room: 'demo', btn: '', bar, tools, ink: () => ink, page, box: () => $('cv'), players: () => 0, tell: () => {} }); tools.querySelector('.lv-sync').click(); }
+}
+$('toSync').onclick = sync; $('undo').onclick = () => ink?.undo(); $('clear').onclick = () => ink?.clear(); $('erase').onclick = e => { if (!ink) return; ink.mode = ink.mode === 'pen' ? 'eraser' : 'pen'; e.target.classList.toggle('on', ink.mode === 'eraser'); };
+$('swap').onclick = e => { sw = !sw; e.target.classList.toggle('on', sw); paint(); }; $('ans').onclick = e => { show = !show; e.target.classList.toggle('on', show); paint(); }; addEventListener('resize', paint);
+title();
+</script></body></html>

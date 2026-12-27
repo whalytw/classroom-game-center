@@ -5,8 +5,8 @@
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>賓果連線｜檢視工具（開獎動畫、角色圖鑑）</title>
-<link rel="stylesheet" href="css/bg-show.css?v=bg27">
-<link rel="stylesheet" href="css/bg-gallery.css?v=bg27">
+<link rel="stylesheet" href="css/bg-show.css?v=bg28">
+<link rel="stylesheet" href="css/bg-gallery.css?v=bg28">
 <style>
   :root { --side: 270px; --top: 58px; }
   * { box-sizing: border-box; }
@@ -53,6 +53,7 @@
 <header>
   <h1>🎬 賓果連線檢視工具</h1>
   <div class="seg" id="mode"><button type="button" data-mode="anims">🎬 開獎動畫</button><button type="button" data-mode="gallery">🐾 角色圖鑑</button><button type="button" id="bankBtn">📚 各章節題數</button></div>
+  <a href="../live/viewer.html?g=bingo" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;background:#1c3a66;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap">🎞 標題畫面與檢討同步</a>
   <label class="only-an">號碼數 <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
   <label class="only-an">表格 <select id="max"><option value="25">5×5（1–25）</option><option value="49">7×7（1–49）</option><option value="100">10×10（1–100）</option></select></label>
   <label class="only-an">演出 <select id="av"><option value="r">隨機</option><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
@@ -89,10 +90,10 @@
   { const h = document.querySelector('header'), set = () => document.documentElement.style.setProperty('--top', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); }
 </script>
 <script type="module">
-  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg27';
-  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg27';
+  import { ANIMS, DrawShow, CAM_NAMES, HUD_FX } from './js/bg-anims.js?v=bg28';
+  import { unlockAudio, setVolume } from './js/bg-audio.js?v=bg28';
   import { bankTable } from '../question-bank/bank-table.js?v=qb1';
-  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg27';
+  import { Gallery, ACTORS } from './js/bg-gallery.js?v=bg28';
   const $ = id => document.getElementById(id);
   const Q = new URLSearchParams(location.search);
   const ids = Object.keys(ANIMS).filter(id => ANIMS[id].ready);
