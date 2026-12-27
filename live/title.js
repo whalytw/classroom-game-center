@@ -1,5 +1,5 @@
 /* 遊戲標題畫面的播放程式（四個遊戲共用播放程式，每個遊戲各有自己的標題影片）
-   <script src="../live/title.js?v=lv1" data-game="tilt" data-list="../live/preload/tilt.json?v=tm11"></script> 放在 <body> 最前面。
+   <script src="../live/title.js?v=lv3" data-game="tilt" data-list="../live/preload/tilt.json?v=tm11"></script> 放在 <body> 最前面。
    影片的版本號跟著 title.js 網址上的 ?v= 走：只重做某個遊戲的影片時，改那個遊戲 join.html 的這一行就好。
    演出約 5.6 秒 → 循環動畫＋「觸控螢幕或按任意鍵開始」，至少再停 3 秒才會離開。
    遊戲本身的程式在背後照常啟動、連線、載入；data-list 清單裡的檔案也在這時先抓。同一個分頁重新整理時不再播。 */
@@ -13,8 +13,8 @@
   }).catch(() => {});
   const key = `cgcTitle.${game}.${qs.get('t') || location.hash}`, demo = me.dataset.demo != null; let seen = false; try { seen = sessionStorage.getItem(key) === '1'; } catch { /* 略過 */ }
   if (!demo && (seen || (qs.has('notitle') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))) return;
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'title.css?v=lv1'; document.head.append(css);
-  const V = new URL(me.src).search || '?v=lv1', img = `url("${base}titles/${game}.webp${V}")`, el = document.createElement('div'); el.id = 'cgcTitle'; el.style.cssText = 'position:fixed;inset:0;z-index:2147480000;background:#05060f';   // 樣式表還沒到之前先蓋住
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'title.css?v=lv3'; document.head.append(css);
+  const V = new URL(me.src).search || '?v=lv3', img = `url("${base}titles/${game}.webp${V}")`, el = document.createElement('div'); el.id = 'cgcTitle'; el.style.cssText = 'position:fixed;inset:0;z-index:2147480000;background:#05060f';   // 樣式表還沒到之前先蓋住
   el.innerHTML = '<div class="bg"></div><div class="still"></div><video class="a" muted playsinline preload="auto"></video><video class="b" muted playsinline loop preload="auto"></video><div class="shine"></div><div class="hall">Classroom Game Center</div><div class="press"><b>觸控螢幕或按任意鍵開始</b></div>';
   const $ = s => el.querySelector(s), a = $('.a'), b = $('.b'), press = $('.press b'); $('.bg').style.backgroundImage = $('.still').style.backgroundImage = img;
   a.muted = b.muted = true; document.body.prepend(el);

@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 教師頁的兩個視窗：選關卡（每顆星 50 關，有縮圖，可複選）與排順序（拖曳或按 ▲▼）
    get()＝目前設定；set(picks)＝改成這些關卡（順序就是陣列的順序）；關掉視窗時呼叫 done() */
-import { levelsOf, infoOf, gearOf, starOf, starHTML, FAMS, GEARS, STARS } from './tm-levels.js?v=tm13';
-import { poolOf, listOf, shuffled, starTag } from './tm-common.js?v=tm13';
-import { Thumbs } from './tm-thumbs.js?v=tm13';
+import { levelsOf, infoOf, gearOf, starOf, starHTML, FAMS, GEARS, STARS } from './tm-levels.js?v=tm14';
+import { poolOf, listOf, shuffled, starTag } from './tm-common.js?v=tm14';
+import { Thumbs } from './tm-thumbs.js?v=tm14';
 let thumbs = null; const img = (n, style) => `<img data-lv="${n}" data-theme="wood" data-style="${style}" alt="">`;
 export const nameOf = n => `${n} 號 ${FAMS[infoOf(n).f]}`;
 function dialog(cls, html, done) {
@@ -24,17 +24,31 @@ export function openPicker(star, { get, set, done, quick }) {
 }
 /* 排順序：只列出勾選星級裡選到的關卡 */
 export function openOrder({ get, set, done }) {
-  const d = dialog('order', `<header><h2>排關卡順序</h2><span class="tip">拖曳左邊的 ☰，或按 ▲▼ 調整</span><button type="button" class="bh-btn small" data-do="easy">由易到難排一次</button><button type="button" class="bh-btn small" data-do="rand">🎲 打亂一次</button><button type="button" class="bh-btn go" data-close>完成</button></header><ol></ol>`, done), box = d.querySelector('ol');
+  const d = dialog('order', `<header><h2>排關卡順序</h2><span class="tip">按住卡片拖到想要的位置，或按 ▲▼ 調整</span><button type="button" class="bh-btn small" data-do="easy">由易到難排一次</button><button type="button" class="bh-btn small" data-do="rand">🎲 打亂一次</button><button type="button" class="bh-btn go" data-close>完成</button></header><ol></ol>`, done), box = d.querySelector('ol');
   const keep = L => { const s = get(), rest = s.picks.filter(n => !L.includes(n)); set([...L, ...rest.filter(n => !listOf(s).includes(n))]); };
   const draw = () => { thumbs.clear(); const L = listOf(get()), st = get().style; box.innerHTML = L.map((n, i) => `<li data-n="${n}"><i class="grip" title="拖曳">☰</i><em>${i + 1}</em>${img(n, st)}<span><b>${nameOf(n)}</b>${starTag(starOf(n))}<small>${gearOf(n)}</small></span><button type="button" data-up${i ? '' : ' disabled'}>▲</button><button type="button" data-down${i < L.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-del title="不玩這一關">✕</button></li>`).join('') || '<p>還沒有選關卡。</p>'; thumbs.watch(box); };
   const order = () => [...box.children].map(li => Number(li.dataset.n)).filter(Boolean);
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const L = order(), i = L.indexOf(Number(b.closest('li').dataset.n)); if ('del' in b.dataset) L.splice(i, 1); else { const j = 'up' in b.dataset ? i - 1 : i + 1; [L[i], L[j]] = [L[j], L[i]]; } if ('del' in b.dataset) set(get().picks.filter(n => n !== Number(b.closest('li').dataset.n))); else keep(L); const y = box.scrollTop; draw(); box.scrollTop = y; };
   d.querySelector('header').onclick = e => { const a = e.target.dataset.do; if (a) { const L = order(); keep(a === 'easy' ? L.sort((x, y) => x - y) : shuffled(L)); draw(); } };
+  /* 拖曳：滑鼠可以抓整張卡片，觸控抓左邊的 ☰（其他地方留給捲動）。抓起來的卡片跟著游標走，原本的位置留一個虛線空格，放開就落進空格 */
   box.onpointerdown = e => {
-    const li = e.target.closest('.grip')?.closest('li'); if (!li) return; e.preventDefault(); li.classList.add('drag'); box.setPointerCapture(e.pointerId);
-    const move = v => { const r = box.getBoundingClientRect(); if (v.clientY < r.top + 40) box.scrollTop -= 12; if (v.clientY > r.bottom - 40) box.scrollTop += 12; const o = [...box.children].find(q => q !== li && v.clientY > q.getBoundingClientRect().top && v.clientY < q.getBoundingClientRect().bottom); if (o) { const q = o.getBoundingClientRect(), after = li.compareDocumentPosition(o) & 4; if (after ? v.clientY > q.top + q.height / 2 : v.clientY < q.top + q.height / 2) box.insertBefore(li, after ? o.nextSibling : o); } };
-    const end = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', end); box.removeEventListener('pointercancel', end); li.classList.remove('drag'); keep(order()); const y = box.scrollTop; draw(); box.scrollTop = y; };
-    box.addEventListener('pointermove', move); box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    const li = e.target.closest('li'); if (!li || e.button || e.target.closest('button') || (e.pointerType !== 'mouse' && !e.target.closest('.grip'))) return; e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, r0 = li.getBoundingClientRect(); let g = null, y = y0, x = x0, raf = 0; box.setPointerCapture(e.pointerId);
+    const lift = () => { g = li.cloneNode(true); g.className = 'float'; g.style.cssText = `left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px`; d.append(g); li.classList.add('hole'); box.classList.add('sorting'); follow(); };
+    const number = () => [...box.children].forEach((q, i) => { q.querySelector('em').textContent = i + 1; if (q === li) g.querySelector('em').textContent = i + 1; });
+    /* 其他卡片讓位時滑過去，不要瞬間跳 */
+    const place = before => { if (before === li || before === li.nextSibling) return; const L = [...box.children].filter(q => q !== li), was = L.map(q => q.getBoundingClientRect().top); box.insertBefore(li, before); L.forEach((q, i) => { const dy = was[i] - q.getBoundingClientRect().top; if (dy) q.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }); }); number(); };
+    const follow = () => {
+      if (!g) return; const r = box.getBoundingClientRect(), pull = y < r.top + 50 ? (y - r.top - 50) / 4 : y > r.bottom - 50 ? (y - r.bottom + 50) / 4 : 0; if (pull) box.scrollTop += Math.max(-16, Math.min(16, pull));
+      g.style.transform = `translate(${Math.max(-60, Math.min(60, (x - x0) * .35))}px, ${y - y0}px) rotate(1.2deg) scale(1.02)`; const c = r0.top + r0.height / 2 + y - y0, t = box.scrollTop - r.top;
+      place([...box.children].find(q => q !== li && q.offsetTop + q.offsetHeight / 2 > c + t) || null); raf = requestAnimationFrame(follow);
+    };
+    const move = v => { x = v.clientX; y = v.clientY; if (!g && Math.hypot(x - x0, y - y0) > 4) lift(); };
+    const end = () => {
+      cancelAnimationFrame(raf); box.onpointermove = box.onpointerup = box.onpointercancel = null; if (!g) return; const f = g, q = li.getBoundingClientRect(); g = null;
+      const fin = () => { f.remove(); box.classList.remove('sorting'); keep(order()); const top = box.scrollTop; draw(); box.scrollTop = top; }; f.animate([{ transform: f.style.transform }, { transform: `translate(${q.left - r0.left}px, ${q.top - r0.top}px)` }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished.then(fin, fin);
+    };
+    box.onpointermove = move; box.onpointerup = box.onpointercancel = end;
   };
   draw();
 }

@@ -1,6 +1,6 @@
 /* 滾球迷宮 — 聲音：短音效（assets/sound/sfx.mp3 切開來播；還沒下載好時先用下面的簡單合成音）、球滾動、背景音樂、轉場與慶祝的配樂。
    瀏覽器規定要先點一下畫面才能出聲：unlock() 掛在 pointerup。 */
-import { AT, PAD, musicLen, ROLL_LEN, ROLLS } from './tm-sfx.js?v=tm13';
+import { AT, PAD, musicLen, ROLL_LEN, ROLLS } from './tm-sfx.js?v=tm14';
 let quiet = false;   // 學生自己關掉遊戲音效（背景音樂另外由 music() 決定）
 export function setSfx(on) { quiet = !on; if (quiet && rolling) { rolling.g.gain.setTargetAtTime(0, ac.currentTime, .05); rolling.last = -1; } }
 let ac = null, out = null, mus = null, musOn = true, vol = 0.6, noise = null, lastBump = 0, sprite = null, cuts = {};
@@ -23,7 +23,9 @@ const SFX = {
   fall: () => { tone(900, 0, 0.75, 0.24, 'sine', 110); hiss(0.68, 0.25, 0.3, 500); }, open: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, 0.18, 'triangle')),
   goal: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.45, 0.25, 'triangle')), end: () => [784, 659, 523].forEach((f, i) => tone(f, i * 0.2, 0.5, 0.22, 'triangle')),
   boom: () => { hiss(0, 0.5, 0.8, 420); tone(120, 0, 0.45, 0.5, 'sine', 38); }, whoosh: () => { hiss(0, 0.45, 0.3, 1800); tone(220, 0, 0.5, 0.16, 'sine', 880); }, boing: () => { tone(180, 0, 0.12, 0.3, 'triangle', 700); tone(700, 0.12, 0.3, 0.2, 'sine', 240); },   // 過關轉場
-  key: () => { tone(620, 0, 0.09, 0.25, 'square'); tone(930, 0.09, 0.18, 0.2, 'triangle'); }, shut: () => { hiss(0, 0.1, 0.35, 700); tone(240, 0, 0.16, 0.25, 'triangle', 130); }, jump: () => tone(260, 0, 0.32, 0.28, 'sine', 1100), gem: () => [1319, 1760, 2093].forEach((f, i) => tone(f, i * 0.06, 0.3, 0.18, 'triangle')),   // 按鈕、門關上、彈跳墊、星星
+  key: () => { tone(620, 0, 0.09, 0.25, 'square'); tone(930, 0.09, 0.18, 0.2, 'triangle'); }, shut: () => { hiss(0, 0.1, 0.35, 700); tone(240, 0, 0.16, 0.25, 'triangle', 130); }, jump: () => tone(260, 0, 0.32, 0.28, 'sine', 1100), lock: () => { hiss(0, 0.08, 0.3, 1400); tone(330, 0, 0.12, 0.2, 'square', 180); tone(247, 0.1, 0.16, 0.18, 'square', 150); }, free: () => { tone(660, 0, 0.1, 0.16, 'triangle'); tone(880, 0.08, 0.16, 0.16, 'triangle'); },
+  spot: () => { tone(740, 0, 0.09, 0.26, 'square'); tone(1480, 0.08, 0.26, 0.24, 'square'); }, rush: () => { hiss(0, 0.5, 0.35, 1500); tone(140, 0, 0.5, 0.25, 'sawtooth', 420); }, slam: () => { hiss(0, 0.2, 0.7, 700); tone(170, 0, 0.24, 0.5, 'sine', 55); tone(520, 0.05, 0.3, 0.16, 'triangle', 190); }, thud: () => { hiss(0, 0.14, 0.5, 450); tone(110, 0, 0.18, 0.4, 'sine', 50); },   // 連鎖門關上、打開；守衛發現、衝刺、撞到球、撞牆
+  gem: () => [1319, 1760, 2093].forEach((f, i) => tone(f, i * 0.06, 0.3, 0.18, 'triangle')),   // 按鈕、門關上、彈跳墊、星星
   bump: v => { const n = performance.now(); if (n - lastBump < 70) return; lastBump = n; const k = Math.min(1, v / 4); hiss(0, 0.07, 0.35 * k, 900); tone(190, 0, 0.08, 0.3 * k, 'sine', 90); }
 };
 /* name 音效；v 撞牆的速度；o：{ mat 球的材質, rate 高低（星星一顆比一顆高）, k 音量, pan 左右 } */
@@ -38,9 +40,9 @@ export function sfx(name, v, o = {}) {
 /* MP3 解開後會前後差幾毫秒：找出這一格真正開始有聲音的地方，碰撞聲才不會慢半拍 */
 function cut(name) { const [t, len] = AT[name], d = sprite.getChannelData(0), sr = sprite.sampleRate, a = Math.round((t - .05) * sr), b = Math.round((t + .08) * sr); let i = a; while (i < b && Math.abs(d[i]) < .004) i++; const at = Math.max(t - .05, i / sr - .002); return [at, t + len - at]; }
 /* 轉場與慶祝的配樂（assets/sound 的 MP3）。warm 先下載備用；track 開始播，下載得慢就從該播到的地方接上，回傳 { stop(淡出秒數) } */
-const files = new Map(), load = key => { if (!files.has(key)) { const p = fetch(new URL(`../assets/sound/${key}.mp3?v=tm13`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => files.delete(key)); files.set(key, p); if (files.size > 12) files.delete(files.keys().next().value); } return files.get(key); };
+const files = new Map(), load = key => { if (!files.has(key)) { const p = fetch(new URL(`../assets/sound/${key}.mp3?v=tm14`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => files.delete(key)); files.set(key, p); if (files.size > 12) files.delete(files.keys().next().value); } return files.get(key); };
 const on = () => ac && vol;
-const get = key => fetch(new URL(`../assets/sound/${key}.mp3?v=tm13`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
+const get = key => fetch(new URL(`../assets/sound/${key}.mp3?v=tm14`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
 /* 第一次點畫面後：下載短音效，把先前要求的背景音樂接上 */
 let asked = false; function again() { if (!asked && vol) { asked = true; get('sfx').then(b => { sprite = b; cuts = {}; }).catch(e => { asked = false; console.warn('音效下載失敗，先用簡單的合成音', e); }); } tuneUp(); }
 

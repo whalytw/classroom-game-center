@@ -8,13 +8,14 @@ dl{margin:0;font-size:14px}dt{color:#9db3d8}dd{margin:0 0 8px}#say{min-height:3.
 main{position:relative;overflow:hidden;display:grid;place-items:center;padding:14px}#frame{border:0;background:#000;border-radius:12px;width:100%;aspect-ratio:16/9;max-height:100%}#frame.v{width:auto;height:100%;aspect-ratio:9/16}
 #sync{width:100%;height:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:center}#sync[hidden],#frame[hidden],[hidden]{display:none}.col b{display:block;margin-bottom:6px}.pane{position:relative;overflow:hidden;width:100%;aspect-ratio:16/8;border-radius:12px;background:#0d2523}.pane iframe{position:absolute;left:0;top:0;border:0;width:1280px;height:640px;transform-origin:0 0}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:2}#teach{pointer-events:none}
 @media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}#sync{grid-template-columns:1fr}}
-</style></head><body>
+#mics{display:grid;gap:6px;justify-items:start}#mics button{min-height:36px}#mics span{font-size:13px;color:#9db3d8}#mics div{display:grid;gap:2px}</style><link rel="stylesheet" href="live.css?v=lv3"></head><body>
 <aside><h1>標題畫面與檢討同步</h1><h2>遊戲</h2><div class="g" id="games"></div>
 <h2>標題畫面</h2><div class="g"><button data-t="h">橫向播放</button><button data-t="v">直向播放</button><button data-t="s">網路太慢的備援</button></div><p id="say" aria-live="polite"></p><dl id="info"></dl>
-<h2>檢討筆跡同步</h2><div class="g"><button id="toSync">開始示範</button><button id="undo">復原</button><button id="erase">橡皮擦</button><button id="clear">全部清除</button><button id="swap">左右互換</button><button id="ans">顯示正解</button></div><p>在左邊寫字，右邊是學生平板看到的畫面。這裡不連線、不寫資料。</p></aside>
+<h2>檢討筆跡同步</h2><div class="g"><button id="toSync">開始示範</button><button id="undo">復原</button><button id="erase">橡皮擦</button><button id="clear">全部清除</button><button id="swap">左右互換</button><button id="ans">顯示正解</button></div><p>在左邊寫字，右邊是學生平板看到的畫面。這裡不連線、不寫資料。</p>
+<h2>同學發言</h2><div class="g"><button id="talk">開始示範</button><button id="more">增減同學</button></div><p>老師端的面板會動，聲音是假的，不會用到麥克風。學生按鈕的各種狀態：</p><div id="mics"></div></aside>
 <main><iframe id="frame" title="標題畫面"></iframe><section id="sync" hidden><div class="col"><b>老師的筆電</b><div class="pane"><iframe id="teach" title="老師的題目"></iframe><canvas id="cv"></canvas></div></div><div class="col"><b>學生的平板</b><div class="pane"><iframe id="stud" title="學生看到的畫面"></iframe></div></div></section></main>
 <script type="module">
-import { Ink } from './ink.js?v=lv1'; import { liveTeacher } from './teacher.js?v=lv1';
+import { Ink } from './ink.js?v=lv3'; import { peoplePanel } from './people.js?v=lv3'; import { MIC } from './student.js?v=lv3'; import { liveTeacher } from './teacher.js?v=lv3';
 const $ = i => document.getElementById(i), G = {
   tilt: ['滾球迷宮', '鋼球衝進圓形迷宮，各種球彈跳入場，四個立體字落下', '球、迷宮、幾何積木由程式產生；球面貼圖同遊戲'],
   rail: ['礦車競速', '三輛礦車衝出峽谷，標題字從遠方飛到鏡頭前', '礦車與沙漠素材同遊戲；駕駛動物為 Kenney Cube Pets（CC0）'],
@@ -24,7 +25,7 @@ let g = new URLSearchParams(location.search).get('g'); if (!G[g]) g = 'tilt'; le
 $('games').innerHTML = Object.entries(G).map(([k, v]) => `<button data-g="${k}">${v[0]}</button>`).join('');
 function title(m = mode) {
   mode = m; $('sync').hidden = true; $('frame').hidden = false; $('frame').className = m === 'v' ? 'v' : ''; clearInterval(tick);
-  const src = new URL('title.js?v=' + (g === 'lab' ? 'lv2' : 'lv1'), location.href).href, base = new URL(({ tilt: 'tiltmaze', rail: 'railway', bingo: 'bingo', lab: 'mathlab' })[g] + '/', new URL('../', location.href)).href;
+  const src = new URL('title.js?v=' + (g === 'lab' ? 'lv3' : 'lv3'), location.href).href, base = new URL(({ tilt: 'tiltmaze', rail: 'railway', bingo: 'bingo', lab: 'mathlab' })[g] + '/', new URL('../', location.href)).href;
   $('frame').srcdoc = `<!doctype html><meta charset="utf-8"><base href="${base}"><body style="margin:0;background:#0b1324;color:#fff;font:700 24px sans-serif;display:grid;place-items:center;height:100vh"><script src="${src}" data-game="${g}" data-demo="${m === 's' ? 'still' : ''}"><\/script><p>接著進入選座號畫面</p>`;
   document.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === g)); document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === m)); $('toSync').classList.remove('on');
   $('info').innerHTML = `<dt>演出</dt><dd>${G[g][1]}</dd><dt>長度</dt><dd>演出 5.6 秒，之後 4 秒一段無縫循環</dd><dt>來源</dt><dd>${G[g][2]}；標題字 Noto Sans TC（OFL）</dd>`;
@@ -47,5 +48,11 @@ function sync() {
 }
 $('toSync').onclick = sync; $('undo').onclick = () => ink?.undo(); $('clear').onclick = () => ink?.clear(); $('erase').onclick = e => { if (!ink) return; ink.mode = ink.mode === 'pen' ? 'eraser' : 'pen'; e.target.classList.toggle('on', ink.mode === 'eraser'); };
 $('swap').onclick = e => { sw = !sw; e.target.classList.toggle('on', sw); paint(); }; $('ans').onclick = e => { show = !show; e.target.classList.toggle('on', show); paint(); }; addEventListener('resize', paint);
+/* 同學發言：面板用真正的程式，音量用亂數代替 */
+const crew = [7, 12, 23].map((seat, i) => ({ uid: 'u' + seat, seat, on: true, i })); let all = true;
+const panel = peoplePanel({ list: () => crew.map(c => { const t = performance.now() / 1000, v = Math.sin(t * .9 + c.i * 2.1) > .3 ? .35 + .4 * Math.abs(Math.sin(t * 7 + c.i)) : .02; return { uid: c.uid, seat: c.seat, on: c.on, level: c.on ? v : 0, talking: c.on && v > .1, wait: false }; }), allow: (u, v) => { crew.find(c => c.uid === u).on = v; }, allowAll: v => crew.forEach(c => { c.on = v; }), share: v => { all = v; }, shared: () => all, off: () => demo(false) });
+function demo(v) { panel.show(v); $('talk').classList.toggle('on', v); $('talk').textContent = v ? '結束示範' : '開始示範'; }
+$('talk').onclick = () => demo(panel.el.hidden); $('more').onclick = () => { if (crew.length > 5) crew.length = 1; else { const s = [31, 4, 18, 35][crew.length % 4] + (crew.length > 3 ? 1 : 0); crew.push({ uid: 'u' + s, seat: s, on: true, i: crew.length }); crew.sort((a, b) => a.seat - b.seat); } demo(true); };
+$('mics').innerHTML = [['off', '老師還沒開放'], ['can', '老師已接受語音'], ['ask', '等學生允許'], ['live', '說話中'], ['hush', '老師關掉他的聲音'], ['deny', '沒有允許麥克風'], ['none', '平板沒有麥克風']].map(([k, t]) => `<div><span>${t}</span><button type="button" class="lv-chip mic ${k}"${k === 'off' || k === 'ask' ? ' disabled' : ''}>${MIC[k]}</button></div>`).join('');
 title();
 </script></body></html>

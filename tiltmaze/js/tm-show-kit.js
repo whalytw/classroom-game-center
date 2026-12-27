@@ -2,7 +2,7 @@
    材質和外框線沿用場景目前的畫風（view.kit），所以同一個動畫在 12 種主題、5 種畫風下長得不一樣。模型與圖案全部用程式產生（自製）。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R } from './tm-levels.js?v=tm13';
+import { BALL_R } from './tm-levels.js?v=tm14';
 export { THREE };
 export const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a)), io = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3, back = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, hash = (a, b = 1) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 

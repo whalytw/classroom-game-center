@@ -1,6 +1,6 @@
 /* 數學實驗室（Classroom Game Center 版）— 錯題檢討：在大螢幕重現題目，教師用畫筆講解
    題目由學生平板記錄的「題目代號＋亂數種子」重建（LG.bank.rebuild），和學生當時看到的一樣。 */
-import { Ink } from '../../live/ink.js?v=lv1';   // 畫筆四個遊戲共用
+import { Ink } from '../../live/ink.js?v=lv3';   // 畫筆四個遊戲共用
 
 const LG = window.LG, U = LG.util, M = LG.ml;
 const $ = id => document.getElementById(id);

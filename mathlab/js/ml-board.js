@@ -1,6 +1,6 @@
 /* 數學實驗室 — 學生平板上的講解頁：用題目代號重建老師正在講的那一題，再疊上筆跡（live/student.js 開啟） */
-import { ReviewZone } from './ml-review.js?v=ml19';
-import { InkView } from '../../live/ink-view.js?v=lv1';
+import { ReviewZone } from './ml-review.js?v=ml20';
+import { InkView } from '../../live/ink-view.js?v=lv3';
 const LG = window.LG, M = LG.ml, $ = id => document.getElementById(id);
 LG.settings.load(); LG.game = { zones: [], paused: false, best: 0 }; LG.mascot.preload();
 const zone = new ReviewZone($('rvZones')), view = new InkView($('rvInk')), body = document.querySelector('.rv-body');

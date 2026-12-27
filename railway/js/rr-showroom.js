@@ -4,10 +4,10 @@
    另開一個小 WebGL 畫布，借用主畫面已經載好的模型（AssetStore）；只有選角畫面打開時才畫，比賽開始就整個收掉。
    圓台、燈泡、放射光背景都由程式產生，沒有使用外部素材。 */
 import * as THREE from 'three';
-import { Post, GRADES } from './rr-post.js?v=rr46';
-import { Kit } from './rr-parts.js?v=rr46';
-import { DriverActor } from './rr-ride.js?v=rr46';
-import { VEHICLES } from './rr-scene.js?v=rr46';
+import { Post, GRADES } from './rr-post.js?v=rr47';
+import { Kit } from './rr-parts.js?v=rr47';
+import { DriverActor } from './rr-ride.js?v=rr47';
+import { VEHICLES } from './rr-scene.js?v=rr47';
 import { createStandingDriver } from '../engine/drivers.js?v=23';
 import { finishSmile } from '../engine/celebration.js?v=30';
 

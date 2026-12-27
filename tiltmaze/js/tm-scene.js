@@ -4,10 +4,11 @@
    色鉛筆、粉彩、卡通、油畫的貼圖用程式一筆一筆畫（自製，.dev/tm-pencil.html），寫實的貼圖由自製 Blender 材質烘焙；模型全部用程式產生。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm13';
-import { makeGears } from './tm-gears.js?v=tm13';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm14';
+import { makeGears } from './tm-gears.js?v=tm14';
+import { petsReady } from './tm-guard-view.js?v=tm14';
 
-const asset = p => new URL(`../assets/${p}?v=tm13`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm14`, import.meta.url).href;
 /* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
   wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },
@@ -171,7 +172,7 @@ export class View {
   async setLevel(lv, id, at = null) {
     if (!THEMES[id]) id = 'wood'; const sty = STYLES[this.style], RT = this.style === 'real' ? REAL[id] : null, D = sty.dir;
     const tone = (c, f = sty.tone) => { const k = new THREE.Color(c); return '#' + (f ? f(k) : k).getHexString(); }, src = THEMES[id], th = { ...src, cap: Array.isArray(src.cap) ? src.cap.map(c => tone(c)) : tone(src.cap), wall: tone(src.wall), body: tone(src.body), deck: RT ? RT.deck : tone(src.deck), leaf: src.leaf.map(c => tone(c)), ink: RT ? RT.rim : tone(src.ink, sty.inkTone) };
-    const my = ++this.ticket, part = k => texture(`tex/${D}${id}-${k}.jpg`), [floor, abyss, pencil, wallT, capT, bodyT] = await Promise.all([part('floor'), part('abyss'), RT ? null : texture(`tex/${D}${sty.paint}.jpg`), RT && !RT.wallColor && !RT.stripe ? part('wall') : null, RT && RT.cap && !RT.capColor && !RT.capStripe ? part('cap') : null, RT && !RT.bodyColor ? part('body') : null]);
+    const my = ++this.ticket, part = k => texture(`tex/${D}${id}-${k}.jpg`), [floor, abyss, pencil, wallT, capT, bodyT] = await Promise.all([part('floor'), part('abyss'), RT ? null : texture(`tex/${D}${sty.paint}.jpg`), RT && !RT.wallColor && !RT.stripe ? part('wall') : null, RT && RT.cap && !RT.capColor && !RT.capStripe ? part('cap') : null, RT && !RT.bodyColor ? part('body') : null, petsReady(lv, id)]);
     if (my !== this.ticket) return false; SK = sty.scrib; this.r.toneMapping = RT ? THREE.NeutralToneMapping : THREE.NoToneMapping; this.ballInk.visible = sty.ink >= .7;
     if (RT) { this.sun.color.set(RT.sun[0]); this.sun.intensity = RT.sun[1]; this.hemi.color.set(RT.hemi[0]); this.hemi.groundColor.set(RT.hemi[1]); this.hemi.intensity = RT.hemi[2]; } else { this.sun.color.set('#fff4e2'); this.sun.intensity = 1.6; this.hemi.color.set('#f3f0ff'); this.hemi.groundColor.set('#c9b8d4'); this.hemi.intensity = 2.35; }
     if (at && this.maze) { this.old = { maze: this.maze, lv: this.lv }; this.abyss.visible = false; this.maze = null; } else this.clear(); this.org = at && this.old ? at : { x: 0, y: 0 };
@@ -189,7 +190,9 @@ export class View {
       if (!v.length) return []; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return [flat(g, (X, Y, Z) => [(X + Y) / 4, Z / 4], k)];
     };
     const face = poly => new THREE.Shape(ccw(poly).map(p => new THREE.Vector2(...p)));
+    const sunk = new Set(lv.belts.map(c => c.poly));   // 輸送帶的格子不鋪地板
     for (const { poly, holes: hs } of lv.cells) {
+      if (sunk.has(poly)) continue;
       const s = face(poly);
       for (const [hx, hy] of hs) { s.holes.push(new THREE.Path(Array.from({ length: 48 }, (_, i) => new THREE.Vector2(hx + HOLE_R * Math.cos(-i * Math.PI / 24 - .03), hy + HOLE_R * Math.sin(-i * Math.PI / 24 - .03)))));   // 頭尾不可以重複同一點（absarc 會），否則切三角形會失敗，洞只剩黑圈沒有挖穿
         rims.push(flat(new THREE.RingGeometry(HOLE_R - .004, HOLE_R + .012 + .022 * IW, 56).translate(hx, hy, .006))); }   // 洞口用正圓，不加手繪抖動
@@ -253,7 +256,7 @@ export class View {
       return { blades, f };
     });
     this.makeWind(lv.fans, th);
-    this.live = null; this.gears = makeGears(lv, { G, flat, strip, ribbon, face, lam, ink, tone, canvasTex, scribble, merge: mergeGeometries, map: pencil, th, line: IW, outline: !!sty.ink, pad: (...a) => this.pad(...a), paint: (...a) => this.paint(...a), wake: () => { this.r.shadowMap.needsUpdate = true; } });   // live：正在玩的球（門、平台、星星的狀態）
+    this.live = null; this.gears = makeGears(lv, { id, turn: () => this.tour?.tilt || 0, G, flat, strip, ribbon, face, lam, ink, tone, canvasTex, scribble, merge: mergeGeometries, map: pencil, th, line: IW, outline: !!sty.ink, pad: (...a) => this.pad(...a), paint: (...a) => this.paint(...a), wake: () => { this.r.shadowMap.needsUpdate = true; } });   // live：正在玩的球（門、平台、星星的狀態）
     this.kit = { flat, lam, ink, tone, map: pencil, th, id, outline: sty.ink, real: !!RT, ink0: th.ink };   // 慶祝與轉場動畫用同一套材質（tm-show-kit.js）
     // 傳送點
     this.ports = lv.portals.flatMap((pr, i) => pr.map(([x, y, l]) => this.portal(x, y, i, l))); this.bursts = [];
@@ -364,7 +367,7 @@ export class View {
     this.ports.forEach(p => { p.spin.mesh.rotation.z -= dt * (p.off ? .6 : 3); });
     this.bursts = this.bursts.filter(b => { b.t += dt; const k = b.t / .45; if (k >= 1) { this.maze.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); return false; } b.m.scale.setScalar(.2 + k * .7); b.m.material.opacity = 1 - k; return true; });
     const L = this.look || { x: 0, y: 0 }; this.abyss.position.x = this.lv.w / 2 - this.org.x + L.x + Math.sin(this.t * .13) * .35; this.abyss.position.y = this.lv.h / 2 - this.org.y + L.y + Math.cos(this.t * .1) * .3;   // 遠方的背景跟著鏡頭走，轉場時才接得起來
-    if (this.zoomBall) { const p = this.ball.position; this.cam.position.set(p.x, p.y, 9); this.cam.fov = 7; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.w = 0; }
+    if (this.zoomBall) { const q = this.zoomBall === 'guard' && this.live?.guards[0], p = q ? { x: q.x - this.lv.w / 2 + this.org.x, y: q.y - this.lv.h / 2 + this.org.y } : this.ball.position; this.cam.position.set(p.x, p.y, 9); this.cam.fov = 7; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); this.w = 0; }
     const jolt = this.jolt || 0; if (jolt) this.cam.position.x += jolt; this.r.render(this.scene, this.cam); if (jolt) this.cam.position.x -= jolt;   // 用力撞牆時輕輕震一下（tm-fx.js）
     // 平板跑不動時自動降低解析度
     if (dt > 0 && dt < .5) { this.fps += (1 / dt - this.fps) * .04; if (this.fps < 38 && ++this.slow > 90) { this.slow = 0; const p = this.r.getPixelRatio(); if (p > .75) { this.r.setPixelRatio(Math.max(.75, p - .25)); this.w = 0; } } else if (this.fps >= 38) this.slow = 0; }

@@ -2,16 +2,16 @@
    1 發光水母：漆黑的深海裡，先睜開一雙發亮的眼睛 → 克拉肯用觸手當指揮，成群的水母游過來排成號碼；號碼亮起時照出牠的樣子 → 一隻大水母停在牠頭上當帽子
    2 拋接珍珠貝：明亮的珊瑚礁，克拉肯用觸手拋接大貝殼 → 高高拋起、小鯨魚頂一下 → 貝殼落在石台上打開，珍珠就是號碼
    模型沒載到時，改用原本的克拉肯。 */
-import { THREE } from './bg-3d.js?v=bg29';
-import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, halo, lights, Particles, shockRing, cutFx } from './bg-3d-kit.js?v=bg29';
-import { hasModel } from './bg-3d-models.js?v=bg29';
-import { Tube, boulder } from './bg-3d-parts.js?v=bg29';
-import { cam0, shot, rigOf, shadowAll, peak, secretBall, krakenRig, tentacleSkin, TAU, V3 } from './bg-3d-cast.js?v=bg29';
-import { SCENES as OLD } from './bg-3d-a4.js?v=bg29';
-import { makeWhale } from './bg-3d-a3.js?v=bg29';
-import { say } from './bg-3d-b2.js?v=bg29';
-import { dotText } from './bg-3d-b18.js?v=bg29';
-import { reefWorld } from './bg-3d-b19.js?v=bg29';
+import { THREE } from './bg-3d.js?v=bg30';
+import { lerp, seg, ease, smooth, bell, rng, noise1, mat, metal, glow, rbox, sphere, cyl, lathe, mesh, group, canvasTex, halo, lights, Particles, shockRing, cutFx } from './bg-3d-kit.js?v=bg30';
+import { hasModel } from './bg-3d-models.js?v=bg30';
+import { Tube, boulder } from './bg-3d-parts.js?v=bg30';
+import { cam0, shot, rigOf, shadowAll, peak, secretBall, krakenRig, tentacleSkin, TAU, V3 } from './bg-3d-cast.js?v=bg30';
+import { SCENES as OLD } from './bg-3d-a4.js?v=bg30';
+import { makeWhale } from './bg-3d-a3.js?v=bg30';
+import { say } from './bg-3d-b2.js?v=bg30';
+import { dotText } from './bg-3d-b18.js?v=bg30';
+import { reefWorld } from './bg-3d-b19.js?v=bg30';
 
 const PI = Math.PI;
 

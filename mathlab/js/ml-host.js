@@ -1,12 +1,12 @@
 /* 數學實驗室（Classroom Game Center 版）— 教師大螢幕
    左：遊戲設定　中：QR Code／即時排行榜／錯題排行　右：已加入的學生與參加勾選
    遊戲開始前設定直接生效；開始後設定先暫存，按「套用（下一局生效）」或「以新設定全員重新開始」才發出。 */
-import { connect, isPermissionError } from './ml-net.js?v=ml19';
-import { createReview } from './ml-review.js?v=ml19';
+import { connect, isPermissionError } from './ml-net.js?v=ml20';
+import { createReview } from './ml-review.js?v=ml20';
 import { ask, tell } from '../../ask.js?v=1';
-import { liveTeacher } from '../../live/teacher.js?v=lv1';   // 筆跡同步、教師麥克風
-import { musicSwitch } from '../../live/music.js?v=lv1';   // 大螢幕音樂開關
-import * as bgm from './ml-music.js?v=ml19';
+import { liveTeacher } from '../../live/teacher.js?v=lv3';   // 筆跡同步、教師麥克風
+import { musicSwitch } from '../../live/music.js?v=lv3';   // 大螢幕音樂開關
+import * as bgm from './ml-music.js?v=ml20';
 
 const LG = window.LG, M = LG.ml, U = LG.util;
 const $ = id => document.getElementById(id);

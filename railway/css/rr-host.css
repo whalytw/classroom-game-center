@@ -20,6 +20,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rh-ready b { color: var(--go); font-size: 1.2rem; }
 .rh-ready.warn b { color: var(--warn); }
 .rh-actions { margin-left: auto; display: flex; gap: 8px; }
+@media (max-width: 1560px) { .rh-bar { gap: 8px; } .rh-actions { gap: 5px; } .rh-bar .rh-btn, .rh-bar .rh-btn.go { font-size: .8rem; padding: .55em .65em; white-space: nowrap; } .rh-bar .rh-chip, .rh-bar .rh-mode button { white-space: nowrap; font-size: .8rem; } .rh-actions .lv-lvl { width: 22px; margin-right: 5px; } }
 .rh-btn { border: 0; border-radius: 12px; padding: .55em 1.1em; font-weight: 800; background: #2b4a72; color: #fff; font-size: 1rem; }
 .rh-btn.go { background: var(--go); color: #07301a; font-size: 1.15rem; }
 .rh-btn.stop { background: var(--bad); }

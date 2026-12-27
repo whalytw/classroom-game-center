@@ -1,11 +1,11 @@
 /* 滾球迷宮 — 中繼站的題目卡（題庫沿用礦車競速：一題一問、點選數字選項）。卡面、配色、吉祥物跟著主題與畫風，計時條上是自己的球
    ask({ look：{ theme, style, ball, at 從畫面哪裡彈出來 { x, y } },  q 題目, time 秒數, label 標題, onAnswer(結果, 題目), onClose(是否答對), next(是否答對) 下一題難度的說明 })；結果：o 答對、x 答錯、t 逾時 */
-import { sfx } from './tm-audio.js?v=tm13';
-import { fmtNum } from './tm-bank.js?v=tm13';
-import { esc } from './tm-common.js?v=tm13';
-import { thumb } from './tm-scene.js?v=tm13';
-import { skin, confetti } from './tm-skin.js?v=tm13';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm13';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { sfx } from './tm-audio.js?v=tm14';
+import { fmtNum } from './tm-bank.js?v=tm14';
+import { esc } from './tm-common.js?v=tm14';
+import { thumb } from './tm-scene.js?v=tm14';
+import { skin, confetti } from './tm-skin.js?v=tm14';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm14';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
 
 const FB_OK = 1800, FB_BAD = 3200;   // 看結果（答錯要看正解與提示，久一點）
 
@@ -105,15 +105,3 @@ export class QuizPanel {
 }
 
 function dress(el, L = {}) { skin(el, L.theme, L.style); const c = el.querySelector('.bq-card'), b = el.querySelector('.bq-bar b'); if (b) b.style.backgroundImage = `url("${thumb(L.ball || 0)}")`; c.style.transformOrigin = L.at ? `calc(${L.at.x}px - (100vw - 100%) / 2) calc(${L.at.y}px - (100vh - 100%) / 2)` : '50% 50%'; }
-
-/* 岔路答題門的題目卡：題目＋甲、乙兩個答案；看完按「去選門」 */
-export class GateCard {
-  constructor(parent = document.body) {
-    const el = this.el = document.createElement('section'); el.className = 'bq gate hidden';
-    el.innerHTML = `<div class="bq-card"><header class="bq-top"><b class="bq-label">岔路：選一扇門</b><span class="bq-unit"></span><span class="bq-lv"></span></header><div class="bq-q"><div class="bq-prompt"></div></div><div class="bq-ab"><div class="a"><b>甲</b><span></span></div><div class="b"><b>乙</b><span></span></div></div><footer class="bq-foot"><button type="button" class="bq-go">去選門 ▶</button><div class="bq-fb"><span>撞開你選的門：答對是捷徑，答錯要繞遠路</span></div><div class="bq-pet"></div></footer></div>`;
-    parent.appendChild(el); el.querySelector('.bq-go').addEventListener('click', () => { const f = this.onClose; this.close(); f?.(); });
-  }
-  get open() { return !this.el.classList.contains('hidden'); }
-  show({ q, a, b, onClose, look }) { const $ = k => this.el.querySelector(k); dress(this.el, look); this.onClose = onClose; $('.bq-unit').textContent = q.unit || ''; $('.bq-lv').innerHTML = levelTag(q.level); $('.bq-prompt').innerHTML = mathHtml(q.prompt, q.unit); $('.a span').textContent = fmtNum(a); $('.b span').textContent = fmtNum(b); this.el.classList.remove('hidden', 'in'); void this.el.offsetWidth; this.el.classList.add('in'); sfx('pop'); }
-  close() { this.el.classList.add('hidden'); this.onClose = null; }
-}

@@ -1,11 +1,11 @@
 /* 滾球迷宮 — 大螢幕頒獎典禮：前三名的球依序落上頒獎台（第三名 → 第二名 → 鼓聲 → 冠軍），12 個主題的吉祥物當觀眾。
    時間點跟配樂 podium.mp3 對齊（assets/sound/music.js 的 CEREMONY）。舞台的材質、顏色跟這一局的主題和畫風相同；模型全部用程式產生（自製）。
    座標：x 右、y 上、鏡頭在 +z（吉祥物的臉朝 +z，正面看剛好）。 */
-import { THREE, Stage, G3, LOOK, TAU, clamp, seg, io, out3, back, pet } from './tm-show-kit.js?v=tm13';
-import { View, BALLS, ballTexture } from './tm-scene.js?v=tm13';
-import { levelAt } from './tm-levels.js?v=tm13';
-import { texUrl, mix } from './tm-skin.js?v=tm13';
-import { track, warm } from './tm-audio.js?v=tm13';
+import { THREE, Stage, G3, LOOK, TAU, clamp, seg, io, out3, back, pet } from './tm-show-kit.js?v=tm14';
+import { View, BALLS, ballTexture } from './tm-scene.js?v=tm14';
+import { levelAt } from './tm-levels.js?v=tm14';
+import { texUrl, mix } from './tm-skin.js?v=tm14';
+import { track, warm } from './tm-audio.js?v=tm14';
 const { cyl, egg, box, plate } = G3, AT = { third: 1.4, second: 3.6, drum: 5.4, first: 7.4, end: 17 }, R = .74;
 const SPOT = [[0, 2.35, AT.first, '#ffd23f'], [-2.55, 1.55, AT.second, '#dfe8f5'], [2.55, 1.05, AT.third, '#f0a05a']];   // x、台子高度、揭曉時間、獎牌色
 const FANS = ['nut', 'bird', 'robot', 'bear', 'snow', 'crab', 'cat', 'imp', 'fox', 'dino', 'eraser', 'bunny'];

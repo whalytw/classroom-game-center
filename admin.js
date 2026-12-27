@@ -464,7 +464,7 @@ async function archiveAndCleanupRoom(room, reason = 'closed', options = {}) {
     if (room.joinToken) updates[`mlLobby/${room.joinToken}`] = null;
     await update(ref(db), updates);
     // 較新的節點分開清：規則還沒更新時失敗也不影響關房
-    for (const k of ['live', 'liveRtc', 'tmPos', 'tmLog']) await update(ref(db), { [`${k}/${room.roomCode}`]: null }).catch(() => {});
+    for (const k of ['live', 'liveRtc', 'liveUp', 'tmPos', 'tmLog']) await update(ref(db), { [`${k}/${room.roomCode}`]: null }).catch(() => {});
   } catch (err) {
     if (!options.silent) alert(`清理房間失敗：${err?.message || err}`);
   } finally {

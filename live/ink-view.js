@@ -1,6 +1,6 @@
 /* 學生端：把收到的筆跡畫出來。只有最後一筆變長時，前面的不重畫 */
-import { Ink } from './ink.js?v=lv1';
-import { unpackHead, unpackPts } from './codec.js?v=lv1';
+import { Ink } from './ink.js?v=lv3';
+import { unpackHead, unpackPts } from './codec.js?v=lv3';
 export class InkView {
   constructor(canvas) { this.ink = new Ink(canvas); canvas.style.pointerEvents = 'none'; this.have = new Map(); this.sig = ''; }
   show(s) {

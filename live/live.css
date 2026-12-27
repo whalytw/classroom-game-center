@@ -3,6 +3,7 @@
 .lv-btn small { margin-left: .5em; opacity: .85; font-size: .8em; }
 .lv-btn.on.lv-mic { background: #d5263d; color: #fff; border-color: #ff8a98; }
 .lv-btn.on.lv-sync { background: #18794a; color: #fff; border-color: #6fe3a5; }
+.lv-btn.on.lv-hear { background: #0f6fb8; color: #fff; border-color: #7cc8ff; }
 .lv-lvl { display: inline-block; width: 38px; height: 10px; margin-right: 8px; border-radius: 5px; background: rgba(0, 0, 0, .35); overflow: hidden; vertical-align: middle; }
 .lv-lvl i { display: block; height: 100%; background: #b6ff7a; transform-origin: left; transform: scaleX(0); }
 
@@ -24,11 +25,43 @@
 .lv-head .lv-chips { position: static; }
 .lv-chip { pointer-events: auto; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid #ffffff55; border-radius: 18px; background: rgba(10, 28, 56, .88); color: #fff; font: 800 14px "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
 .lv-chip[hidden] { display: none; }
+.lv-chip .t { white-space: pre; }
+.lv-chips.hud .lv-chip .t { display: none; }   /* 遊戲中的工具列很擠，只留圖示 */
 .lv-chip.show { background: #18794a; }
 .lv-chip.talk { background: #b3203a; }
 .lv-chip.talk.mute { background: #45506a; }
+.lv-chip.mic { background: #0f6fb8; border-color: #9ad6ff; }
+.lv-chip.mic.live { background: #b3203a; border-color: #ffb0ba; }
+.lv-chip.mic.hush { background: #45506a; }
+.lv-chip.mic:disabled { background: #3a4356; color: #b9c2d3; border-color: #ffffff2b; cursor: default; }
 .lv-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
 .lv-bars i { width: 3px; height: 100%; background: #fff; border-radius: 2px; transform-origin: bottom; animation: lv-bar .7s infinite alternate ease-in-out; }
 .lv-bars i:nth-child(2) { animation-delay: -.3s; } .lv-bars i:nth-child(3) { animation-delay: -.55s; }
 .mute .lv-bars i, .lv-chip:not(.live) .lv-bars i { animation: none; transform: scaleY(.25); }
 @keyframes lv-bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* 教師端：同學發言面板 */
+.lv-people { position: fixed; right: 14px; bottom: 78px; z-index: 960; width: 312px; border: 1px solid #7cc8ff88; border-radius: 14px; background: #0b1c36f5; color: #eaf3ff; box-shadow: 0 12px 34px #000a; font: 600 15px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; overflow: hidden; }
+.lv-people[hidden], .lv-people .none[hidden], .lv-people.fold .body { display: none; }
+.lv-people header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; background: #123156; cursor: grab; touch-action: none; user-select: none; }
+.lv-people header b { font-size: 16px; white-space: nowrap; }
+.lv-people .now { flex: 1; text-align: right; font-size: 14px; color: #a9c4e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-people .now.talk { color: #8dffb0; }
+.lv-people button { font: inherit; font-size: 14px; font-weight: 700; min-height: 34px; padding: 0 10px; border: 1px solid #ffffff3d; border-radius: 9px; background: #1c4272; color: #fff; cursor: pointer; white-space: nowrap; }
+.lv-people button:disabled { opacity: .45; cursor: default; }
+.lv-people button:focus-visible, .lv-chip:focus-visible { outline: 3px solid #ffd54d; outline-offset: 1px; }
+.lv-people .body { padding: 10px 12px 12px; }
+.lv-people ul { list-style: none; margin: 0; padding: 0; max-height: 38vh; overflow-y: auto; display: grid; gap: 6px; }
+.lv-people li { display: grid; grid-template-columns: 56px 1fr 52px auto; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border: 2px solid transparent; border-radius: 10px; background: #ffffff0f; }
+.lv-people li.talk { border-color: #59e08a; background: #1d6b3f66; }
+.lv-people li.off .seat, .lv-people li.off .bar { opacity: .5; }
+.lv-people li.off button { background: #5a2230; }
+.lv-people .seat { font-size: 17px; font-weight: 800; white-space: nowrap; }
+.lv-people .bar { height: 8px; border-radius: 4px; background: #0008; overflow: hidden; }
+.lv-people .bar i { display: block; height: 100%; background: #59e08a; transform-origin: left; transform: scaleX(0); }
+.lv-people em { font-style: normal; font-size: 13px; color: #a9c4e6; white-space: nowrap; }
+.lv-people li.talk em { color: #8dffb0; }
+.lv-people .none { margin: 2px 0 0; font-size: 14px; font-weight: 500; color: #c3d6ee; }
+.lv-people label { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 8px; font-size: 14px; cursor: pointer; }
+.lv-people label input { width: 18px; height: 18px; accent-color: #59e08a; }
+.lv-people .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }

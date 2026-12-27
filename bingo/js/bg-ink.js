@@ -1,2 +1,2 @@
 /* 賓果連線 — 錯題檢討的畫筆：四個遊戲共用 live/ink.js */
-export { Ink } from '../../live/ink.js?v=lv1';
+export { Ink } from '../../live/ink.js?v=lv3';

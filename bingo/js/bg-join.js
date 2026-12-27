@@ -3,16 +3,16 @@
    每輪：選希望號碼（全班同一個倒數）→ 連續作答（題庫沿用礦車競速） → 全班同步看開獎動畫 → 自動圈號、連線
    寫入：bgBoard/{room}/{uid}（表格、風格；開始後加上 gid）；bgAns/{room}/{uid}/{gid}/{輪}（希望號碼 w、確定 c、作答結果 a） */
 import { ask } from '../../ask.js?v=1';
-import { connect, isPermissionError } from './bg-net.js?v=bg29';
-import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg29';
-import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg29';
-import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg29';
-import { liveStudent } from '../../live/student.js?v=lv1';   // 看老師的手寫講解、聽老師的聲音
-import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg29';
-import { WaitPets } from './bg-pets.js?v=bg29';
-import { QuizPanel } from './bg-quiz.js?v=bg29';
-import { deckFor } from './bg-bank.js?v=bg29';
-import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg29';
+import { connect, isPermissionError } from './bg-net.js?v=bg30';
+import { sanitize, roundPoints, summaryOf, nextDiff, DIFF_LABEL, OK_POINTS, WRONG_POINTS, strToCells, strToNums, numsToStr, cellsToStr, validCells, fillRandom, autoWishes, completed, esc, mmss } from './bg-common.js?v=bg30';
+import { Board, STYLES, READY_STYLES } from './bg-board.js?v=bg30';
+import { ANIMS, READY_ANIMS, animDur, DrawShow, SUMMARY_MS } from './bg-anims.js?v=bg30';
+import { liveStudent } from '../../live/student.js?v=lv3';   // 看老師的手寫講解、聽老師的聲音
+import { unlockAudio, setVolume, sfx } from './bg-audio.js?v=bg30';
+import { WaitPets } from './bg-pets.js?v=bg30';
+import { QuizPanel } from './bg-quiz.js?v=bg30';
+import { deckFor } from './bg-bank.js?v=bg30';
+import { AwardShow, awardList, awardPlan } from './bg-award.js?v=bg30';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -135,7 +135,7 @@ async function enterGame() {
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
-  liveStudent({ net, room, uid, board: '../live/board.html?g=bingo&v=bg29', busy: () => status() === 'playing' && active, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => document.querySelector('.bq:not(.hidden) .bq-top') || ($('gameView').classList.contains('hidden') || !$('coverView').classList.contains('hidden') ? null : document.querySelector('.bj-side')) });
+  liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=bingo&v=bg30', busy: () => status() === 'playing' && active, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => document.querySelector('.bq:not(.hidden) .bq-top') || ($('gameView').classList.contains('hidden') || !$('coverView').classList.contains('hidden') ? null : document.querySelector('.bj-side')) });
   unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; render(); }, () => { active = false; render(); }));
   /* 自己的表格：開局後伺服器上的版本跟這台不同（寫入失敗、斷線），就重寫一次，老師端才算得到你 */
   let healT = 0;
