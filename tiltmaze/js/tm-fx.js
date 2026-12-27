@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 球的手感（只有畫面，不影響物理）：滾過的痕跡、撞牆火花、沙塵與冰屑、快掉洞時的紅圈、落地和掉落的煙。
    痕跡是一條固定長度的帶子、碎片共用一個模型，整套最多多畫 3 次；平板跑不動時（fps < 40）自動減量。 */
-import { THREE, Bits, LOOK, TAU, clamp } from './tm-show-kit.js?v=tm11';
-import { BALL_R, HOLE_R, segDist } from './tm-levels.js?v=tm11';
+import { THREE, Bits, LOOK, TAU, clamp } from './tm-show-kit.js?v=tm12';
+import { BALL_R, HOLE_R, segDist } from './tm-levels.js?v=tm12';
 const N = 110, GAP = .075, NEAR = .24;   // 痕跡最多幾段、隔多遠一段；離洞口或深淵邊多近開始緊張（格）
 /* 撞牆噴出的東西，依球的材質：[形狀, 顏色…] */
 const HIT = { metal: ['spark', '#fff3a8', '#ffc83d', '#ff9a2e'], glass: ['spark', '#ffffff', '#bff0ff', '#ffd9f5'], wood: ['ribbon', '#e8b878', '#b9793f', '#f6dcae'], rubber: ['puff', '#ffffff', '#e9e4f2'], soft: ['puff', '#ffffff', '#fff1d6'] };

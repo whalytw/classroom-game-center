@@ -4,10 +4,10 @@
    色鉛筆、粉彩、卡通、油畫的貼圖用程式一筆一筆畫（自製，.dev/tm-pencil.html），寫實的貼圖由自製 Blender 材質烘焙；模型全部用程式產生。 */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm11';
-import { makeGears } from './tm-gears.js?v=tm11';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK } from './tm-levels.js?v=tm12';
+import { makeGears } from './tm-gears.js?v=tm12';
 
-const asset = p => new URL(`../assets/${p}?v=tm11`, import.meta.url).href;
+const asset = p => new URL(`../assets/${p}?v=tm12`, import.meta.url).href;
 /* floor、abyss 用貼圖；其餘是顏色：cap 牆頂（兩色＝條紋）、wall 牆側、ink 外框線、body 地板側面與洞壁、deck 高架橋、leaf 被風吹起來的東西 */
 export const THEMES = {
   wood: { name: '木工坊', cap: '#d98b4a', wall: '#b56a35', ink: '#5b3420', body: '#a8693d', deck: '#8fd0c4', leaf: ['#f7d8a2', '#eab974'], abyssZ: -4 },
@@ -124,6 +124,12 @@ let ramp3 = null; const toonRamp = () => { if (!ramp3) { ramp3 = new THREE.DataT
 /* 這一點是不是在坡道旁邊（護欄要跟著坡度升高） */
 const near2 = (K, x, y) => { let d = 1e9, e = 1e9; const c = (q, p) => p.reduce((m, v) => Math.min(m, Math.hypot(v[0] - x, v[1] - y)), q); K.ramps.forEach(r => { d = c(d, [r.c]); }); K.cells.forEach(r => { e = c(e, [r.c]); }); return d < e; };
 
+/* 遠方背景：中間一塊和平常俯視時一樣大，四周再接兩圈，鏡頭斜著看時才不會露出邊緣 */
+function backdrop() {
+  const N = 5, pos = [], uv = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { pos.push(i + a - N / 2, j + b - N / 2, 0); uv.push(a, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+
 export class View {
   constructor(canvas, { quality = 1.5, style = 'pencil', keep = false } = {}) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: keep }); this.style = STYLES[style] ? style : 'pencil';
@@ -135,7 +141,7 @@ export class View {
     this.hemi = new THREE.HemisphereLight('#f3f0ff', '#c9b8d4', 2.35); this.hemi.position.set(0, 0, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.top = 0; this.side = 0; this.low = 0;   // 上方工具列、旁邊（正＝右、負＝左）或下方搖桿要讓出的像素
-    this.maze = null; this.old = null; this.org = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 }; this.mix = 1; this.rig = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
+    this.maze = null; this.old = null; this.org = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 }; this.mix = 1; this.rig = null; this.tour = null; this.ticket = 0; this.t = 0; this.slow = 0; this.fps = 60;
     this.scene.environment = this.makeEnv();
     this.scene.environmentIntensity = 0.35;
     this.makeBall();
@@ -205,7 +211,7 @@ export class View {
     add(walls, wallMat(), true, true); add(tops3, ink()); add(feet, ink({ transparent: true, opacity: .55, depthWrite: false })); add(caps, capMat(), false, true);
     const deco = decorate(id, lv, th, tone, sty.ink); add(deco.lit, lam(pencil, RT ? { roughness: .5 } : {}), !!RT, true); add(deco.glow, new THREE.MeshBasicMaterial({ vertexColors: true })); add(deco.hull, ink({ side: THREE.BackSide }));
     // 深淵與外圍
-    const am = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: abyss, color: RT ? RT.tint : '#fff' })); am.position.set(-ox, -oy, th.abyssZ); this.abyss = am; G.add(am);
+    const am = new THREE.Mesh(backdrop(), new THREE.MeshBasicMaterial({ map: abyss, color: RT ? RT.tint : '#fff' })); am.position.set(-ox, -oy, th.abyssZ); this.abyss = am; G.add(am);
     // 立體路線：高架橋、坡道、護欄；球在橋下時整座橋變透明
     this.deckMats = []; this.deckA = 1;
     if (lv.deck) {
@@ -333,13 +339,24 @@ export class View {
   frameOf(lv, w, h) { const H = h - this.top - this.low; return { Z: Math.max(9, lv.w * 1.55), vis: Math.max((lv.h + .6) / (H / h), (lv.w + .85) / ((w - Math.abs(this.side)) / h)) }; }   // 整個迷宮剛好放進工具列以下的範圍
   /* pan：轉場時鏡頭移到哪裡、mix：新舊兩關的鏡頭各佔幾成；rig：慶祝動畫的特寫 { x, y, vis, k 拉近幾成 } */
   fit() {
-    const el = this.r.domElement, w = el.clientWidth, h = el.clientHeight, G = this.rig; if (!w || !h || !this.lv || (!this.old && !G && w === this.w && h === this.hh && this.top === this.tt && this.side === this.ss && this.low === this.ll)) return;
+    const el = this.r.domElement, w = el.clientWidth, h = el.clientHeight, G = this.rig; if (!w || !h || !this.lv || (!this.old && !G && !this.tour && w === this.w && h === this.hh && this.top === this.tt && this.side === this.ss && this.low === this.ll)) return;
     if (w !== this.sw || h !== this.sh || this.pr !== this.r.getPixelRatio()) { this.sw = w; this.sh = h; this.pr = this.r.getPixelRatio(); this.r.setSize(w, h, false); } this.w = G ? -1 : w; this.hh = h; this.tt = this.top; this.ss = this.side; this.ll = this.low;
     const c = this.cam, H = h - this.top - this.low, F = this.frameOf(this.lv, w, h), O = this.old && this.frameOf(this.old.lv, w, h), mix = (a, b, k) => a + (b - a) * k; let { Z, vis } = F, { x, y } = this.pan; if (O) { Z = mix(O.Z, Z, this.mix); vis = mix(O.vis, vis, this.mix); }
     if (G) { x = mix(x, G.x, G.k); y = mix(y, G.y, G.k); vis = mix(vis, G.vis / (H / h), G.k); } this.look = { x, y, Z, vis };
-    c.aspect = w / h; c.fov = 2 * Math.atan(vis / 2 / (Z - .5)) * 180 / Math.PI; c.position.set(x, y, Z); c.lookAt(x, y, 0); c.setViewOffset(w, h, this.side / 2, (this.low - this.top) / 2, w, h); c.updateProjectionMatrix();
+    c.aspect = w / h; c.fov = 2 * Math.atan(vis / 2 / (Z - .5)) * 180 / Math.PI; c.position.set(x, y, Z); c.up.set(0, 1, 0); c.near = .5; c.far = 60; if (this.tour) this.orbit(c, x, y, Z, vis, w, h, H); else c.lookAt(x, y, 0); c.setViewOffset(w, h, this.side / 2, (this.low - this.top) / 2, w, h); c.updateProjectionMatrix();
     const k = (Z - this.th.abyssZ) / (Z - .5) * vis * 1.35, a = Math.max(1.6, w / h); this.abyss.scale.set(k * a, k * a / 1.6, 1);
   }
+  /* 開場導覽的鏡頭：對準地板中心，離中心的距離一直和俯視時相同；只微調視角，讓迷宮轉到哪個方向都放得進畫面 */
+  orbit(c, x, y, Z, vis, w, h, H) {
+    const { tilt, ang } = this.tour, e = Math.PI / 2 - tilt * Math.PI / 4, a = ang - Math.PI / 2, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
+    c.position.set(x + Z * ce * ca, y + Z * ce * sa, Z * se); c.up.set(-se * ca, -se * sa, ce); c.near = 2; c.far = 160; c.lookAt(x, y, 0);
+    const key = [this.lv.n, this.lv.w, this.lv.h, w, h, this.side, H].join(); if (this.wide?.key !== key) {
+      const lv = this.lv, P = lv.cells.flatMap(q => q.poly).flatMap(([X, Y]) => [[X - lv.w / 2, Y - lv.h / 2, -.3], [X - lv.w / 2, Y - lv.h / 2, .6]]), N = 48, q = Math.SQRT1_2, need = Array.from({ length: N }, (_, i) => { const t = i * Math.PI * 2 / N - Math.PI / 2, u = Math.cos(t), v = Math.sin(t); let m = 0; for (const [X, Y, z] of P) { const r = X * u + Y * v, d = Z - (r + z) * q; m = Math.max(m, Math.abs(z - r) * q / d * h / H, Math.abs(Y * u - X * v) / d * h / (w - Math.abs(this.side))); } return m * 2 * (Z - .5) * 1.03; });
+      this.wide = { key, v: need.map((_, i) => { let s = 0; for (let k = -6; k <= 6; k++) s += Math.max(...[-2, 0, 2].map(j => need[(i + k + j + N * 2) % N])); return s / 13; }) };   // 前後平均，鏡頭遠近才不會一抖一抖
+    }
+    const L = this.wide.v, f = (ang / (Math.PI * 2) % 1 + 1) % 1 * L.length, i = Math.floor(f), W = L[i % L.length] + (L[(i + 1) % L.length] - L[i % L.length]) * (f - i); c.fov = 2 * Math.atan((vis + (Math.max(vis, W) - vis) * tilt) / 2 / (Z - .5)) * 180 / Math.PI;
+  }
+  setTour(t) { this.tour = t; this.w = 0; }
   render(dt) {
     if (!this.lv) return; this.fit(); this.t += dt;
     if (this.goalT >= 0) { this.goalT += dt; const k = Math.min(1, this.goalT / .6); this.goal.mesh.scale.setScalar((k < 1 ? k * (1 + Math.sin(k * Math.PI) * .5) : 1) + Math.sin(this.t * 4) * .035); }
