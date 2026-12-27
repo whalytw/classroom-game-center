@@ -3,12 +3,13 @@
    模型、材質、縮放都走遊戲的 makeActor／makeWhale，算圖也用同一個 Engine，改了遊戲這裡就跟著變。
    新增模型：bg-3d-models.js 的 MODEL_NAMES（一開始就載入）或 NEEDS（播到才載入）加名字後，在 ACTORS 補一筆。code 是固定編號（不要重排、不要重複使用；04、07、12 是舊的公牛、乳牛、小魚，bg16 起換掉了；02、03、05、06、65 是舊的小雞、貓咪、小恐龍、卡通暴龍、紅龍，bg19 起換掉了；25 的橘貓從版本 20 起不再載入，留作備用），name 不可以重複。
    uses、clips 是對照表：場景（bg-3d-a*.js）換了角色或動作，要跟著改。 */
-import { THREE, Engine } from './bg-3d.js?v=bg30';
-import { lights } from './bg-3d-kit.js?v=bg30';
-import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg30';
-import { makeWhale } from './bg-3d-a3.js?v=bg30';
-import { META } from './bg-anim-meta.js?v=bg30';
-import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg30';
+import { THREE, Engine } from './bg-3d.js?v=bg31';
+import { lights } from './bg-3d-kit.js?v=bg31';
+import { MODEL_NAMES, LAZY_NAMES, loadModel, makeActor } from './bg-3d-models.js?v=bg31';
+import { swayZh } from './bg-sway.js?v=bg31';
+import { makeWhale } from './bg-3d-a3.js?v=bg31';
+import { META } from './bg-anim-meta.js?v=bg31';
+import { skeletonView } from '../../railway/js/rr-skeleton.js?v=bg31';
 
 const CC0 = ['CC0 1.0（公眾領域）', 'https://creativecommons.org/publicdomain/zero/1.0/'], BY4 = ['CC BY 4.0，須標示「Generated with Meshy AI」', 'https://creativecommons.org/licenses/by/4.0/'];
 const quaternius = (title, id) => ({ from: `Quaternius「${title}」`, page: 'https://poly.pizza/m/' + id, licence: CC0, motion: '模型檔內附的骨架動作（Quaternius 製作）' });
@@ -282,7 +283,7 @@ class Viewer {
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight; if (!this.current || !W || !H) return;
     if (!this.paused) this.time += dt * this.rate;
     const { o } = this.current, cam = this.camera, { l, t, r, b } = this.inset;
-    this.pose(); o.skeleton?.show(this.bones); o.skeleton?.update();
+    this.pose(); o.A.sway?.step(this.paused ? 0 : dt * this.rate); o.skeleton?.show(this.bones); o.skeleton?.update();
     this.engine.resize(W, H); this.engine.fitCamera(cam);
     const d = this.distance(this.size, this.inset, this.pitch) / this.zoom, centre = this.box.getCenter(_v);
     cam.position.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(d).add(centre); cam.lookAt(centre);
@@ -328,7 +329,7 @@ export class Gallery {
     this.info.classList.toggle('open', this.open);
     this.info.innerHTML = `<div class="bar"><b>${b.name}</b><button type="button" data-t="more" aria-expanded="${this.open}">${this.open ? '✕ 收起' : 'ⓘ 詳細'}</button></div>` + (this.open ? `<dl>${row('編號', b.code)}${row('檔案', b.id + '.glb')}${row('大小', `寬 ${w} × 高 ${h} × 長 ${l}（遊戲場景的單位，地板每格 ${o.step}）`)}`
       + row('模型', `${Math.round(o.triangles).toLocaleString()} 個三角形${o.hidden ? `（其中 ${Math.round(o.hidden).toLocaleString()} 個在遊戲裡藏起來）` : ''}`)
-      + row('骨架', o.skeleton ? `${o.skeleton.count} 根骨頭` : '沒有綁骨') + (A.clips.length ? row('動作', `${A.clips.length} 個，遊戲用到 ${used.length} 個${o.repeats ? `；檔案另有 ${o.repeats} 個同名的重複動作，遊戲讀不到` : ''}`) : '') + row('動作來源', b.motion)
+      + row('骨架', o.skeleton ? `${o.skeleton.count} 根骨頭` : '沒有綁骨') + (A.clips.length ? row('動作', `${A.clips.length} 個，遊戲用到 ${used.length} 個${o.repeats ? `；檔案另有 ${o.repeats} 個同名的重複動作，遊戲讀不到` : ''}`) : '') + (swayZh(b.id) ? row('跟著擺動', swayZh(b.id)) : '') + row('動作來源', b.motion)
       + row('模型來源', link(b.from, b.page)) + row('授權', link(...b.licence)) + (b.note ? row('備註', b.note) : '') + `</dl><h3>用在這些開獎動畫</h3><div class="gl-uses">${where}</div><button type="button" data-t="copy">📋 複製編號和名字</button>` : '');
     this.clips.innerHTML = [...used, ...A.clips.filter(c => !(c in b.clips))].map(c => { const at = (b.clips[c] || '').split(' ').filter(Boolean).map(id => META[id].name); return `<button type="button" data-clip="${c}" class="${V.clip === c ? 'on' : ''}${c in b.clips ? '' : ' spare'}" title="${c}｜${at.length ? '用在：' + at.join('、') : '遊戲沒用到'}">${b.zh?.[c] || clipName(c)}</button>`; }).join('') + (used.length < A.clips.length ? '<span>斜線底＝遊戲沒用到</span>' : '') || '<span>這個模型沒有動作</span>';
     const tool = (t, on, text) => { const e = this.bar.querySelector(`[data-t="${t}"]`); e.classList.toggle('on', on); if (text) e.textContent = text; return e; };

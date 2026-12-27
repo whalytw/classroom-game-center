@@ -220,6 +220,18 @@ const SFX = {
   meow: () => { osc({ type: 'sawtooth', f: 520, f1: 860, dur: 0.2, g: 0.07, lp: 2200, wet: 0.25 }); osc({ type: 'sawtooth', f: 860, f1: 430, dur: 0.38, g: 0.07, at: 0.18, lp: 1800, wet: 0.25 }); },
   laser: () => { osc({ type: 'square', f: 1900, f1: 180, dur: 0.4, g: 0.07, lp: 3000, wet: 0.35 }); osc({ f: 2400, f1: 300, dur: 0.4, g: 0.08, wet: 0.35 }); },
   /* 第一批重做的演出用到的聲音：居合、收刀、化煙、手裡劍、菜刀、羊叫、甩繩圈、蹄聲、巨浪 */
+  /* 腳步聲：g 音量、pan 左右、ground 地面、big 巨獸、soft 貓兔的軟腳掌 */
+  foot: ({ g = 0.6, pan = 0, ground = 'stone', big = false, soft = false } = {}) => {
+    const r = rv(0.9, 1.12);
+    if (big) { if (!smp('taiko', { g: 0.62 * g, rate: 0.66 * r, pan, wet: 0.3 })) osc({ f: 90 * r, f1: 38, dur: 0.3, g: 0.45 * g, pan }); nz({ dur: 0.22, g: 0.2 * g, f: 320, type: 'lowpass', pan, wet: 0.25 }); return; }
+    const k = g * (soft ? 0.4 : 1), hit = (f, f1, d, a) => osc({ f: f * r, f1, dur: d, g: a * k, pan }), dust = (f, q, d, a, at = 0, type) => nz({ dur: d, g: a * k, f: f * r, q, at, pan, type, wet: 0.1 });
+    if (ground === 'wood') { hit(185, 88, 0.08, 0.3); dust(950, 1, 0.045, 0.2); }
+    else if (ground === 'grass') { hit(105, 55, 0.07, 0.2); dust(1500, 0.6, 0.09, 0.17); dust(2600, 0.8, 0.06, 0.08, 0.03); }
+    else if (ground === 'sand') { hit(110, 52, 0.08, 0.26); dust(760, 0.6, 0.11, 0.22); }
+    else if (ground === 'snow') { hit(100, 52, 0.07, 0.18); dust(2300, 0.8, 0.07, 0.17); dust(3300, 1, 0.09, 0.14, 0.045); }
+    else if (ground === 'wet') { hit(240, 90, 0.12, 0.26); dust(1200, 1, 0.12, 0.3); dust(2600, 2, 0.08, 0.12, 0.05); }
+    else { hit(150, 72, 0.06, 0.24); dust(1900, 1.1, 0.035, 0.24); }
+  },
   iai: () => { SFX.slash(); nz({ dur: 0.5, g: 0.22, f: 6200, f1: 1200, q: 1.2, a: 0.01, at: 0.03, pan: -0.8, pan1: 0.8, wet: 0.6 }); bell(3400, 0.05, 0.05, 2.2); },
   sheathe: () => { nz({ dur: 0.26, g: 0.21, f: 2400, f1: 4600, q: 3, curve: 'lin', wet: 0.3 }); osc({ type: 'square', f: 420, f1: 180, dur: 0.05, g: 0.18, at: 0.27, lp: 2400, wet: 0.35 }); nz({ dur: 0.04, g: 0.6, f: 2100, q: 3, at: 0.27, wet: 0.35 }); },
   poof: () => { nz({ dur: 0.5, g: 1.32, f: 900, f1: 220, type: 'lowpass', a: 0.01, wet: 0.35 }); osc({ f: 210, f1: 60, dur: 0.22, g: 0.72 }); nz({ dur: 0.7, g: 0.24, f: 3000, f1: 900, q: 0.7, at: 0.08, wet: 0.5 }); },

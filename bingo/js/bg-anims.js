@@ -2,14 +2,14 @@
    每支動畫在 1600×900 的虛擬畫布上用程式畫（不用圖檔）；畫面只由「經過的秒數 t」決定，
    所以大螢幕與每台平板依伺服器時間各自算，畫面一致，中途加入也能從對的地方接著播。
    介面：{ name, icon, ready, dur(k) 秒, cues(k) → [[秒, 音效]], draw(c, t, nums, ctx) }，k = 這輪開幾個號碼 */
-import { seeded, linesOf } from './bg-common.js?v=bg30';
-import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg30';
+import { seeded, linesOf } from './bg-common.js?v=bg31';
+import { sfx, music, stopMusic, SONG_N } from './bg-audio.js?v=bg31';
 // 配樂第幾首：沒指定就由這輪的 key 算出來（全班同一輪聽到同一首）
 const songOf = key => { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SONG_N; };
-import { META } from './bg-anim-meta.js?v=bg30';
-import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg30';
-import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg30';
-import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg30';
+import { META } from './bg-anim-meta.js?v=bg31';
+import { gacha, stick, dice, scratch, rocket, firework, whale, dinoegg } from './bg-anims-b.js?v=bg31';
+import { magic, claw, cat, pizza, ufo, dive, octopus, sword } from './bg-anims-c.js?v=bg31';
+import { W, H, SUMMARY_MS, clamp, lerp, seg, outCubic, inQuad, outBack, outBounce, spread, hashN, FONT, COMIC, txt, poly, ellipse, ink, rrect, burst, ball, shade, halftone, speedLines, puff, tag, PALETTE } from './bg-draw.js?v=bg31';
 export { SUMMARY_MS };
 
 /* ======================================================================
@@ -543,7 +543,7 @@ const LEGACY = {
   dinopark: dinoegg,   // 恐龍樂園和下面三支沒有自己的 2D 版，備援時借用相近的動畫
   santa: gacha, pirate: scratch, kingdom: magic
 };
-export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg30';
+export { VARIANTS, CAM_NAMES, HUD_FX } from './bg-anim-meta.js?v=bg31';
 export const HUD_FX_N = 10;
 export const ANIMS = {};
 for (const id of Object.keys(META)) ANIMS[id] = Object.assign({}, META[id], { legacy: LEGACY[id] });
@@ -567,7 +567,7 @@ export function load3d() {
   if (!p3dPromise) {
     const c = document.createElement('canvas');
     const ok = !!(c.getContext('webgl2'));
-    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg30').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
+    p3dPromise = ok ? import('./bg-3d-anims.js?v=bg31').catch(e => { console.warn('3D 開獎動畫載入失敗，改用 2D', e); return null; }) : Promise.resolve(null);
   }
   return p3dPromise;
 }
@@ -750,10 +750,12 @@ export class DrawShow {
     this.el.classList.toggle('capon', t > 0.35 && t < 3.0);
     // 配樂：開始播（或中途加入）時排一次
     if (!S.music && t > -1 && t < S.dur) { S.music = true; music(S.A.mood, S.dur, S.A.times(S.nums.length, S.opt.v), t, S.song); }
+    if (S.inst && this.p3d?.landed?.length) { for (const e of this.p3d.landed.slice(0, 3)) if (t - (S.foot ?? -1) > 0.04 || e.big) { S.foot = t; sfx('foot', e); } }
     // 音效：只播「剛經過」的提示點（中途加入時不會一次全部響）
     while (S.ci < S.cues.length && S.cues[S.ci][0] <= t) {
       const c = S.cues[S.ci];
-      if (t - c[0] < 0.3) sfx(c[1], ...c.slice(2));
+      // step＝腳步：3D 角色在場時改由下面「腳真的著地」來發聲，這裡只給平面動畫與備援小人用
+      if (t - c[0] < 0.3 && !(c[1] === 'step' && S.inst && this.p3d?.steps?.list.length)) sfx(c[1] === 'step' ? c[2] : c[1], ...c.slice(c[1] === 'step' ? 3 : 2));
       S.ci++;
     }
     if (t >= S.dur && !S.summed) {
