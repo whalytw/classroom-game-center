@@ -1,4 +1,5 @@
 /* 每個遊戲的欄位：hostPage 教師大螢幕、joinPage 學生頁；
+   records：學生有個人紀錄，開房間時可以選班級（account/README.md）；
    viewer（可省略）：給開發者檢視畫面、確認要不要修正的工具 { page, label }，按鈕只出現在大廳「目前房間」已建立的房間卡右下角 */
 export const games = [
   {
@@ -28,6 +29,7 @@ export const games = [
   },
   {
     id: "railway-race",
+    records: true,
     name: "礦車競速",
     description: "全班同時出發的 3D 礦車心算競速：學生用平板各自作答、答對換噴射加速，左右車道看得到身邊的同學超車；大螢幕轉播前三名與全班賽況。",
     enabled: true,
@@ -46,6 +48,7 @@ export const games = [
   },
   {
     id: "tilt-maze",
+    records: true,
     name: "滾球迷宮",
     description: "學生傾斜平板讓球滾過立體迷宮，在中繼站答數學題存檔，答對足夠的題數終點才會出現。500 關分 1～10 星，有彎道、斜向、漩渦等八種迷宮，加上傳送點、立體路線、按鈕門、移動平台、岔路答題門等機關；12 種主題、5 種畫風、20 種球；老師可自選或隨機快選關卡，比時間、比過關數或分組合計。",
     enabled: true,

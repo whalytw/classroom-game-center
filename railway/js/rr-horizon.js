@@ -5,7 +5,7 @@
    高低起伏是一片真的地形，近的矮、遠的高，車子移動時前後山會互相錯開；山腳沒入和場景同色的霧裡。
    受光、霧色都跟著天色（rr-weather.js 的 apply 每畫一格就呼叫 light）。全部由程式產生，沒有使用外部素材。 */
 import * as THREE from 'three';
-import { weld } from './rr-tune.js?v=rr47';
+import { weld } from './rr-tune.js?v=rr48';
 import { clamp, lerp, smoothstep, randomGenerator, TAU } from '../engine/core.js?v=13.0.0';
 
 const COLS = 480, SECTORS = 8;

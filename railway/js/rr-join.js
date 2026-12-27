@@ -2,27 +2,28 @@
    流程：掃 QR Code → 選座號 → 平板先鋪好老師選的地圖 → 老師按「開始比賽」→ 全班同時出發
    畫面：中間是自己的車，左右兩條軌道是「目前離自己最近的兩位同學」，超車看得到。
    位置每秒寫到 rrPos/{room}/{uid}；每題的作答寫到 rrLog/{room}/{uid}/{raceId}（老師檢討錯題用）。 */
-import { connect, isPermissionError } from './rr-net.js?v=rr47';
-import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr47';
-import { skyFor } from './rr-weather.js?v=rr47';
-import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr47';
+import { connect, isPermissionError } from './rr-net.js?v=rr48';
+import { RaceScene, VEHICLES, driverForSeat, driverOf, driverName } from './rr-scene.js?v=rr48';
+import { skyFor } from './rr-weather.js?v=rr48';
+import { sanitize, loadBooks, unitsFor, mapOf, mapKey, esc, seatColour, standings, ROUTES, riftFor, TEAMS, teamOf } from './rr-common.js?v=rr48';
+import { openProfile } from '../../account/student.js?v=ac1';   // 班級＋座號＋密碼的個人紀錄、路人模式
 import { liveStudent } from '../../live/student.js?v=lv3';   // 看老師的手寫講解、聽老師的聲音
-import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr47';
-import { firework } from './rr-ambience.js?v=rr47';
-import { Soundscape } from './rr-soundscape.js?v=rr47';
-import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr47';
-import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr47';
+import { unlockAudio, play, setVolume, sfx } from './rr-audio.js?v=rr48';
+import { firework } from './rr-ambience.js?v=rr48';
+import { Soundscape } from './rr-soundscape.js?v=rr48';
+import { ScreenFx, QuizInk, Confetti } from './rr-fx.js?v=rr48';
+import { IMPACT, CAST_SFX } from './rr-itemshow.js?v=rr48';
 import { RIFT_ENTRY, RIFT_EXIT } from '../engine/rift-rules.js?v=30';
-import { dragonCue } from './rr-dragon.js?v=rr47';
-import { trexCue } from './rr-trex-chase.js?v=rr47';
-import { sharkCue } from './rr-shark-chase.js?v=rr47';
-import { pteroCue } from './rr-dinosaurs.js?v=rr47';
-import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr47';
-import { GEM_INFO } from './rr-rift-play.js?v=rr47';
-import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr47';
-import { Showroom } from './rr-showroom.js?v=rr47';
-import { mathHtml } from './rr-math.js?v=rr47';
-import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr47';
+import { dragonCue } from './rr-dragon.js?v=rr48';
+import { trexCue } from './rr-trex-chase.js?v=rr48';
+import { sharkCue } from './rr-shark-chase.js?v=rr48';
+import { pteroCue } from './rr-dinosaurs.js?v=rr48';
+import { RaceLane, TeamRace, gemLayout, setGems, RIFT_EVENT_AT, ITEM_EVERY, HAND_MAX, LEVELS, LEVEL_UP, TRIM_LEFT, trimBoost } from './rr-lane.js?v=rr48';
+import { GEM_INFO } from './rr-rift-play.js?v=rr48';
+import { BADGES, Progress, badgeWall, loadGhost, saveGhost, ghostAt, GHOST_STEP } from './rr-badges.js?v=rr48';
+import { Showroom } from './rr-showroom.js?v=rr48';
+import { mathHtml } from './rr-math.js?v=rr48';
+import { ITEMS, drawItem, pickTarget, pickHolder, itemGuide, ItemFx } from './rr-items.js?v=rr48';
 
 const $ = id => document.getElementById(id);
 /* 內容真的變了才改：每秒更新十次，沒變還重寫的話，瀏覽器會一直重新排版 */
@@ -39,7 +40,7 @@ let scene = null, building = null, builtKey = null, myDriver = null;
 let pos = {};                      // rrPos/{room}：全班位置
 let race = null;                   // { rid, goAt, joined, spectator, lane, done, logN, lastSend }
 let unitsKey = '', units = null;
-let progress = null;   // 徽章（這台平板、這個座號）
+let progress = null, me = null;   // 徽章；me 個人紀錄（account/student.js）
 let screenFx = null, fxRift = null;   // 答題手感特效、目前所在的異次元
 const quizInk = new QuizInk($('quiz'));   // 墨魚汁噴在題目區的墨漬
 let itemFx = null;                    // 分組競賽：道具在 3D 畫面裡的樣子
@@ -144,6 +145,8 @@ async function joinSeat(n) {
 let duck = 1;   // 老師說話時把遊戲聲音壓低
 async function enterGame() {
   unsubs.splice(0).forEach(f => { try { f(); } catch { /* 略過 */ } });
+  $('seatPanel').classList.add('hidden');
+  me = await openProfile({ net, uid, room, pass, seat });
   $('joinView').classList.add('hidden');
   $('gameView').classList.remove('hidden');
   document.body.classList.add('in-game');
@@ -158,7 +161,10 @@ async function enterGame() {
   scene.onLand = (lane, power) => { if (lane === scene.lanes[ML()] && rideOn) sound.land(power); };
   scene.afterPlace = () => { const on = race?.team && scene.mode === 'race'; itemFx.update(on ? teamSim() : null, on ? teamClock() : 0); };
   screenFx.level = scene.fxLevel;
-  progress = new Progress(room, seat);
+  progress = new Progress(me);
+  $('badgeNote').textContent = me.where;
+  const racing = () => gs?.status === 'racing' && active;
+  $('badgeNote').after(me.chip(racing)); $('pickView').querySelector('header').after(me.chip(racing));
   progress.onBadge = showBadge;
   updateQualBtn();
   scene.onError = e => showCover('⚠', '3D 畫面中斷', e.message);
@@ -168,7 +174,7 @@ async function enterGame() {
     await scene.init();
   } catch (e) { showCover('⚠', '無法顯示 3D 畫面', '這台平板的瀏覽器不支援 WebGL，或模型無法下載。' + (e?.message ? `（${e.message}）` : '')); return; }
   let saved = null;
-  try { saved = localStorage.getItem('cgcRailway.driver'); } catch { /* 略過 */ }
+  try { saved = progress.driver || (me.kind === 'room' ? localStorage.getItem('cgcRailway.driver') : null); } catch { /* 略過 */ }
   myDriver = scene.manifest.drivers.includes(saved) ? saved : driverForSeat(scene.manifest, seat);
   showDriver();
   buildPicker();
@@ -177,7 +183,7 @@ async function enterGame() {
   let hadAccess = false;
   unsubs.push(net.on(`playerAccess/${room}/${uid}`, v => { if (v) { hadAccess = true; return; } if (hadAccess) released(); }));
   watchAway();
-  liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=rail&v=rr47', busy: () => gs?.status === 'racing' && active, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('pickView').classList.contains('hidden') ? document.querySelector('.rj-hud') : null });
+  liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=rail&v=rr48', busy: () => gs?.status === 'racing' && active, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('pickView').classList.contains('hidden') ? document.querySelector('.rj-hud') : null });
   unsubs.push(net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; render(); }, () => { active = false; render(); }));
   unsubs.push(net.on(`rrPos/${room}`, v => { pos = v || {}; }, () => { pos = {}; }));
   unsubs.push(net.on(`gameState/${room}`, onGameState, () => showCover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。')));
@@ -186,6 +192,7 @@ async function enterGame() {
 }
 
 function released() {
+  me?.forget();
   try { localStorage.removeItem(seatKey()); } catch { /* 略過 */ }
   showCover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`);
   setTimeout(() => location.reload(), 2600);
@@ -928,7 +935,7 @@ function watchGhost(racing, since) {
   const lane = race?.lane, L = scene?.raceLength;
   if (!racing || !race.joined || race.team || !lane || !L) { scene?.setGhost(null); return; }
   if (race.ghost === undefined) {
-    race.ghost = loadGhost(room, seat, L);
+    race.ghost = loadGhost(me, L);
     race.rec = race.resumeFrom ? null : [];   // 中途接上的那場不記（記不完整）
   }
   const t = lane.clock;
@@ -940,7 +947,7 @@ function watchGhost(racing, since) {
   if (race.rec && lane.finished !== null && !race.recSaved) {
     race.recSaved = true;
     race.rec.push(L);
-    saveGhost(room, seat, L, race.rec, lane.finished);
+    saveGhost(me, L, race.rec, lane.finished);
   }
   scene.setGhost(race.ghost && lane.finished === null && t > 0 ? ghostAt(race.ghost, t, L) : null);
 }
@@ -1294,6 +1301,7 @@ function endPicking() {
 function pickDriver(id) {
   const same = id === myDriver;
   closePicker();
+  progress.driver = id; progress.save();   // 選到原本那隻也記下來，下次就不用再選
   if (same) return;
   myDriver = id;
   try { localStorage.setItem('cgcRailway.driver', id); } catch { /* 略過 */ }

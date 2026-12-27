@@ -1,5 +1,5 @@
-/* 礦車競速 — 成就徽章與幽靈車紀錄（第四包，只存在這台平板，不經過 Firebase）
-   - 依「房號＋座號」分開存，同一台平板給不同班級用也不會混在一起
+/* 礦車競速 — 成就徽章與幽靈車紀錄（第四包）
+   - 存在哪裡由 account/student.js 決定：登入班級就跟著班級和座號；沒選班級就存在這台平板，依「房號＋座號」分開
    - 幽靈車：每種賽道長度記一份「上一場」每 0.5 秒跑到幾公尺，下一場同長度時重播 */
 export const BADGES = [
   { id: 'first', icon: '🏁', name: '初次完賽', desc: '完成第一場比賽' },
@@ -17,18 +17,18 @@ export const BADGES = [
 const BY_ID = Object.fromEntries(BADGES.map(b => [b.id, b]));
 
 export class Progress {
-  constructor(room, seat) {
-    this.key = `cgcRailway.badges.${room}.${seat}`;
-    let d = {};
-    try { d = JSON.parse(localStorage.getItem(this.key) || '{}') || {}; } catch { /* 略過 */ }
+  constructor(me) {
+    this.me = me;
+    const d = me?.load('rail') || {};
     this.got = d.got || {};          // 徽章 id → 拿到的時間
     this.races = d.races || 0;       // 完賽場數
     this.rifts = d.rifts || [];      // 去過的異次元
     this.items = d.items || 0;       // 用過的道具卡
+    this.driver = d.driver || null;  // 上次選的駕駛
     this.onBadge = null;             // 拿到新徽章時呼叫（頁面放動畫）
   }
   save() {
-    try { localStorage.setItem(this.key, JSON.stringify({ got: this.got, races: this.races, rifts: this.rifts, items: this.items })); } catch { /* 略過 */ }
+    this.me?.save('rail', { got: this.got, races: this.races, rifts: this.rifts, items: this.items, driver: this.driver || null });
   }
   has(id) { return !!this.got[id]; }
   give(id) {
@@ -52,15 +52,15 @@ export class Progress {
 
 /* ---------- 幽靈車 ---------- */
 export const GHOST_STEP = .5;
-const ghostKey = (room, seat, length) => `cgcRailway.ghost.${room}.${seat}.${Math.round(length)}`;
-export function loadGhost(room, seat, length) {
-  try {
-    const g = JSON.parse(localStorage.getItem(ghostKey(room, seat, length)) || 'null');
-    return g && Array.isArray(g.d) && g.d.length > 2 && Number.isFinite(g.fin) ? g : null;
-  } catch { return null; }
+export function loadGhost(me, length) {
+  const g = me?.load('railrun')?.[Math.round(length)];
+  return g && Array.isArray(g.d) && g.d.length > 2 && Number.isFinite(g.fin) ? g : null;
 }
-export function saveGhost(room, seat, length, d, fin) {
-  try { localStorage.setItem(ghostKey(room, seat, length), JSON.stringify({ d, fin, at: Date.now() })); } catch { /* 略過 */ }
+export function saveGhost(me, length, d, fin) {
+  const all = { ...me?.load('railrun'), [Math.round(length)]: { d, fin, at: Date.now() } };
+  const old = () => Object.keys(all).sort((a, b) => all[a].at - all[b].at);
+  while (Object.keys(all).length > 1 && (Object.keys(all).length > 4 || JSON.stringify(all).length > 36000)) delete all[old()[0]];   // 太多就刪掉最舊的長度
+  me?.save('railrun', all);
 }
 /* 幽靈車在出發後 t 秒跑到幾公尺 */
 export function ghostAt(g, t, length) {

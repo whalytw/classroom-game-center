@@ -23,10 +23,10 @@
 - 題目卡、結算、收藏冊跟著主題換配色、地板紋理與吉祥物（`js/tm-skin.js`、`js/tm-quiz.js`）；題目用 `railway/js/rr-math.js` 的 `mathHtml` 排成課本寫法（水平分數線），不可直接放純文字
 - 大螢幕賽道：個人與分組兩種（`js/tm-track.js`），顯示每位學生自己選的球；超越、最先過關、最先到終點、最後 30 秒會播報。結束後播約 17 秒頒獎典禮（`js/tm-podium.js`），時間點對齊 `assets/sound/music.js` 的 `CEREMONY`；可按「看排行榜」跳過，也可在排行榜重看
 - 學生結算（`js/tm-result.js`）：星星逐顆計分、個人最佳；前三名與分組名次延後 9.5 秒才顯示，讓全班先看頒獎
-- 收藏（`js/tm-album.js`）：原有 20 顆球一直可用，另有 10 顆收藏球達成條件才得到；每個主題過關 1／5／15 次得銅、銀、金徽章。紀錄存在這台平板的 localStorage，以座號區分，不上傳；不同班共用同一台平板且座號相同會共用一份
+- 收藏（`js/tm-album.js`）：原有 20 顆球一直可用，另有 10 顆收藏球達成條件才得到；每個主題過關 1／5／15 次得銅、銀、金徽章。紀錄由 `account/` 保存：選了班級就跟著班級＋座號，沒選班級就存在這台平板、只限這個房間
 - 手感特效（`js/tm-fx.js`）：沙痕、冰痕、撞牆火花、差點掉洞的紅圈與輕微震動，只是畫面效果，不改物理。由畫面端傳進 `Play`，`tm-game.js` 不可 import three，否則 node 測試跑不起來
 - 檢視工具的「畫面」按鈕用 `ui.html`（`js/tm-ui.js`）示範題目卡、結算、收藏冊、賽道、頒獎典禮，不連線、不寫資料
-- Firebase：需要 `firebase-rules-v22.json`（v20 的 `tmPos`、`tmLog`，加上筆跡同步與雙向語音的 `live`、`liveRtc`、`liveUp`）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則
+- Firebase：需要 `firebase-rules-v23.json`（v20 的 `tmPos`、`tmLog`，加上筆跡同步與雙向語音的 `live`、`liveRtc`、`liveUp`，以及個人紀錄的五個 `class…` 節點）；星星併在 `tmPos` 的 `f`、`m` 兩個欄位（見 `tm-common.js` 的 `packPos`），不必改規則
 - 右上角「音樂」「音效」由學生自己開關，記在這台平板；沒按過時音樂跟著教師設定（預設只有大螢幕播）
 - 標題畫面、檢討筆跡同步、教師麥克風：共用模組，見 `../live/README.md`
 - 本機測試：`host.html?mock=1`，學生頁 `join.html?t=join-test&mock=1`

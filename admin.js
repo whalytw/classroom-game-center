@@ -8,6 +8,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { games } from './games.js';
+import { ask, tell } from './ask.js';
+import { classPanel, classOptions } from './account/classes.js?v=ac1';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -47,6 +49,20 @@ let roomsUnsub = null;
 let historyUnsub = null;
 const archivingRooms = new Set();
 const pruningHistory = new Set();
+let classList = {}, classes = null, shownRooms = [];
+/* 班級：有個人紀錄的遊戲才需要選 */
+const classNet = { get: async p => (await get(ref(db, p))).val(), update: o => update(ref(db), o), on: (p, cb, err) => onValue(ref(db, p), s => cb(s.val()), err) };
+const hasRecords = id => !!games.find(g => g.id === id)?.records;
+function showClassField() { $('classField').classList.toggle('hidden', !hasRecords(gameSelect.value)); }
+function startClasses() {
+  $('classSection').classList.remove('hidden'); classes?.stop();
+  classes = classPanel($('classPanel'), { net: classNet, ask, tell, change: v => { classList = v; const now = $('classSelect').value; $('classSelect').innerHTML = classOptions(v, now); if (shownRooms.length) renderRooms(shownRooms); } });
+}
+function stopClasses() { classes?.stop(); classes = null; classList = {}; $('classSection').classList.add('hidden'); }
+async function setRoomClass(room, cid) {
+  const cls = cid || null, clsName = classList[cid]?.name || null;
+  await update(ref(db), { [`rooms/${room.roomCode}/cls`]: cls, [`rooms/${room.roomCode}/clsName`]: clsName, [`joinPasses/${room.joinToken}/cls`]: cls, [`joinPasses/${room.joinToken}/clsName`]: clsName });
+}
 const hostPassBackfilled = new Set();
 
 for (const game of games.filter(g => g.enabled)) {
@@ -55,6 +71,8 @@ for (const game of games.filter(g => g.enabled)) {
   option.textContent = game.name;
   gameSelect.appendChild(option);
 }
+gameSelect.addEventListener('change', showClassField);
+showClassField();
 
 function setNotice(type, html) {
   authMessage.className = `notice ${type}`;
@@ -128,6 +146,7 @@ onAuthStateChanged(auth, async (user) => {
   if (historyUnsub) { historyUnsub(); historyUnsub = null; }
   createSection.classList.add('hidden');
   roomsSection.classList.add('hidden');
+  stopClasses();
 
   if (!user) {
     userLabel.textContent = '尚未登入';
@@ -153,6 +172,7 @@ onAuthStateChanged(auth, async (user) => {
       roomsSection.classList.remove('hidden');
       subscribeRooms();
       subscribeHistory();
+      startClasses();
     } else {
       setNotice('warn', '已取得你的 UID，但這個帳號尚未列入管理員名單。');
     }
@@ -242,6 +262,8 @@ createRoomBtn.addEventListener('click', async () => {
       opensAt,
       expiresAt
     };
+    const cid = hasRecords(game.id) ? $('classSelect').value : '';
+    if (classList[cid]) for (const o of [roomData, passBase]) Object.assign(o, { cls: cid, clsName: classList[cid].name });
     const updates = {};
     updates[`rooms/${roomCode}`] = roomData;
     updates[`joinPasses/${joinToken}`] = passBase;
@@ -328,6 +350,7 @@ async function ensureHostPassJoinToken(room) {
 }
 
 function renderRooms(rooms) {
+  shownRooms = rooms;
   if (!rooms.length) {
     roomsEl.innerHTML = '<div class="muted empty-state">目前沒有尚未開放或使用中的房間。</div>';
     return;
@@ -357,6 +380,7 @@ function renderRooms(rooms) {
         <div class="linkbox"><label>學生加入網址</label><div class="linkrow"><input readonly value="${safeText(studentUrl)}"><button class="btn copy-student">複製</button></div></div>
         <div class="linkbox"><label>教師控制網址</label><div class="linkrow"><input readonly value="${safeText(hostUrl)}"><button class="btn copy-host">複製</button></div></div>
       </div>
+      ${hasRecords(room.gameId) ? `<div class="field" style="margin-top:12px;max-width:340px"><label>班級（學生紀錄）</label><select class="class-select">${classOptions(room.cls && !classList[room.cls] ? { ...classList, [room.cls]: { name: room.clsName || '已刪除的班級' } } : classList, room.cls || '')}</select></div>` : ''}
       <div class="qr-wrap"><div class="qr"></div><div class="muted">學生掃描此 QR Code 即可取得這個房間的通行證。</div></div>
       <div class="actions">
         <select class="extend-select" style="width:auto; min-width:150px">
@@ -370,6 +394,11 @@ function renderRooms(rooms) {
     if (window.QRCode) new QRCode(qr, { text: studentUrl, width: 134, height: 134 });
     el.querySelector('.copy-student').addEventListener('click', e => copyText(studentUrl, e.currentTarget));
     el.querySelector('.copy-host').addEventListener('click', e => copyText(hostUrl, e.currentTarget));
+    el.querySelector('.class-select')?.addEventListener('change', async e => {
+      const v = e.target.value;
+      if (!await ask(`房間 ${room.roomCode} 的班級改成「${classList[v]?.name || '不指定'}」？\n已經加入的學生，重新整理網頁後才會換過去。`)) { renderRooms(shownRooms); return; }
+      setRoomClass(room, v).catch(err => { tell('沒有改成功：' + (err?.message || err)); renderRooms(shownRooms); });
+    });
     el.querySelector('.extend-btn').addEventListener('click', () => extendRoom(room, Number(el.querySelector('.extend-select').value)));
     el.querySelector('.close-btn').addEventListener('click', () => archiveAndCleanupRoom(room, 'closed'));
     roomsEl.appendChild(el);
@@ -465,6 +494,10 @@ async function archiveAndCleanupRoom(room, reason = 'closed', options = {}) {
     await update(ref(db), updates);
     // 較新的節點分開清：規則還沒更新時失敗也不影響關房
     for (const k of ['live', 'liveRtc', 'liveUp', 'tmPos', 'tmLog']) await update(ref(db), { [`${k}/${room.roomCode}`]: null }).catch(() => {});
+    if (room.cls) try {   // 這間教室留下的登入狀態；密碼和紀錄都保留
+      const v = (await get(ref(db, `classIn/${room.cls}`))).val() || {}, gone = Object.entries(v).filter(([, x]) => x?.r === room.roomCode).map(([u]) => [`classIn/${room.cls}/${u}`, null]);
+      if (gone.length) await update(ref(db), Object.fromEntries(gone));
+    } catch { /* 規則還沒更新時略過 */ }
   } catch (err) {
     if (!options.silent) alert(`清理房間失敗：${err?.message || err}`);
   } finally {

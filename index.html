@@ -66,6 +66,11 @@
           <label for="customExpiry">自訂到期時間</label>
           <input id="customExpiry" type="datetime-local">
         </div>
+        <div id="classField" class="field wide">
+          <label for="classSelect">班級</label>
+          <select id="classSelect"><option value="">不指定（不用密碼）</option></select>
+          <div class="muted" style="margin-top:6px">選了班級，學生用座號加自己的密碼登入，紀錄換平板也找得到。</div>
+        </div>
         <div class="field full">
           <button id="createRoomBtn" class="btn primary">建立房間</button>
         </div>
@@ -90,6 +95,11 @@
         </div>
         <div id="historyRooms" class="history-rooms"><div class="muted">尚無歷史房間。</div></div>
       </details>
+    </section>
+
+    <section id="classSection" class="card hidden">
+      <h2>班級與學生紀錄</h2>
+      <div id="classPanel"></div>
     </section>
 
     <footer>此網站預計部署於 GitHub Pages；Firebase 負責登入與房間即時資料。</footer>

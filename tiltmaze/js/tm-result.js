@@ -1,9 +1,9 @@
 /* 滾球迷宮 — 學生的結算畫面：吉祥物、星星逐顆計分、名次、個人最佳、這一局拿到的收藏；收藏冊也在這裡 */
-import { BALLS, THEME_IDS, THEMES, thumb } from './tm-scene.js?v=tm14';
-import { skin, confetti, petUrl } from './tm-skin.js?v=tm14';
-import { TIERS, GOALS, FREE, tierOf, wonText } from './tm-album.js?v=tm14';
-import { esc, took } from './tm-common.js?v=tm14';
-import { sfx } from './tm-audio.js?v=tm14';
+import { BALLS, THEME_IDS, THEMES, thumb } from './tm-scene.js?v=tm15';
+import { skin, confetti, petUrl } from './tm-skin.js?v=tm15';
+import { TIERS, GOALS, FREE, tierOf, wonText } from './tm-album.js?v=tm15';
+import { esc, took } from './tm-common.js?v=tm15';
+import { sfx } from './tm-audio.js?v=tm15';
 /* 一枚徽章：金屬圈加上主題吉祥物；tier 0＝還沒拿到 */
 export const badge = (id, tier, cls = '') => { const t = TIERS[tier - 1]; return `<span class="ta-badge${tier ? '' : ' no'} ${cls}" style="--m:${t ? t[2] : '#59647c'};--n:${t ? t[3] : '#2b3448'}"><i style="background-image:url(${petUrl(id)})"></i></span>`; };
 const prize = w => `<div class="tr-win">${w.ball !== undefined ? `<img src="${thumb(w.ball)}" alt="">` : badge(w.theme, w.tier)}<span>${esc(wonText(w))}</span></div>`;
@@ -50,6 +50,6 @@ export function openAlbum(el, album, { theme, style, ball, use }) {
   el.innerHTML = `<div class="ta-card"><header><i class="tr-pet"></i><h2>收藏冊</h2><span>收藏球 <b>${own}</b>／${GOALS.length}</span><span>徽章 <b>${medals}</b>／${THEME_IDS.length}</span><span>過關 <b>${a.cl}</b></span><span>星星 <b>${a.gem}</b></span><span>最多連對 <b>${a.top}</b></span><button type="button" class="ta-x" aria-label="關閉">✕</button></header>
     <div class="ta-body"><h3>收藏球<small>達成條件就會拿到，點一下就能換上</small></h3><div class="ta-balls">${GOALS.map(g => cell(g[0])).join('')}</div>
     <h3>主題徽章<small>用那個主題過關 1 次是銅、5 次是銀、15 次是金</small></h3><div class="ta-badges">${THEME_IDS.map(id => { const n = a.th[id] || 0, t = tierOf(n), nx = TIERS[t]; return `<div>${badge(id, t)}<b>${THEMES[id].name}</b><small>${nx ? `再過 ${nx[0] - n} 次拿${nx[1]}` : '最高級！'}</small></div>`; }).join('')}</div>
-    <p class="ta-note">紀錄存在這台平板、你的座號裡。換一台平板或清除瀏覽資料就會重新開始。</p></div></div>`;
+    <p class="ta-note">${album.me?.where || '紀錄跟著班級和座號；沒有登入時只在這次有效。'}</p></div></div>`;
   const shut = () => el.classList.add('hidden'); el.onclick = e => { const b = e.target.closest('[data-use]'); if (b) { use(Number(b.dataset.use)); shut(); } else if (e.target === el || e.target.closest('.ta-x')) shut(); };
 }

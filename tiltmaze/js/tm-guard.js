@@ -2,7 +2,7 @@
    巡邏（綠）→ 前方視野內看到球：立刻停下、冒驚嘆號 1 秒（黃）→ 朝看到球的位置加速直線衝撞（紅）→ 球不在視野：慢慢減速，走回原路線，路上仍會注意球。
    撞到球、撞牆或前面沒路：暈頭轉向（畫面上變半透明），走回原路線之前不會注意到球，球也可以直接穿過牠。單線通道裡守衛擋在前面時，引牠衝過來就能通過，所以不會有過不去的關卡。
    視野被牆和關著的門擋住；看到的範圍（rays）和畫面上標示的完全相同。碰撞用正方形的四邊。守衛不會走進洞、深淵、坡道，也不穿過按鈕門和連鎖門。 */
-import { BALL_R, HOLE_R, WALL, GUARD_R, segDist } from './tm-levels.js?v=tm14';
+import { BALL_R, HOLE_R, WALL, GUARD_R, segDist } from './tm-levels.js?v=tm15';
 export const GUARD = { see: 5, fov: .3, rays: 17, walk: .55, alert: 1, acc: 6, top: 3.4, slow: 3.2, rest: 3, grace: 1.5, turn: 3.2, knock: 1.35, min: 2.6 };   // see 看幾格遠、fov 視野半角（弧度）、alert 驚嘆號幾秒、acc 衝刺加速、top 最高速、slow 減速、rest 撞到球或牆後站著暈幾秒、grace 球剛重生時幾秒內不會被看到、knock 撞飛的倍率、min 撞飛的最低速度
 const R = GUARD_R + WALL / 2 + .02, wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), D = (x, y, a, b) => Math.hypot(x - a, y - b);
 

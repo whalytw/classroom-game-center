@@ -3,7 +3,7 @@
    觀眾是 Kenney Cube Pets（CC0，和礦車駕駛同一套）。只影響畫面，終點線的位置照引擎的。
    三圈軌道並排：別條車道的終點門會出現在自己起跑後不久的路上，所以跑過半程之後才把終點門畫出來。 */
 import * as THREE from 'three';
-import { simplify, simplifyCrowd } from './rr-lod.js?v=rr47';
+import { simplify, simplifyCrowd } from './rr-lod.js?v=rr48';
 
 export const FESTIVAL_ID = 'RR_Festival';
 export const FAN_KINDS = ['Bunny', 'Dog', 'Pig', 'Polar', 'Fox', 'Cow'].map(n => `Animal_CubePet_${n}_001`);
