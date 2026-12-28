@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { MAP, HAY, liftY, coins } from './ch-map.js?v=ch1';
-import { topAt } from './ch-physics.js?v=ch1';
+import { HAY, WATER, liftAt, coins } from './ch-map.js?v=ch2';
+import { topAt } from './ch-physics.js?v=ch2';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const loader = new GLTFLoader(), cache = new Map();
 export const gltf = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`assets/${f}.glb`)); return cache.get(f); };
@@ -36,6 +36,8 @@ function slab([x0, x1, a, b, bot], z0, z1, R, body, cap, float) {
   while (x < x1 - .01) { let k = Math.min(.38 + R() * .4, x1 - x); if (x1 - x - k < .25) k = x1 - x; const h = (.45 + R() * .55) * .42; for (let i = 1; i < 7; i++) d.push([x + k * i / 7, at(x + k * i / 7) - th - h * Math.sin(Math.PI * i / 7) ** .7]); x += k; d.push([x, at(x) - th]); }
   cap.push(extr(d, z1 - .16, z1 + .07, .04));
 }
+/* 可踩的雲：上面平、下面圓滾滾，和背景的薄雲長得明顯不同 */
+function cloudGeo([x0, x1, y], R) { const w = x1 - x0, o = [], n = Math.round(w / .85), deep = w > 9 ? -3.6 : -1.5; for (let i = 0; i <= n; i++) for (let z = deep; z <= 1.1; z += 1.15) { const t = i / n * 2 - 1, edge = Math.sqrt(1 - t * t * .75), r = (.62 + R() * .42) * edge + .14; o.push(new THREE.IcosahedronGeometry(r, 2).scale(1.15, 1, 1.1).translate(x0 + .35 + (w - .7) * i / n, y - r * .9 - R() * .1, z)); if (R() < .55 && Math.abs(t) < .85) o.push(new THREE.IcosahedronGeometry(r * (.8 + R() * .5), 2).translate(x0 + w * i / n, y - r * 1.5 - .35 * edge - R() * .3, z)); } const g = mergeGeometries(o), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > y - .02) p.setY(i, y - .02 + (p.getY(i) - y) * .1); return g; }
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 /* 模型擺放：同一個模型每 22 單位一批，鏡頭外的整批不畫，平板才跑得順 */
@@ -49,27 +51,34 @@ export async function scatter(scene, file, list, { cast = true } = {}) {
 
 /* 大風車：葉片是獨立零件，以葉片中心為軸轉動 */
 async function windmill(scene, live, x, y, z, h) {
-  const g = prep((await gltf('models/Building_Cozy_Windmill_001_LOD1')).scene); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g), s = h / (bb.max.y - bb.min.y), sail = g.getObjectByName('Windmill_sails_LOD1');
+  const g = prep((await gltf('models/Building_Cozy_Windmill_001_LOD1')).scene.clone(true)); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g), s = h / (bb.max.y - bb.min.y), sail = g.getObjectByName('Windmill_sails_LOD1');
   const hub = new THREE.Box3().setFromObject(sail).getCenter(new THREE.Vector3()), pivot = new THREE.Group(), root = new THREE.Group(); pivot.position.copy(hub); root.add(g, pivot); pivot.updateMatrixWorld(true); pivot.attach(sail); root.scale.setScalar(s); root.position.set(x, y - bb.min.y * s, z); root.rotation.y = .3; scene.add(root); live.sail = pivot;
-}
-function sky(scene) {
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#4aa5ee'); g.addColorStop(.55, '#a4daf8'); g.addColorStop(.8, '#e6f3e2'); g.addColorStop(1, '#fdf0cf'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
-  const hill = (z, base, amp, col, f, s, sharp) => { const pts = [], n = 240, X0 = -120, X1 = 240; for (let i = 0; i <= n; i++) { const u = X0 + (X1 - X0) * i / n; let v = Math.sin(u * f + s) * .5 + Math.sin(u * f * 2.3 + s * 3) * .3 + Math.sin(u * f * 5.1 + s * 7) * .12; if (sharp) v = 1 - Math.abs(v) * 2.2; pts.push([u, base + amp * v]); } pts.push([X1, -60], [X0, -60]); const m = new THREE.Mesh(new THREE.ShapeGeometry(poly(pts)), new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.z = z; scene.add(m); };
-  hill(-95, 11, 6, '#a9d1ea', .035, 2, true); hill(-62, 3.5, 4, '#a8dbb0', .05, 5); hill(-36, -.5, 2.6, '#93cf72', .07, 1);
 }
 function swirl() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#1c9fd0'; x.fillRect(0, 0, 128, 128); for (let a = 0; a < 3; a++) { x.beginPath(); for (let i = 0; i < 90; i++) { const r = i * .72, t = i * .085 + a * 2.094; x.lineTo(64 + r * Math.cos(t), 64 + r * Math.sin(t)); } x.lineWidth = 13; x.lineCap = 'round'; x.strokeStyle = '#a9f4ff'; x.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
-export async function buildWorld(scene, m = MAP) {
-  const R = rng(7), body = [], cap = [], live = { spin: [], lift: [], hay: [], flag: [], coin: null }; sky(scene);
+/* 寶箱：木箱、金邊、會打開的蓋子 */
+export function chest() { const g = new THREE.Group(), wood = lam('#a8622d'), gold = lam('#ffc83a', { emissive: '#8a5a00', emissiveIntensity: .4 }), add = (geo, m, to) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; to.add(o); return o; }, lid = new THREE.Group(); add(box(1.1, .55, .75, 0, .275, 0), wood, g); add(mergeGeometries([box(.12, .58, .8, -.45, .28, 0), box(.12, .58, .8, .45, .28, 0), box(1.14, .08, .8, 0, .53, 0), box(.2, .26, .1, 0, .46, .4)]), gold, g); add(new THREE.CylinderGeometry(.375, .375, 1.1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0, .375), wood, lid); add(mergeGeometries([-.45, .45].map(x => new THREE.CylinderGeometry(.4, .4, .12, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(x, 0, .375))), gold, lid); lid.position.set(0, .55, -.375); g.add(lid); g.lid = lid; return g; }
+/* 水車：輪框、輪葉、支架；水輪會轉 */
+export function waterwheel(r) { const g = new THREE.Group(), wheel = new THREE.Group(), wood = lam('#8d5a34'), dark = lam('#6b4327'), o = [], n = 10; for (const z of [-.45, .45]) o.push(new THREE.TorusGeometry(r, .11, 6, 30).translate(0, 0, z), new THREE.TorusGeometry(r * .55, .07, 6, 24).translate(0, 0, z)); const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p.push(box(r * .34, .09, 1.1, r * .92, 0, 0).rotateZ(a)); for (const z of [-.45, .45]) p.push(box(r, .1, .1, r / 2, 0, z).rotateZ(a)); } wheel.add(new THREE.Mesh(mergeGeometries(o), dark), new THREE.Mesh(mergeGeometries(p), wood)); const s = new THREE.Mesh(mergeGeometries([-.75, .75].flatMap(z => [-1, 1].map(k => box(.18, r * 1.5, .18, 0, -r * .75, 0).rotateZ(k * .32).translate(0, 0, z))).concat(new THREE.CylinderGeometry(.12, .12, 1.8, 8).rotateX(Math.PI / 2))), dark); g.add(wheel, s); g.wheel = wheel; g.traverse(o => { o.castShadow = o.receiveShadow = true; }); return g; }
+
+/* 建一張地圖；回傳會動的東西與 dispose()。look：THEMES 的一筆（草、土石的顏色） */
+export async function buildWorld(parent, m, look) {
+  const scene = new THREE.Group(); parent.add(scene);
+  const R = rng(Number(m.no)), body = [], cap = [], live = { root: scene, map: m, spin: [], lift: [], hay: [], flag: [], wheel: [], coin: null, cloud: null };
   for (const g of m.ground) slab(g, -7, 1.5, R, body, cap); for (const l of m.ledge) slab([l[0], l[1], l[2], l[2], 0], l[1] - l[0] > 4.8 ? -3.4 : -1.4, 1.2, R, body, cap, true);
-  const rock = new THREE.MeshLambertMaterial({ map: rockTexture(R, ['#a4683c', '#c48a54'], '#7d4a2a') }), grass = lam('#72c83c'); const add = (g, mt, cast = true) => { const o = new THREE.Mesh(g, mt); o.castShadow = cast; o.receiveShadow = true; scene.add(o); return o; };
+  const rock = new THREE.MeshLambertMaterial({ map: rockTexture(R, look.rock.slice(0, 2), look.rock[2]) }), grass = lam(look.grass); const add = (g, mt, cast = true) => { const o = new THREE.Mesh(g, mt); o.castShadow = cast; o.receiveShadow = true; scene.add(o); return o; };
   add(mergeGeometries(body), rock); add(mergeGeometries(cap), grass);
   /* 水 */
-  const gap = [30, 35], wm = new THREE.MeshLambertMaterial({ color: '#3fb6e8', emissive: '#1c7fb5', emissiveIntensity: .35, transparent: true, opacity: .86 }); live.water = add(box(gap[1] - gap[0] + .3, 11, 8, (gap[0] + gap[1]) / 2, m.water - 5.5, -2.8), wm, false);
+  const wm = new THREE.MeshLambertMaterial({ color: '#3fb6e8', emissive: '#1c7fb5', emissiveIntensity: .35, transparent: true, opacity: .86 }); live.water = m.water.length ? add(mergeGeometries(m.water.map(([a, b]) => box(b - a + .3, 11, 8, (a + b) / 2, WATER - 5.5, -2.8))), wm, false) : null;
+  /* 可踩的雲：沒有風之翼時半透明，拿到後變成實心、帶一點金色 */
+  { const cm = lam('#ffffff', { emissive: '#dfeaff', emissiveIntensity: .1, transparent: true, opacity: .5 }); const o = add(mergeGeometries(m.cloud.map(c => cloudGeo(c, R))), cm); const pre = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); pre.renderOrder = 1; o.renderOrder = 2; scene.add(pre);   // 先寫深度，半透明時才不會看到裡面一顆顆的球
+    live.solid = on => { pre.visible = !on; cm.opacity = on ? 1 : .42; cm.transparent = !on; cm.depthWrite = on; cm.emissiveIntensity = on ? .34 : .1; o.castShadow = on; cm.needsUpdate = true; }; live.solid(false); }
+  { const c = chest(); c.position.set(m.secret.chest[0], m.secret.chest[1], -.9); scene.add(c); live.chest = c; } for (const [x, y, z, r] of m.wheel) { const g = waterwheel(r); g.position.set(x, y, z); scene.add(g); live.wheel.push(g.wheel); }
   const wood = lam('#b9814c'), dark = lam('#7a5030'), hayM = lam('#e8bf4e'), hayD = lam('#c4932f');
   /* 升降台 */
-  for (const l of m.lift) { const w = l.x1 - l.x0, c = (l.x0 + l.x1) / 2, g = new THREE.Group(); const p = new THREE.Mesh(mergeGeometries([0, 1, 2, 3].map(i => box(w, .26, .6, 0, -.13, -1 + i * .66))), wood), q = new THREE.Mesh(mergeGeometries([box(.18, .2, 2.7, -w / 2 + .3, -.34, 0), box(.18, .2, 2.7, w / 2 - .3, -.34, 0)]), dark); p.castShadow = q.castShadow = true; p.receiveShadow = true; g.add(p, q); g.position.x = c; scene.add(g); live.lift.push([g, l]);
-    add(mergeGeometries([-1, 1].map(s => new THREE.CylinderGeometry(.05, .05, l.b - l.a + 7, 6).translate(c + s * (w / 2 - .12), (l.a + l.b) / 2 + 3.4, -1.2)).concat(box(w + .5, .3, .4, c, l.b + 5.2, -1.2))), dark); }
+  for (const l of m.lift) { const w = l.x1 - l.x0, g = new THREE.Group(), p = new THREE.Mesh(mergeGeometries([0, 1, 2, 3].map(i => box(w, .26, .6, 0, -.13, -1 + i * .66))), wood), q = new THREE.Mesh(mergeGeometries([box(.18, .2, 2.7, -w / 2 + .3, -.34, 0), box(.18, .2, 2.7, w / 2 - .3, -.34, 0)]), dark); p.castShadow = q.castShadow = true; p.receiveShadow = true; g.add(p, q); scene.add(g); live.lift.push([g, l]);
+    if (l.dx) { const s = new THREE.Mesh(mergeGeometries([-1, 0, 1].map(k => new THREE.CylinderGeometry(.34, .34, 2.6, 10).rotateX(Math.PI / 2).translate(k * w * .33, -.62, 0))), lam('#c98a45')); s.castShadow = true; g.add(s); const c = (l.x0 + l.x1 + l.dx) / 2; add(mergeGeometries([new THREE.CylinderGeometry(.05, .05, l.dx + w, 6).rotateZ(Math.PI / 2).translate(c, l.y + 2.6, -1.3), ...[l.x0 - .1, l.x1 + l.dx + .1].map(x => box(.2, 4.2, .2, x, l.y + .6, -1.3))]), dark); const h = new THREE.Mesh(mergeGeometries([-1, 1].map(k => box(.05, 2.6, .05, k * w * .4, 1.3, -1.3))), dark); g.add(h); }
+    else { const c = (l.x0 + l.x1) / 2; add(mergeGeometries([-1, 1].map(s => new THREE.CylinderGeometry(.05, .05, l.b - l.a + 7, 6).translate(c + s * (w / 2 - .12), (l.a + l.b) / 2 + 3.4, -1.2)).concat(box(w + .5, .3, .4, c, l.b + 5.2, -1.2))), dark); } }
   /* 稻草堆 */
   for (const [x, y] of m.hay) { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(HAY.h / 2, HAY.h / 2, HAY.w + .3, 18).rotateZ(Math.PI / 2), hayM), b = new THREE.Mesh(mergeGeometries([-.5, 0, .5].map(d => new THREE.CylinderGeometry(HAY.h / 2 + .03, HAY.h / 2 + .03, .08, 18, 1, true).rotateZ(Math.PI / 2).translate(d, 0, 0)).map(g => g.toNonIndexed())), hayD); a.position.y = b.position.y = HAY.h / 2; a.castShadow = true; g.add(a, b); g.position.set(x, y, 0); scene.add(g); live.hay.push({ g, x, y, k: 0 }); }
   /* 帳篷 */
@@ -85,21 +94,24 @@ export async function buildWorld(scene, m = MAP) {
   /* 模型：房屋、樹、草 */
   const low = m.house.filter(h => !h.high), high = m.house.filter(h => h.high), y0 = x => { const g = m.ground.find(g => x >= g[0] && x <= g[1]); return g ? topAt(g, x) : null; };
   const some = (n, z, h, no = 0) => { const o = []; for (let i = 0; i < n * 5 && o.length < n; i++) { const x = m.x0 + 1 + R() * (m.x1 - m.x0 - 2), y = y0(x); if (y == null || m.ground.some(g => Math.abs(x - g[0]) < 1 || Math.abs(x - g[1]) < 1) || no && [...m.house.map(h => h.x), ...m.portal.map(p => p[0]), ...m.tent.map(t => t[0])].some(a => Math.abs(x - a) < no)) continue; o.push([x, y, z[0] + R() * (z[1] - z[0]), h[0] + R() * (h[1] - h[0]), R() * 6.28]); } return o; };
-  const onLedge = m.ledge.filter((_, i) => i % 2 === 0).map(l => [l[0] + .5, l[2], -.7, .45 + R() * .25, R() * 6]), wheat = []; for (const [a, b] of [[21, 25], [86.5, 90], [36, 38.5]]) for (let i = 0; i < 26; i++) wheat.push([a + R() * (b - a), y0((a + b) / 2), -2.4 - R() * 2.4, .85 + R() * .35, R() * 6]);
+  const onLedge = m.ledge.filter((_, i) => i % 2 === 0).map(l => [l[0] + .5, l[2], -.7, .45 + R() * .25, R() * 6]), wheat = []; for (const [a, b] of m.wheat) for (let i = 0; i < Math.min(60, 9 * (b - a)); i++) wheat.push([a + R() * (b - a), y0((a + b) / 2), -2.4 - R() * 2.4, .85 + R() * .35, R() * 6]);
+  const oaks = some(m.dry ? 7 : m.apple ? 20 : 15, [-6.4, -4.6], [3.4, 5.2], 3.6);
+  if (m.apple) { const a = new THREE.InstancedMesh(new THREE.SphereGeometry(.15, 10, 8), lam('#e23b2c', { emissive: '#7a1208', emissiveIntensity: .35 }), oaks.length * 9), M = new THREE.Matrix4(); let n = 0; for (const [x, y, z, h] of oaks) for (let i = 0; i < 9; i++) { const t = (i + R()) * 2.4, r = h * .3 * Math.sqrt((i + .5) / 9); a.setMatrixAt(n++, M.makeTranslation(x + Math.cos(t) * r * 1.15, y + h * .66 + Math.sin(t) * r * .8, z + h * .36 * Math.sqrt(1 - .75 * (i + .5) / 9))); } scene.add(a); }
   await Promise.all([
-    scatter(scene, 'Building_Cozy_ThatchedCottage_001_LOD1', low.map(h => [h.x, h.y, -4, 3.7, 0])), scatter(scene, 'Building_Cozy_Treehouse_001_LOD1', high.map(h => [h.x, h.y, -1.9, 6.2, .1])),
-    windmill(scene, live, 44, 1, -14, 15),
-    scatter(scene, 'Nature_Grab3D_OakTree_001', some(15, [-6.4, -4.6], [3.4, 5.2], 3.6)), scatter(scene, 'Nature_Grab3D_MapleTree_001', some(7, [-6.4, -5], [2.8, 3.8], 3.6)),
+    scatter(scene, 'Building_Cozy_ThatchedCottage_001_LOD1', low.map(h => [h.x, h.y, h.sky ? -3.4 : -4, 3.7, 0])), scatter(scene, 'Building_Cozy_Treehouse_001_LOD1', high.map(h => [h.x, h.y, -1.9, 6.2, .1])),
+    ...m.mill.map(a => windmill(scene, live, ...a)),
+    scatter(scene, 'Nature_Grab3D_OakTree_001', oaks), scatter(scene, 'Nature_Grab3D_MapleTree_001', some(m.dry ? 3 : 7, [-6.4, -5], [2.8, 3.8], 3.6)),
     scatter(scene, 'Nature_Grab3D_Bush_001', [...some(18, [-4.4, -2.2], [.6, 1], 2), ...onLedge.filter((_, i) => i % 2)]), scatter(scene, 'Nature_Grab3D_GrassClump_001', [...some(46, [-3.8, -1.2], [.3, .5]), ...onLedge.filter((_, i) => i % 2 === 0)], { cast: false }),
-    scatter(scene, 'Nature_Grab3D_DaisyPatch_001', some(26, [-3.6, -1.3], [.22, .32]), { cast: false }), scatter(scene, 'Nature_Grab3D_ToadstoolCluster_001', some(9, [-2.6, -1.3], [.35, .55], 2), { cast: false }),
-    scatter(scene, 'Nature_Grab3D_WheatStalk_001', wheat, { cast: false }), scatter(scene, 'Nature_Grab3D_WitheredCrop_001', some(16, [-2.4, -1.2], [.45, .6], 1.5), { cast: false }), scatter(scene, 'Nature_Grab3D_Sunflower_001', some(12, [-3.4, -2.2], [1.3, 1.7], 2.4)),
-    scatter(scene, 'Nature_Grab3D_CloudPlatform_001', Array.from({ length: 22 }, (_, i) => [-50 + i * 10 + R() * 5, 12 + R() * 12, -28 - R() * 18, 1.2 + R() * 1.4, R() * .6]), { cast: false })
+    scatter(scene, 'Nature_Grab3D_DaisyPatch_001', some(m.dry ? 6 : 26, [-3.6, -1.3], [.22, .32]), { cast: false }), scatter(scene, 'Nature_Grab3D_ToadstoolCluster_001', some(9, [-2.6, -1.3], [.35, .55], 2), { cast: false }),
+    scatter(scene, 'Nature_Grab3D_WheatStalk_001', wheat, { cast: false }), scatter(scene, 'Nature_Grab3D_WitheredCrop_001', some(m.dry ? 40 : 12, [-2.4, -1.2], [.45, .6], 1.5), { cast: false }), scatter(scene, 'Nature_Grab3D_Sunflower_001', some(m.dry ? 3 : 12, [-3.4, -2.2], [1.3, 1.7], 2.4))
   ]);
-  live.coins = cs; return live;
+  live.coins = cs; const keep = new Set(); for (const g of await Promise.all([...cache.values()])) g.scene.traverse(o => { if (o.isMesh) keep.add(o.geometry); });
+  live.dispose = () => { parent.remove(scene); scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); rock.map.dispose(); }; return live;
 }
 const M4 = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), NIL = new THREE.Matrix4().makeScale(0, 0, 0);
-export function animate(live, t, now, taken, tent) {
-  live.sail.rotation.z = -now * .45; for (const d of live.spin) d.rotation.z = -now * 1.6; for (const [g, l] of live.lift) g.position.y = liftY(l, t); live.water.position.y = Math.sin(now * 1.4) * .06;
+export function animate(live, t, now, taken, tent, open) {
+  live.chest.lid.rotation.x += ((open ? -1.9 : 0) - live.chest.lid.rotation.x) * .12;
+  if (live.sail) live.sail.rotation.z = -now * .45; for (const w of live.wheel) w.rotation.z = -now * .7; for (const d of live.spin) d.rotation.z = -now * 1.6; for (const [g, l] of live.lift) { const [a, b, y] = liftAt(l, t); g.position.set((a + b) / 2, y, 0); } if (live.water) live.water.position.y = Math.sin(now * 1.4) * .06;
   for (const h of live.hay) { h.k = Math.max(0, h.k - 1 / 60 / .45); const s = 1 - .42 * Math.sin(h.k * Math.PI * 3) * h.k; h.g.scale.set(2 - s, s, 2 - s); }
   for (const [i, f] of live.flag.entries()) { f.f.rotation.y = Math.sin(now * 3 + f.x) * .4; f.f.material.color.set(tent === i ? '#35c46a' : '#9aa4ad'); }
   live.coins.forEach(([x, y], i) => { if (taken.has(i)) live.coin.setMatrixAt(i, NIL); else live.coin.setMatrixAt(i, M4.compose(V.set(x, y + Math.sin(now * 2.4 + i * .5) * .07, 0), Q.setFromEuler(E.set(0, now * 2.6 + i * .35, 0)), ONE)); }); live.coin.instanceMatrix.needsUpdate = true;

@@ -6,30 +6,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2a1c38">
 <link rel="icon" href="../railway/assets/portraits/Animal_CubePet_Fox_001.webp">
-<title>方塊勇者｜手感原型</title>
-<link rel="stylesheet" href="css/ch.css?v=ch1">
+<title>方塊勇者</title>
+<link rel="stylesheet" href="css/ch.css?v=ch2">
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="over" hidden></div>
 <section id="hud" hidden>
-  <button id="me" class="pan" type="button" aria-label="更換角色"><span class="face"><img id="face" alt=""><b id="lv"></b></span><span class="st"><b id="nm"></b><span class="bar hp"><i id="hpB"></i><em id="hpT"></em></span><span class="bar xp"><i id="xpB"></i><em id="xpT"></em></span><small>金幣 <b id="coin">0</b></small></span></button>
+  <button id="me" class="pan" type="button" aria-label="能力、收集與角色"><span class="face"><img id="face" alt=""><b id="lv"></b></span><span class="st"><b id="nm"></b><span class="bar hp"><i id="hpB"></i><em id="hpT"></em></span><span class="bar xp"><i id="xpB"></i><em id="xpT"></em></span><small>金幣 <b id="coin">0</b><span id="fea"></span></small><span id="fuel" class="bar" hidden><i></i></span></span></button>
   <button id="mapBtn" class="pan" type="button" aria-label="開關地圖縮圖"><b class="code"></b><span><b id="mapNm"></b><small>點一下看地圖</small></span></button>
-  <div id="mini" class="pan" hidden><canvas id="miniC" width="720" height="188"></canvas><small><i style="background:#ffe14d"></i>我 <i style="background:#ff5d5d"></i>怪物 <i style="background:#6ff0ff"></i>傳送點 <i style="background:#ffcf5c"></i>小屋 <i style="background:#ff7a5c"></i>帳篷</small></div>
+  <div id="mini" class="pan" hidden><canvas id="miniC" width="720" height="188"></canvas><small><i style="background:#ffe14d"></i>我 <i style="background:#ff5d5d"></i>怪物 <i style="background:#6ff0ff"></i>傳送點 <i style="background:#ffcf5c"></i>小屋 <i style="background:#ff7a5c"></i>帳篷 <i style="background:#fff"></i>可踩的雲</small></div>
   <div id="note" class="pan" hidden></div>
 </section>
 <div id="pad" hidden>
   <div id="stick"><div id="base"><i class="u">▲</i><i class="d">▼</i><i class="l">◀</i><i class="r">▶</i><b id="knob"></b></div></div>
   <button id="bMode" class="btn" type="button"></button>
+  <button id="bAct" class="btn" type="button" hidden></button>
   <button id="bJump" class="btn" type="button">▲<small>跳躍</small></button>
 </div>
 <div id="low" hidden><button id="handBtn" class="pan" type="button"></button><button id="tuneBtn" class="pan" type="button">手感調整</button></div>
 <aside id="tune" hidden><header><b>手感調整</b><button id="tuneX" type="button" aria-label="關閉">✕</button></header><div id="tuneL"></div>
   <label class="ck"><input id="shadow" type="checkbox"> 陰影（關掉較順）</label><label class="ck"><input id="sound" type="checkbox"> 音效</label>
   <p id="fps"></p><div class="row"><button id="tuneD" type="button">恢復建議值</button><button id="tuneC" type="button">複製設定</button><button id="again" type="button">重新開始</button></div></aside>
-<div id="pick" hidden><div><h2>選一隻方塊動物</h2><div id="pickL"></div></div></div>
-<div id="title"><h1>方塊勇者</h1><p>手感原型・田 07 大風車坡</p><button id="go" type="button" disabled>載入中…</button><ul><li>圓形搖桿左右推就跑，輕推慢走；站在浮空平台時往下推會穿下去</li><li>跳躍鈕輕點小跳，按住跳 5 倍身高；慣用手不同可按「搖桿」換邊</li><li>紅藍按鈕切換狀態：移動狀態全速，戰鬥狀態 0.8 倍速並自動攻擊</li><li>電腦鍵盤：← →　空白鍵跳躍　↓ 下平台　F 切換狀態　M 地圖</li></ul></div>
+<div id="pick" class="ov" hidden><div class="card"><header><nav id="tabs"><button type="button" data-t="stat">能力</button><button type="button" data-t="book">收集</button><button type="button" data-t="pet">角色</button><button type="button" data-t="unit">題目</button></nav><button type="button" class="x" aria-label="關閉">✕</button></header><div id="tab"></div></div></div>
+<div id="warp" class="ov" hidden><div class="card"><header><h2>要傳送到哪裡？</h2><button type="button" class="x" aria-label="關閉">✕</button></header><div id="warpL"></div></div></div>
+<div id="quiz" class="ov" hidden></div>
+<div id="load" hidden><b></b><span></span></div>
+<div id="title"><h1>方塊勇者</h1><p id="sub">奪回巨能水晶</p><button id="go" type="button" disabled>載入中…</button><div id="tset"><button id="tUnit" type="button">選擇題目範圍</button><button id="tWipe" type="button" hidden>清除紀錄重新開始</button></div><ul><li>進小屋答對數學題，經驗值最多；打怪只有一點點</li><li>圓形搖桿左右推就跑，輕推慢走；往下推穿過浮空平台，往上推抬頭看</li><li>跳躍鈕輕點小跳，按住跳 5 倍身高；慣用手不同可按「搖桿」換邊</li><li>紅藍按鈕切換狀態：移動狀態全速，戰鬥狀態 0.8 倍速並自動攻擊</li><li>電腦鍵盤：← →　空白鍵跳躍　↓ 下平台　E 互動　F 切換狀態　M 地圖</li></ul></div>
 <div id="turn">請把平板轉成橫的</div>
-<script type="module" src="js/ch-main.js?v=ch1"></script>
+<script type="module" src="js/ch-main.js?v=ch2"></script>
 </body>
 </html>
