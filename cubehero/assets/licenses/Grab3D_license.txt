@@ -1,0 +1,19 @@
+資產：Building_Cozy_ThatchedCottage_001 / 茅草頂小屋
+原始模型：thatched-cottage（Grab3D，Cozy Homes Around the World Kit）
+下載頁：https://grab3d.com/models/buildings/thatched-cottage/
+授權說明頁：https://grab3d.com/license/
+授權：CC0 1.0 Universal（公眾領域貢獻）https://creativecommons.org/publicdomain/zero/1.0/
+原始檔：source/thatched-cottage_original.blend（BLEND，Full quality，2026-11-13 從 https://grab3d.com/dl/thatched-cottage/thatched-cottage.blend 下載）
+原始檔 SHA-256：8297275da6dd815071adfd61ccc21b9cd6e43c8ead93caafbfc19ccb178f57d7
+同資料夾附有網站提供的授權原檔 grab3d_LICENSE.txt 與 manifest.json。
+
+2026-11-13 查證（摘要）：
+- 模型頁與 JSON-LD 標示 CC0 1.0（public domain）；授權頁說明 Grab3D 全部模型以 CC0 釋出，可商用、可修改、可放進販售的遊戲、可散布原檔或修改版，不需署名。
+- LICENSE.txt：Grab3D 依 CC0 1.0 放棄著作權與相關權利。
+- 製作方式（manifest.json origin）：procedural；AI 生成內容：False；AI 輔助撰寫腳本：True。
+- 注意：CC0 不含商標與專利權；不可暗示 Grab3D 為專案背書；模型以「現狀」提供。
+
+署名：非必要。若想在 Credits 註明，可寫「Thatched Cottage by Grab3D (CC0)」。
+
+最佳化（2026-11-13）：以 Blender 5.2 背景模式、停用腳本自動執行處理，未加入第三方素材。
+LOD0 9,049 三角面 / LOD1 2,720 三角面，詳見 asset.json 與 README.md。
