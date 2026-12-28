@@ -1,16 +1,16 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm16';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, GUARD_R, segDist } from './tm-levels.js?v=tm16';
-import { PETS, PET_NAMES, petPick, petFile, petOf, PET_K } from './tm-guard-view.js?v=tm16';
-import { GUARD } from './tm-guard.js?v=tm16';
-import { FX } from './tm-fx.js?v=tm16';
-import { Play } from './tm-game.js?v=tm16';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm16';
-import { Input } from './tm-input.js?v=tm16';
-import { plateAt } from './tm-physics.js?v=tm16';
-import { Thumbs } from './tm-thumbs.js?v=tm16';
-import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm16';
-import { SLOTS } from './tm-sfx.js?v=tm16';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm17';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, GUARD_R, segDist } from './tm-levels.js?v=tm17';
+import { PETS, PET_NAMES, petPick, petFile, petOf, PET_K } from './tm-guard-view.js?v=tm17';
+import { GUARD } from './tm-guard.js?v=tm17';
+import { FX } from './tm-fx.js?v=tm17';
+import { Play } from './tm-game.js?v=tm17';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm17';
+import { Input } from './tm-input.js?v=tm17';
+import { plateAt } from './tm-physics.js?v=tm17';
+import { Thumbs } from './tm-thumbs.js?v=tm17';
+import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm17';
+import { SLOTS } from './tm-sfx.js?v=tm17';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));

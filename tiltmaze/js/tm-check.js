@@ -1,5 +1,5 @@
 /* 滾球迷宮 — 感測器檢測頁：讀取 → 平放 → 四個方向 → 滾球 → 結果。所有資料只留在這台機器，不上傳。 */
-import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm16';
+import { Tilt, FIXES, findFix, applyFix, degrees, diagnose } from './tm-tilt.js?v=tm17';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -113,7 +113,7 @@ async function stepDirs(id) {
   R.fix = fix ? fix.id : null;
   R.fixLabel = fix ? fix.label : '無法判斷';
   R.missed = DIRS.filter(d => !got.some(g => g.key === d.key)).map(d => d.key);
-  if (fix) { tilt.fix = fix.m; try { localStorage.setItem('cgcTilt.fix', fix.id); localStorage.removeItem('cgcTilt.flip'); } catch { /* 略過 */ } }   // 遊戲會套用同一個修正
+  if (fix) { tilt.fix = fix.m; try { localStorage.setItem('cgcTilt.fix', fix.id); localStorage.removeItem('cgcTilt.flip'); localStorage.removeItem('cgcTilt.flipV'); } catch { /* 略過 */ } }   // 遊戲會套用同一個修正
 }
 
 /* ---------- 4 滾球 ---------- */
