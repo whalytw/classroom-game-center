@@ -1,10 +1,10 @@
 /* 開發者檢視工具：逐一看角色動作、怪物、武器、建築植物、背景圖層與地圖。不會寫入遊戲紀錄 */
 import * as THREE from 'three';
-import { gltf, prep, chest, waterwheel } from './ch-world.js?v=ch2';
-import { PETS, Slime } from './ch-actor.js?v=ch2';
-import { mobs, maxHp } from './ch-combat.js?v=ch2';
-import { MAPS, NOS } from './ch-map.js?v=ch2';
-import { Backdrop, THEMES } from './ch-bg.js?v=ch2';
+import { gltf, prep, chest, waterwheel } from './ch-world.js?v=ch3';
+import { PETS, Slime } from './ch-actor.js?v=ch3';
+import { mobs, maxHp } from './ch-combat.js?v=ch3';
+import { MAPS, NOS } from './ch-map.js?v=ch3';
+import { Backdrop, THEMES } from './ch-bg.js?v=ch3';
 const $ = i => document.getElementById(i), r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .05, 400); r.autoClear = false; r.toneMapping = THREE.NeutralToneMapping; r.setClearColor('#33405f');
 scene.add(new THREE.HemisphereLight('#eaf4ff', '#8f9a7a', 2)); const sun = new THREE.DirectionalLight('#fff0d4', 2.6); sun.position.set(4, 8, 7); scene.add(sun); const grid = new THREE.GridHelper(12, 12, '#8fa0cc', '#53628c'); scene.add(grid);
 const KEN = ['Kenney Cube Pets（kenney.nl）', 'CC0 1.0'], KAY = ['Kay Lousberg，KayKit Adventurers 2.0', 'CC0 1.0'], G3B = ['Grab3D，Cozy 系列建築', 'CC0 1.0'], G3N = ['Grab3D，Nature Low Poly', 'CC0 1.0'], OWN = ['本專案程式產生', '自製'], ACT = { idle: '站著', walk: '走路', run: '跑步', static: '靜止（空中用）', dance: '跳舞', eat: '吃東西', gallop: '奔馳', 'gesture-positive': '開心', 'gesture-negative': '不開心' };

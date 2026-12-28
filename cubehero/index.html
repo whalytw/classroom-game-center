@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2a1c38">
 <link rel="icon" href="../railway/assets/portraits/Animal_CubePet_Fox_001.webp">
 <title>方塊勇者</title>
-<link rel="stylesheet" href="css/ch.css?v=ch2">
+<link rel="stylesheet" href="css/ch.css?v=ch3">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -15,8 +15,9 @@
 <section id="hud" hidden>
   <button id="me" class="pan" type="button" aria-label="能力、收集與角色"><span class="face"><img id="face" alt=""><b id="lv"></b></span><span class="st"><b id="nm"></b><span class="bar hp"><i id="hpB"></i><em id="hpT"></em></span><span class="bar xp"><i id="xpB"></i><em id="xpT"></em></span><small>金幣 <b id="coin">0</b><span id="fea"></span></small><span id="fuel" class="bar" hidden><i></i></span></span></button>
   <button id="mapBtn" class="pan" type="button" aria-label="開關地圖縮圖"><b class="code"></b><span><b id="mapNm"></b><small>點一下看地圖</small></span></button>
-  <div id="mini" class="pan" hidden><canvas id="miniC" width="720" height="188"></canvas><small><i style="background:#ffe14d"></i>我 <i style="background:#ff5d5d"></i>怪物 <i style="background:#6ff0ff"></i>傳送點 <i style="background:#ffcf5c"></i>小屋 <i style="background:#ff7a5c"></i>帳篷 <i style="background:#fff"></i>可踩的雲</small></div>
+  <div id="mini" class="pan" hidden><canvas id="miniC" width="720" height="188"></canvas><small><i style="background:#ffe14d"></i>我 <span class="on"><i style="background:#4aa8ff"></i>同伴</span> <i style="background:#ff5d5d"></i>怪物 <i style="background:#6ff0ff"></i>傳送點 <i style="background:#ffcf5c"></i>小屋 <i style="background:#ff7a5c"></i>帳篷 <i style="background:#fff"></i>可踩的雲</small></div>
   <div id="note" class="pan" hidden></div>
+  <div id="room"><b id="left" class="pan" hidden></b><span id="liveSlot"></span></div>
 </section>
 <div id="pad" hidden>
   <div id="stick"><div id="base"><i class="u">▲</i><i class="d">▼</i><i class="l">◀</i><i class="r">▶</i><b id="knob"></b></div></div>
@@ -31,9 +32,13 @@
 <div id="pick" class="ov" hidden><div class="card"><header><nav id="tabs"><button type="button" data-t="stat">能力</button><button type="button" data-t="book">收集</button><button type="button" data-t="pet">角色</button><button type="button" data-t="unit">題目</button></nav><button type="button" class="x" aria-label="關閉">✕</button></header><div id="tab"></div></div></div>
 <div id="warp" class="ov" hidden><div class="card"><header><h2>要傳送到哪裡？</h2><button type="button" class="x" aria-label="關閉">✕</button></header><div id="warpL"></div></div></div>
 <div id="quiz" class="ov" hidden></div>
+<!-- 教室連線：等老師、暫停、結束 -->
+<div id="cover" hidden><h2 id="cT"></h2><p id="cH"></p><button id="cPet" type="button">選角色</button><div id="cMe"></div></div>
 <div id="load" hidden><b></b><span></span></div>
 <div id="title"><h1>方塊勇者</h1><p id="sub">奪回巨能水晶</p><button id="go" type="button" disabled>載入中…</button><div id="tset"><button id="tUnit" type="button">選擇題目範圍</button><button id="tWipe" type="button" hidden>清除紀錄重新開始</button></div><ul><li>進小屋答對數學題，經驗值最多；打怪只有一點點</li><li>圓形搖桿左右推就跑，輕推慢走；往下推穿過浮空平台，往上推抬頭看</li><li>跳躍鈕輕點小跳，按住跳 5 倍身高；慣用手不同可按「搖桿」換邊</li><li>紅藍按鈕切換狀態：移動狀態全速，戰鬥狀態 0.8 倍速並自動攻擊</li><li>電腦鍵盤：← →　空白鍵跳躍　↓ 下平台　E 互動　F 切換狀態　M 地圖</li></ul></div>
+<!-- 教室連線：從 QR Code 進來先選座號（ch-join.js） -->
+<section id="join" hidden><header><b>方塊勇者</b><span id="jRoom"></span></header><p id="jSay" role="status">連線中…</p><div id="jGrid" hidden></div><div id="jSure" hidden><div><b id="jNo"></b>號<p>確定這是你的座號嗎？</p><button id="jBack" type="button">重新選擇</button><button id="jYes" type="button">確定加入</button></div></div></section>
 <div id="turn">請把平板轉成橫的</div>
-<script type="module" src="js/ch-main.js?v=ch2"></script>
+<script type="module" src="js/ch-main.js?v=ch3"></script>
 </body>
 </html>

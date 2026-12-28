@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js';
 import { mergeGeometries } from '../../railway/vendor/BufferGeometryUtils.js';
-import { HAY, WATER, liftAt, coins } from './ch-map.js?v=ch2';
-import { topAt } from './ch-physics.js?v=ch2';
+import { HAY, WATER, liftAt, coins } from './ch-map.js?v=ch3';
+import { topAt } from './ch-physics.js?v=ch3';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const loader = new GLTFLoader(), cache = new Map();
 export const gltf = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`assets/${f}.glb`)); return cache.get(f); };

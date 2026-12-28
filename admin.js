@@ -9,7 +9,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { games } from './games.js';
 import { ask, tell } from './ask.js';
-import { classPanel, classOptions } from './account/classes.js?v=ac1';
+import { classPanel, classOptions } from './account/classes.js?v=ac2';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -493,7 +493,7 @@ async function archiveAndCleanupRoom(room, reason = 'closed', options = {}) {
     if (room.joinToken) updates[`mlLobby/${room.joinToken}`] = null;
     await update(ref(db), updates);
     // 較新的節點分開清：規則還沒更新時失敗也不影響關房
-    for (const k of ['live', 'liveRtc', 'liveUp', 'tmPos', 'tmLog']) await update(ref(db), { [`${k}/${room.roomCode}`]: null }).catch(() => {});
+    for (const k of ['live', 'liveRtc', 'liveUp', 'tmPos', 'tmLog', 'chSeat', 'chMap', 'chPos', 'chMe', 'chLog']) await update(ref(db), { [`${k}/${room.roomCode}`]: null }).catch(() => {});
     if (room.cls) try {   // 這間教室留下的登入狀態；密碼和紀錄都保留
       const v = (await get(ref(db, `classIn/${room.cls}`))).val() || {}, gone = Object.entries(v).filter(([, x]) => x?.r === room.roomCode).map(([u]) => [`classIn/${room.cls}/${u}`, null]);
       if (gone.length) await update(ref(db), Object.fromEntries(gone));

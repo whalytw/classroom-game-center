@@ -55,5 +55,15 @@ export const games = [
     hostPage: "./tiltmaze/host.html",
     joinPage: "./tiltmaze/join.html",
     viewer: { page: "./tiltmaze/viewer.html", label: "🎬 滾球迷宮檢視工具" }
+  },
+  {
+    id: "cube-hero",
+    records: true,
+    name: "方塊勇者",
+    description: "橫向跳躍的數學 RPG：學生扮演方塊動物，跑跳探索 5 張田園地圖，進小屋答數學題得經驗、打史萊姆、升級加能力，集滿羽毛就能飛上雲找秘密。每張地圖最多 3 人同行，怪物和小屋共用；等級、裝備和收集跟著班級座號保存。老師可選單元、難度和時間，大螢幕看世界地圖、排行與錯題檢討。",
+    enabled: true,
+    hostPage: "./cubehero/host.html",
+    joinPage: "./cubehero/index.html",
+    viewer: { page: "./cubehero/viewer.html", label: "🎬 方塊勇者檢視工具" }
   }
 ];

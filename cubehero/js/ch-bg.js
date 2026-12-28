@@ -1,7 +1,7 @@
 /* 多層捲動背景：天空、太陽、薄雲、遠山、積雲、森林丘陵、農田、近處樹籬、最前面的草叢，每一層用不同速度移動。
    每層是一張左右相接的手繪貼圖（用程式畫），掛在鏡頭前面；ratio 0＝不動（最遠），1＝和地面一樣快，大於 1＝比地面更靠近鏡頭 */
 import * as THREE from 'three';
-import { rng } from './ch-world.js?v=ch2';
+import { rng } from './ch-world.js?v=ch3';
 /* 每張地圖的時間與天氣：sky 由上到下、sun [x, y, 半徑, 顏色]（以半個畫面高為 1）、mt 遠山 [亮, 暗, 霧]、far／mid／near 丘陵 [上, 下, 樹亮, 樹暗]、field 農田條紋 */
 export const THEMES = {
   morning: { name: '清晨', sky: ['#5fb4ee', '#a5dbf5', '#f7ecd0', '#ffe3b8'], sun: [-.62, .3, .16, '#fff6cf'], cloud: ['#ffffff', '#f6d9c9'], mt: ['#b4cfe8', '#8fb0d6', '#d9e6ee'], far: ['#9fcfae', '#c2e0bb', '#86bd98', '#6ba585'], mid: ['#8fce74', '#b4dd84', '#69b357', '#4b9447'], near: ['#63b548', '#7cc455', '#4c9c3e', '#357c33'], field: ['#c9e07c', '#e8d77a', '#9fd06a'], light: ['#fff0d4', 2.7, '#dff1ff', '#9fb37a', 1.75], grass: '#72c83c', rock: ['#a4683c', '#c48a54', '#7d4a2a'] },

@@ -23,7 +23,7 @@ const CSS = `
 .ac-chip button { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid #ffffff4d; border-radius: 9px; background: #24487d; color: #fff; font: inherit; cursor: pointer; }`;
 const style = () => { if (!document.getElementById('acCss')) document.head.append(Object.assign(document.createElement('style'), { id: 'acCss', textContent: CSS })); };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), denied = e => e?.code === 'PERMISSION_DENIED' || /permission/i.test(e?.message || '');
-export const GAMES = ['tilt', 'rail', 'railrun'];   // 有個人紀錄的遊戲（railrun 是礦車的幽靈車）
+export const GAMES = ['tilt', 'rail', 'railrun', 'cube'];   // 有個人紀錄的遊戲（railrun 是礦車的幽靈車、cube 是方塊勇者）
 export async function pinHash(cid, seat, pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`cgc|${cid}|${seat}|${pin}`)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 /* ---------- 密碼畫面 ----------

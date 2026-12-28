@@ -1,10 +1,10 @@
 /* 能力、收集、角色、題目四個分頁，以及傳送點的目的地選單 */
-import { STATS, costOf, maxHp, need, gear } from './ch-combat.js?v=ch2';
-import { MAPS, NOS, lockOf } from './ch-map.js?v=ch2';
-import { PETS } from './ch-actor.js?v=ch2';
-import { FEATHERS } from './ch-save.js?v=ch2';
-import { sketch } from './ch-ui.js?v=ch2';
-import { picker } from './ch-quiz.js?v=ch2';
+import { STATS, costOf, maxHp, need, gear } from './ch-combat.js?v=ch3';
+import { MAPS, NOS, lockOf } from './ch-map.js?v=ch3';
+import { PETS } from './ch-actor.js?v=ch3';
+import { FEATHERS } from './ch-save.js?v=ch3';
+import { sketch } from './ch-ui.js?v=ch3';
+import { picker } from './ch-quiz.js?v=ch3';
 export const face = k => `../railway/assets/portraits/Animal_CubePet_${k}_001.webp`;
 /* o：{ d 存檔, F 戰鬥, camp 在帳篷旁, pet, setPet, changed, ranged } */
 export function tabView(el, tab, o) {
@@ -18,7 +18,8 @@ export function tabView(el, tab, o) {
   } else if (tab === 'pet') { el.innerHTML = `<div class="pets">${PETS.map(([k, n]) => `<button type="button" data-k="${k}" class="${k === o.pet ? 'on' : ''}"><img src="${face(k)}" alt="">${n}</button>`).join('')}</div>`; el.onclick = e => { const b = e.target.closest('button'); if (b) o.setPet(b.dataset.k); }; }
   else picker(el, d, o.ranged);
 }
-export function warpList(el, no, d, state, go) {
-  el.innerHTML = ''; for (const n of MAPS[no].to) { const m = MAPS[n], lock = lockOf(d.trail, n), st = state[n], b = document.createElement('button'), c = document.createElement('canvas'), mob = m.mob.length - (st?.dead?.length || 0); c.width = 400; c.height = 170; b.type = 'button'; b.disabled = lock > 0; b.dataset.n = n; sketch(c.getContext('2d'), m, [0, 0, 400, 170], { wing: d.wing, open: d.secret.includes(n) });
-    const t = document.createElement('span'); t.innerHTML = `<b>田 <i>${n}</i> ${m.name}</b>建議等級 ${m.lv}<br>小屋 ${m.house.filter(h => !h.sky || d.wing).length} 間・怪物 ${mob} 隻<br>${lock ? `再去 ${lock} 張別的地圖才能回來` : !d.been.includes(n) ? '<span class="new">還沒去過</span>' : d.wing && !d.secret.includes(n) ? '<span class="new">雲上還有秘密</span>' : '去過了'}`; b.append(c, t); b.onclick = () => go(n); el.append(b); }
+/* 目的地卡片。o（教室連線）：info(n) → { full 滿了, text 有誰 }，open 臨時開放、不管鎖定的那一張 */
+export function warpList(el, to, d, state, go, o) {
+  el.innerHTML = ''; for (const n of to) { const m = MAPS[n], I = o?.info(n), lock = o?.open === n && to.every(x => x === n || lockOf(d.trail, x) || o.info(x).full) ? 0 : lockOf(d.trail, n), st = state?.[n], b = document.createElement('button'), c = document.createElement('canvas'), mob = m.mob.length - (st?.dead?.length || 0); c.width = 400; c.height = 170; b.type = 'button'; b.disabled = lock > 0 || !!I?.full; b.dataset.n = n; sketch(c.getContext('2d'), m, [0, 0, 400, 170], { wing: d.wing, open: d.secret.includes(n) });
+    const t = document.createElement('span'); t.innerHTML = `<b>田 <i>${n}</i> ${m.name}</b>建議等級 ${m.lv}<br>小屋 ${m.house.filter(h => !h.sky || d.wing).length} 間${I ? '' : `・怪物 ${mob} 隻`}<br>${I ? `<span class="ppl${I.full ? ' full' : ''}">${I.text}</span><br>` : ''}${lock ? `再去 ${lock} 張別的地圖才能回來` : !d.been.includes(n) ? '<span class="new">還沒去過</span>' : d.wing && !d.secret.includes(n) ? '<span class="new">雲上還有秘密</span>' : '去過了'}`; b.append(c, t); b.onclick = () => go(n); el.append(b); }
 }
