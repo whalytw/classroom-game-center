@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1424">
 <title>滾球迷宮｜學生</title>
-<link rel="stylesheet" href="css/tm-join.css?v=tm15">
+<link rel="stylesheet" href="css/tm-join.css?v=tm16">
 </head>
 <body>
 <!-- 標題畫面：最先出現；遊戲在背後同時載入（live/title.js） -->
-<script src="../live/title.js?v=lv3" data-game="tilt" data-list="../live/preload/tilt.json?v=tm15"></script>
+<script src="../live/title.js?v=lv3" data-game="tilt" data-list="../live/preload/tilt.json?v=tm16"></script>
 <!-- 加入：掃描 QR Code 後先選座號 -->
 <section id="joinView" class="tj-join">
   <header class="tj-jhead"><b class="tj-brand">滾球迷宮</b><span id="roomInfo"></span><button id="joinFsBtn" class="tj-btn ghost" type="button">全螢幕</button></header>
@@ -25,7 +25,7 @@
     <header class="tj-hud">
       <b id="hudSeat"></b><span id="hudTeam" class="tj-team"></span><span id="hudLevel"></span><span id="hudLit" class="tj-lit"></span><span id="hudGem"></span><span id="hudRank"></span>
       <span class="gap"></span><span id="hudTime" class="tj-time"></span>
-      <span id="liveSlot"></span><button id="musicBtn" class="tj-btn small tj-snd" type="button" aria-label="背景音樂"></button><button id="sfxBtn" class="tj-btn small tj-snd" type="button" aria-label="遊戲音效"></button><button id="zeroBtn" class="tj-btn small" type="button">⌖ 重新歸零</button><button id="fsBtn" class="tj-btn small ghost" type="button" title="全螢幕">⛶</button>
+      <span id="liveSlot"></span><button id="musicBtn" class="tj-btn small tj-snd" type="button" aria-label="背景音樂"></button><button id="sfxBtn" class="tj-btn small tj-snd" type="button" aria-label="遊戲音效"></button><button id="modeBtn" class="tj-btn small" type="button" aria-label="切換傾斜或搖桿"></button><button id="flipBtn" class="tj-btn small" type="button" aria-label="左右傾斜對調">⇄<span> 左右對調</span></button><button id="zeroBtn" class="tj-btn small" type="button">⌖<span> 重新歸零</span></button><button id="fsBtn" class="tj-btn small ghost" type="button" title="全螢幕">⛶</button>
     </header>
     <div id="count" class="tj-count"></div>
     <button id="skipTour" class="tj-btn go tj-skip hidden" type="button">略過導覽 ⏩</button>
@@ -37,7 +37,7 @@
     <h2>主題</h2><div id="themes" class="tj-themes"></div>
     <h2>球<button id="albumBtn" class="tj-btn small" type="button">📖 收藏冊</button></h2><div id="balls" class="tj-balls"></div>
     <h2>操控</h2>
-    <div class="tj-ctl"><button id="zeroBtn2" class="tj-btn" type="button">⌖ 歸零（拿平後按）</button><button id="stickBtn" class="tj-btn ghost" type="button"></button></div>
+    <div class="tj-ctl"><button id="zeroBtn2" class="tj-btn" type="button">⌖ 歸零（拿平後按）</button><button id="flipBtn2" class="tj-btn" type="button">⇄ 左右傾斜對調</button><button id="stickBtn" class="tj-btn ghost" type="button"></button></div>
     <div id="side" class="tj-seg hidden"><button type="button" data-side="left">🕹 搖桿放左邊</button><button type="button" data-side="right">搖桿放右邊 🕹</button></div>
     <div id="sens" class="tj-seg"><button type="button" data-s="low">穩一點</button><button type="button" data-s="mid">標準</button><button type="button" data-s="high">靈敏</button></div>
     <p id="tiltNote" class="tj-tilt"></p>
@@ -49,6 +49,6 @@
 <section id="cover" class="tj-cover hidden"><div><div id="coverIcon" class="ic"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div></section>
 <section class="tj-rotate"><div><div class="ic">⤾</div><h2>請把平板轉成橫的</h2></div></section>
 <div id="toast" class="tj-toast"></div>
-<script type="module" src="js/tm-join.js?v=tm15"></script>
+<script type="module" src="js/tm-join.js?v=tm16"></script>
 </body>
 </html>

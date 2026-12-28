@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 把主題的配色、地板圖、吉祥物套到題目卡、結算、收藏冊和工具列（CSS 變數，樣式在 css/tm-join.css） */
-import { THEMES, STYLES } from './tm-scene.js?v=tm15';
-import { LOOK, bitImage } from './tm-show-kit.js?v=tm15';
-const url = p => new URL(`../assets/${p}?v=tm15`, import.meta.url).href, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+import { THEMES, STYLES } from './tm-scene.js?v=tm16';
+import { LOOK, bitImage } from './tm-show-kit.js?v=tm16';
+const url = p => new URL(`../assets/${p}?v=tm16`, import.meta.url).href, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export const texUrl = (id, part, style = 'pencil') => url(`tex/${STYLES[style]?.dir || ''}${id}-${part}.jpg`);
 export const petUrl = id => url(`pets/${id}.webp`), mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 /* id 主題、style 畫風。夜色主題（霓虹、火山）用深色紙、亮色字 */

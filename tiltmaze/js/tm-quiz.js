@@ -1,11 +1,11 @@
 /* 滾球迷宮 — 中繼站的題目卡（題庫沿用礦車競速：一題一問、點選數字選項）。卡面、配色、吉祥物跟著主題與畫風，計時條上是自己的球
    ask({ look：{ theme, style, ball, at 從畫面哪裡彈出來 { x, y } },  q 題目, time 秒數, label 標題, onAnswer(結果, 題目), onClose(是否答對), next(是否答對) 下一題難度的說明 })；結果：o 答對、x 答錯、t 逾時 */
-import { sfx } from './tm-audio.js?v=tm15';
-import { fmtNum } from './tm-bank.js?v=tm15';
-import { esc } from './tm-common.js?v=tm15';
-import { thumb } from './tm-scene.js?v=tm15';
-import { skin, confetti } from './tm-skin.js?v=tm15';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm15';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { sfx } from './tm-audio.js?v=tm16';
+import { fmtNum } from './tm-bank.js?v=tm16';
+import { esc } from './tm-common.js?v=tm16';
+import { thumb } from './tm-scene.js?v=tm16';
+import { skin, confetti } from './tm-skin.js?v=tm16';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm16';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
 
 const FB_OK = 1800, FB_BAD = 3200;   // 看結果（答錯要看正解與提示，久一點）
 

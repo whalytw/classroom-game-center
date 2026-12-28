@@ -1,9 +1,9 @@
 /* 滾球迷宮 — 十種機關與星星的畫面（俯視）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、連鎖門、方塊守衛（tm-guard-view.js）。
    除了守衛的動物，模型與貼圖全部由程式產生。K：tm-scene.js 提供的共用工具；makeGears 回傳 { update(dt, 球) }，球＝tm-physics 的 Ball（門、平台、星星、守衛的狀態） */
 import * as THREE from 'three';
-import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm15';
-import { plateAt } from './tm-physics.js?v=tm15';
-import { makeGuards } from './tm-guard-view.js?v=tm15';
+import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm16';
+import { plateAt } from './tm-physics.js?v=tm16';
+import { makeGuards } from './tm-guard-view.js?v=tm16';
 export const DOOR_COLORS = [['#ff5f6d', '紅'], ['#2f9bff', '藍'], ['#8a5cf0', '紫']];
 /* 連鎖門：每一組一種顏色和徽章形狀（圓、方、六角），避開按鈕門的紅藍紫 */
 export const CHAIN = [['#ff2fa0', '桃紅', 0], ['#00c2cf', '青色', 4], ['#ffc400', '黃色', 6]], LETTERS = 'ABC';

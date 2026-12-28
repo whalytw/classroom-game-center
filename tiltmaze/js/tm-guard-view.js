@@ -1,16 +1,16 @@
 /* 滾球迷宮 — 方塊守衛的畫面：方塊動物（Kenney Cube Pets，CC0，assets/guards）沿路線漫步，視野用半透明的綠、黃、紅標示。
    makeGuards(lv, G, o) 回傳 update(dt, 球, 時間)。o：{ theme 主題, dark 描線色, tone 顏色轉換, turn() 導覽時鏡頭傾斜幾成 }。沒有球（大螢幕的地圖）時守衛站在起點，不畫視野。 */
 import * as THREE from 'three';
-import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js?v=tm15';
-import { GUARD_R } from './tm-levels.js?v=tm15';
-import { GUARD } from './tm-guard.js?v=tm15';
+import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js?v=tm16';
+import { GUARD_R } from './tm-levels.js?v=tm16';
+import { GUARD } from './tm-guard.js?v=tm16';
 /* 每個主題兩種動物，同一關的守衛輪流用 */
 export const PETS = { wood: ['beaver', 'dog'], sky: ['parrot', 'bee'], neon: ['chick', 'koala'], candy: ['pig', 'bunny'], ice: ['penguin', 'polar'], sea: ['crab', 'fish'], egypt: ['lion', 'cat'], volcano: ['tiger', 'hog'], forest: ['fox', 'deer'], dino: ['elephant', 'giraffe'], desk: ['dog', 'cat'], sakura: ['panda', 'monkey'] };
 export const PET_NAMES = { beaver: '海狸', dog: '小狗', parrot: '鸚鵡', bee: '蜜蜂', chick: '小雞', koala: '無尾熊', pig: '小豬', bunny: '兔子', penguin: '企鵝', polar: '北極熊', crab: '螃蟹', fish: '小魚', lion: '獅子', cat: '小貓', tiger: '老虎', hog: '山豬', fox: '狐狸', deer: '小鹿', elephant: '大象', giraffe: '長頸鹿', panda: '貓熊', monkey: '猴子' };
 export const HUES = { g: '#2fd667', y: '#ffd21a', r: '#ff3040' }, LEAN = .42, NOSE = .62, PET_K = GUARD_R * 2 / 1.25;   // LEAN 俯視時往畫面上方傾斜多少（弧度），NOSE 臉往上抬多少，正上方才看得到臉；PET_K 模型縮小倍率（模型寬 1.25）
 export const petPick = { id: '', act: '' };   // 檢視工具用：指定動物、指定動作
 const loader = new GLTFLoader(), files = new Map();
-export const petFile = id => { if (!files.has(id)) { const p = loader.loadAsync(new URL(`../assets/guards/${id}.glb?v=tm15`, import.meta.url).href); p.catch(() => files.delete(id)); files.set(id, p); } return files.get(id); };
+export const petFile = id => { if (!files.has(id)) { const p = loader.loadAsync(new URL(`../assets/guards/${id}.glb?v=tm16`, import.meta.url).href); p.catch(() => files.delete(id)); files.set(id, p); } return files.get(id); };
 export const petOf = (theme, q, i) => { if (petPick.id) return petPick.id; const L = PETS[theme] || PETS.wood; return L[(q.pet + i) % L.length]; };
 /* 先把這一關的動物下載好，畫面和縮圖一出來就看得到（下載失敗也照樣開始） */
 export const petsReady = (lv, theme) => Promise.allSettled(lv.guards.map((q, i) => petFile(petOf(theme, q, i))));

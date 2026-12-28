@@ -1,10 +1,10 @@
 /* 滾球迷宮 — 大螢幕的闖關賽道（限時闖關、分組對抗）。
    個人：一條彎來彎去的賽道，每顆球就是學生自己的球，照「過了幾關＋這一關點亮幾站」往前；第一名太前面時，整條賽道往後捲。
    分組：每隊一條跑道，大球是全隊平均，小球是隊員。背景、賽道用這一局的主題和畫風。 */
-import { thumb } from './tm-scene.js?v=tm15';
-import { LOOK, texUrl, petUrl, mix } from './tm-skin.js?v=tm15';
-import { bitImage } from './tm-show-kit.js?v=tm15';
-import { TEAMS, seatColour } from './tm-common.js?v=tm15';
+import { thumb } from './tm-scene.js?v=tm16';
+import { LOOK, texUrl, petUrl, mix } from './tm-skin.js?v=tm16';
+import { bitImage } from './tm-show-kit.js?v=tm16';
+import { TEAMS, seatColour } from './tm-common.js?v=tm16';
 const pics = new Map(), pic = u => { let i = pics.get(u); if (!i) { i = new Image(); i.src = u; pics.set(u, i); } return i; }, ok = i => i.complete && i.naturalWidth > 0;
 const ready = us => Promise.all(us.map(u => pic(u).decode().catch(() => {}))), clamp = (v, a, b) => v < a ? a : v > b ? b : v, FONT = '"Arial Black", "Microsoft JhengHei", sans-serif', TAU = Math.PI * 2;
 export const progress = p => p ? (p.cl || 0) + (p.nd ? Math.min(1, p.lit / p.nd) * .88 : 0) : 0;

@@ -2,21 +2,21 @@
    左：設定（三種競賽方式，開房間後當場選）　中：QR Code／即時賽況／排行榜／錯題檢討　右：已加入的學生
    狀態：setup（學生選主題和球、試滾）→ playing → finished（排行榜）→「準備下一局」回到 setup。
    名次由這一頁計算，濃縮成 gameState/{room}/st 發給平板。版面與錯題檢討沿用賓果連線、礦車競速。 */
-import { connect, isPermissionError } from './tm-net.js?v=tm15';
-import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm15';
-import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm15';
-import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm15';
-import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm15';
-import { loadBooks } from './tm-bank.js?v=tm15';
+import { connect, isPermissionError } from './tm-net.js?v=tm16';
+import { GAME, MODES, MINUTES, TEAM_OPTS, SECONDS, VOLUMES, VOL_LABEL, MUSIC, DIFF_LABEL, TEAMS, teamOf, sanitize, standings, teamStandings, ORDERS, STYLE_NAMES, poolOf, listOf, slots, makeSeq, quickPick, readPos, starTag, starRange, esc, mmss, took, gameId, seatColour } from './tm-common.js?v=tm16';
+import { levelAt, gearOf, starOf, starHTML, levelsOf, qOf, STARS, PER_STAR, Q_OPTS, NEEDS, needOf } from './tm-levels.js?v=tm16';
+import { View, THEME_IDS, thumb } from './tm-scene.js?v=tm16';
+import { openPicker, openOrder, nameOf } from './tm-pick.js?v=tm16';
+import { loadBooks } from './tm-bank.js?v=tm16';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv3';   // 筆跡同步、教師麥克風
 import { musicSwitch } from '../../live/music.js?v=lv3';   // 大螢幕音樂開關
 import { textBox } from '../../live/fit.js?v=lv3';
-import { mathHtml } from '../../railway/js/rr-math.js?v=tm15';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
-import { Ink } from './tm-ink.js?v=tm15';
-import { Track } from './tm-track.js?v=tm15';
-import { Podium, preload } from './tm-podium.js?v=tm15';
-import { unlock, setVolume, sfx, music, muteMusic, track, warm } from './tm-audio.js?v=tm15';
+import { mathHtml } from '../../railway/js/rr-math.js?v=tm16';   // 題目排成課本寫法：水平分數線、根號、上下標、向量箭號
+import { Ink } from './tm-ink.js?v=tm16';
+import { Track } from './tm-track.js?v=tm16';
+import { Podium, preload } from './tm-podium.js?v=tm16';
+import { unlock, setVolume, sfx, music, muteMusic, track, warm } from './tm-audio.js?v=tm16';
 
 const $ = id => document.getElementById(id), LEAD = 14000;   // 按開始到開賽：留 10 秒給平板播開場導覽，再加載入與倒數
 let token = new URLSearchParams(location.search).get('t'), net, uid, pass, room, joinToken, studentUrl, BOOKS = null;
