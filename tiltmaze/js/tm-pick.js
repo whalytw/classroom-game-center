@@ -1,8 +1,8 @@
 /* 滾球迷宮 — 教師頁的兩個視窗：選關卡（每顆星 50 關，有縮圖，可複選）與排順序（拖曳或按 ▲▼）
    get()＝目前設定；set(picks)＝改成這些關卡（順序就是陣列的順序）；關掉視窗時呼叫 done() */
-import { levelsOf, infoOf, gearOf, starOf, starHTML, FAMS, GEARS, STARS, OFFS } from './tm-levels.js?v=tm19';
-import { poolOf, listOf, shuffled, starTag } from './tm-common.js?v=tm19';
-import { Thumbs } from './tm-thumbs.js?v=tm19';
+import { levelsOf, infoOf, gearOf, starOf, starHTML, FAMS, GEARS, STARS, OFFS } from './tm-levels.js?v=tm20';
+import { poolOf, listOf, shuffled, starTag } from './tm-common.js?v=tm20';
+import { Thumbs } from './tm-thumbs.js?v=tm20';
 let thumbs = null; const img = (n, s) => `<img data-lv="${n}" data-theme="wood" data-style="${s.style}" data-off="${s.off}" alt="">`;
 export const nameOf = n => `${n} 號 ${FAMS[infoOf(n).f]}`;
 function dialog(cls, html, done) {

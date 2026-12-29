@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 收藏與個人紀錄（存在哪裡由 account/student.js 決定：登入班級就跟著班級和座號，沒選班級就存在這台平板、只限這個房間）
    球：原本 20 種一開始就能用；第 21～30 種是收藏球，達成條件才會拿到。
    徽章：12 個主題各一枚，用那個主題過關 1／5／15 次是銅／銀／金。試滾練習不算。 */
-import { THEME_IDS, THEMES, BALLS } from './tm-scene.js?v=tm19';
+import { THEME_IDS, THEMES, BALLS } from './tm-scene.js?v=tm20';
 export const TIERS = [[1, '銅', '#e08b4f', '#8a4a22'], [5, '銀', '#dfe7f2', '#7b8799'], [15, '金', '#ffd23f', '#a86a00']], FREE = 20;
 const th = (a, id) => a.th[id] || 0, badges = a => THEME_IDS.filter(id => th(a, id) >= 1).length;
 /* [球的編號, 條件, 目前進度, 目標] */

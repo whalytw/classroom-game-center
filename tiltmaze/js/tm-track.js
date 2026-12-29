@@ -2,10 +2,10 @@
    個人：S 形賽道，從第一名往回看得到 10 關；每顆球就是學生自己的球，照「過了幾關＋這一關點亮幾站」往前，第一名太前面時整條賽道往後捲。
    左下角的等候區：開始時是起跑區，之後放落後第一名超過 10 關的人。前三名戴金、銀、銅皇冠；人愈多球愈小。
    分組：每隊一條跑道，大球是全隊平均，小球是隊員。背景、賽道用這一局的主題和畫風。 */
-import { thumb } from './tm-scene.js?v=tm19';
-import { LOOK, texUrl, petUrl, mix } from './tm-skin.js?v=tm19';
-import { bitImage } from './tm-show-kit.js?v=tm19';
-import { TEAMS, seatColour } from './tm-common.js?v=tm19';
+import { thumb } from './tm-scene.js?v=tm20';
+import { LOOK, texUrl, petUrl, mix } from './tm-skin.js?v=tm20';
+import { bitImage } from './tm-show-kit.js?v=tm20';
+import { TEAMS, seatColour } from './tm-common.js?v=tm20';
 const pics = new Map(), pic = u => { let i = pics.get(u); if (!i) { i = new Image(); i.src = u; pics.set(u, i); } return i; }, ok = i => i.complete && i.naturalWidth > 0;
 const ready = us => Promise.all(us.map(u => pic(u).decode().catch(() => {}))), clamp = (v, a, b) => v < a ? a : v > b ? b : v, FONT = '"Arial Black", "Microsoft JhengHei", sans-serif', TAU = Math.PI * 2;
 export const progress = p => p ? (p.cl || 0) + (p.nd ? Math.min(1, p.lit / p.nd) * .88 : 0) : 0;

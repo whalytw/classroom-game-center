@@ -1,6 +1,6 @@
 /* 滾球迷宮 — 聲音：短音效（assets/sound/sfx.mp3 切開來播；還沒下載好時先用下面的簡單合成音）、球滾動、背景音樂、轉場與慶祝的配樂。
    瀏覽器規定要先點一下畫面才能出聲：unlock() 掛在 pointerup。 */
-import { AT, PAD, musicLen, ROLL_LEN, ROLLS } from './tm-sfx.js?v=tm19';
+import { AT, PAD, musicLen, ROLL_LEN, ROLLS } from './tm-sfx.js?v=tm20';
 let quiet = false;   // 學生自己關掉遊戲音效（背景音樂另外由 music() 決定）
 export function setSfx(on) { quiet = !on; if (quiet && rolling) { rolling.g.gain.setTargetAtTime(0, ac.currentTime, .05); rolling.last = -1; } }
 let ac = null, out = null, mus = null, musOn = true, vol = 0.6, noise = null, lastBump = 0, sprite = null, cuts = {};
@@ -40,9 +40,9 @@ export function sfx(name, v, o = {}) {
 /* MP3 解開後會前後差幾毫秒：找出這一格真正開始有聲音的地方，碰撞聲才不會慢半拍 */
 function cut(name) { const [t, len] = AT[name], d = sprite.getChannelData(0), sr = sprite.sampleRate, a = Math.round((t - .05) * sr), b = Math.round((t + .08) * sr); let i = a; while (i < b && Math.abs(d[i]) < .004) i++; const at = Math.max(t - .05, i / sr - .002); return [at, t + len - at]; }
 /* 轉場與慶祝的配樂（assets/sound 的 MP3）。warm 先下載備用；track 開始播，下載得慢就從該播到的地方接上，回傳 { stop(淡出秒數) } */
-const files = new Map(), load = key => { if (!files.has(key)) { const p = fetch(new URL(`../assets/sound/${key}.mp3?v=tm19`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => files.delete(key)); files.set(key, p); if (files.size > 12) files.delete(files.keys().next().value); } return files.get(key); };
+const files = new Map(), load = key => { if (!files.has(key)) { const p = fetch(new URL(`../assets/sound/${key}.mp3?v=tm20`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => files.delete(key)); files.set(key, p); if (files.size > 12) files.delete(files.keys().next().value); } return files.get(key); };
 const on = () => ac && vol;
-const get = key => fetch(new URL(`../assets/sound/${key}.mp3?v=tm19`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
+const get = key => fetch(new URL(`../assets/sound/${key}.mp3?v=tm20`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
 /* 第一次點畫面後：下載短音效，把先前要求的背景音樂接上 */
 let asked = false; function again() { if (!asked && vol) { asked = true; get('sfx').then(b => { sprite = b; cuts = {}; }).catch(e => { asked = false; console.warn('音效下載失敗，先用簡單的合成音', e); }); } tuneUp(); }
 
