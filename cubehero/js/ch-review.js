@@ -1,8 +1,8 @@
 /* 錯題檢討：依答錯人次排序，點一題放大，和其他遊戲一樣可以手寫講解（板書工具 live/ink.js） */
-import { mathHtml } from '../../railway/js/rr-math.js?v=ch3';
+import { mathHtml } from '../../railway/js/rr-math.js?v=ch4';
 import { Ink } from '../../live/ink.js?v=lv3';
 import { textBox } from '../../live/fit.js?v=lv3';
-import { esc } from './ch-common.js?v=ch3';
+import { esc } from './ch-common.js?v=ch4';
 const $ = i => document.getElementById(i), COL = [['#ffffff', '白'], ['#ff4d5e', '紅'], ['#ffc233', '黃'], ['#3ddc84', '綠'], ['#3fa9ff', '藍']], fmt = v => String(v ?? '').replace(/^-/, '−'), pct = E => Math.round(E.wrong / E.seen * 100), KEY = 'ch.reviewSwap', get = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export class Review {
   /* logs() 全部作答、gid() 這一場 */

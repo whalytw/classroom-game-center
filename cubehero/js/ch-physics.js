@@ -1,7 +1,7 @@
 /* 移動、跳躍與飛行。純計算、不碰畫面，自動試走（.dev/ch-walk.mjs）也用同一份。
    主角是寬 W、高 H 的方框，(x, y) 是腳底中央；每步固定 1/120 秒，換平板結果都一樣 */
-import { COYOTE, BUFFER } from './ch-tune.js?v=ch3';
-import { HAY, WATER, liftAt } from './ch-map.js?v=ch3';
+import { COYOTE, BUFFER } from './ch-tune.js?v=ch4';
+import { HAY, WATER, liftAt } from './ch-map.js?v=ch4';
 export const DT = 1 / 120, W = .72, H = 1, STEP = .32, FUEL = 2, FLY = 7.8;   // 風之翼：一次最多往上飛 2 秒，落地就恢復
 const hw = W / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const topAt = (g, x) => g[2] + (g[3] - g[2]) * clamp((x - g[0]) / (g[1] - g[0]), 0, 1);

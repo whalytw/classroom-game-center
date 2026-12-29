@@ -1,6 +1,6 @@
 /* 小屋答題：題目來自共用題庫（question-bank/shared），數學式照課本寫法；答案是整數，用數字鍵輸入 */
 import { bankFor } from '../../question-bank/index.js?v=qb2';
-import { mathHtml } from '../../railway/js/rr-math.js?v=ch3';
+import { mathHtml } from '../../railway/js/rr-math.js?v=ch4';
 const bank = bankFor('cubehero'); export const LV = ['簡單', '中等', '困難'], loadBooks = bank.books;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /* 一疊題目：同單元同難度洗牌後輪流出，整疊出完才會重複 */

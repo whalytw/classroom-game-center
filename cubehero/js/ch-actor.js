@@ -1,6 +1,6 @@
 /* 會動的東西：方塊動物（內建動作＋壓扁拉長）、武器、史萊姆、箭、煙塵 */
 import * as THREE from 'three';
-import { gltf, prep, lam } from './ch-world.js?v=ch3';
+import { gltf, prep, lam } from './ch-world.js?v=ch4';
 const S = .6, TURN = .9;   // 模型縮到約 1 個單位高；側面轉一點朝向鏡頭
 export const PETS = [['Fox', '狐狸'], ['Bunny', '兔子'], ['Penguin', '企鵝'], ['Cat', '貓'], ['Dog', '狗'], ['Panda', '貓熊'], ['Lion', '獅子'], ['Tiger', '老虎'], ['Koala', '無尾熊'], ['Monkey', '猴子'], ['Pig', '小豬'], ['Polar', '北極熊'], ['Elephant', '大象'], ['Giraffe', '長頸鹿'], ['Deer', '鹿'], ['Cow', '乳牛'], ['Hog', '野豬'], ['Beaver', '河狸'], ['Chick', '小雞'], ['Parrot', '鸚鵡'], ['Bee', '蜜蜂'], ['Caterpillar', '毛毛蟲'], ['Crab', '螃蟹'], ['Fish', '魚']];
 const lerp = (a, b, t) => a + (b - a) * t;

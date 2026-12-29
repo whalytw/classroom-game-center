@@ -1,7 +1,7 @@
 /* 同圖的同伴：畫出來、收送位置、怪物狀態同步。位置只在開始走、跳、停的時候和移動中每 0.2 秒送一次；圖上沒有別人就不送 */
-import { Pet, PETS } from './ch-actor.js?v=ch3';
-import { liftAt } from './ch-map.js?v=ch3';
-import { under } from './ch-ui.js?v=ch3';
+import { Pet, PETS } from './ch-actor.js?v=ch4';
+import { liftAt } from './ch-map.js?v=ch4';
+import { under } from './ch-ui.js?v=ch4';
 const ON = 1, FIGHT = 2, HOUSE = 4, BUSY = 8, FAINT = 16, FLY = 32, RIGHT = 64, WING = 128, LAG = .22, GAP = 1.02, clock = () => performance.now() / 1000;
 export const packPos = (p, o) => [Math.round(p.x * 100), Math.round(p.y * 100), Math.round(p.vx * 10), Math.round(p.vy * 10), (p.on ? ON : 0) | (o.fight ? FIGHT : 0) | (o.house ? HOUSE : 0) | (o.busy ? BUSY : 0) | (o.faint ? FAINT : 0) | (p.fly && p.fuel > 0 ? FLY : 0) | (p.face > 0 ? RIGHT : 0) | (p.wing ? WING : 0), o.n, o.t, o.lift].join();
 export const readPos = s => { const a = String(s).split(',').map(Number); return a.length < 8 || a.some(v => !Number.isFinite(v)) ? null : { x: a[0] / 100, y: a[1] / 100, vx: a[2] / 10, vy: a[3] / 10, f: a[4], n: a[5], hit: a[6], lift: a[7] }; };

@@ -1,5 +1,5 @@
 /* 教師端與學生端共用：設定、名次、這節課的摘要（不碰畫面與 Firebase） */
-import { NOS } from './ch-map.js?v=ch3';
+import { NOS } from './ch-map.js?v=ch4';
 export const GAME = 'cube-hero', MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50], LEVELS = { 3: '簡單到困難', 2: '簡單和中等', 1: '全部簡單' };
 export const DEFAULTS = { minutes: 30, book: '', units: [], level: 3, mob: 1, classSize: 30 }, STATUS = ['setup', 'playing', 'paused', 'finished'];
 const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v === 'object' ? Object.values(v) : [];

@@ -1,6 +1,6 @@
 /* 本機測試用：模擬資料庫的本體（SharedWorker）。所有分頁的寫入排隊、一次處理一筆，和正式的 Firebase 一樣，兩個人搶同一個位子只有一個會成功 */
-import { check } from './ch-rules.js?v=ch3';
-import { apply, clean } from './ch-tree.js?v=ch3';
+import { check } from './ch-rules.js?v=ch4';
+import { apply, clean } from './ch-tree.js?v=ch4';
 const rules = fetch(new URL('../../firebase-rules-v24.json', import.meta.url)).then(r => r.json()).then(j => j.rules), ports = new Set(); let tree = {}, begun = false, line = Promise.resolve();
 self.onconnect = e => {
   const p = e.ports[0]; ports.add(p); p.onmessage = ({ data: m }) => { line = line.then(async () => {

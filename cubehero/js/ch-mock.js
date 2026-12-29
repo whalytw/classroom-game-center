@@ -1,7 +1,7 @@
 /* 本機測試用的模擬資料庫（只在 localhost 且網址有 ?mock=1 時載入）：每個分頁是一位匿名使用者，資料放在 SharedWorker（ch-mock-db.js），重新整理也還在。
    方塊勇者自己的節點（ch 開頭）會照 firebase-rules-v24.json 檢查讀寫；其他節點不檢查。window.__net 記下寫入次數、大小與被擋下的動作 */
-import { canRead } from './ch-rules.js?v=ch3';
-import { parts, getAt, apply } from './ch-tree.js?v=ch3';
+import { canRead } from './ch-rules.js?v=ch4';
+import { parts, getAt, apply } from './ch-tree.js?v=ch4';
 const KEY = 'chMock.db', BAD = /[.#$[\]]/, listeners = new Set(), wait = new Map(), stat = window.__net = { w: 0, bytes: 0, deny: [] }; let tree = {}, port, n = 0, saveT = 0;
 const denied = p => { stat.deny.push(p); return Object.assign(new Error(`PERMISSION_DENIED: Permission denied（${p}）`), { code: 'PERMISSION_DENIED' }); };
 function checkPath(p) { if (typeof p !== 'string' || !p) throw new Error('mock: 路徑不對'); for (const k of parts(p)) if (BAD.test(k)) throw new Error(`mock: 路徑含不合法字元：${p}`); }
@@ -10,7 +10,7 @@ function fire() { for (const l of listeners) { const s = JSON.stringify(getAt(tr
 const call = m => new Promise(r => { const id = ++n; wait.set(id, r); port.postMessage({ ...m, id }); }), delay = () => new Promise(r => setTimeout(r, 25));
 export async function mockNet() {
   const rules = (await (await fetch(new URL('../../firebase-rules-v24.json', import.meta.url))).json()).rules; let uid = sessionStorage.getItem('chMock.uid'); if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('chMock.uid', uid); }
-  port = new SharedWorker(new URL('./ch-mock-db.js?v=ch3', import.meta.url), { type: 'module', name: 'chMock' }).port; port.onmessage = ({ data: m }) => { if (m.ops) { tree = apply(tree, m.ops); clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(tree)), 300); fire(); } else { wait.get(m.id)?.(m); wait.delete(m.id); } };
+  port = new SharedWorker(new URL('./ch-mock-db.js?v=ch4', import.meta.url), { type: 'module', name: 'chMock' }).port; port.onmessage = ({ data: m }) => { if (m.ops) { tree = apply(tree, m.ops); clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(tree)), 300); fire(); } else { wait.get(m.id)?.(m); wait.delete(m.id); } };
   let old = {}; try { old = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* 重新開始 */ } tree = (await call({ op: 'hello', tree: old })).tree; addEventListener('pagehide', () => port.postMessage({ op: 'bye' }));
   async function write(ops) { ops.forEach(([p, v]) => { checkPath(p); checkKeys(v, p); }); await delay(); const { bad } = await call({ op: 'write', uid, ops }); if (bad) throw denied(bad); stat.w++; stat.bytes += JSON.stringify(ops).length; }
   const read = p => { checkPath(p); if (p.startsWith('ch') && !canRead(rules, tree, uid, p, Date.now())) throw denied('讀 ' + p); return structuredClone(getAt(tree, p)); };

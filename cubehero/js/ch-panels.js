@@ -1,10 +1,10 @@
 /* 能力、收集、角色、題目四個分頁，以及傳送點的目的地選單 */
-import { STATS, costOf, maxHp, need, gear } from './ch-combat.js?v=ch3';
-import { MAPS, NOS, lockOf } from './ch-map.js?v=ch3';
-import { PETS } from './ch-actor.js?v=ch3';
-import { FEATHERS } from './ch-save.js?v=ch3';
-import { sketch } from './ch-ui.js?v=ch3';
-import { picker } from './ch-quiz.js?v=ch3';
+import { STATS, costOf, maxHp, need, gear } from './ch-combat.js?v=ch4';
+import { MAPS, NOS, lockOf } from './ch-map.js?v=ch4';
+import { PETS } from './ch-actor.js?v=ch4';
+import { FEATHERS } from './ch-save.js?v=ch4';
+import { sketch } from './ch-ui.js?v=ch4';
+import { picker } from './ch-quiz.js?v=ch4';
 export const face = k => `../railway/assets/portraits/Animal_CubePet_${k}_001.webp`;
 /* o：{ d 存檔, F 戰鬥, camp 在帳篷旁, pet, setPet, changed, ranged } */
 export function tabView(el, tab, o) {

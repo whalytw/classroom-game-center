@@ -1,7 +1,7 @@
 /* 同圖連線：佔位子、回報還在、小屋、怪物、位置。規則 v24 保證一個位子只有一個人、一間小屋同時只有一個人
    chSeat/{房}/{圖-區}/{0～2} ＝ { u, s 座號, j 進圖時間, t 最近回報 }；chMap/{房}/{圖-區} ＝ { ep 開圖時間, house/{i}, mob, hit/{uid} }；chPos/{房}/{圖-區}/{uid} ＝ { i 角色資料, p 位置 } */
-import { isPermissionError } from './ch-net.js?v=ch3';
-import { SEATS, STALE, live } from './ch-common.js?v=ch3';
+import { isPermissionError } from './ch-net.js?v=ch4';
+import { SEATS, STALE, live } from './ch-common.js?v=ch4';
 export class Room {
   /* on：seats(名單, 剛來的, 剛走的)、house(小屋)、data(怪物字串, 傷害表)、pos(位置表)、lost() 位子被別人補走 */
   constructor({ net, room, uid, seat, on }) { Object.assign(this, { net, room, uid, seat, on, key: '', slot: -1, j: 0, seats: [], ep: 0, house: {}, off: [], last: {} }); setInterval(() => this.beat(), 20000); setInterval(() => this.key && this.people(this.raw), 5000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.j = this.now(); this.beat(); }); addEventListener('pagehide', () => { this.leave(); }); }

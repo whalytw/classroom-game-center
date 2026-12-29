@@ -7,7 +7,7 @@
 ## 開啟
 - 老師頁：`cubehero/host.html`（由大廳開房間進入）；學生：QR Code → `c/#通行證` → `cubehero/index.html?t=通行證`
 - 單機版：`cubehero/index.html`，紀錄存在平板的 localStorage（`ch.save`），不連線
-- 開發者檢視工具：`cubehero/viewer.html`（大廳房間卡右下角）
+- 開發者檢視工具：`cubehero/viewer.html`（大廳房間卡右下角）。怪物圖鑑（50 種、各 3 級以上）、武器、防具、道具都有編號，防具和武器可以穿在 24 種動物身上看
 - 網址參數：`?map=12` 指定地圖；`?dev=1&map=12&wing=1&at=20,4` 檢視模式（不寫紀錄）；`?mock=1` 模擬資料庫（只限 localhost）：`host.html?mock=1` 建房間 TEST，加 `&cls=高一甲` 就是選了班級的房間，學生開 `index.html?t=join-test&mock=1`
 
 ## 連線規則
@@ -26,12 +26,13 @@
 
 ## 模組（`js/`）
 - 遊戲：`ch-map.js` 地圖資料、傳送鎖定；`ch-physics.js` 移動、跳躍、飛行、碰撞；`ch-combat.js` 自動戰鬥、讓路與數值；`ch-tune.js` 手感參數；`ch-world.js` 立體場景；`ch-bg.js` 七層捲動背景；`ch-actor.js` 角色、武器、翅膀、史萊姆；`ch-quiz.js` 答題與出題範圍；`ch-save.js` 存檔；`ch-panels.js` 各選單；`ch-ui.js` 氣泡、名牌、門牌、縮圖、音效；`ch-input.js` 圓形搖桿、鍵盤；`ch-main.js` 主程式；`ch-viewer.js` 檢視工具
+- 圖鑑（目前只有檢視工具用，還沒放進關卡）：`ch-bestiary.js` 怪物種類、等級外觀與裝飾定位；`ch-gear.js` 武器、防具、道具與穿戴位置；`ch-parts.js` 程式產生的零件（角、晶石、火焰、肩甲等）
 - 連線：`ch-net.js` Firebase；`ch-room.js` 位子、小屋、怪物的讀寫；`ch-team.js` 同伴的畫面與同步；`ch-join.js` 學生加入、登入、狀態；`ch-host.js` 老師頁；`ch-review.js` 錯題檢討；`ch-common.js` 共用設定
 - 測試：`ch-mock.js`、`ch-mock-db.js`、`ch-tree.js` 模擬資料庫；`ch-rules.js` 規則檢查
-- 改模組後，把 `cubehero/` 所有 `?v=ch3` 的數字加 1
+- 改模組後，把 `cubehero/` 與 `c/` 所有 `?v=ch4` 的數字加 1
 
 ## 其他
 - 題目讀 `question-bank/shared`（`BANK_OF.cubehero`），只用整數答案；數學式用 `railway/js/rr-math.js`
 - 雲有兩種：背景的雲底部淡掉、踩不上去；地圖資料 `cloud` 的雲平常半透明，拿到風之翼後變實心、可以踩
 - 素材授權見 `THIRD_PARTY_NOTICES.md`
-- 檢查程式在 `.dev/`（不提交）：`ch-multi.mjs 輸出資料夾` 老師＋四台學生；`ch-login.mjs 輸出資料夾 寬 高` 密碼與換平板；`ch-crowd.mjs` 讓開；`ch-ride.mjs 輸出資料夾` 同乘升降台；`ch-links.mjs` 短網址與大廳；`ch-rules-test.mjs` 規則；`ch-walk.mjs` 可到達性；`ch-play.mjs`、`ch-flow.mjs`、`ch-fight.mjs`、`ch-view.mjs`、`ch-look.mjs` 單機版
+- 檢查程式在 `.dev/`（不提交）：`ch-multi.mjs 輸出資料夾` 老師＋四台學生；`ch-login.mjs 輸出資料夾 寬 高` 密碼與換平板；`ch-crowd.mjs` 讓開；`ch-ride.mjs 輸出資料夾` 同乘升降台；`ch-links.mjs` 短網址與大廳；`ch-pack.mjs 原始檔資料夾` 整理模型；`ch-zoo.mjs` 怪物等級總覽圖；`ch-gearsheet.mjs` 裝備總覽與試穿圖；`ch-view.mjs 分類 寬 高 資料夾` 與 `ch-old.mjs` 檢視工具逐項檢查；`ch-rules-test.mjs` 規則；`ch-walk.mjs` 可到達性；`ch-play.mjs`、`ch-flow.mjs`、`ch-fight.mjs`、`ch-look.mjs` 單機版

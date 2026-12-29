@@ -1,6 +1,6 @@
 /* 存檔：能力、經驗、金幣、羽毛、秘密、走過的地圖、出題範圍。這一階段存在這台平板；之後接上班級密碼，就跟著學生走 */
-import { hero, maxHp } from './ch-combat.js?v=ch3';
-import { NOS } from './ch-map.js?v=ch3';
+import { hero, maxHp } from './ch-combat.js?v=ch4';
+import { NOS } from './ch-map.js?v=ch4';
 const KEY = 'ch.save', num = (v, d, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
 export const fresh = () => ({ v: 1, s: hero(), feather: [], wing: false, secret: [], been: [], trail: [], q: 0, ok: 0, book: '', topics: [] });
 export function tidy(o) {

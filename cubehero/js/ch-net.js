@@ -34,7 +34,7 @@ async function realNet(appName) {
 
 export async function connect(appName) {
   if (MOCK) {
-    const m = await import('./ch-mock.js?v=ch3');
+    const m = await import('./ch-mock.js?v=ch4');
     return m.mockNet();
   }
   return realNet(appName);

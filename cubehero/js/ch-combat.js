@@ -1,6 +1,6 @@
 /* 自動戰鬥、能力與經驗值：公式照企劃書。純計算，結果用事件交給畫面。
    3 人同圖時只有一台平板（host）決定怪物怎麼走、扣多少體力；其他平板照收到的位置移動，把自己打出的傷害回報過去 */
-import { topAt } from './ch-physics.js?v=ch3';
+import { topAt } from './ch-physics.js?v=ch4';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const need = l => Math.round(60 + 22 * (l - 1) + 1.6 * (l - 1) ** 2);                    // 升到下一級要的經驗值
 export const maxHp = s => 60 + 10 * s.vit + 4 * s.lv;

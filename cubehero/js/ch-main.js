@@ -1,25 +1,25 @@
 /* 方塊勇者：田園 5 張地圖。答題、打怪、能力、傳送、風之翼與雲上的秘密
    網址有通行證（?t=）是教室連線：每張圖最多 3 人同圖，紀錄跟著班級和座號；沒有通行證是單機版，紀錄存在這台平板 */
 import * as THREE from 'three';
-import { TUNE, values, clean } from './ch-tune.js?v=ch3';
-import { MAPS, NOS, WATER, lockOf, liftAt } from './ch-map.js?v=ch3';
-import { DT, FUEL, spawn, step } from './ch-physics.js?v=ch3';
-import { buildWorld, animate } from './ch-world.js?v=ch3';
-import { Backdrop, THEMES } from './ch-bg.js?v=ch3';
-import { Pet, Slime, Fx, PETS } from './ch-actor.js?v=ch3';
-import { Fight, need, maxHp, quizXp } from './ch-combat.js?v=ch3';
-import { makeInput } from './ch-input.js?v=ch3';
-import { Talk, Pops, Tags, Mini, Signs, sfx, snd, under } from './ch-ui.js?v=ch3';
-import { Deck, Quiz, LV, picker, loadBooks } from './ch-quiz.js?v=ch3';
-import { load, save, wipe, tidy, FEATHERS } from './ch-save.js?v=ch3';
-import { tabView, warpList, face } from './ch-panels.js?v=ch3';
-import { Room } from './ch-room.js?v=ch3';
-import { Team } from './ch-team.js?v=ch3';
-import { copies, seeded, SEATS } from './ch-common.js?v=ch3';
+import { TUNE, values, clean } from './ch-tune.js?v=ch4';
+import { MAPS, NOS, WATER, lockOf, liftAt } from './ch-map.js?v=ch4';
+import { DT, FUEL, spawn, step } from './ch-physics.js?v=ch4';
+import { buildWorld, animate } from './ch-world.js?v=ch4';
+import { Backdrop, THEMES } from './ch-bg.js?v=ch4';
+import { Pet, Slime, Fx, PETS } from './ch-actor.js?v=ch4';
+import { Fight, need, maxHp, quizXp } from './ch-combat.js?v=ch4';
+import { makeInput } from './ch-input.js?v=ch4';
+import { Talk, Pops, Tags, Mini, Signs, sfx, snd, under } from './ch-ui.js?v=ch4';
+import { Deck, Quiz, LV, picker, loadBooks } from './ch-quiz.js?v=ch4';
+import { load, save, wipe, tidy, FEATHERS } from './ch-save.js?v=ch4';
+import { tabView, warpList, face } from './ch-panels.js?v=ch4';
+import { Room } from './ch-room.js?v=ch4';
+import { Team } from './ch-team.js?v=ch4';
+import { copies, seeded, SEATS } from './ch-common.js?v=ch4';
 const $ = i => document.getElementById(i), url = new URLSearchParams(location.search), DEV = url.has('dev'), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ch.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ch.' + k, JSON.stringify(v)); } catch { /* 不能存也沒關係 */ } } };
 let q = clean(store.get('tune', {})), opt = { shadow: true, sound: true, pet: 'Fox', hand: 'L', ...store.get('opt', {}) }, fight = false, play = false, tent = 0, taken = new Set(), faint = 0; if (!PETS.some(p => p[0] === opt.pet)) opt.pet = 'Fox';
 /* net：教室連線（ch-join.js 的 Session），單機版是 null */
-const net = url.get('t') ? await (await import('./ch-join.js?v=ch3')).join(url.get('t')) : null;
+const net = url.get('t') ? await (await import('./ch-join.js?v=ch4')).join(url.get('t')) : null;
 const d = net ? tidy(net.me.load('cube')) : load(); if (DEV && url.has('wing')) d.wing = true; let keepT = 0;
 const keep = () => { if (net) { clearTimeout(keepT); keepT = setTimeout(() => net.me.save('cube', d), 300); } else if (!DEV) save(d); };   // 檢視工具開的畫面不寫入紀錄
 if (net) opt.pet = (PETS.find(p => p[0] === d.pet) || PETS[(net.seat - 1) % PETS.length])[0];   // 還沒選過角色的人依座號給不同的動物

@@ -1,13 +1,13 @@
 /* 方塊勇者 — 教師大螢幕。左：出題範圍與時間　中：QR Code／世界地圖／排行榜／錯題檢討　右：學生名單
    狀態：setup（等學生加入）→ playing ⇄ paused → finished（排行榜、檢討）→「準備下一節課」回到 setup
    學生的位子讀 chSeat、摘要讀 chMe、作答讀 chLog；名次由這一頁算，結束時寫進 gameState 的 st */
-import { connect, isPermissionError } from './ch-net.js?v=ch3';
-import { GAME, MINUTES, LEVELS, SEATS, copies, sanitize, standings, live, mmss, esc, newId } from './ch-common.js?v=ch3';
-import { MAPS, NOS } from './ch-map.js?v=ch3';
-import { sketch } from './ch-ui.js?v=ch3';
-import { face } from './ch-panels.js?v=ch3';
-import { loadBooks } from './ch-quiz.js?v=ch3';
-import { Review } from './ch-review.js?v=ch3';
+import { connect, isPermissionError } from './ch-net.js?v=ch4';
+import { GAME, MINUTES, LEVELS, SEATS, copies, sanitize, standings, live, mmss, esc, newId } from './ch-common.js?v=ch4';
+import { MAPS, NOS } from './ch-map.js?v=ch4';
+import { sketch } from './ch-ui.js?v=ch4';
+import { face } from './ch-panels.js?v=ch4';
+import { loadBooks } from './ch-quiz.js?v=ch4';
+import { Review } from './ch-review.js?v=ch4';
 import { ask, tell } from '../../ask.js?v=1';
 import { liveTeacher } from '../../live/teacher.js?v=lv3';   // 筆跡同步、教師麥克風
 const $ = i => document.getElementById(i), RULES = '請到 Firebase 發布 firebase-rules-v24.json（含方塊勇者的節點）。', keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('chHost.' + k); localStorage.setItem('chHost.' + k, v); } catch { /* 略過 */ } return null; };

@@ -1,6 +1,6 @@
 /* 學生從教室的 QR Code 進來：選座號 → 輸入密碼（房間有選班級時）→ 等老師開始。沒有通行證的網址就是單機版，不會載入這一份 */
-import { connect, isPermissionError } from './ch-net.js?v=ch3';
-import { sanitize, esc, mmss } from './ch-common.js?v=ch3';
+import { connect, isPermissionError } from './ch-net.js?v=ch4';
+import { sanitize, esc, mmss } from './ch-common.js?v=ch4';
 import { openProfile } from '../../account/student.js?v=ac2';   // 班級＋座號＋密碼的個人紀錄、路人模式
 import { liveStudent } from '../../live/student.js?v=lv3';   // 看老師的手寫講解、聽老師的聲音
 const $ = i => document.getElementById(i), store = (k, v) => { try { if (v === undefined) return localStorage.getItem('ch.' + k); if (v === null) localStorage.removeItem('ch.' + k); else localStorage.setItem('ch.' + k, v); } catch { /* 略過 */ } return null; };
@@ -33,7 +33,7 @@ class Session {
     net.on(`gameState/${room}`, v => { const g = this.gid; this.gs = v; this.S = sanitize(v?.settings); if (this.gid !== g) { const o = this.old; this.tally = o && o.gid === this.gid ? { ...ZERO, ...Object.fromEntries(Object.keys(ZERO).map(k => [k, Number(o[k]) || 0])) } : { ...ZERO }; } this.sync(); }, () => cover('連線中斷', '房間可能已關閉，請詢問老師。'));
     /* 平板切到別的畫面時，老師的名單會看到 */
     let sent = null; const away = a => { if (a === sent) return; sent = a; net.update(`playerAccess/${room}/${uid}`, a ? { away: true, awayAt: net.TS } : { away: null, awayAt: null }).catch(() => { sent = null; }); }; const see = () => away(document.visibilityState === 'hidden'); document.addEventListener('visibilitychange', see); see();
-    liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=cube&v=ch3', busy, slot: () => $('hud').hidden ? null : $('liveSlot') }); setInterval(() => this.clock(), 500);
+    liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=cube&v=ch4', busy, slot: () => $('hud').hidden ? null : $('liveSlot') }); setInterval(() => this.clock(), 500);
   }
   clock() { const e = $('left'); const on = this.run && this.gs.endsAt; e.hidden = !on; if (on) { const l = this.gs.endsAt - this.net.now(); e.textContent = `剩 ${mmss(l)}`; e.classList.toggle('low', l < 60000); } }
   sync() {
