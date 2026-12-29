@@ -1,9 +1,9 @@
 /* 滾球迷宮 — 一關的進行：倒數 → 滾球 → 中繼站作答 → 掉落重來 → 到終點。
    （開場導覽在倒數之前，由外面決定要不要播。）
    計時與連線由外面處理；input() 回傳傾斜 { x 向右, y 向上 }（sin 值）。 */
-import { Ball, SENS } from './tm-physics.js?v=tm17';
-import { REACH } from './tm-levels.js?v=tm17';
-import { TOUR, tourAt } from './tm-tour.js?v=tm17';
+import { Ball, SENS } from './tm-physics.js?v=tm18';
+import { REACH } from './tm-levels.js?v=tm18';
+import { TOUR, tourAt } from './tm-tour.js?v=tm18';
 export { TOUR };
 export const WAIT = 15, RESPAWN = 3, GOAL = 0.4;   // 答錯後變灰幾秒、掉落後倒數幾秒、離終點中心多近算到
 

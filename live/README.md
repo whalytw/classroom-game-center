@@ -42,3 +42,6 @@
 - 賓果連線：國王、夜店 DJ、橘貓為 Grab3D（CC0），熊貓為 Quaternius（CC0），見 `bingo/assets/models/CREDITS.md`
 - 數學實驗室：法師、遊俠為 KayKit Adventurers（CC0）
 - 滾球迷宮與其他場景由程式產生；影片以 three.js（MIT）逐格算圖
+
+## iPhone 全螢幕（full.js）
+iPhone 的 Safari 沒有開放網頁全螢幕（只有影片可以），所以改成請學生往上滑一下，讓 Safari 自己收起網址列，再把遊戲固定在畫面上。四個遊戲的 `join.html` 各一行；iPad、Android、電腦不受影響。改這個檔案後把 `?v=fs1` 加 1。檢視工具有示範；本機測試網址加 `?iphone=1`。

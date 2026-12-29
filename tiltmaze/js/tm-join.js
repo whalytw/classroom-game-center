@@ -2,22 +2,22 @@
    流程：掃 QR Code → 選座號 → 選主題和球、歸零、試滾 → 老師開始後倒數 → 滾球、中繼站答題、到終點 → 看名次
    寫入：tmPos/{room}/{uid}（目前進度，每秒最多一次）；tmLog/{room}/{uid}/{gid}/{題序}（作答紀錄，給錯題檢討）
      tmPos：s 座號、t 時間、gid、n 第幾關、cl 過關數、ct 最後一次過關是開始後幾毫秒、lit 已點亮、nd 需點亮、m 點亮了哪幾站（位元）＋這一關拿到的星星、at 存檔點、x y 位置、f 掉落＋1000×星星、q 答題、ok 答對、k 1＝用搖桿、th 主題、b 球 */
-import { connect, isPermissionError } from './tm-net.js?v=tm17';
-import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm17';
-import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm17';
-import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm17';
-import { FX } from './tm-fx.js?v=tm17';
-import { Play, TOUR } from './tm-game.js?v=tm17';
-import { Show } from './tm-show.js?v=tm17';
-import { Input } from './tm-input.js?v=tm17';
-import { skin } from './tm-skin.js?v=tm17';
-import { QuizPanel } from './tm-quiz.js?v=tm17';
-import { Album, FREE, wonText } from './tm-album.js?v=tm17';
-import { Result, openAlbum } from './tm-result.js?v=tm17';
-import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm17';
+import { connect, isPermissionError } from './tm-net.js?v=tm18';
+import { MODES, TEAMS, teamOf, sanitize, bits, packPos, readPos, starTag, esc, mmss, took } from './tm-common.js?v=tm18';
+import { View, THEMES, THEME_IDS, BALLS, thumb } from './tm-scene.js?v=tm18';
+import { levelAt, infoOf, qOf, needOf, starOf, LEVEL_N } from './tm-levels.js?v=tm18';
+import { FX } from './tm-fx.js?v=tm18';
+import { Play, TOUR } from './tm-game.js?v=tm18';
+import { Show } from './tm-show.js?v=tm18';
+import { Input } from './tm-input.js?v=tm18';
+import { skin } from './tm-skin.js?v=tm18';
+import { QuizPanel } from './tm-quiz.js?v=tm18';
+import { Album, FREE, wonText } from './tm-album.js?v=tm18';
+import { Result, openAlbum } from './tm-result.js?v=tm18';
+import { fmtNum, deckFor, LEVEL_OF, nextLevel, optionN } from './tm-bank.js?v=tm18';
 import { openProfile } from '../../account/student.js?v=ac1';   // 班級＋座號＋密碼的個人紀錄、路人模式
 import { liveStudent } from '../../live/student.js?v=lv3';   // 看老師的手寫講解、聽老師的聲音
-import { unlock, setVolume, setSfx, sfx, track, warm, music, roll } from './tm-audio.js?v=tm17';
+import { unlock, setVolume, setSfx, sfx, track, warm, music, roll } from './tm-audio.js?v=tm18';
 
 const $ = id => document.getElementById(id), token = new URLSearchParams(location.search).get('t'), HUD = 52, SIDE = 330, PRACTICE = Array.from({ length: LEVEL_N }, (_, i) => i + 1).find(n => infoOf(n).portals) || 1;   // 試滾用最簡單、有傳送點的一張
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cgcTilt.' + k); if (v === null) localStorage.removeItem('cgcTilt.' + k); else localStorage.setItem('cgcTilt.' + k, String(v)); } catch { /* 略過 */ } return null; };
@@ -108,7 +108,7 @@ async function enterGame() {
   let had = false;
   net.on(`playerAccess/${room}/${uid}`, v => { if (v) { had = true; return; } if (had) { me.forget(); store(seatKey(), null); cover('↺', '座號已釋放', `老師釋放了 ${seat} 號，請重新選擇正確的座號。`); setTimeout(() => location.reload(), 2600); } });
   watchAway(); $('lobbyCard').after(me.chip());
-  liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=tilt&v=tm17', busy: () => gs?.status === 'playing' && active && !!G && !G.done, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('gameView').classList.contains('lobby') ? null : $('liveSlot') });
+  liveStudent({ net, room, uid, seat: () => seat, board: '../live/board.html?g=tilt&v=tm18', busy: () => gs?.status === 'playing' && active && !!G && !G.done, duck: on => { duck = on ? .3 : 1; setVolume(S.volume * duck); }, slot: () => $('gameView').classList.contains('lobby') ? null : $('liveSlot') });
   net.on(`activePlayers/${room}/${uid}`, v => { active = v === true; ready = true; sync(); }, () => { active = false; sync(); });
   net.on(`gameState/${room}`, v => { gs = v || { status: 'setup' }; S = sanitize(gs.settings); setVolume(S.volume * duck); soundButtons(); if (view.style !== S.style) { view.style = S.style; themeButtons(); if (play.lv) play.retheme(theme); } syncDeck(); sync(); }, () => cover('⚠', '連線中斷', '房間可能已關閉，請詢問老師。'));
   setInterval(tick, 200); let last = performance.now();
@@ -257,9 +257,17 @@ function showResult() {
 function hud() {
   skin($('gameView'), theme, S.style); if (!G) return; const lit = play.lv && play.done ? play.lit : 0, need = play.need || 0, team = S.mode === 'team' ? TEAMS[teamOf(seat, S.teams)] : null, rank = ranks().r?.[seat];
   $('hudTeam').textContent = team ? team[0] : ''; $('hudTeam').style.background = team ? team[1] : ''; $('hudLevel').innerHTML = `${S.mode === 'race' ? '' : `第 ${G.cl + 1} 關 `}${G.n ? starTag(starOf(G.n)) : ''}`; $('hudGem').textContent = `⭐ ${G.bank + G.gem}`;
-  const open = need && lit >= need; $('hudLit').className = 'tj-lit' + (open ? ' open' : ''); $('hudLit').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('') + (open ? '到終點！' : `再點亮 ${need - lit} 站`); $('hudRank').textContent = rank ? `第 ${rank} 名` : '';
+  const open = need && lit >= need; $('hudLit').className = 'tj-lit' + (open ? ' open' : ''); $('hudLit').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('') + `<span>${open ? '到終點！' : `再點亮 ${need - lit} 站`}</span>`; $('hudRank').textContent = rank ? `第 ${rank} 名` : ''; fitHud();
   if (G.over) showResult();
 }
+/* 手機很窄時，工具列放不下就一層一層精簡，右邊的按鈕才不會被擠出畫面 */
+let hudKey = '';
+function fitHud() {
+  const el = document.querySelector('.tj-hud'), L = [...el.children], key = innerWidth + L.map(e => e.offsetWidth ? e.textContent + e.className : '').join('|'); if (!el.offsetWidth || key === hudKey) return;
+  el.classList.remove('t1', 't2', 't3'); for (const t of ['t1', 't2', 't3']) { if (Math.max(...L.filter(e => e.offsetWidth).map(e => e.getBoundingClientRect().right)) <= innerWidth - 4) break; el.classList.add(t); }
+  hudKey = innerWidth + L.map(e => e.offsetWidth ? e.textContent + e.className : '').join('|');
+}
+addEventListener('resize', () => { if (G) fitHud(); });
 /* 回報進度：重要事件馬上送；比時間時每秒送一次位置給大螢幕的地圖 */
 function report(now = false) {
   const g = G; if (!g || !g.n || !play.ball) return; const t = performance.now(); if (!now && (S.mode !== 'race' || t - g.sent < 1000)) return;

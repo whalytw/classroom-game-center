@@ -13,6 +13,7 @@ main{position:relative;overflow:hidden;display:grid;place-items:center;padding:1
 <h2>標題畫面</h2><div class="g"><button data-t="h">橫向播放</button><button data-t="v">直向播放</button><button data-t="s">網路太慢的備援</button></div><p id="say" aria-live="polite"></p><dl id="info"></dl>
 <h2>檢討筆跡同步</h2><div class="g"><button id="toSync">開始示範</button><button id="undo">復原</button><button id="erase">橡皮擦</button><button id="clear">全部清除</button><button id="swap">左右互換</button><button id="ans">顯示正解</button></div><p>在左邊寫字，右邊是學生平板看到的畫面。這裡不連線、不寫資料。</p>
 <h2>同學發言</h2><div class="g"><button id="talk">開始示範</button><button id="more">增減同學</button></div><p>老師端的面板會動，聲音是假的，不會用到麥克風。學生按鈕的各種狀態：</p><div id="mics"></div>
+<h2>iPhone 全螢幕</h2><div class="g"><button id="swipe">往上滑的說明</button></div><p>只有 iPhone 會看到：Safari 沒有開放網頁全螢幕，學生往上滑一下，網址列就會收起來。</p>
 <h2>個人紀錄登入</h2><div class="g"><button data-pin="first">第一次設定密碼</button><button data-pin="in">輸入密碼</button><button data-pin="wait">錯太多次</button><button data-pin="off">連線不順</button><button id="classes">大廳的班級管理</button></div><p id="pinSay">滾球迷宮、礦車競速選了班級時，學生選完座號會看到這個畫面。示範的密碼是 1234，不寫資料。</p></aside>
 <main><iframe id="frame" title="標題畫面"></iframe><section id="cls" hidden></section><section id="sync" hidden><div class="col"><b>老師的筆電</b><div class="pane"><iframe id="teach" title="老師的題目"></iframe><canvas id="cv"></canvas></div></div><div class="col"><b>學生的平板</b><div class="pane"><iframe id="stud" title="學生看到的畫面"></iframe></div></div></section></main>
 <script type="module">
@@ -62,5 +63,6 @@ document.querySelectorAll('[data-pin]').forEach(b => { b.onclick = async () => {
 let pan = null; $('classes').onclick = () => { main.querySelector('.ac-back')?.close(); $('frame').hidden = $('sync').hidden = true; $('frame').srcdoc = ''; clearInterval(tick); $('cls').hidden = false; if (pan) return;
   const D = { classes: { a: { name: '高一甲' }, b: { name: '高二乙' } }, classPins: { a: { 3: { at: 1 }, 7: { at: 1 }, 12: { at: 1 } } }, classRec: { a: { 3: { tilt: { d: '{"cl":4,"gem":19,"ok":17,"q":22}' }, rail: { d: '{"races":2,"got":{"first":1,"jet3":1}}' }, cube: { d: '{"s":{"lv":6},"ok":31,"q":40,"secret":["01","12"]}' } }, 7: { tilt: { d: '{"cl":17,"gem":88,"ok":61,"q":80}' } } } } }, L = [], at = p => p.split('/').reduce((n, k) => n?.[k], D) ?? null, copy = v => v && JSON.parse(JSON.stringify(v));
   pan = classPanel($('cls'), { ask, tell, net: { get: async p => copy(at(p)), on: (p, cb) => { L.push([p, cb]); cb(copy(at(p))); return () => {}; }, update: async o => { for (const [p, v] of Object.entries(o)) { const k = p.split('/'), z = k.pop(); let n = D; for (const x of k) n = n[x] ??= {}; if (v == null) delete n[z]; else n[z] = v; } L.forEach(([p, cb]) => cb(copy(at(p)))); } } }); };
+$('swipe').onclick = async () => { const F = await import('./full.js?v=fs1'); main.style.position = 'relative'; main.querySelector('.ac-back')?.close(); F.openSwipe({ demo: true, host: main }); };
 title();
 </script></body></html>

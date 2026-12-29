@@ -1,9 +1,9 @@
 /* 滾球迷宮 — 學生的結算畫面：吉祥物、星星逐顆計分、名次、個人最佳、這一局拿到的收藏；收藏冊也在這裡 */
-import { BALLS, THEME_IDS, THEMES, thumb } from './tm-scene.js?v=tm17';
-import { skin, confetti, petUrl } from './tm-skin.js?v=tm17';
-import { TIERS, GOALS, FREE, tierOf, wonText } from './tm-album.js?v=tm17';
-import { esc, took } from './tm-common.js?v=tm17';
-import { sfx } from './tm-audio.js?v=tm17';
+import { BALLS, THEME_IDS, THEMES, thumb } from './tm-scene.js?v=tm18';
+import { skin, confetti, petUrl } from './tm-skin.js?v=tm18';
+import { TIERS, GOALS, FREE, tierOf, wonText } from './tm-album.js?v=tm18';
+import { esc, took } from './tm-common.js?v=tm18';
+import { sfx } from './tm-audio.js?v=tm18';
 /* 一枚徽章：金屬圈加上主題吉祥物；tier 0＝還沒拿到 */
 export const badge = (id, tier, cls = '') => { const t = TIERS[tier - 1]; return `<span class="ta-badge${tier ? '' : ' no'} ${cls}" style="--m:${t ? t[2] : '#59647c'};--n:${t ? t[3] : '#2b3448'}"><i style="background-image:url(${petUrl(id)})"></i></span>`; };
 const prize = w => `<div class="tr-win">${w.ball !== undefined ? `<img src="${thumb(w.ball)}" alt="">` : badge(w.theme, w.tier)}<span>${esc(wonText(w))}</span></div>`;

@@ -1,16 +1,16 @@
 /* 滾球迷宮 — 開發者檢視工具：主題、畫風、關卡（星等與機關篩選、4／9 張預覽）、球、動作、尺寸與來源 */
-import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm17';
-import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, GUARD_R, segDist } from './tm-levels.js?v=tm17';
-import { PETS, PET_NAMES, petPick, petFile, petOf, PET_K } from './tm-guard-view.js?v=tm17';
-import { GUARD } from './tm-guard.js?v=tm17';
-import { FX } from './tm-fx.js?v=tm17';
-import { Play } from './tm-game.js?v=tm17';
-import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm17';
-import { Input } from './tm-input.js?v=tm17';
-import { plateAt } from './tm-physics.js?v=tm17';
-import { Thumbs } from './tm-thumbs.js?v=tm17';
-import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm17';
-import { SLOTS } from './tm-sfx.js?v=tm17';
+import { View, THEMES, THEME_IDS, STYLES, BALLS, thumb } from './tm-scene.js?v=tm18';
+import { levelAt, infoOf, gearOf, DECK, starText, starHTML, starOf, levelsOf, STARS, FAMS, GEARS, LEVEL_N, Q_OPTS, qOf, NEEDS, needOf, BALL_R, HOLE_R, PORTAL_R, GUARD_R, segDist } from './tm-levels.js?v=tm18';
+import { PETS, PET_NAMES, petPick, petFile, petOf, PET_K } from './tm-guard-view.js?v=tm18';
+import { GUARD } from './tm-guard.js?v=tm18';
+import { FX } from './tm-fx.js?v=tm18';
+import { Play } from './tm-game.js?v=tm18';
+import { Show, TRANS, CHEERS, OUT, FLY, LAND, LOOP } from './tm-show.js?v=tm18';
+import { Input } from './tm-input.js?v=tm18';
+import { plateAt } from './tm-physics.js?v=tm18';
+import { Thumbs } from './tm-thumbs.js?v=tm18';
+import { unlock, setVolume, track, warm, sfx, music, roll } from './tm-audio.js?v=tm18';
+import { SLOTS } from './tm-sfx.js?v=tm18';
 import { bankTable } from '../../question-bank/bank-table.js?v=qb1';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 let style = STYLES[q.get('style')] ? q.get('style') : 'pencil', cols = [1, 4, 9].includes(Number(q.get('grid'))) ? Number(q.get('grid')) : 1, gear = '', page = 0, stars = new Set((q.get('star') || '').split(',').map(Number).filter(k => STARS.includes(k))); if (!stars.size) STARS.forEach(k => stars.add(k));
@@ -91,7 +91,7 @@ document.querySelector('.acts').onclick = async e => {
   if (a !== 'play') $('stick').classList.add('hidden');
 };
 /* 新畫面示範：ui.html 放在右邊，選項跟著左邊的主題、畫風、球 */
-const UIS = { quiz: '題目卡', ok: '答對', bad: '答錯', result: '學生結算', side: '到終點的結算', champ: '第一名', album: '收藏冊', rush: '大螢幕：闖關賽道', team: '大螢幕：分組賽道', podium: '頒獎典禮', teampodium: '分組頒獎' }; let demo = '';
+const UIS = { quiz: '題目卡', ok: '答對', bad: '答錯', result: '學生結算', side: '到終點的結算', champ: '第一名', album: '收藏冊', rush12: '大螢幕：闖關賽道 12 人', rush: '闖關賽道 30 人', rush50: '闖關賽道 50 人', team: '大螢幕：分組賽道', podium: '頒獎典禮', teampodium: '分組頒獎' }; let demo = '';
 const showDemo = k => { demo = k; $('demo').classList.toggle('hidden', !k); $('demo').firstChild.src = k ? `ui.html?ui=${k}&th=${theme}&look=${style}&b=${ball}` : 'about:blank'; $('uis').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.ui === k)); };
 $('uis').innerHTML = Object.entries(UIS).map(([k, t]) => `<button data-ui="${k}">${t}</button>`).join(''); $('uis').onclick = e => { const k = e.target.dataset.ui; if (k) showDemo(k); }; $('demo').lastChild.onclick = () => showDemo('');
 $('zoom').onchange = e => { view.zoomBall = e.target.checked; $('zoomG').checked = false; }; $('zoomG').onchange = e => { view.zoomBall = e.target.checked ? 'guard' : false; $('zoom').checked = false; };

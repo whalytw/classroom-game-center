@@ -26,6 +26,7 @@ body { --ink: #eaf3ff; --dim: #a5bbd6; --go: #3ccf7a; --bad: #ff5d6c; --gold: #f
 #flipBtn.on, #flipBtn2.on, #vertBtn.on, #vertBtn2.on { background: var(--gold); color: #3a2a00; }
 @media (max-width: 1240px) { .tj-hud { gap: 8px; } .tj-hud .tj-btn.small { padding: .35em .55em; } #modeBtn, #zeroBtn { font-size: .85rem; } #flipBtn span, #vertBtn span { display: none; } #flipBtn, #vertBtn { font-size: 1.15rem; min-width: 42px; } }
 @media (max-width: 1000px) { #modeBtn span, #zeroBtn span { display: none; } #modeBtn, #zeroBtn { font-size: 1.15rem; min-width: 42px; } }
+.tj-hud.t1 .tj-snd { font-size: 0; gap: 3px; padding: 0 9px; min-height: 34px; } .tj-hud.t1 .tj-snd > * { font-size: .85rem; } .tj-hud.t2 #hudLit i { display: none; } .tj-hud.t2 { gap: 6px; } .tj-hud.t3 { gap: 4px; font-size: .82rem; } .tj-hud.t3 .tj-team, .tj-hud.t3 #hudGem { display: none; } .tj-hud.t3 .tj-btn.small { min-width: 34px; padding: .3em .35em; } .tj-hud.t3 .tj-time { font-size: 1.25rem; }
 .lobby .tj-hud { display: none; } .tj-hud .gap { flex: 1; }
 #hudSeat { font-size: 1.25rem; color: var(--gold); } .tj-team { padding: 2px 10px; border-radius: 99px; color: #10151f; } .tj-team:empty { display: none; }
 .tj-lit { display: flex; align-items: center; gap: 5px; } .tj-lit i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--gold); } .tj-lit i.on { background: #2bd96b; border-color: #2bd96b; } .tj-lit.open { color: #7dffae; }
