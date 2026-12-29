@@ -61,7 +61,7 @@ body.setoff .bh-setopen { display: flex; }
 .bh-sec { border: 1px solid var(--line); border-radius: 12px; background: #0e1b30; }
 .bh-sec > summary { cursor: pointer; padding: 8px 10px; font-weight: 800; color: var(--ink); }
 .bh-secbody { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
-.bh-units { display: flex; flex-direction: column; gap: 2px; max-height: 30vh; overflow: auto; background: #0c1829; border-radius: 10px; padding: 6px 8px; }
+.bh-units { display: flex; flex-direction: column; gap: 2px; flex: none; background: #0c1829; border-radius: 10px; padding: 6px 8px; }
 .bh-units.mech, .bh-units.anim { display: grid; grid-template-columns: 1fr 1fr; }
 .bh-unit { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
 .bh-unit input { width: 18px; height: 18px; flex: none; }

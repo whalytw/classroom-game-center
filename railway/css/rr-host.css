@@ -54,7 +54,7 @@ body.focus .rh-panel { overflow: hidden; padding: 0; border: 0; }
 .rh-f > label, .rh-f summary { color: var(--dim); font-weight: 700; font-size: .9rem; display: flex; align-items: center; gap: 8px; }
 .rh-f select, .rh-f input[type=number] { background: #0c1829; color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 1rem; }
 .rh-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.rh-units { display: flex; flex-direction: column; gap: 2px; max-height: 30vh; overflow: auto; background: #0c1829; border-radius: 10px; padding: 6px 8px; }
+.rh-units { display: flex; flex-direction: column; gap: 2px; flex: none; background: #0c1829; border-radius: 10px; padding: 6px 8px; }
 .rh-unit { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .95rem; }
 .rh-unit input { width: 18px; height: 18px; }
 .rh-chipbtn { border: 1px solid var(--line); background: #1a2e4b; border-radius: 99px; padding: 1px 10px; font-size: .8rem; }

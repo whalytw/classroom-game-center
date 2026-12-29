@@ -420,7 +420,8 @@ function renderForm() {
   const units = bk.units.map(u => `<label class="bh-unit"><input type="checkbox" data-unit="${esc(u.topic)}"${d.units.includes(u.topic) ? ' checked' : ''}><span>${esc(u.label)}</span></label>`).join('');
   const groups = `<div class="bh-groups"><button type="button" class="bh-chipbtn" data-group="all">全選</button></div>`;
   const animBox = Object.entries(ANIMS).map(([id, a]) => `<label class="bh-unit${a.ready ? '' : ' soon'}"><input type="checkbox" data-anim="${id}"${d.anims.includes(id) ? ' checked' : ''}${a.ready ? '' : ' data-soon="1" disabled'}><span>${a.icon} ${esc(a.name)}${a.ready ? '' : '<small>製作中</small>'}</span></label>`).join('');
-  $('setForm').innerHTML = `
+  const box = $('setForm'), top = box.scrollTop, act = document.activeElement, at = box.contains(act) && (act.type === 'checkbox' || act.tagName === 'SELECT') ? ['data-unit', 'data-anim', 'data-k'].find(k => act.hasAttribute(k)) : '', val = at && act.getAttribute(at), y = at && act.getBoundingClientRect().top;   // 重畫以後，剛點的那一格要停在原本的位置，老師才能接著勾旁邊的單元
+  box.innerHTML = `
     <div class="bh-grid2">
       <div class="bh-f"><label>表格大小</label><select data-k="size">${SIZES.map(n => opt(n, `${n}×${n}（1～${n * n}）`, d.size)).join('')}</select></div>
       <div class="bh-f"><label>完成條件</label><select data-k="lines">${LINE_OPTS.map(n => opt(n, `${n} 條連線`, d.lines)).join('')}</select></div>
@@ -451,6 +452,7 @@ function renderForm() {
       <div class="bh-hint">學生可選的美術風格：${Object.values(STYLES).filter(x => x.ready).map(x => x.icon + x.name).join('、')}（其餘製作中）</div>`)}
     <div id="estimate" class="bh-est"></div>`;
   updateEstimate();
+  box.scrollTop = top; const el = at && [...box.querySelectorAll(`[${at}]`)].find(e => e.getAttribute(at) === val); if (el) { el.focus({ preventScroll: true }); box.scrollTop += el.getBoundingClientRect().top - y; }   // 上面的標題換行數變了也不會跳
   onState();
 }
 function updateEstimate() {

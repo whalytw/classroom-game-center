@@ -244,7 +244,8 @@ function renderForm() {
   const rows = (mixRows || []).concat(Array.from({ length: 4 }, () => ({ biome: '', percent: 0 }))).slice(0, 4);
   const shown = custom ? d.mix : mixForSeed(d.seed);
   const mixText = shown.map(r => `${BIOMES[r.biome]} ${Math.round(r.percent)}%`).join('・');
-  $('setForm').innerHTML = `
+  const box = $('setForm'), top = box.scrollTop, act = document.activeElement, at = box.contains(act) && (act.type === 'checkbox' || act.tagName === 'SELECT') ? ['data-unit', 'data-theme', 'data-k'].find(k => act.hasAttribute(k)) : '', val = at && act.getAttribute(at), y = at && act.getBoundingClientRect().top;   // 重畫以後，剛點的那一格要停在原本的位置，老師才能接著勾旁邊的單元
+  box.innerHTML = `
     <div class="rh-f"><label>冊別</label><select data-k="book">${books.map(b => opt(b.id, b.name, d.book)).join('')}</select></div>
     <div class="rh-f rh-col"><label>出題單元 <button type="button" class="rh-chipbtn" data-all="1">全選</button></label><div class="rh-units">${units}</div></div>
     <div class="rh-grid2">
@@ -288,6 +289,7 @@ function renderForm() {
     ${sec('jet', '噴射加速速度（km/h）', `
       <div class="rh-caps">${[0, 1, 2, 3, 4].map(i => `<label class="t${i + 1}">JET ${i + 1}<input type="number" min="61" max="${CAP_MAX}" data-cap="${i}" value="${d.caps[i]}"></label>`).join('')}</div>
       <small class="rh-hint">平常 60 km/h。答對時，剩餘秒數的 35～50%（隨機）接成加速時間；同時累積幾段就是 JET 幾，最高 JET 5。</small>`)}`;
+  box.scrollTop = top; const el = at && [...box.querySelectorAll(`[${at}]`)].find(e => e.getAttribute(at) === val); if (el) { el.focus({ preventScroll: true }); box.scrollTop += el.getBoundingClientRect().top - y; }   // 上面的標題換行數變了也不會跳
   updateDraftNote();
 }
 const BIOME_DOT = { Forest: '#58816a', Hills: '#9eac71', Pastoral: '#d0b662', Desert: '#d4a879', Rural: '#a68162', Lakeside: '#6da7b4', Snow: '#c6dcdf', Volcano: '#897389' };
