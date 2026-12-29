@@ -19,6 +19,7 @@ main { position: relative; min-width: 0; height: 100vh; } canvas { display: bloc
 .hidden { display: none !important; }
 .tm-stars { color: #ffd34d; letter-spacing: -.08em; white-space: nowrap; } .tm-stars b { color: #ff5fd0; font-weight: inherit; }
 .stars { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 2px 6px; } .stars label { display: flex; gap: 5px; margin: 0; padding: 3px 6px; border-radius: 7px; background: #0c1829; cursor: pointer; } .stars input { flex: none; }
+.offs { grid-template-rows: repeat(7, auto); }
 .row { display: flex; align-items: center; gap: 8px; margin: 8px 0 5px; font-size: .92rem; } .row b { flex: 1; } .row button { font: inherit; font-size: .8rem; color: #cfe0f5; background: none; border: 1px solid #26405f; border-radius: 7px; padding: 2px 9px; cursor: pointer; }
 .seg { display: flex; gap: 4px; margin: 6px 0; } .seg button, #gal header button { flex: 1; font: inherit; font-size: .9rem; font-weight: 700; color: #fff; background: #1f3a63; border: 2px solid transparent; border-radius: 8px; padding: 6px 4px; cursor: pointer; } .seg button.on { border-color: #ffd34d; background: #2b4a72; }
 #gal { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; } #gal header { display: flex; justify-content: center; align-items: center; gap: 18px; } #gal header button { flex: none; padding: 6px 16px; } #gal header button:disabled { opacity: .3; }

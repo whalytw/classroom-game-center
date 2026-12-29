@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>滾球迷宮檢視工具</title>
-<link rel="stylesheet" href="css/tm-viewer.css?v=tm18">
+<link rel="stylesheet" href="css/tm-pad.css?v=tm19">
+<link rel="stylesheet" href="css/tm-viewer.css?v=tm19">
 <script type="importmap">{"imports":{"three":"../railway/vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -23,6 +24,14 @@
   <label>主題<select id="theme"></select></label>
   <label>每關題數<select id="qn"></select></label>
   <label>終點出現條件<select id="need"></select></label>
+  <h2>關卡元素（勾選＝出現）</h2>
+  <div id="offs" class="stars offs"></div>
+  <div class="row"><b></b><button data-offs="">全部出現</button><button data-offs="all">全部關掉</button></div>
+  <h2>視角與手感</h2>
+  <label>俯角<select id="dip"></select></label>
+  <label>拉近<select id="zoomK"></select></label>
+  <label>球的慣性<select id="inertia"></select></label>
+  <label>搖桿位置<select id="side"><option value="">右邊</option><option value="left">左邊</option></select></label>
   <h2>球</h2>
   <div id="balls" class="balls"></div>
   <h2>動作</h2>
@@ -54,7 +63,7 @@
   <h2>資料</h2>
   <dl id="info"></dl>
 </aside>
-<main><canvas id="view"></canvas><section id="gal" class="hidden"><header><button id="pgPrev">◀ 上一頁</button><b id="pgText"></b><button id="pgNext">下一頁 ▶</button></header><div id="cards"></div></section><section id="demo" class="hidden"><iframe title="畫面示範"></iframe><button type="button">✕ 關閉</button></section><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
-<script type="module" src="js/tm-viewer.js?v=tm18"></script>
+<main><canvas id="view"></canvas><section id="gal" class="hidden"><header><button id="pgPrev">◀ 上一頁</button><b id="pgText"></b><button id="pgNext">下一頁 ▶</button></header><div id="cards"></div></section><section id="demo" class="hidden"><iframe title="畫面示範"></iframe><button type="button">✕ 關閉</button></section><div id="eye"></div><div id="stick" class="tm-stick hidden"><i></i></div><p id="msg"></p></main>
+<script type="module" src="js/tm-viewer.js?v=tm19"></script>
 </body>
 </html>

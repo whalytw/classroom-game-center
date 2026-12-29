@@ -6,11 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1424">
 <title>滾球迷宮｜學生</title>
-<link rel="stylesheet" href="css/tm-join.css?v=tm18">
+<link rel="stylesheet" href="css/tm-pad.css?v=tm19">
+<link rel="stylesheet" href="css/tm-join.css?v=tm19">
 </head>
 <body>
 <!-- 標題畫面：最先出現；遊戲在背後同時載入（live/title.js） -->
-<script src="../live/title.js?v=lv3" data-game="tilt" data-list="../live/preload/tilt.json?v=tm18"></script>
+<script src="../live/title.js?v=lv3" data-game="tilt" data-list="../live/preload/tilt.json?v=tm19"></script>
 <script type="module" src="../live/full.js?v=fs1"></script>
 <!-- 加入：掃描 QR Code 後先選座號 -->
 <section id="joinView" class="tj-join">
@@ -31,6 +32,7 @@
     <div id="count" class="tj-count"></div>
     <button id="skipTour" class="tj-btn go tj-skip hidden" type="button">略過導覽 ⏩</button>
     <div id="stick" class="tm-stick hidden"><i></i></div>
+    <div id="eye"></div>
     <div id="stageNote" class="tj-note"></div>
   </div>
   <aside class="tj-side">
@@ -50,6 +52,6 @@
 <section id="cover" class="tj-cover hidden"><div><div id="coverIcon" class="ic"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div></section>
 <section class="tj-rotate"><div><div class="ic">⤾</div><h2>請把平板轉成橫的</h2></div></section>
 <div id="toast" class="tj-toast"></div>
-<script type="module" src="js/tm-join.js?v=tm18"></script>
+<script type="module" src="js/tm-join.js?v=tm19"></script>
 </body>
 </html>

@@ -1,13 +1,15 @@
 /* 滾球迷宮 — 教師端與學生端共用：設定、名次、分組（不碰畫面與 Firebase，node 可直接測試，見 .dev/tm-test.mjs） */
-import { LEVEL_N, NEEDS, Q_OPTS, STARS, starOf, levelsOf } from './tm-levels.js?v=tm18';
+import { LEVEL_N, NEEDS, Q_OPTS, STARS, OFFS, starOf, levelsOf } from './tm-levels.js?v=tm19';
 export const GAME = 'tilt-maze';
 export const MODES = { race: { name: '同一張迷宮比時間', icon: '🏁', tip: '全班玩同一張迷宮，先到終點的人獲勝；時間到還沒到終點的，比點亮幾站、拿到幾顆星星。每答對一題，迷宮裡會多長出一顆星星。' }, rush: { name: '限時闖關比關數', icon: '⏱', tip: '過關就接下一關，關卡順序全班相同；時間到時過關數多的獲勝；關數相同比星星數，再相同才比誰先完成。每答對一題，迷宮裡會多長出一顆星星。' }, team: { name: '分組合計', icon: '🤝', tip: '各自闖關，比每組「每人平均過關數」，平手比平均星星數；每答對一題，迷宮裡會多長出一顆星星。依座號輪流分組，人數不同也公平。' } };
-export const DEFAULTS = { mode: 'race', stars: [1], picks: [], order: 'easy', at: 0, style: 'pencil', minutes: 8, qn: 0, need: 'std', same: 0, teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6, music: 'host' };
+export const DEFAULTS = { mode: 'race', stars: [1], picks: [], order: 'easy', at: 0, style: 'pencil', minutes: 8, qn: 0, need: 'std', same: 0, teams: 4, seconds: 50, book: 'h2a', units: ['exp', 'log', 'logfn'], difficulty: 'easy', classSize: 30, volume: 0.6, music: 'host', off: [], inertia: 0 };
+export const INERTIAS = Array.from({ length: 13 }, (_, i) => i * 5 - 30);   // 球的慣性：比預設多或少百分之幾
 export const MINUTES = [3, 5, 8, 10, 12, 15, 20, 30], TEAM_OPTS = [2, 3, 4, 5, 6, 7, 8], SECONDS = Array.from({ length: 11 }, (_, i) => 20 + i * 10);
-export const ORDERS = { easy: '由易到難', random: '亂數', list: '自訂順序' }, STYLE_NAMES = { pencil: '色鉛筆', real: '寫實', pastel: '粉彩', toon: '卡通', oil: '油畫' };
-/* stars 勾選的星級；picks 老師選的關卡編號（順序就是自訂順序；某顆星沒選＝整顆星 50 關）；order 關卡順序；at 比時間時輪到第幾張；style 畫風；qn 每關題數（0＝依星級）；need 答對幾題終點才出現；same 1＝同一個位置全班同一題 */
+export const ORDERS = { easy: '由易到難', random: '亂數', list: '自訂順序' }, STYLE_NAMES = { pencil: '色鉛筆', real: '寫實', photo: '照片', pastel: '粉彩', toon: '卡通', oil: '油畫' };
+/* stars 勾選的星級；picks 老師選的關卡編號（順序就是自訂順序；某顆星沒選＝整顆星 50 關）；order 關卡順序；at 比時間時輪到第幾張；style 畫風；qn 每關題數（0＝依星級）；need 答對幾題終點才出現；same 1＝同一個位置全班同一題；off 關卡裡不要出現的元素（OFFS 的代號）；inertia 球的慣性加減百分比 */
 export const VOL_LABEL = { 0: '關', 0.3: '小', 0.6: '中', 1: '大' }, VOLUMES = [0, 0.3, 0.6, 1];
 export const MUSIC = { host: '只有大螢幕播', both: '大螢幕和每台平板', off: '不播' };   // 背景音樂；三十台平板同時播會很吵，預設只有大螢幕
+export const inertiaName = v => v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}%${v === 30 ? '（最滑、最難停）' : v === -30 ? '（最好停）' : ''}` : '預設';
 export const DIFF_LABEL = { easy: '簡單', normal: '中等', hard: '困難' };
 export const TEAMS = [['紅隊', '#ff5d6c'], ['藍隊', '#4aa3ff'], ['黃隊', '#ffd23f'], ['綠隊', '#3ccf7a'], ['紫隊', '#b07cff'], ['橘隊', '#ff9248'], ['粉紅隊', '#ff8ac4'], ['青隊', '#4fe0dc']];
 export const teamOf = (seat, n) => (seat - 1) % n;
@@ -15,9 +17,9 @@ const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v ===
 /* books：題庫的 books.json；省略時不檢查冊別與單元 */
 export function sanitize(raw, books) {
   const s = JSON.parse(JSON.stringify(DEFAULTS)); raw = raw || {};
-  const ok = { mode: v => Object.hasOwn(MODES, v), stars: v => v.length > 0 && v.every(n => STARS.includes(n)), picks: v => v.every(n => Number.isInteger(n) && n >= 1 && n <= LEVEL_N), order: v => Object.hasOwn(ORDERS, v), at: v => Number.isInteger(v) && v >= 0 && v < LEVEL_N, style: v => Object.hasOwn(STYLE_NAMES, v), qn: v => Q_OPTS.includes(v), same: v => v === 0 || v === 1, minutes: v => MINUTES.includes(v), need: v => Object.hasOwn(NEEDS, v), teams: v => TEAM_OPTS.includes(v), seconds: v => SECONDS.includes(v), book: v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) && (!books || books.some(b => b.id === v)), units: v => v.length > 0 && v.every(t => typeof t === 'string' && /^[a-z0-9]{1,16}$/.test(t)), difficulty: v => Object.hasOwn(DIFF_LABEL, v), classSize: v => Number.isInteger(v) && v >= 5 && v <= 60, volume: v => VOLUMES.includes(v), music: v => Object.hasOwn(MUSIC, v) };
-  for (const k of Object.keys(s)) { let v = raw[k]; if (v == null) continue; if (['units', 'stars', 'picks'].includes(k)) v = arr(v); if (ok[k](v)) s[k] = v; }
-  s.stars = [...new Set(s.stars)].sort((a, b) => a - b); s.picks = [...new Set(s.picks)]; s.need = String(s.need); if (s.qn && Number(s.need) > s.qn) s.need = String(s.qn);
+  const ok = { mode: v => Object.hasOwn(MODES, v), stars: v => v.length > 0 && v.every(n => STARS.includes(n)), picks: v => v.every(n => Number.isInteger(n) && n >= 1 && n <= LEVEL_N), order: v => Object.hasOwn(ORDERS, v), at: v => Number.isInteger(v) && v >= 0 && v < LEVEL_N, style: v => Object.hasOwn(STYLE_NAMES, v), qn: v => Q_OPTS.includes(v), same: v => v === 0 || v === 1, minutes: v => MINUTES.includes(v), need: v => Object.hasOwn(NEEDS, v), teams: v => TEAM_OPTS.includes(v), seconds: v => SECONDS.includes(v), book: v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) && (!books || books.some(b => b.id === v)), units: v => v.length > 0 && v.every(t => typeof t === 'string' && /^[a-z0-9]{1,16}$/.test(t)), difficulty: v => Object.hasOwn(DIFF_LABEL, v), classSize: v => Number.isInteger(v) && v >= 5 && v <= 60, volume: v => VOLUMES.includes(v), music: v => Object.hasOwn(MUSIC, v), off: () => true, inertia: v => INERTIAS.includes(v) };
+  for (const k of Object.keys(s)) { let v = raw[k]; if (v == null) continue; if (['units', 'stars', 'picks', 'off'].includes(k)) v = arr(v); if (ok[k](v)) s[k] = v; }
+  s.stars = [...new Set(s.stars)].sort((a, b) => a - b); s.picks = [...new Set(s.picks)]; s.off = Object.keys(OFFS).filter(k => s.off.includes(k)); s.need = String(s.need); if (s.qn && Number(s.need) > s.qn) s.need = String(s.qn);
   if (books?.length) { const b = books.find(x => x.id === s.book) || books[0]; s.book = b.id; s.units = [...new Set(s.units)].filter(t => b.units.some(u => u.topic === t)); if (!s.units.length) s.units = b.units.slice(0, 3).map(u => u.topic); }
   return s;
 }

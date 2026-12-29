@@ -1,16 +1,16 @@
 /* 滾球迷宮 — 方塊守衛的畫面：方塊動物（Kenney Cube Pets，CC0，assets/guards）沿路線漫步，視野用半透明的綠、黃、紅標示。
    makeGuards(lv, G, o) 回傳 update(dt, 球, 時間)。o：{ theme 主題, dark 描線色, tone 顏色轉換, turn() 導覽時鏡頭傾斜幾成 }。沒有球（大螢幕的地圖）時守衛站在起點，不畫視野。 */
 import * as THREE from 'three';
-import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js?v=tm18';
-import { GUARD_R } from './tm-levels.js?v=tm18';
-import { GUARD } from './tm-guard.js?v=tm18';
+import { GLTFLoader } from '../../railway/vendor/GLTFLoader.js?v=tm19';
+import { GUARD_R } from './tm-levels.js?v=tm19';
+import { GUARD } from './tm-guard.js?v=tm19';
 /* 每個主題兩種動物，同一關的守衛輪流用 */
 export const PETS = { wood: ['beaver', 'dog'], sky: ['parrot', 'bee'], neon: ['chick', 'koala'], candy: ['pig', 'bunny'], ice: ['penguin', 'polar'], sea: ['crab', 'fish'], egypt: ['lion', 'cat'], volcano: ['tiger', 'hog'], forest: ['fox', 'deer'], dino: ['elephant', 'giraffe'], desk: ['dog', 'cat'], sakura: ['panda', 'monkey'] };
 export const PET_NAMES = { beaver: '海狸', dog: '小狗', parrot: '鸚鵡', bee: '蜜蜂', chick: '小雞', koala: '無尾熊', pig: '小豬', bunny: '兔子', penguin: '企鵝', polar: '北極熊', crab: '螃蟹', fish: '小魚', lion: '獅子', cat: '小貓', tiger: '老虎', hog: '山豬', fox: '狐狸', deer: '小鹿', elephant: '大象', giraffe: '長頸鹿', panda: '貓熊', monkey: '猴子' };
 export const HUES = { g: '#2fd667', y: '#ffd21a', r: '#ff3040' }, LEAN = .42, NOSE = .62, PET_K = GUARD_R * 2 / 1.25;   // LEAN 俯視時往畫面上方傾斜多少（弧度），NOSE 臉往上抬多少，正上方才看得到臉；PET_K 模型縮小倍率（模型寬 1.25）
 export const petPick = { id: '', act: '' };   // 檢視工具用：指定動物、指定動作
 const loader = new GLTFLoader(), files = new Map();
-export const petFile = id => { if (!files.has(id)) { const p = loader.loadAsync(new URL(`../assets/guards/${id}.glb?v=tm18`, import.meta.url).href); p.catch(() => files.delete(id)); files.set(id, p); } return files.get(id); };
+export const petFile = id => { if (!files.has(id)) { const p = loader.loadAsync(new URL(`../assets/guards/${id}.glb?v=tm19`, import.meta.url).href); p.catch(() => files.delete(id)); files.set(id, p); } return files.get(id); };
 export const petOf = (theme, q, i) => { if (petPick.id) return petPick.id; const L = PETS[theme] || PETS.wood; return L[(q.pet + i) % L.length]; };
 /* 先把這一關的動物下載好，畫面和縮圖一出來就看得到（下載失敗也照樣開始） */
 export const petsReady = (lv, theme) => Promise.allSettled(lv.guards.map((q, i) => petFile(petOf(theme, q, i))));
@@ -40,13 +40,13 @@ export function makeGuards(lv, G, o) {
     return me;
   });
   return (dt, ball) => list.forEach((me, i) => {
-    const q = ball?.guards[i], k = 1 - (o.turn?.() || 0), dizzy = !!q?.dizzy; me.lean.rotation.x = -LEAN * k; me.nose.rotation.y = -NOSE * k; me.lean.position.set(0, -.08 * k, GUARD_R * (Math.sin(LEAN * k) + Math.sin(NOSE * k))); me.mix?.update(dt);
+    const q = ball?.guards[i], k = 1 - (o.turn?.() || 0), h = o.head?.() || 0, back = .08 * k, dizzy = !!q?.dizzy; me.lean.rotation.set(-LEAN * k, 0, h, 'ZXY'); me.bang.rotation.z = me.daze.rotation.z = h; me.nose.rotation.y = -NOSE * k; me.lean.position.set(back * Math.sin(h), -back * Math.cos(h), GUARD_R * (Math.sin(LEAN * k) + Math.sin(NOSE * k))); me.mix?.update(dt);
     if (!q) return; me.at.position.set(q.x, q.y, 0); me.t = q.mode === me.mode && dizzy === me.dz ? me.t + dt : 0; me.mode = q.mode; me.dz = dizzy;
-    me.yaw.rotation.z = q.dir + (dizzy && q.calm > 0 ? Math.sin(me.t * 9) * .35 : 0);
+    me.yaw.rotation.z = q.dir - h + (dizzy && q.calm > 0 ? Math.sin(me.t * 9) * .35 : 0);
     if (me.play && petPick.act) me.play(petPick.act); else if (me.play) { if (q.mode === 'charge' || (q.mode === 'slow' && q.v > 1)) me.play('run', .8 + q.v * .25); else if (q.mode === 'alert' || q.calm > 0) me.play('idle', q.mode === 'alert' ? 3 : 1); else if (q.v > .02) me.play('walk', .55 + q.v * .5); else me.play('idle'); }
     for (const m of me.mats) if (m.transparent !== dizzy) { m.transparent = dizzy; m.opacity = dizzy ? .48 : 1; m.needsUpdate = true; } me.shade.material.opacity = dizzy ? .15 : .3;
     const hue = q.hue, on = !!hue; me.cone.visible = me.edge.visible = on; if (on) { if (hue !== me.tone) { me.tone = hue; me.cone.material.color.set(HUES[hue]); me.edge.material.color.set(HUES[hue]); } me.cone.material.opacity = hue === 'g' ? .32 : .36 + .1 * Math.sin(me.t * 14); const A = me.pos.array; A[0] = q.x; A[1] = q.y; A[2] = .02; for (let r = 0; r < N; r++) { const a = q.dir + (r / (N - 1) * 2 - 1) * GUARD.fov, d = q.rays[r]; A[r * 3 + 3] = q.x + Math.cos(a) * d; A[r * 3 + 4] = q.y + Math.sin(a) * d; A[r * 3 + 5] = .02; } me.pos.needsUpdate = true; }
-    const up = q.mode === 'alert' ? Math.min(1, me.t * 7) : 0; me.bang.visible = up > 0; me.bang.scale.setScalar(Math.max(.01, up * (1 + .35 * Math.sin(Math.min(1, me.t * 3.5) * Math.PI)))); me.bang.position.set(0, .56, .7);
-    me.daze.visible = dizzy; me.daze.position.set(0, .26, .75); me.daze.rotation.z = me.t * 5; me.daze.scale.setScalar(q.calm > 0 ? 1 : .7);
+    const up = q.mode === 'alert' ? Math.min(1, me.t * 7) : 0; me.bang.visible = up > 0; me.bang.scale.setScalar(Math.max(.01, up * (1 + .35 * Math.sin(Math.min(1, me.t * 3.5) * Math.PI)))); me.bang.position.set(-.56 * Math.sin(h), .56 * Math.cos(h), .7);
+    me.daze.visible = dizzy; me.daze.position.set(-.26 * Math.sin(h), .26 * Math.cos(h), .75); me.daze.rotation.z = me.t * 5; me.daze.scale.setScalar(q.calm > 0 ? 1 : .7);
   });
 }

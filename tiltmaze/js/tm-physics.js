@@ -1,7 +1,7 @@
 /* 滾球迷宮 — 滾球物理（不碰畫面）。單位：格、秒
    l 樓層（1＝坡道或高架橋上）、h 離下層地面的高度。離開橋面就往下掉，落地後繼續滾。 */
-import { Guard, GUARD } from './tm-guard.js?v=tm18';
-import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm18';
+import { Guard, GUARD } from './tm-guard.js?v=tm19';
+import { BALL_R, HOLE_R, WALL, PORTAL_R, DECK, SPIN_R, JUMP_R, GEM_R, GEMS, PLATE, MAG_R, segDist } from './tm-levels.js?v=tm19';
 export const TUNE = { g: 15, drag: 0.55, bounce: 0.28, max: 5.5, step: 1 / 240, dead: 0.008, cap: 0.36, inn: PORTAL_R + .03, out: PORTAL_R + BALL_R * 2, keep: 0.5,   // inn 球心進到傳送點的深色區域（半徑 PORTAL_R）就會被傳送，多 .03 補上球比地面高造成的視差；out 離開多遠（圓盤邊再加一個球）才能再用；keep 傳送後保留的速度
   slope: 0.055, wind: 0.07, windW: 0.45, push: 1.2, over: 0.45 };   // slope 上坡的阻力（傾斜約 4 度就上得去）、wind 風力（約 4 度的傾斜可以抵消）；push 掉下橋時最慢的水平速度；over 高過這個高度就不會撞到下層的牆
 Object.assign(TUNE, { ice: 0.1, sand: 2.6, belt: 0.075, spin: 1.15, mag: 0.12, fly: 0.75, top: 1.1, key: 0.36, lock: 15 });   // ice、sand 冰面與沙地的阻力（一般是 drag）；belt 輸送帶、spin 圓盤、mag 磁鐵的力道；fly 彈跳墊在空中幾秒、top 彈多高；key 球心多近算壓到按鈕；lock 穿過連鎖門的一扇，同組其他扇關幾秒
@@ -12,11 +12,13 @@ export function plateRim(p, s, more = 0) { const [h, w] = [PLATE[0] + more, p.ha
 /* 點在平台中線座標的位置：[沿中線 s, 往左偏 v]（從平台中心附近找起） */
 function onPlate(p, s, x, y) { let v = 0; for (let i = 0; i < 3; i++) { const c = p.at(s, v), d = p.dir(s), a = p.at(s, v + .01), l = [(a[0] - c[0]) * 100, (a[1] - c[1]) * 100], X = x - c[0], Y = y - c[1], q = d[0] * l[1] - d[1] * l[0]; s += (X * l[1] - Y * l[0]) / q; v += (d[0] * Y - d[1] * X) / q; } return [s, v]; }
 export const SENS = { low: 0.7, mid: 1, high: 1.4 };
+/* 球的慣性：就像球的質量，同樣的力推得動多少、停得多快都照比例變，最後能滾多快不變。預設是最初版本的九成；教師可再調 ±30% */
+export const INERTIA = .9, massOf = p => INERTIA * (1 + (p || 0) / 100);
 
 const inside = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 
 export class Ball {
-  constructor(lv) { this.lv = lv; this.ports = lv.portals.flatMap(([a, b], i) => [{ at: a, to: b, i }, { at: b, to: a, i }]); this.T = 0; this.doors = lv.doors.map(() => 0); this.gates = lv.gates.map(g => ({ left: 0, by: -1, shut: g.doors.map(() => false) })); this.guards = lv.guards.map((g, i) => Object.assign(new Guard(lv, g), { id: i })); this.grace = 0; this.gems = this.grown = 0; this.ev = []; this.place(...lv.start); }   // doors 門還會開幾秒；gates 連鎖門每一組：left 還要關幾秒、by 剛穿過哪一扇、shut 哪幾扇關著；guards 方塊守衛；grace 剛重生，幾秒內不會被守衛看到；gems 拿到的星星（位元 0～2 原有的、3～12 答對後長出的）；grown 已經長出哪幾顆（位元 0～9）；ev 這一步發生的事
+  constructor(lv, mass = INERTIA) { this.lv = lv; this.mass = mass; this.ports = lv.portals.flatMap(([a, b], i) => [{ at: a, to: b, i }, { at: b, to: a, i }]); this.T = 0; this.doors = lv.doors.map(() => 0); this.gates = lv.gates.map(g => ({ left: 0, by: -1, shut: g.doors.map(() => false) })); this.guards = lv.guards.map((g, i) => Object.assign(new Guard(lv, g), { id: i })); this.grace = 0; this.gems = this.grown = 0; this.ev = []; this.place(...lv.start); }   // doors 門還會開幾秒；gates 連鎖門每一組：left 還要關幾秒、by 剛穿過哪一扇、shut 哪幾扇關著；guards 方塊守衛；grace 剛重生，幾秒內不會被守衛看到；gems 拿到的星星（位元 0～2 原有的、3～12 答對後長出的）；grown 已經長出哪幾顆（位元 0～9）；ev 這一步發生的事
   place(x, y, l = 0) { this.x = x; this.y = y; this.l = l; this.h = l ? DECK : 0; this.vx = this.vy = this.vh = 0; this.hit = 0; this.acc = 0; this.locked = null; this.ported = null; this.landed = false; this.fly = null; this.plate = -1; this.grace = GUARD.grace; for (const g of this.guards || []) if (Math.hypot(g.x - x, g.y - y) < .9) g.reset(); }
   /* 關著的門（按鈕門、連鎖門）：擋住守衛的視線 */
   shutLines() { const o = [], add = p => { for (let i = 1; i < p.length; i++) o.push([p[i - 1], p[i]]); }; this.lv.doors.forEach((d, i) => { if (!this.doors[i]) add(d.p); }); this.lv.gates.forEach((g, i) => g.doors.forEach((d, k) => { if (this.gates[i].shut[k]) add(d.p); })); return o; }
@@ -61,7 +63,7 @@ export class Ball {
       const f = this.fly, k = f.k = Math.min(1, f.k + h / TUNE.fly); this.x = f.x + (f.to[0] - f.x) * k; this.y = f.y + (f.to[1] - f.y) * k; this.h = 4 * TUNE.top * k * (1 - k);
       if (k >= 1) { this.fly = null; this.h = 0; this.vx = f.d[0] * .5; this.vy = f.d[1] * .5; this.landed = true; } return null;
     }
-    const gr = low ? lv.ground(this.x, this.y) : null, d = Math.exp(-(gr?.k === 'ice' ? TUNE.ice : gr?.k === 'sand' ? TUNE.sand : TUNE.drag) * h);
+    const gr = low ? lv.ground(this.x, this.y) : null, d = Math.exp(-(gr?.k === 'ice' ? TUNE.ice : gr?.k === 'sand' ? TUNE.sand : TUNE.drag) * h / this.mass);
     if (gr?.k === 'belt') { ax += gr.d[0] * TUNE.belt * TUNE.g; ay += gr.d[1] * TUNE.belt * TUNE.g; }
     if (low) {
       for (const s of lv.spins) { const x = this.x - s.at[0], y = this.y - s.at[1]; if (x * x + y * y < SPIN_R * SPIN_R) { ax -= y * s.w * TUNE.spin; ay += x * s.w * TUNE.spin; } }
@@ -69,7 +71,7 @@ export class Ball {
     }
     if (w) { ax += w.d[0] * TUNE.wind * TUNE.g; ay += w.d[1] * TUNE.wind * TUNE.g; }
     if (this.l && lv.onRamp(this.x, this.y)) { const s = lv.rampAt(this.x, this.y); ax -= s[1] * TUNE.slope * TUNE.g; ay -= s[2] * TUNE.slope * TUNE.g; }
-    this.vx = (this.vx + ax * h) * d; this.vy = (this.vy + ay * h) * d;
+    this.vx = (this.vx + ax * h / this.mass) * d; this.vy = (this.vy + ay * h / this.mass) * d;
     const s = Math.hypot(this.vx, this.vy); if (s > TUNE.max) { this.vx *= TUNE.max / s; this.vy *= TUNE.max / s; }
     this.x += this.vx * h; this.y += this.vy * h;
     if (this.l || this.h < TUNE.over) for (const [a, b] of lv.segsAt(this.x, this.y, this.l)) this.bump(a, b, R);

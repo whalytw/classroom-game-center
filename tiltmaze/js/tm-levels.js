@@ -7,8 +7,10 @@
    機關（def.g 十位數字，依 GEARS 的順序寫各放幾個）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、連鎖門（幾組）、方塊守衛（幾隻）；星星每關 3 顆。
    立體關卡：坡道（2 格長）→ 高架橋 → 從橋尾掉到下層的另一區；下層有傳送點可以回到橋上。橋下的下層通道照常可走。
    點的第三個數字是樓層：1＝高架橋上，沒有或 0＝下層。DECK＝橋面高度。 */
-import { SEEDS } from './tm-seeds.js?v=tm18';
+import { SEEDS } from './tm-seeds.js?v=tm19';
 export const BALL_R = 0.2, HOLE_R = 0.252, WALL = 0.12, PORTAL_R = 0.3, DECK = 0.75, MAX_Q = 10, REACH = 0.53;   // REACH：球碰到中繼站圓盤就算到（要大於半格，才不能從通道邊緣擦過去）
+/* 教師可以關掉的元素：代號 → [名稱, 機關篩選用的名稱] */
+export const OFFS = { fan: ['電風扇', '風扇'], guard: ['方塊守衛', '方塊守衛'], spin: ['旋轉圓盤', '旋轉圓盤'], ice: ['冰面', '冰面'], sand: ['沙地', '沙地'], mag: ['磁鐵', '磁鐵'], belt: ['輸送帶', '輸送帶'], jump: ['彈跳墊', '彈跳墊'], plate: ['移動平台', '移動平台'], door: ['按鈕門', '按鈕門'], gate: ['連鎖門', '連鎖門'], port: ['傳送點', '傳送點'], hole: ['洞', ''], void: ['深淵', ''] };
 export const GEARS = ['按鈕門', '旋轉圓盤', '彈跳墊', '輸送帶', '冰面', '沙地', '移動平台', '磁鐵', '連鎖門', '方塊守衛'], GEMS = 3, MORE = 10, GEM_R = 0.32, SPIN_R = 0.43, JUMP_R = 0.24, GUARD_R = 0.26, PLATE = [0.46, 0.4], MAG_R = 1.05;   // GEMS 一開始就有的星星；MORE 答對後長出的星星（中繼站 0～9 各一顆）；JUMP_R 彈跳墊的感應半徑；GUARD_R 方塊守衛的半邊長；PLATE：移動平台的半長、半寬
 export const FAMS = { grid: '直角迷宮', snake: '蛇行彎道', diag: '斜向迷宮', hex: '蜂巢迷宮', ring: '環形跑道', fan: '扇形彎道', disc: '圓形迷宮', spiral: '漩渦迷宮' };
 const rng = seed => { let a = (seed + 1) * 0x9E3779B1 >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -97,7 +99,7 @@ export function segDist(x, y, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], 
 const lineDist = (x, y, p) => { let m = 1e9; for (let i = 1; i < p.length; i++) m = Math.min(m, segDist(x, y, p[i - 1], p[i])); return m; };
 
 /* 產生一張迷宮；條件湊不齊時回傳 null。def：{ f 樣式, a, b 大小, holes, voids, portals, decks 立體路線, fans 風扇, seed, g 其他機關 } */
-export function generate(def) {
+export function generate(def, off = []) {
   const R = rng(def.seed), raw = SHAPES[def.f](def.a, def.b, R), fx = R() < .5 ? -1 : 1, fy = def.f === 'fan' ? 1 : R() < .5 ? -1 : 1;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; raw.forEach(c => c.e.forEach(e => e.forEach(([x, y]) => { x0 = Math.min(x0, x * fx); x1 = Math.max(x1, x * fx); y0 = Math.min(y0, y * fy); y1 = Math.max(y1, y * fy); })));
   const mv = ([x, y]) => [x * fx - x0, y * fy - y0], cells = raw.map(c => ({ c: mv(c.c), e: c.e.map(e => ({ p: e.map(mv), to: -1 })) })), N = cells.length, w = x1 - x0, h = y1 - y0;
@@ -148,9 +150,10 @@ export function generate(def) {
     twin.set(back, spur); twin.set(spur, back); pairs.push([back, spur]); Object.assign(lay, { U, spur });
   }
   // 傳送點：主線中間切斷一處，兩邊各挑一個死路放同色傳送點接起來，所以一定要用到
+  const cuts0 = [], voidOf = [], gapOf = [];   // 關掉元素時用來補回地面：傳送點切斷的地方、變成深淵的格子原本接到哪裡、彈跳墊與移動平台挖掉的格子
   const voids = new Set(), chainOnly = plan && (plan.chain ?? !plan.side.length);
   for (let k = 0; chainOnly && k < def.portals; k++) {   // 單臂漩渦：通道斷掉三格變成深淵，用傳送點跳過去
-    const p = route(), n = p.length, i = Math.round(n * (def.portals > 1 ? [.26, .62][k] : .3 + R() * .35)), gap = p.slice(i + 1, i + 4), a = p[i], b = p[i + 4]; if (i < 2 || i + 6 > n || [a, b, ...gap].some(c => twin.has(c))) return null;
+    const p = route(), n = p.length, i = Math.round(n * (def.portals > 1 ? [.26, .62][k] : .3 + R() * .35)), gap = p.slice(i + 1, i + 4), a = p[i], b = p[i + 4]; if (i < 2 || i + 6 > n || [a, b, ...gap].some(c => twin.has(c))) return null; cuts0.push({ pair: pairs.length, run: [a, ...gap, b] });
     for (const c of gap) { voids.add(c); for (const q of adj[c]) adj[q].delete(c); adj[c].clear(); } twin.set(a, b); twin.set(b, a); pairs.push([a, b]);
   }
   for (let k = 0; !chainOnly && k < def.portals; k++) {
@@ -160,7 +163,7 @@ export function generate(def) {
       const a = p[i], b = p[i + 1]; adj[a].delete(b); adj[b].delete(a);
       const S = reach(start), G = reachBack(goal), leaf = (set, o) => shuffle([...set].filter(c => c < N && !o.has(c) && adj[c].size === 1 && c !== start && c !== goal && !twin.has(c) && !keep.has(c) && !under.has(c) && !ramp.has(c) && !adj[c].has(start) && !adj[c].has(goal)), R);
       const u = S.has(goal) ? undefined : leaf(S, G)[0], v = u === undefined ? undefined : leaf(G, S).find(c => D(C(c), C(u)) > 2.4);
-      if (v !== undefined && S.size > 5 && G.size > 5) { twin.set(u, v); twin.set(v, u); pairs.push([u, v]); ok = true; break; }
+      if (v !== undefined && S.size > 5 && G.size > 5) { twin.set(u, v); twin.set(v, u); cuts0.push({ pair: pairs.length, run: [a, b] }); pairs.push([u, v]); ok = true; break; }
       adj[a].add(b); adj[b].add(a);
     }
     if (!ok) return null;
@@ -169,7 +172,7 @@ export function generate(def) {
   // 從死路末端往回拆成深淵
   while (voids.size < def.voids) {
     const lv = cells.filter(c => c.i < N && !voids.has(c.i) && adj[c.i].size === 1 && !on.has(c.i) && !twin.has(c.i) && !keep.has(c.i) && !ramp.has(c.i)).map(c => [-near(c.i).filter(n => voids.has(n)).length + R(), c.i]); if (!lv.length) return null;
-    const c = lv.sort((a, b) => a[0] - b[0])[0][1]; voids.add(c); for (const n of adj[c]) adj[n].delete(c); adj[c].clear();
+    const c = lv.sort((a, b) => a[0] - b[0])[0][1]; voids.add(c); voidOf.push([c, [...adj[c]]]); for (const n of adj[c]) adj[n].delete(c); adj[c].clear();
   }
   // 每個地方都要到得了，也回得去（答錯太多時要能回頭）
   const total = cells.length - voids.size; if (reach(start).size < total || reachBack(start).size < total) return null;
@@ -211,7 +214,25 @@ export function generate(def) {
     for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const x = x0 + (i + .5) / K, y = y0 + (j + .5) / K; if (inPoly(c.poly, x, y) && Math.hypot(x - q[0], y - q[1]) > HOLE_R + .055 && wall.every(e => lineDist(x, y, e.p) > r) && lip.every(e => lineDist(x, y, e.p) > .05) && c.e.every(e => Math.hypot(x - e.p[0][0], y - e.p[0][1]) > r)) ok.set(i * H + j, [x, y]); }
     const at = e => [...ok.keys()].filter(k => lineDist(...ok.get(k), e.p) < 1.6 / K), S = new Set(at(doors[0])); for (const k of S) for (const d of [H, -H, ...(k % H ? [-1] : []), ...(k % H < H - 1 ? [1] : [])]) if (ok.has(k + d)) S.add(k + d); return doors.slice(1).every(e => at(e).some(k => S.has(k)));
   }
-  const gems = putGems(); if (!gems) return null; const more = putMore();
+  const gems = putGems(); if (!gems) return null; const more = putMore(); without();
+  /* 關掉的元素：位置、路線都照原本算好的，最後才拿掉，所以同一關不管開關哪些，中繼站和星星都在原地；挖掉的地面補成一般地板並接回原本的通道 */
+  function without() {
+    if (!off.length) return; const no = k => off.includes(k), was = [...voids].filter(c => !gapWall.has(c)), join = (a, b) => { adj[a].add(b); adj[b].add(a); };
+    const link = run => run.forEach((c, i) => { if (gapWall.has(c)) return; voids.delete(c); if (i && !gapWall.has(run[i - 1])) join(c, run[i - 1]); });   // 彈跳墊、平台還在的話，它們的缺口不補
+    const left = gapOf.filter(([k, run]) => { if (no(k)) { run.forEach(c => gapWall.delete(c)); link(run); } return !no(k); });
+    const back = c => { const v = voids.has(c) && voidOf.find(q => q[0] === c); if (v) { v[1].forEach(back); v[1].forEach(n => link([n, c])); } };
+    if (no('port')) { const gone = cuts0.map(c => c.pair); for (const c of cuts0) { pairs[c.pair].forEach(x => twin.delete(x)); [c.run[0], c.run[c.run.length - 1]].forEach(back); link(c.run); for (let i = holes.length - 1; i >= 0; i--) if (c.run.some(r => inPoly(cells[r].poly, ...holes[i]))) holes.splice(i, 1); } pairs.splice(0, pairs.length, ...pairs.filter((_, i) => !gone.includes(i))); }   // 高架橋的回程傳送點要留著，否則回不去
+    if (no('void')) voidOf.slice().reverse().forEach(([c]) => back(c));
+    const holed = n => holes.some(h => inPoly(cells[n].poly, ...h)), edgeOf = (a, b) => cells[a].e.find(e => e.to === b).p, solid = i => i < N && !voids.has(i) && !ramp.has(i), slim = n => cells[n].e.some(e => adj[n].has(e.to) && D(e.p[0], e.p[e.p.length - 1]) < .74);
+    for (const c of was) if (!voids.has(c)) for (const n of near(c)) if (solid(n) && (holed(n) || slim(n))) join(n, c);   // 洞或窄門的旁邊原本是深淵：補起來以後打通，不然只剩一條過不去的縫
+    if (no('hole')) holes.length = 0; if (no('fan')) fans.length = 0;
+    for (const [k, name] of Object.entries({ guard: 'guards', spin: 'spins', ice: 'ice', sand: 'sand', mag: 'magnets', belt: 'belts', jump: 'jumps', plate: 'plates', door: 'doors', gate: 'gates' })) if (no(k)) gear[name] = [];
+    for (let t = 0; t < 40; t++) {   // 補完後還有走不到的地面：和走得到的那一邊打通一面牆
+      const S = new Set([start]); for (const c of S) { for (const n of go(c)) S.add(n); for (const [, r] of left) { if (r[0] === c) S.add(r[r.length - 1]); if (r[r.length - 1] === c) S.add(r[0]); } }
+      const o = cells.filter(c => solid(c.i) && !S.has(c.i)).flatMap(c => near(c.i).filter(n => solid(n) && S.has(n)).map(n => [(D(edgeOf(c.i, n)[0], edgeOf(c.i, n).slice(-1)[0]) < .74 ? 8 : 0) + (holed(c.i) ? 2 : 0) + (holed(n) ? 2 : 0) + (gear.gates.some(g => D(g.at, C(n)) < .1 || D(g.at, C(c.i)) < .1) ? 1 : 0), c.i, n])).sort((a, b) => a[0] - b[0])[0];
+      if (o) join(o[1], o[2]); else { cells.forEach(c => { if (solid(c.i) && !S.has(c.i) && !spots.includes(c.i)) voids.add(c.i); }); break; }
+    }
+  }
   const floor = cells.filter(c => c.i < N && !voids.has(c.i) && !ramp.has(c.i)), edges = [], lips = [];
   for (const c of floor) for (const e of c.e) { if (e.to < 0) edges.push({ p: e.p, outer: true }); else if (gapWall.has(e.to) && !gapWall.get(e.to).includes(c.i)) edges.push({ p: e.p, outer: false }); else if (voids.has(e.to)) lips.push(e.p); else if ((e.to > c.i || ramp.has(e.to)) && !adj[c.i].has(e.to)) edges.push({ p: e.p, outer: false }); }
   const lv = { def, f: def.f, w, h, start: C(start), goal: C(goal), spots: spots.map(C), holes, voids: [...voids].map(C), pathN: len, lips, walls: chain(edges), fans, gems, more, ...gear, deck: null,
@@ -249,7 +270,7 @@ export function generate(def) {
     const gap = (n, f) => {
       const o = []; for (let i = 1; i + n + 1 < len - 1; i++) { const q = path.slice(i, i + n + 2); if (!q.every(base) || !okay(q[0]) || !okay(q[n + 1]) || !q.slice(1, -1).every(c => okay(c) && adj[c].size === 2) || q.some((c, k) => k && (!adj[q[k - 1]].has(c) || cut(q[k - 1], c)))) continue; const u = unit([C(q[n + 1])[0] - C(q[0])[0], C(q[n + 1])[1] - C(q[0])[1]]); if (q.some((c, k) => k && dot(unit([C(c)[0] - C(q[k - 1])[0], C(c)[1] - C(q[k - 1])[1]]), u) < (n > 1 ? .94 : .9))) continue; o.push([R(), q, u]); }
       if (!o.length) return false; const [, q, u] = o.sort((x, y) => x[0] - y[0])[0], e1 = edge(q[0], q[1]), e2 = edge(q[n], q[n + 1]), a = q[0], b = q[n + 1];
-      for (const c of q.slice(1, -1)) { voids.add(c); gapWall.set(c, [a, b, ...q.slice(1, -1)]); for (const x of adj[c]) adj[x].delete(c); adj[c].clear(); } q.forEach(c => used.add(c)); f(a, b, e1.m, e2.m, u, q); return true;
+      for (const c of q.slice(1, -1)) { voids.add(c); gapWall.set(c, [a, b, ...q.slice(1, -1)]); for (const x of adj[c]) adj[x].delete(c); adj[c].clear(); } q.forEach(c => used.add(c)); gapOf.push([n > 1 ? 'plate' : 'jump', q]); f(a, b, e1.m, e2.m, u, q); return true;
     };
     for (let k = 0; k < nJump; k++) if (!gap(1, (a, b, m1, m2, u) => { const p = (m, s, d) => [m[0] + u[0] * s * d, m[1] + u[1] * s * d]; gear.jumps.push({ at: p(m1, -1, .3), to: p(m2, 1, .74), d: u, i: k }, { at: p(m2, 1, .3), to: p(m1, -1, .74), d: [-u[0], -u[1]], i: k }); })) return false;
     for (let k = 0; k < nPlate; k++) if (!gap(2, (a, b, m1, m2, u, q) => { gear.plates.push({ ...glide(edge(q[0], q[1]).p, edge(q[2], q[3]).p, [q[1], q[2]].flatMap((c, k) => cells[c].e.filter(e => e.to !== q[k] && e.to !== q[k + 2]).map(e => e.p))), wait: 1.5, t0: R() * 4 }); })) return false;
@@ -362,12 +383,12 @@ export const LEVEL_N = LIST.length, STARS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], PER
 export const starOf = n => Math.min(STARS.length, Math.ceil(n / PER_STAR)), starText = n => `${n} 星`, starHTML = n => `<span class="tm-stars" title="${n} 星">${'★'.repeat(Math.min(n, 5))}<b>${'★'.repeat(Math.max(0, n - 5))}</b></span>`,   // 前五顆金色、後五顆紫紅色
   levelsOf = star => Array.from({ length: PER_STAR }, (_, i) => (star - 1) * PER_STAR + i + 1);
 export const infoOf = n => LIST[n - 1];
-export const gearOf = n => { const d = infoOf(n); return [d.decks && '立體', (d.portals || d.decks) && '傳送點', d.fans && '風扇', ...GEARS.map((t, i) => +d.g[i] && t)].filter(Boolean).join('・'); };
+export const gearOf = (n, off = []) => { const d = infoOf(n), no = off.map(k => OFFS[k]?.[1]); return [d.decks && '立體', (d.decks || d.portals && !off.includes('port')) && '傳送點', ...[d.fans && '風扇', ...GEARS.map((t, i) => +d.g[i] && t)].filter(t => !no.includes(t))].filter(Boolean).join('・'); };
 const cache = new Map();
 /* n 從 1 開始（越後面越難，每 50 關升一顆星）；q＝這一關有幾個中繼站 */
-export function levelAt(n, q = qOf(n, 0)) {
-  if (!cache.has(n)) { if (cache.size > 24) cache.delete(cache.keys().next().value); cache.set(n, Object.assign(generate(LIST[n - 1]), { n, star: starOf(n) })); }
-  const lv = cache.get(n); return { ...lv, stations: lv.spots.slice(0, q) };
+export function levelAt(n, q = qOf(n, 0), off = []) {
+  const key = [n, ...off].join(); if (!cache.has(key)) { if (cache.size > 24) cache.delete(cache.keys().next().value); cache.set(key, Object.assign(generate(LIST[n - 1], off), { n, star: starOf(n) })); }
+  const lv = cache.get(key); return { ...lv, stations: lv.spots.slice(0, q) };
 }
 /* 題數：0＝依星級（1 星 3～4 題 … 10 星 9～10 題），否則每關固定題數 */
 export const Q_OPTS = [0, 3, 4, 5, 6, 7, 8, 9, 10];

@@ -1,9 +1,9 @@
 /* 滾球迷宮 — 十種機關與星星的畫面（俯視）：按鈕門、旋轉圓盤、彈跳墊、輸送帶、冰面、沙地、移動平台、磁鐵、連鎖門、方塊守衛（tm-guard-view.js）。
    除了守衛的動物，模型與貼圖全部由程式產生。K：tm-scene.js 提供的共用工具；makeGears 回傳 { update(dt, 球) }，球＝tm-physics 的 Ball（門、平台、星星、守衛的狀態） */
 import * as THREE from 'three';
-import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm18';
-import { plateAt } from './tm-physics.js?v=tm18';
-import { makeGuards } from './tm-guard-view.js?v=tm18';
+import { SPIN_R, JUMP_R, PLATE, MAG_R, WALL } from './tm-levels.js?v=tm19';
+import { plateAt } from './tm-physics.js?v=tm19';
+import { makeGuards } from './tm-guard-view.js?v=tm19';
 export const DOOR_COLORS = [['#ff5f6d', '紅'], ['#2f9bff', '藍'], ['#8a5cf0', '紫']];
 /* 連鎖門：每一組一種顏色和徽章形狀（圓、方、六角），避開按鈕門的紅藍紫 */
 export const CHAIN = [['#ff2fa0', '桃紅', 0], ['#00c2cf', '青色', 4], ['#ffc400', '黃色', 6]], LETTERS = 'ABC';
@@ -24,14 +24,15 @@ export function makeGears(lv, K) {
   };
   const rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-  if (lv.ice.length) patch(lv.ice, rep(canvasTex(256, (c, s) => {
+  const own = K.patches || {};   // 照片畫風用真實材質的冰和沙
+  if (lv.ice.length) patch(lv.ice, own.ice || rep(canvasTex(256, (c, s) => {
     c.fillStyle = tone('#9fdcff'); c.fillRect(0, 0, s, s); for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(80,170,235,.22)'; const x = h(i, 1) * s, y = h(i, 2) * s, w = 26 + h(i, 3) * 50; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y - w * .5); c.lineTo(x + w * 1.3, y - w * .1); c.lineTo(x + w * .3, y + w * .4); c.fill(); }
     c.lineCap = 'round'; for (let i = 0; i < 12; i++) { c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = i % 3 ? 5 : 9; const x = h(i, 4) * s, y = h(i, 5) * s, l = 16 + h(i, 6) * 34; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l); c.stroke(); } scribble(c, s, .6);
-  })), (x, y) => [x / 1.6, y / 1.6], '#4aa8e0').material.roughness = .12;
-  if (lv.sand.length) patch(lv.sand, rep(canvasTex(256, (c, s) => {
+  })), (x, y) => own.ice ? [x / 3, y / 3] : [x / 1.6, y / 1.6], '#4aa8e0').material.roughness = .12;
+  if (lv.sand.length) patch(lv.sand, own.sand || rep(canvasTex(256, (c, s) => {
     c.fillStyle = tone('#e6bd6e'); c.fillRect(0, 0, s, s); c.lineCap = 'round'; for (let y = 16; y < s; y += 32) { c.strokeStyle = tone('#c9964a'); c.lineWidth = 6; c.beginPath(); for (let x = -8; x <= s + 8; x += 8) c[x < 0 ? 'moveTo' : 'lineTo'](x, y + 7 * Math.sin(x / s * Math.PI * 4 + y)); c.stroke(); }
     for (let i = 0; i < 130; i++) { c.fillStyle = i % 3 ? tone('#b98238') : '#fff2c8'; c.beginPath(); c.arc(h(i, 1) * s, h(i, 2) * s, 1.8 + h(i, 3) * 2.6, 0, 7); c.fill(); } scribble(c, s, .5);
-  })), (x, y) => [x / 1.4, y / 1.4], '#a8742c');
+  })), (x, y) => own.sand ? [x / 2, y / 2] : [x / 1.4, y / 1.4], '#a8742c');
   if (lv.belts.length) {   // 輸送帶：像迴轉壽司的弧形板，一片壓著一片沿通道往前走，轉彎時像扇子一樣散開。板子比地板低一點，兩端看起來是從地板下面鑽出來、再鑽回去
     const S = .25, W0 = .44, LOW = -.062, cells = lv.belts, steel = C('#7d86a3'), lit2 = C('#aab3cd'), deep = C('#2b3044'), gold = C('#ffd23f');
     mesh(cells.map(c => flat(new THREE.ShapeGeometry(face(c.poly)).translate(0, 0, LOW), (x, y) => [x / 2, y / 2], C('#8b93ad'))), lam(map));   // 兩側的金屬檯面
@@ -100,12 +101,12 @@ export function makeGears(lv, K) {
     const hub = pad(...f.at, .2, false); hub.mesh.position.z = .0085; paint(hub, c => { badge(c, 108, dark); badge(c, 92, tone(col)); c.lineCap = 'round'; for (const [w, k] of [[34, dark], [17, '#ffffff']]) { c.strokeStyle = k; c.lineWidth = w; for (const e of [-1, 1]) { c.beginPath(); c.ellipse(128 + e * 27, 128, 34, 20, 0, 0, 7); c.stroke(); } } });
     f.doors.forEach((d, j) => {
       const L = LETTERS[j], [a, z] = [d.p[0], d.p[d.p.length - 1]], post = (r, h, c) => [a, z].map(([x, y]) => flat(new THREE.CylinderGeometry(r, r, h, 18).rotateX(Math.PI / 2).translate(x, y, h / 2), null, c)); mesh(post(.078 + .02 * line, TOP + .05, C(dark)), lam(null)); mesh(post(.078, TOP + .06, C(col)), lam(null), G, true);
-      let top = null, was = -1; const o = gate(d.p, col, (b, k) => b.gates[f.i].shut[j] ? 0 : 1, g => { top = pad(...d.m, .22, false); G.remove(top.mesh); g.add(top.mesh); top.mesh.position.z = TOP + .03; top.mesh.renderOrder = 7; }, 1);
-      const floor = pad(...d.m, .2, false); floor.mesh.position.z = .0095; paint(floor, c => { badge(c, 112, dark); badge(c, 96, '#ffffff'); badge(c, 82, tone(col)); word(c, L, 118, side === 6 ? '#2a1c00' : '#ffffff'); });
+      let top = null, was = -1; const o = gate(d.p, col, (b, k) => b.gates[f.i].shut[j] ? 0 : 1, g => { top = pad(...d.m, .22, false); G.remove(top.mesh); g.add(top.mesh); top.mesh.position.z = TOP + .03; top.mesh.renderOrder = 7; K.up?.(top.mesh); }, 1);
+      const floor = pad(...d.m, .2, false); floor.mesh.position.z = .0095; K.up?.(floor.mesh); paint(floor, c => { badge(c, 112, dark); badge(c, 96, '#ffffff'); badge(c, 82, tone(col)); word(c, L, 118, side === 6 ? '#2a1c00' : '#ffffff'); });
       ups.push((dt, b) => { const q = b?.gates[f.i], shut = !!q?.shut[j], n = shut ? Math.ceil(q.left) : 0, mine = q && q.left > 0 && q.by === j; floor.mesh.visible = !shut; floor.mesh.scale.setScalar(mine ? 1 + .1 * Math.sin(performance.now() / 160) : 1); if (n === was) return; was = n; if (n) paint(top, c => { badge(c, 112, dark); badge(c, 98, tone(col)); badge(c, 78, '#ffffff'); word(c, n, 104, n <= 3 ? '#e0243c' : '#2b2440'); }); });
     });
   });
-  if (lv.guards.length) ups.push(makeGuards(lv, G, { theme: K.id, dark, turn: K.turn, outline: K.outline }));
+  if (lv.guards.length) ups.push(makeGuards(lv, G, { theme: K.id, dark, turn: K.turn, head: K.head, outline: K.outline }));
   if (lv.gems.length) {   // 前 3 顆一開始就有；其餘答對後才長出來（大螢幕的地圖沒有球，不顯示）
     const star = (r, d, z) => { const s = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; s[k ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a)); } s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .012, bevelThickness: .02, bevelSegments: 1 }).translate(0, 0, z); };
     [...lv.gems, ...lv.more].forEach((q, i) => { const late = i - lv.gems.length; let born = late < 0 ? 1 : 0; const g = new THREE.Group(); mesh([star(.185, .03, .1)], new THREE.MeshBasicMaterial({ color: K.outline ? dark : '#8a5a00' }), g); mesh([flat(star(.135, .05, .12), null, C('#ffcf2e'))], lam(null, { emissive: '#ffb400', emissiveIntensity: .35 }), g); g.position.set(...q, 0); G.add(g); let k = 0;

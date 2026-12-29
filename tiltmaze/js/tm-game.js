@@ -1,20 +1,20 @@
 /* 滾球迷宮 — 一關的進行：倒數 → 滾球 → 中繼站作答 → 掉落重來 → 到終點。
    （開場導覽在倒數之前，由外面決定要不要播。）
    計時與連線由外面處理；input() 回傳傾斜 { x 向右, y 向上 }（sin 值）。 */
-import { Ball, SENS } from './tm-physics.js?v=tm18';
-import { REACH } from './tm-levels.js?v=tm18';
-import { TOUR, tourAt } from './tm-tour.js?v=tm18';
+import { Ball, SENS, massOf } from './tm-physics.js?v=tm19';
+import { REACH } from './tm-levels.js?v=tm19';
+import { TOUR, tourAt } from './tm-tour.js?v=tm19';
 export { TOUR };
 export const WAIT = 15, RESPAWN = 3, GOAL = 0.4;   // 答錯後變灰幾秒、掉落後倒數幾秒、離終點中心多近算到
 
 export class Play {
   /* on：{ station(i), goal(), fall(type), respawn(), count(n, 倒數完顯示的字), bump(v), lit(i), port(i), land() 從橋上或空中落地, key() 踩按鈕, shut() 門關上, jump(), gem(i) 拿到星星, lock(i) 穿過連鎖門、同組其他門關上, free(i) 連鎖門重新打開, spot(i) 被守衛發現, rush(i) 守衛開始衝, slam(i) 被守衛撞到, thud(i) 守衛撞牆, near() 快掉下去了, phew() 救回來了, tour(true／false) 導覽開始／結束 } */
-  constructor(view, input, on = {}, fx = null) { Object.assign(this, { view, input, on }); this.phase = 'idle'; this.sens = 'mid'; this.falls = 0; this.lv = null; this.fx = fx; }   // fx：手感特效（tm-fx.js），沒有也能玩
+  constructor(view, input, on = {}, fx = null) { Object.assign(this, { view, input, on }); this.phase = 'idle'; this.sens = 'mid'; this.inertia = 0; this.falls = 0; this.lv = null; this.fx = fx; }   // fx：手感特效（tm-fx.js），沒有也能玩
   /* 載入關卡；saved：{ mask 已點亮, at 存檔點（-1 起點） }，重新整理時接著玩 */
   async load(lv, theme, need, saved = {}, at = null) {
-    this.endTour(false, true); this.phase = 'load'; this.lv = lv; this.need = need;
+    this.endTour(false, true); this.phase = 'load'; this.view.faceFront?.(); this.lv = lv; this.need = need;
     if (!await this.view.setLevel(lv, theme, at)) return false;
-    this.ball = new Ball(lv); this.tries = lv.stations.map(() => 0); this.lock = null; this.pop = 1; this.done = lv.stations.map((_, i) => !!((saved.mask || 0) >> i & 1)); this.wait = lv.stations.map(() => 0); this.at = saved.at ?? -1; this.inside = -1; this.ball.gems = saved.gems || 0; this.ball.grown = this.mask; this.view.live = this.ball;
+    this.ball = new Ball(lv, massOf(this.inertia)); this.tries = lv.stations.map(() => 0); this.lock = null; this.pop = 1; this.done = lv.stations.map((_, i) => !!((saved.mask || 0) >> i & 1)); this.wait = lv.stations.map(() => 0); this.at = saved.at ?? -1; this.inside = -1; this.ball.gems = saved.gems || 0; this.ball.grown = this.mask; this.view.live = this.ball;
     this.home(); this.paint(); this.view.showGoal(this.open, true); this.view.setBallAt(this.ball); this.fx?.reset(lv); this.phase = 'ready';
     return true;
   }
@@ -25,6 +25,9 @@ export class Play {
   home() { this.ball.place(...(this.at >= 0 ? this.lv.stations[this.at] : this.lv.start)); this.showLock(); }
   showLock() { const at = this.ball.locked?.at || null; if (at !== this.lock) { this.lock = at; this.view.lockPortal(at); } }
   paint() { this.lv.stations.forEach((_, i) => this.view.station(i, this.done[i] ? 'done' : this.wait[i] > 0 ? 'wait' : 'on', this.wait[i])); }
+  setInertia(p) { this.inertia = p; if (this.ball) this.ball.mass = massOf(p); }
+  /* 地圖轉了角度以後，「往右」永遠是畫面的右邊 */
+  turned(t) { const a = this.view.heading || 0; if (!a) return t; const c = Math.cos(a), s = Math.sin(a); return { x: t.x * c - t.y * s, y: t.x * s + t.y * c }; }
   /* 倒數幾秒後開始；word：倒數完顯示的字 */
   countdown(sec, word = '繼續') { this.word = word; this.phase = 'count'; this.left = sec; this.shown = -1; }
   stop() { this.show?.stop(); this.endTour(false, true); this.phase = 'idle'; }
@@ -47,6 +50,7 @@ export class Play {
   update(dt) {
     if (this.phase !== 'play') { this.on.roll?.(0); if (this.phase !== 'load' && this.phase !== 'show') { if (this.phase !== 'fall') this.fx?.calm(); this.fx?.update(dt); } }
     if (this.back) { const B = this.back; B.t += dt; const k = Math.min(1, B.t / .4), e = 1 - k * k * (3 - 2 * k), a = B.ang > Math.PI ? B.ang - Math.PI * 2 : B.ang; if (k < 1) this.view.setTour({ tilt: B.tilt * e, ang: a * e }); else { this.back = null; this.view.setTour(null); } }
+    this.view.free = this.phase === 'tour' ? this.trip.sec - this.trip.t < 1.4 : !['load', 'show', 'idle'].includes(this.phase);   // 導覽最後 1.4 秒鏡頭升回去時，順勢接到學生自己選的視角
     if (!this.lv || this.phase === 'load' || this.phase === 'idle') { this.view.render(dt); return; }
     if (this.phase === 'show') { this.show.update(dt); this.view.render(dt); return; }   // 過關轉場、終點慶祝（tm-show.js）
     const b = this.ball, ox = b.x, oy = b.y; let draw = b;
@@ -54,7 +58,7 @@ export class Play {
     if (this.phase === 'tour') { const T = this.trip; T.t += dt; if (T.t >= T.sec) this.endTour(true, true); else this.view.setTour(tourAt(T.t / T.sec)); }
     else if (this.phase === 'count') { this.left -= dt; const n = Math.ceil(this.left); if (n !== this.shown) { this.shown = n; this.on.count?.(Math.max(0, n), this.word); } if (this.left <= 0) this.phase = 'play'; }
     else if (this.phase === 'play') {
-      const t = this.input(), f = b.step(dt, t.x, t.y, SENS[this.sens] || 1);
+      const t = this.turned(this.input()), f = b.step(dt, t.x, t.y, SENS[this.sens] || 1);
       if (b.landed) { this.on.land?.(); this.fx?.puff(b.x, b.y); }
       for (const e of b.ev) { this.on[e.t]?.(e.i); }
       if (b.hit > .8) this.on.bump?.(b.hit, b);
